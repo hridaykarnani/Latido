@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chilelatido"
+version = "0.1.0"
+description = "A running read on the Chilean economy: data pipeline and house measures."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["chilelatido"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

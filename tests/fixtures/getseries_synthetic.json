@@ -1,0 +1,15 @@
+{
+  "Codigo": 0,
+  "Descripcion": "Success",
+  "Series": {
+    "descripEsp": "Serie sintetica de prueba (no son datos reales)",
+    "descripIng": "Synthetic test series (not real data)",
+    "seriesId": "TEST.SERIES.D",
+    "Obs": [
+      {"indexDateString": "01-12-2026", "value": "900.5", "statusCode": "OK"},
+      {"indexDateString": "02-12-2026", "value": "NaN", "statusCode": "ND"},
+      {"indexDateString": "03-12-2026", "value": "901.25", "statusCode": "OK"}
+    ]
+  },
+  "SeriesInfos": []
+}

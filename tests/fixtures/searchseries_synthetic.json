@@ -1,0 +1,17 @@
+{
+  "Codigo": 0,
+  "Descripcion": "Success",
+  "Series": {"descripEsp": null, "descripIng": null, "seriesId": null, "Obs": null},
+  "SeriesInfos": [
+    {
+      "seriesId": "TEST.A.M",
+      "frequencyCode": "MONTHLY",
+      "spanishTitle": "Indice sintetico de prueba, no minero (no son datos reales)",
+      "englishTitle": "Synthetic test index, non-mining (not real data)",
+      "firstObservation": "01-01-2013",
+      "lastObservation": "01-10-2026",
+      "updatedAt": "01-12-2026",
+      "createdAt": "01-01-2020"
+    }
+  ]
+}

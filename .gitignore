@@ -1,0 +1,14 @@
+# Secrets: the BDE token lives only in your environment or in .env
+.env
+.env.*
+!.env.example
+
+# Raw API archive (decide later whether it gets its own data repository)
+data/vintages/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
