@@ -1,34 +1,42 @@
 key,indicator,block,source,bde_code,search_terms,notes
-uf,UF (unidad de fomento),prices,BDE,F073.UFF.PRE.Z.D,,code from the BCCh API help page
-utm,UTM,prices,BDE,F073.UTR.PRE.Z.M,,code from the BCCh API help page
-usd_observed,Observed dollar (CLP per USD),markets,BDE,F073.TCO.PRE.Z.D,,code from the BCCh API help page
-tpm,Monetary policy rate (TPM),policy,BDE,F022.TPM.TIN.D001.NO.Z.D,,code from the BCCh API documentation
-cpi_var,CPI monthly change (2023 basket),prices,BDE,F074.IPC.VAR.Z.EP23.C.M,,code from the BCCh API help page; BCCh splice (label it)
-cpi_index,CPI index (2023 basket),prices,BDE,F074.IPC.IND.Z.EP23.C.M,,code from the BCCh API help page; BCCh splice (label it)
-imacec,IMACEC (2018 reference),activity,BDE,F032.IMC.IND.Z.Z.EP18.Z.Z.0.M,,code from the BCCh API documentation; confirm the current reference year in the catalog
-gdp_q,Quarterly GDP (2018 reference),activity,BDE,F032.PIB.FLU.R.CLP.EP18.Z.Z.0.T,,code from the BCCh API documentation; confirm the current reference year in the catalog
-imacec_nonmining_sa,Non-mining IMACEC seasonally adjusted,activity,BDE,,imacec;no minero;desestacionalizad,
-gdp_sa,GDP seasonally adjusted,activity,BDE,,producto interno bruto;desestacionalizad,
-unemployment,Unemployment rate (ENE),labor,BDE,,tasa de desocupacion,INE series republished in the BDE
-cpi_core_sv,Core CPI sin volatiles,prices,BDE,,ipc sin vol,
-cpi_sae,CPI excluding food and energy (SAE),prices,BDE,,ipc sae,
-eee_infl_11m,EEE inflation expectation 11 months ahead,expectations,BDE,,expectativas;inflacion;11 meses,
-eee_infl_23m,EEE inflation expectation 23 months ahead,expectations,BDE,,expectativas;inflacion;23 meses,
-eee_imacec,EEE IMACEC expectation (one month back),expectations,BDE,,expectativas;imacec,
-eof_cpi,EOF expected CPI for the month,expectations,BDE,,operadores financieros;inflacion,
-eof_tpm,EOF expected TPM path,expectations,BDE,,operadores financieros;tpm,
-spc_2y,SPC swap rate 2 years,markets,BDE,,swap promedio camara,check tenor wording in the catalog
-bcp_10y,10-year nominal yield (BCP or BTP),markets,BDE,,bcp;10,check BTP vs BCP in the catalog
-bcu_10y,10-year UF yield (BCU or BTU),markets,BDE,,bcu;10,check BTU vs BCU in the catalog
-copper_lme,Refined copper LME (USD per pound),markets,BDE,,cobre refinado,
-tcm,Multilateral exchange rate index,markets,BDE,,tipo de cambio multilateral,
-ipec,IPEC consumer perceptions,sentiment,BDE,,percepcion de la economia,
-iali,Internet job ads index (IALI),labor,BDE,,avisos laborales,
-ivdcm,Daily retail sales index (e-receipts),activity,BDE,,ventas diarias,experimental statistics chapter
-ipv,House price index (IPV),housing,BDE,,precios de vivienda,
+uf,UF (unidad de fomento),prices,BDE,F073.UFF.PRE.Z.D,,catalog: Unidad de fomento (UF) a fin de mes; code from the BCCh API help page
+utm,UTM,prices,BDE,F073.UTR.PRE.Z.M,,catalog: Unidad tributaria mensual (UTM); code from the BCCh API help page
+usd_observed,Observed dollar (CLP per USD),markets,BDE,F073.TCO.PRE.Z.D,,catalog: Dólar observado | Tipo de cambio nominal ($CLP/USD); code from the BCCh API help page
+tpm,Monetary policy rate (TPM),policy,BDE,F022.TPM.TIN.D001.NO.Z.D,,"catalog: TPM, Tasa de política monetaria (porcentaje) | Tasas y montos transado en el mercado interbancario; code from the BCCh API documentation"
+cpi_var,CPI monthly change (2023 basket),prices,BDE,F074.IPC.VAR.Z.EP23.C.M,,"catalog: IPC variación mensual (Inflación) | INE; code from the BCCh API help page; INE's spliced series, not the BCCh splice (see cpi_index_bcch)"
+cpi_index,CPI index (2023 basket),prices,BDE,F074.IPC.IND.Z.EP23.C.M,,"catalog: IPC Índice base 2023 (Inflación) |Empalmado | INE; code from the BCCh API help page; INE's spliced series, not the BCCh splice (see cpi_index_bcch)"
+cpi_index_bcch,"CPI index, BCCh 2023-basket splice",prices,BDE,G073.IPC.IND.2023.M,ipc general;empalme bcch,"catalog: IPC general base 2023 empalme BCCh, índice; BCCh splice (label it); monthly change G073.IPC.VAR.2023.M"
+cpi_var_hist,"CPI monthly change, long history (from 1928)",prices,BDE,F074.IPC.VAR.Z.Z.C.M,ipc general historico;variacion mensual,"catalog: IPC General histórico, variación mensual; compare with cpi_var month by month before choosing which history a chart uses"
+imacec,IMACEC (2018 reference),activity,BDE,F032.IMC.IND.Z.Z.EP18.Z.Z.0.M,,"catalog: Imacec empalmado, serie original (índice 2018=100); code from the BCCh API documentation; 2018 is the current reference year"
+gdp_q,Quarterly GDP (2018 reference),activity,BDE,F032.PIB.FLU.R.CLP.EP18.Z.Z.0.T,,"catalog: PIB, volumen a precios del año anterior encadenado, referencia 2018 (miles de millones de pesos encadenados); code from the BCCh API documentation; 2018 is the current reference year"
+imacec_nonmining_sa,Non-mining IMACEC seasonally adjusted,activity,BDE,F032.IMC.IND.Z.Z.EP18.N03.Z.1.M,imacec;no minero;desestacionalizad,"catalog: Imacec no minero desestacionalizado, serie empalmada (Índice 2018=100)"
+gdp_sa,GDP seasonally adjusted,activity,BDE,F032.PIB.FLU.R.CLP.EP18.Z.Z.1.T,producto interno bruto;desestacionalizad,"catalog: PIB volumen a precios del año anterior encadenado,  desestacionalizado,  series empalmadas, referencia 2018 (miles de millones de pesos encadenados)"
+gdp_nonmining_sa,Non-mining GDP seasonally adjusted,activity,BDE,F032.PIB.FLU.R.CLP.EP18.N03.Z.1.T,pib no minero;desestacionalizado,"catalog: PIB no minero, volumen a precios del año anterior encadenado,  desestacionalizado,  series empalmadas, referencia 2018 (miles de millones de pesos encadenados)"
+unemployment,"Unemployment rate, seasonally adjusted (ENE)",labor,BDE,F049.DES.TAS.INE.10.M,tasa de desocupacion;ajustada,"catalog: Tasa de desocupación, total | Ajustada estacionalmente | INE | Mensual | Porcentaje; INE series republished in the BDE; unadjusted headline is unemployment_nsa"
+unemployment_nsa,"Unemployment rate, unadjusted headline (ENE)",labor,BDE,F049.DES.TAS.INE9.10.M,"desocupacion, total;no ajustada","catalog: Tasa de desocupación, total (Desempleo) | No Ajustada | INE | Mensual | Porcentaje; INE series republished in the BDE"
+cpi_core_sv,Core CPI sin volatiles,prices,BDE,G073.IPCSV.IND.2023.M,ipc sin vol,"catalog: IPC sin volátiles base 2023 empalme BCCh, índice; BCCh splice (label it); annual change G073.IPCSV.V12.2023.M"
+cpi_sae,CPI excluding food and energy (SAE),prices,BDE,F074.IPCSAE.IND.Z.EP23.Z.M,ipc sae,"catalog: IPC SAE base 2023, índice empalmado | INE; INE's spliced series"
+eee_infl_11m,EEE inflation expectation 11 months ahead,expectations,BDE,F089.IPC.V12.14.M,expectativas;inflacion;11 meses,"catalog: Expectativas de inflación en 11 meses (variación 12 meses, mediana)"
+eee_infl_23m,EEE inflation expectation 23 months ahead,expectations,BDE,F089.IPC.V12.15.M,expectativas;inflacion;23 meses,"catalog: Expectativas de inflación en 23 meses (variación 12 meses, mediana)"
+eee_imacec,EEE IMACEC expectation (one month back),expectations,BDE,F089.IMC.V12.10.M,expectativas;imacec,"catalog: Expectativas IMACEC, un mes atrás, mediana"
+eee_imacec_nonmining,EEE non-mining IMACEC expectation (one month back),expectations,BDE,F089.IMCNM.V12.10.M,expectativas;imacec no minero,"catalog: Expectativas IMACEC No Minero, un mes atrás"
+eof_cpi,EOF expected CPI for the month,expectations,BDE,F089.EOF.VII.MA.D,operadores financieros;inflacion,"catalog: Evolución encuesta de operadores financieros (EOF), Inflación (variación IPC en %). Mes actual; dated by survey round; match rounds to CPI release dates before computing surprises"
+eof_tpm,"EOF expected TPM, next meeting",expectations,BDE,F089.EOF.TPM.1REU.D,operadores financieros;tpm,"catalog: Evolución encuesta de operadores financieros (EOF), Expectativas de TPM (%). 1 reunión adelante; dated by survey round; longer horizons in eof_tpm_12m and eof_tpm_24m"
+eof_tpm_12m,"EOF expected TPM, 12 months ahead",expectations,BDE,F089.EOF.TPM.12MS.D,operadores financieros;tpm;12 meses,"catalog: Evolución encuesta de operadores financieros (EOF), Expectativas de TPM (%). 12 meses siguientes"
+eof_tpm_24m,"EOF expected TPM, 24 months ahead",expectations,BDE,F089.EOF.TPM.24MS.D,operadores financieros;tpm;24 meses,"catalog: Evolución encuesta de operadores financieros (EOF), Expectativas de TPM (%). 24 meses siguientes"
+spc_2y,SPC swap rate 2 years,markets,BDE,F022.SPC.TIN.AN02.NO.Z.D,swap promedio camara,catalog: SPC en pesos 2 años | Tasas swap promedio cámara; nominal (pesos); the UF version is F022.SPC.TIN.AN02.UF.Z.D
+bcp_10y,10-year nominal yield (BCP or BTP),markets,BDE,F022.BCLP.TIS.AN10.NO.Z.D,bcp;10,"catalog: Bonos en pesos a 10 años (BCP,BTP) | Tasas de interés mercado secundario , bonos , en pesos; secondary market; BCP and BTP pooled"
+bcu_10y,10-year UF yield (BCU or BTU),markets,BDE,F022.BUF.TIS.AN10.UF.Z.D,bcu;10,"catalog: Bonos en UF a 10 años (BCU, BTU) | Tasas de interés mercado secundario, bonos, en UF; secondary market; BCU and BTU pooled; UF-indexed, so label it real"
+copper_lme,Refined copper LME (USD per pound),markets,BDE,F019.PPB.PRE.100.D,cobre refinado,catalog: Precio del cobre refinado BML (dólares/libra) | Diario ; BML is the London Metal Exchange; daily data start in 2012
+tcm,Multilateral exchange rate index,markets,BDE,F073.TCM.IND.199502.D,tipo de cambio multilateral,catalog: Tipo de cambio nominal multilateral - TCM
+ipec,IPEC consumer perceptions,sentiment,BDE,F089.IPE.IND.75M2.M,percepcion de la economia,"catalog: Índice de percepción de la economía (Ipec), Adimark"
+iali,Internet job ads index (IALI),labor,BDE,F049.AVS.IND.BCC1.01.M,avisos laborales,catalog: Índice de Avisos Laborales de Internet | IALI mensual
+ivdcm,Daily retail sales index (e-receipts),activity,BDE,F034.VDCM.IND.DBC.2018.0.D,ventas diarias,catalog: Índice de ventas diarias de comercio minorista | IVDCM; experimental statistics; 28-day moving average F034.VDCM.IPM28D.DBC.2018.0.D
+ipv,House price index (IPV),housing,BDE,F034.IPV.FLU.BCCH.2008.0.T,precios de vivienda,"catalog: IPV General | IPV General, casas y departamentos"
 trade_weekly,Weekly exports and imports,external,BCCh web,,,ICS page at si3.bcentral.cl/webcoyunturasemanal
 cpi_microdata,CPI price microdata (outlet level),prices,INE,,,INE IPC page > Bases de datos > Formato CSV
 ene_microdata,ENE microdata,labor,INE,,,INE ENE page
-wages_ir,IR-ICL wage and labor-cost indices,labor,INE,,remuneraciones,check whether the BDE republishes it
+wages_ir,Nominal wage index (IR),labor,BDE,G049.RMM.IND.INE23.NE.M,indice nominal de remuneraciones;empalmada,"catalog: Índice nominal de remuneraciones, serie empalmada, base 2023=100, INE; INE series republished in the BDE; real index G049.RMM.IND.INE23.R.M"
+labor_cost,Hourly labor cost index (ICMO),labor,BDE,F049.CMH.IND.HIST.Z.M,costo de la mano de obra,"catalog: Índice de costo de la mano de obra por hora, nominal, serie histórica; INE series republished in the BDE; no 2023-base labor cost index in the BDE yet"
 formal_jobs,Unemployment-insurance contributors,labor,SP,,,Superintendencia de Pensiones monthly report
 fiscal,Central-government execution,fiscal,DIPRES,,,DIPRES monthly report

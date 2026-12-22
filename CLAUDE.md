@@ -56,8 +56,8 @@ The claude.ai account behind this project is on an organization plan, where only
 
 ## Current phase: 1, data (weeks 1 and 2)
 
-- [ ] Smoke-test the token: run the `bde` workflow with task `smoke`.
-- [ ] Build the catalog (`bde` workflow, task `catalog`) and fill `bde_code` for every BDE row of `registry/core_series.csv`.
+- [x] Smoke-test the token: run the `bde` workflow with task `smoke` (passed December 22, 2026).
+- [x] Build the catalog (`bde` workflow, task `catalog`; 25,875 series) and fill `bde_code` for every BDE row of `registry/core_series.csv`. `tests/test_registry.py` fails if a code is not in the catalog.
 - [ ] Write `scripts/pull_registry.py`: pull every registry series into the vintage store and write tidy CSVs.
 - [ ] Release calendar: scrape the BCCh statistical calendar and INE's Agenda Estadistica into `registry/calendar.csv`.
 - [ ] INE readers: the CPI microdata zip (IPC page > Bases de datos > Formato CSV) and ENE files.
