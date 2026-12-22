@@ -24,6 +24,16 @@ A running read on the Chilean economy, modeled on Jason Furman's Econvitals. The
 5. Find codes: `python scripts/find_series.py imacec "no minero"`, then copy them into `registry/core_series.csv`.
 6. Run the offline tests: `pytest -q`.
 
+## Pulling from GitHub Actions
+
+Use this when the place you work cannot reach `si3.bcentral.cl`, for example a claude.ai account on an organization plan, where only the admin can allow domains.
+
+1. Add the token as a repository secret: on GitHub, Settings > Secrets and variables > Actions > New repository secret, named `BCCHAPI_TOKEN`.
+2. Run the `bde` workflow: Actions > bde > Run workflow, with task `smoke` (check the token) or `catalog` (also rebuild and commit `registry/bde_catalog.csv`).
+3. Results appear as annotations and in the job summary. Raw responses are kept as a 90-day artifact. The run stops before uploading or committing anything if the token appears in an output.
+
+The repository is public, so its run logs are too; GitHub hides the secret's value in them.
+
 ## Cloud sessions (Claude Code on the web and project threads)
 
 Edit the session's cloud environment at claude.ai/code:
@@ -43,7 +53,8 @@ Edit the session's cloud environment at claude.ai/code:
 
 ```text
 chilelatido/      package: bde.py (API client), vintage.py (raw-response archive)
-scripts/          smoke_test.py, build_catalog.py, find_series.py
+scripts/          smoke_test.py, build_catalog.py, find_series.py, check_no_secrets.py
+.github/workflows tests.yml (offline tests), bde.yml (BDE calls from GitHub's machines)
 registry/         core_series.csv (what we track), bde_catalog.csv (generated)
 tests/            offline tests and synthetic fixtures
 docs/plan.md      the plan

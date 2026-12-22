@@ -1,0 +1,106 @@
+name: bde
+
+# Calls the Banco Central's BDE API from GitHub's machines, for sessions that cannot reach
+# si3.bcentral.cl themselves. Start it by hand: Actions tab > bde > Run workflow, or
+#   gh api -X POST repos/hridaykarnani/Latido/actions/workflows/bde.yml/dispatches \
+#     -f ref=main -f "inputs[task]=catalog"
+# Needs the repository secret BCCHAPI_TOKEN (Settings > Secrets and variables > Actions).
+# Results appear as annotations and in the job summary; the catalog is committed to main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "smoke: check the token. catalog: also rebuild registry/bde_catalog.csv and commit it."
+        type: choice
+        options:
+          - smoke
+          - catalog
+        default: smoke
+
+# One run at a time: the BDE allows 5 distinct series per second per account.
+concurrency:
+  group: bde
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Smoke test (observed dollar, last 30 days)
+        env:
+          BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
+        run: |
+          set +e
+          python scripts/smoke_test.py > smoke.txt 2>&1
+          status=$?
+          set -e
+          cat smoke.txt
+          level=notice; [ "$status" -eq 0 ] || level=error
+          echo "::${level} title=Smoke test::$(sed 's/%/%25/g' smoke.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          { echo '### Smoke test'; echo '```'; cat smoke.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Rebuild the BDE catalog
+        if: inputs.task == 'catalog'
+        env:
+          BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
+        run: |
+          set +e
+          python scripts/build_catalog.py > catalog.txt 2>&1
+          status=$?
+          set -e
+          cat catalog.txt
+          level=notice; [ "$status" -eq 0 ] || level=error
+          echo "::${level} title=Catalog::$(sed 's/%/%25/g' catalog.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          { echo '### Catalog'; echo '```'; cat catalog.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      # GitHub hides secrets in logs, not in artifacts or commits, so check before publishing.
+      - name: Check that no output contains the token
+        id: secret_check
+        if: always()
+        env:
+          BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
+        run: python scripts/check_no_secrets.py data/vintages registry smoke.txt catalog.txt
+
+      - name: Keep the raw responses (90 days)
+        if: always() && steps.secret_check.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bde-vintages-${{ github.run_id }}
+          path: data/vintages/
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Commit the catalog
+        if: inputs.task == 'catalog'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add registry/bde_catalog.csv
+          if git diff --cached --quiet; then
+            echo "Catalog unchanged."
+          else
+            git commit -m "Update BDE catalog (workflow run ${GITHUB_RUN_ID})"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
