@@ -59,9 +59,10 @@ def households_section(d: Data, f: F) -> Section | None:
                [(t("Tasa de ahorro", "Saving rate"), saving, 2)], since="2015-01-01", xfmt="quarter",
                frequency="QUARTERLY", rows=8)],
         t("Hogares e instituciones privadas sin fines de lucro. Ingreso disponible bruto nominal del Banco Central, dividido "
-          "por el deflactor del consumo privado. El ahorro bruto incluye el ajuste por fondos de pensiones.",
+          "por el deflactor del consumo privado. La tasa de ahorro es la que publica el Banco Central (promedio móvil anual).",
           "Households and non-profit institutions serving households. The Banco Central's nominal gross disposable income, "
-          "divided by the private consumption deflator. Gross saving includes the adjustment for pension funds."),
+          "divided by the private consumption deflator. The saving rate is the one the Banco Central publishes (annual "
+          "moving average)."),
     ))
     d_when, d_value = last(debt)
     parts = [(d(k), es, en) for k, es, en in (("hh_debt_mortgage_income", "hipotecaria bancaria", "bank mortgages"),

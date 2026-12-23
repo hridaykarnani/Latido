@@ -441,9 +441,9 @@ def power_construction_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-power-construction", t("Variación en 12 meses, %", "12-month change, %"), lines,
                since="2019-01-01", fmt=lambda x: f.pct(x, 1, True), refs=[{"name": "", "value": 0}])],
         t("Generación eléctrica total del Coordinador Eléctrico Nacional e Índice mensual de actividad de la construcción "
-          "(Imacon) de la Cámara Chilena de la Construcción, ambos publicados en la BDE del Banco Central; series sin "
-          "desestacionalizar, comparadas con el mismo mes del año anterior.",
+          "(Imacon, base 2014) de la Cámara Chilena de la Construcción, ambos publicados en la BDE del Banco Central; cada "
+          "mes se compara con el mismo mes del año anterior.",
           "Total power generation from the Coordinador Eléctrico Nacional and the Cámara Chilena de la Construcción's monthly "
-          "construction activity index (IMACON), both published in the Banco Central's BDE; unadjusted series, compared with "
-          "the same month a year earlier."),
+          "construction activity index (IMACON, 2014 base), both published in the Banco Central's BDE; each month is "
+          "compared with the same month a year earlier."),
     )
