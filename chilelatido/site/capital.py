@@ -80,10 +80,10 @@ def position_panel(d: Data, f: F) -> Panel | None:
     year_ago = ratio.get(when - pd.DateOffset(years=1), float("nan"))
     quarter = f.period(when, "QUARTERLY")
     if value < 0:
-        lead_es = f"Al {quarter}, los pasivos de Chile con el exterior superaban a sus activos en {f.pct(-value, 1)} del PIB"
+        lead_es = f"Al cierre del {quarter}, los pasivos de Chile con el exterior superaban a sus activos en {f.pct(-value, 1)} del PIB"
         lead_en = f"At the end of {quarter}, Chile's liabilities to the rest of the world exceeded its assets by {f.pct(-value, 1)} of GDP"
     else:
-        lead_es = f"Al {quarter}, los activos de Chile en el exterior superaban a sus pasivos en {f.pct(value, 1)} del PIB"
+        lead_es = f"Al cierre del {quarter}, los activos de Chile en el exterior superaban a sus pasivos en {f.pct(value, 1)} del PIB"
         lead_en = f"At the end of {quarter}, Chile's assets abroad exceeded its liabilities by {f.pct(value, 1)} of GDP"
     before_es = before_en = ""
     if _ok(year_ago):
@@ -130,8 +130,9 @@ def capital_rows(d: Data, f: F) -> list[Row]:
     if when is not None:
         fdi = sums["fa_fdi_liabilities"]
         before = fdi.get(when - pd.DateOffset(years=1), float("nan"))
-        change = (f"{money(f, fdi[when] - before)} {t('frente a un año antes', 'against a year earlier')}"
-                  if _ok(before) else "")
+        diff = fdi[when] - before if _ok(before) else float("nan")
+        change = (f"{'+' if diff >= 0 else '−'}{money(f, abs(diff))} {t('frente a un año antes', 'against a year earlier')}"
+                  if _ok(diff) else "")
         rows.append(Row(t("Inversión extranjera directa en Chile (12 meses)", "Foreign direct investment in Chile (12 months)"),
                         money(f, fdi[when]), f.period(when, "MONTHLY"), change, t("balanza de pagos", "balance of payments"),
                         d.released(f, "fa_fdi_liabilities", when)))

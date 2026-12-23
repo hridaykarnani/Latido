@@ -37,7 +37,7 @@ def test_readings_follow_the_signs(tmp_path):
         "US$ 3.000 millones netos en acciones y bonos del exterior. Las reservas internacionales del Banco Central bajaron "
         "en US$ 600 millones por transacciones.")
     assert position.reading == (
-        "Al 3er trim. 2026, los pasivos de Chile con el exterior superaban a sus activos en 15,5% del PIB (posición neta de "
+        "Al cierre del 3er trim. 2026, los pasivos de Chile con el exterior superaban a sus activos en 15,5% del PIB (posición neta de "
         "−15,5%, frente a −20,0% un año antes). Los fondos de pensiones tenían US$ 90.000 millones en el exterior y el Banco "
         "Central, US$ 45.000 millones en reservas internacionales.")
     write_flows(tmp_path / "other", portfolio=50.0, pensions=-10.0, reserves=5.0)
