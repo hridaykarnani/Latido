@@ -28,12 +28,12 @@ def index_from_changes(changes: pd.Series) -> pd.Series:
     return level
 
 
-def write_economy(root: Path, ine_through: pd.Timestamp = LAST + pd.DateOffset(months=1), seed: int = 3) -> dict:
+def write_economy(root: Path, ine_through: pd.Timestamp | None = None, seed: int = 3) -> dict:
     from chilelatido.site.nowcast import business_days
 
+    ine_through = LAST + pd.DateOffset(months=1) if ine_through is None else ine_through
     rng = np.random.default_rng(seed)
     series = root / "series"
-    months = pd.date_range("2007-01-01", LAST, freq="MS")
     ine_months = pd.date_range("2007-01-01", ine_through, freq="MS")
     growth = {name: pd.Series(rng.normal(2, 4, len(ine_months)), index=ine_months)
               for name in ("min", "man", "util", "ret")}

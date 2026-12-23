@@ -1,0 +1,45 @@
+# Scripts
+
+Command-line entry points. Each one's docstring has its usage. The `bde` workflow runs the pulls (see
+`docs/operations.md`), the `site` workflow runs the market pulls, the checks and the build. `tests/test_layout.py`
+fails if a script is missing here.
+
+## Data from the Banco Central (BDE API, token in `BCCHAPI_TOKEN`)
+
+| Script | What it does |
+|---|---|
+| `smoke_test.py` | Checks that the token works: the observed dollar for the last 30 days. |
+| `build_catalog.py` | Downloads the full BDE catalog into `registry/bde_catalog.csv` (a lookup table only). |
+| `find_series.py` | Searches the catalog by keywords, ignoring accents and case. |
+| `add_series.py` | Adds a series to `registry/core_series.csv` with the catalog's title. |
+| `pull_registry.py` | Pulls every registry series into the raw archive and `data/series/`. |
+| `check_staleness.py` | Warns about series older than their usual publication lag. |
+
+## Other sources
+
+| Script | What it does |
+|---|---|
+| `build_calendar.py` | The release calendar (`registry/calendar.csv`) from the Banco Central's and INE's calendars. |
+| `pull_ine_cpi.py` | INE's CPI price microdata: the share of prices that change (`data/ine/cpi_price_changes*.csv`). |
+| `pull_ine_cpi_products.py` | INE's CPI table by product and the inflation trend measures. |
+| `pull_ine_ene.py` | INE's ENE tables: underutilization, informality, sectors, hours and ages. |
+| `pull_ine_ene_flows.py` | Labor market flows from INE's ENE microdata (`data/ine/ene_flows.csv`). |
+| `pull_sp.py` | Formal jobs, unemployment-insurance claims and the extra-payments trigger (Superintendencia de Pensiones). |
+| `pull_cmf_ipsa.py` | The IPSA index fund's daily value from the CMF, for the daily IPSA estimate. |
+| `pull_ipsa.py` | The IPSA's official daily closes from the Santiago exchange's bulletins (licensed, not committed). |
+| `pull_bcrp.py` | EMBIG sovereign spreads from Peru's central bank. |
+| `pull_dipres.py` | Dipres's structural balance by year and the quarterly public finance reports' projections. |
+| `pull_global.py` | World markets: the VIX, the S&P 500 and bitcoin (licensed) and three FRED series (public). |
+| `pull_imf.py` | The IMF's World Economic Outlook through the DataMapper API. |
+| `check_cen.py` | Checks the CEN's API key (on hold). |
+| `inspect_source.py` | Fetches official pages or files and summarizes them, to write a parser (task `inspect`). |
+
+## Site and checks
+
+| Script | What it does |
+|---|---|
+| `record_nowcast.py` | Appends the site's IMACEC estimates to `data/nowcast/estimates.csv` as they are made. |
+| `check_measures.py` | Rebuilds each house measure in `measures/` and compares it with the site and the benchmarks. |
+| `build_site.py` | Builds the site into a folder (`_site/` by default). |
+| `check_no_secrets.py` | Fails a run if the BDE token appears in anything about to be published. |
+| `gh_notice.py` | Prints a text file as GitHub Actions annotations. |

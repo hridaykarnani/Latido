@@ -69,30 +69,42 @@ The site shows a curated set: fourteen headline figures, the four questions, sec
 ## Layout
 
 ```text
-chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
-                    tidy.py (data/series files), metrics.py (growth rates, labels), calendar.py (release
-                    calendars), releases.py (release dates), surprises.py (forecast surprises),
-                    ine.py (INE listings, CPI microdata), web.py (official pages), globalmarkets.py (VIX, S&P 500,
-                    bitcoin, FRED), imf.py (World Economic Outlook)
-chilelatido/site/   fmt.py (languages and formats), data.py, charts.py, home.py, sections.py, trade.py, fiscal.py,
-                    trackers.py, tracker_panels.py, labor_panels.py, sentiment.py, trade_credit.py, world.py,
-                    weo.py (Comparar países), peso_drivers.py (what moved the peso), long_rates.py (the 10-year
-                    yield in parts), nowcast.py (the next IMACEC), measures.py, pages.py
-scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
-                    pull_ine_cpi, pull_ine_cpi_products, pull_ine_ene, pull_sp, pull_ipsa, pull_cmf_ipsa, pull_global,
-                    pull_imf, check_measures, check_staleness, build_site, inspect_source, gh_notice, check_no_secrets
-measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md
-site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js
-registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv
+chilelatido/        bde.py (BDE API client), vintage.py (raw archive), pull.py (registry pull), tidy.py (data/series
+                    files), metrics.py (growth rates, labels), seasonal.py (the CPI's seasonal adjustment),
+                    calendar.py (release calendars), releases.py (release dates), surprises.py (forecast surprises),
+                    web.py (official pages and files), ine.py (INE listings, CPI tables and microdata, ENE tables),
+                    ene_flows.py (labor flows from ENE microdata), sp.py (pension regulator's files), cmf.py (IPSA
+                    index fund), bolsa.py and markets.py (the IPSA's official closes), bcrp.py (EMBIG spreads),
+                    dipres.py (structural balance, public finance reports), globalmarkets.py (VIX, S&P 500, bitcoin,
+                    FRED), imf.py (World Economic Outlook), cen.py (the CEN's API, on hold)
+chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), charts.py (chart specs), home.py and
+                    front.py (front page), sections.py (section pages), pages.py (menu, calendar, methods, about,
+                    rendering), search.py, ics.py, measures.py (house measures as the site computes them), and one
+                    module per topic: trackers.py, tracker_panels.py, nowcast.py (the next IMACEC), demand.py,
+                    households.py, productivity.py, composite.py, sentiment.py, labor_panels.py, labor_costs.py,
+                    cpi_parts.py, momentum.py, underlying.py, sticky.py, surveys.py, long_rates.py, fiscal.py,
+                    fiscal_parts.py, trade.py, capital.py, trade_credit.py, world.py, weo.py, currencies.py,
+                    peso_drivers.py
+scripts/            command-line entry points, listed in scripts/README.md
+measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md; the index
+                    is measures/README.md
+site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js,
+                    static/search.js, static/fonts (Archivo, SIL OFL)
+registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv,
+                    fiscal_targets.csv (the fiscal decrees' targets)
 data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
-data/ine/           CPI by product and its trend measures, the microdata price changes, the ENE tables
-                    (underutilization, informality) and the source records
+data/ine/           CPI by product and its trend measures, the microdata price changes, the ENE tables and labor
+                    flows, and the source records
+data/sp/            formal jobs, unemployment-insurance claims and the extra-payments trigger (pension regulator)
 data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate
+data/bcrp/          EMBIG sovereign spreads (Peru's central bank)
+data/dipres/        the structural balance by year and the public finance reports' projections (Dipres)
 data/fred/          the 10-year and 2-year Treasury yields and the broad dollar index (public domain, FRED)
 data/imf/           the IMF's World Economic Outlook, one file per indicator, and source.json (edition)
+data/nowcast/       the site's IMACEC estimates as they were made (append only)
 data/licensed/      the IPSA's official daily closes, the VIX, the S&P 500 and bitcoin (gitignored; site workflow cache)
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
-.github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
+.github/workflows/  tests.yml (offline tests), bde.yml (data pulls), site.yml (checks, build and publish)
 tests/              offline tests and synthetic fixtures
 docs/plan.md        the plan
 ```

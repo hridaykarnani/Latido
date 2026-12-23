@@ -18,3 +18,42 @@ run's annotations and on the page.
 Not rebuilt here: the price changes from INE's CPI microdata, which need the full microdata
 file (about 6 million rows) that the weekly INE job reads, and the labor market flows, which need
 INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records their SHA-256).
+
+## The measures
+
+32 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here.
+
+| Folder | Measure | Page | Benchmark against a published figure |
+|---|---|---|---|
+| [`composite_indicators`](composite_indicators/) | Composite activity and inflation indicators | Actividad |  |
+| [`gdp_tracker`](gdp_tracker/) | GDP tracker from the IMACEC | Actividad | yes |
+| [`household_income`](household_income/) | Households' real disposable income | Actividad |  |
+| [`imacec_nowcast`](imacec_nowcast/) | Next IMACEC | Actividad |  |
+| [`productivity`](productivity/) | Apparent labor productivity | Actividad |  |
+| [`regional_gdp`](regional_gdp/) | GDP by region | Actividad |  |
+| [`retail_28d`](retail_28d/) | Retail sales, 28 days | Actividad |  |
+| [`age_adjusted_rates`](age_adjusted_rates/) | Age-adjusted participation and employment rates | Empleo | yes |
+| [`formal_jobs`](formal_jobs/) | Formal jobs | Empleo |  |
+| [`labor_rates`](labor_rates/) | Employment and participation rates | Empleo | yes |
+| [`labor_tightness`](labor_tightness/) | Job ads per unemployed person | Empleo |  |
+| [`labor_underutilization`](labor_underutilization/) | Underutilization and informality | Empleo | yes |
+| [`real_wages`](real_wages/) | Real wages | Empleo |  |
+| [`unemployment_rise`](unemployment_rise/) | Rise in unemployment from its low | Empleo |  |
+| [`unit_labor_costs`](unit_labor_costs/) | Trend unit labor costs | Empleo |  |
+| [`cpi_components`](cpi_components/) | Components' contributions to 12-month inflation | Inflación | yes |
+| [`cpi_contributions`](cpi_contributions/) | Divisions' contributions to 12-month inflation | Inflación | yes |
+| [`cpi_momentum`](cpi_momentum/) | Inflation's pace over the last three months | Inflación | yes |
+| [`cpi_trend`](cpi_trend/) | Inflation trend: median and trimmed mean | Inflación | yes |
+| [`sticky_prices`](sticky_prices/) | Sticky and flexible prices | Inflación |  |
+| [`surprises`](surprises/) | CPI and IMACEC surprises | Inflación |  |
+| [`underlying_median`](underlying_median/) | Underlying inflation: the median of nine readings | Inflación |  |
+| [`credit`](credit/) | Real bank credit | Mercados |  |
+| [`ipsa_daily`](ipsa_daily/) | Daily IPSA | Mercados | yes |
+| [`long_rates`](long_rates/) | Long rates | Mercados |  |
+| [`market_expectations`](market_expectations/) | Inflation compensation and the swap-implied path | Mercados |  |
+| [`capital_flows`](capital_flows/) | Capital flows and the international investment position | Comercio | yes |
+| [`trade_credit`](trade_credit/) | Trade credit between firms | Comercio | yes |
+| [`trade_flows`](trade_flows/) | Trade balance and weekly flows | Comercio | yes |
+| [`fiscal_balance`](fiscal_balance/) | Fiscal balance, % of GDP | Fiscal |  |
+| [`fiscal_contributions`](fiscal_contributions/) | What drives tax revenue and spending | Fiscal |  |
+| [`peso_attribution`](peso_attribution/) | What moved the peso | Internacional |  |

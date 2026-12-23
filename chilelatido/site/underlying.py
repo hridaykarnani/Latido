@@ -10,7 +10,7 @@ import pandas as pd
 
 from chilelatido.seasonal import START, adjust, annualized
 from chilelatido.site.data import Data
-from chilelatido.site.fmt import F, _ok
+from chilelatido.site.fmt import F
 
 MEASURES = [  # registry key, Spanish, English
     ("cpi_index", "IPC (INE)", "CPI (INE)"),

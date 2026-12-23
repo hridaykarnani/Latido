@@ -3,7 +3,6 @@
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from chilelatido.seasonal import adjust, annualized
 from chilelatido.site.data import Data
