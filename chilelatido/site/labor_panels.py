@@ -536,6 +536,12 @@ def flows_section(d: Data, f: F) -> Section | None:
         before_en = (f" From {a} to {b}, {f.pct(now['e_to_u'], 1)} of the employed became unemployed, against "
                      f"{f.pct(prior['e_to_u'], 1)} in the same period of {year}, and {f.pct(now['u_to_e'], 1)} of the "
                      f"unemployed found a job, against {f.pct(prior['u_to_e'], 1)}.")
+    sex_es = sex_en = ""
+    if {"u_to_e_women", "u_to_e_men"} <= set(table.columns) and latest[["u_to_e_women", "u_to_e_men"]].notna().all():
+        sex_es = (f" Entre las mujeres desocupadas, {f.pct(latest['u_to_e_women'], 1)} encontró empleo; entre los hombres, "
+                  f"{f.pct(latest['u_to_e_men'], 1)}.")
+        sex_en = (f" Among unemployed women, {f.pct(latest['u_to_e_women'], 1)} found a job; among men, "
+                  f"{f.pct(latest['u_to_e_men'], 1)}.")
     calendar = table.set_index("month")
     loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
             (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]
@@ -545,10 +551,10 @@ def flows_section(d: Data, f: F) -> Section | None:
         t("Flujos del mercado laboral", "Labor market flows"),
         t(f"Entre {q0} y {q1}, {f.pct(latest['e_to_u'], 1)} de los ocupados quedó desocupado y {f.pct(latest['e_to_n'], 1)} "
           f"salió de la fuerza de trabajo, mientras {f.pct(latest['u_to_e'], 1)} de los desocupados encontró empleo."
-          + before_es,
+          + sex_es + before_es,
           f"Between {q0} and {q1}, {f.pct(latest['e_to_u'], 1)} of the employed became unemployed and "
           f"{f.pct(latest['e_to_n'], 1)} left the labor force, while {f.pct(latest['u_to_e'], 1)} of the unemployed found "
-          f"a job." + before_en),
+          f"a job." + sex_en + before_en),
         [chart(f, "chart-flows-loss", t("Ocupados que tres meses después estaban desocupados o fuera de la fuerza de trabajo, %",
                                         "Employed who three months later were unemployed or out of the labor force, %"),
                loss, since="2020-01-01", rows=12),

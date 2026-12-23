@@ -25,6 +25,7 @@ from chilelatido.calendar import _fold
 DATABASES_FOLDER = "83b8e18c-5d25-4229-8289-8882d4f21478"  # BASES DE DATOS on the employment page
 STATES = {1: "E", 2: "U", 3: "N"}
 COLUMNS = ["idrph", "activ", "fact_cal", "edad"]
+OPTIONAL = ["sexo"]  # 1 man, 2 woman
 TITLE = re.compile(r"ene\s+(\d{4})\s+(\d{1,2})\s+([a-z]{3})", re.I)
 
 
@@ -51,10 +52,11 @@ def read_ene_csv(data: bytes) -> pd.DataFrame:
     missing = [c for c in COLUMNS if c not in names]
     if missing:
         raise ValueError(f"ENE database: missing columns {missing}")
-    frame = pd.read_csv(io.StringIO(text), sep=sep, dtype=str, usecols=lambda c: c.strip().strip('"').lower() in COLUMNS)
+    wanted = COLUMNS + OPTIONAL
+    frame = pd.read_csv(io.StringIO(text), sep=sep, dtype=str, usecols=lambda c: c.strip().strip('"').lower() in wanted)
     frame.columns = [c.strip().strip('"').lower() for c in frame.columns]
     out = pd.DataFrame({"idrph": frame["idrph"].str.strip()})
-    for column in ("activ", "edad"):
+    for column in ("activ", "edad") + tuple(c for c in OPTIONAL if c in frame.columns):
         out[column] = pd.to_numeric(frame[column].str.strip(), errors="coerce")
     out["fact_cal"] = pd.to_numeric(frame["fact_cal"].str.strip().str.replace(",", ".", regex=False), errors="coerce")
     return out.dropna(subset=["idrph", "activ", "fact_cal"])
@@ -70,10 +72,13 @@ def stock_rates(frame: pd.DataFrame) -> dict:
             "employment_rate": employed / total * 100 if total else float("nan")}
 
 
-def transitions(before: pd.DataFrame, after: pd.DataFrame) -> dict:
+def transitions(before: pd.DataFrame, after: pd.DataFrame, sex: int | None = None) -> dict:
     """Weighted transition rates between employment (E), unemployment (U) and inactivity (N), %, for the people aged
-    15 and over in ``before`` found again in ``after``; plus the weighted share of them that was found."""
+    15 and over in ``before`` found again in ``after`` (only men, 1, or women, 2, with ``sex``); plus the weighted share
+    of them that was found."""
     first = before[(before["edad"] >= 15) & before["activ"].isin(STATES)].drop_duplicates("idrph")
+    if sex is not None:
+        first = first[first["sexo"] == sex] if "sexo" in first else first.iloc[0:0]
     second = after[after["activ"].isin(STATES)].drop_duplicates("idrph")[["idrph", "activ"]]
     matched = first.merge(second, on="idrph", suffixes=("", "_after"))
     out = {"matched_share": float(matched["fact_cal"].sum() / first["fact_cal"].sum() * 100) if len(first) else float("nan"),

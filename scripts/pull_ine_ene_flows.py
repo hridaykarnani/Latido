@@ -31,6 +31,7 @@ from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine" / "ene_flows.csv"
 STATE = ROOT / "data" / "ine" / "ene_flows_source.json"
+FORMAT = 2  # bump when the output's columns change, so unchanged databases are read again (2: rates by sex)
 
 
 def csv_files(session: requests.Session, years: int = 4) -> dict[tuple[int, int], str]:
@@ -63,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     needed = sorted({key for pair in pairs for key in pair})
     wanted = {f"{y}-{m:02d}": files[(y, m)] for y, m in needed}
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    if OUT.exists() and {k: v["url"] for k, v in state.get("files", {}).items()} == wanted:
+    if OUT.exists() and state.get("format") == FORMAT and {k: v["url"] for k, v in state.get("files", {}).items()} == wanted:
         print(f"ENE databases unchanged since {state.get('retrieved_at', '?')}; nothing to do.")
         return 0
     frames, sources = {}, {}
@@ -84,12 +85,15 @@ def main(argv: list[str] | None = None) -> int:
     for before, after in pairs:
         row = {"month": quarter_end(*after).strftime("%Y-%m-%d"), "from_month": quarter_end(*before).strftime("%Y-%m-%d")}
         row.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in transitions(frames[before], frames[after]).items()})
+        for sex, label in ((2, "women"), (1, "men")):
+            by_sex = transitions(frames[before], frames[after], sex=sex)
+            row.update({f"{k}_{label}": round(by_sex[k], 4) for k in ("e_to_u", "u_to_e")})
         rows.append(row)
     table = pd.DataFrame(rows)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUT, index=False)
     STATE.write_text(json.dumps({"retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                                 "files": sources}, indent=1) + "\n")
+                                 "format": FORMAT, "files": sources}, indent=1) + "\n")
     print(f"Wrote {len(table)} pairs to {OUT.relative_to(ROOT)}:")
     print(table.to_string(index=False))
     return 0

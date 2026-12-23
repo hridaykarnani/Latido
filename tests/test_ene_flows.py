@@ -66,3 +66,9 @@ def test_flows_section_reads_the_latest_pair(tmp_path):
         "mientras 35,0% de los desocupados encontró empleo. Del trimestre may–jul 2026 al ago–oct 2026, 2,6% de los "
         "ocupados quedó desocupado, frente a 2,0% en el mismo período de 2025, y 35,0% de los desocupados encontró empleo, "
         "frente a 40,0%.")
+
+
+def test_transitions_by_sex():
+    before = read_ene_csv(b"idrph;edad;activ;fact_cal;sexo\nw1;30;2;1;2\nw2;30;2;1;2\nm1;30;2;1;1\n")  # synthetic
+    after = read_ene_csv(b"idrph;edad;activ;fact_cal;sexo\nw1;30;1;1;2\nw2;30;2;1;2\nm1;30;2;1;1\n")
+    assert transitions(before, after, sex=2)["u_to_e"] == 50.0 and transitions(before, after, sex=1)["u_to_e"] == 0.0
