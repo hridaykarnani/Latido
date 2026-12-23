@@ -315,6 +315,7 @@ main:focus { outline: none; }
 .base-line { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
 .ref-line { stroke: var(--slate); stroke-width: 1.25; stroke-dasharray: 5 4; }
 .series-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.series-line.dashed { stroke-dasharray: 2 5; }  /* projections: dots, not a different line */
 .slot-1 { stroke: var(--series-1); } .slot-2 { stroke: var(--series-2); } .slot-3 { stroke: var(--series-3); }
 .slot-4 { stroke: var(--series-4); }
 .fill-1 { fill: var(--series-1); } .fill-2 { fill: var(--series-2); } .fill-3 { fill: var(--series-3); }
@@ -342,11 +343,14 @@ main:focus { outline: none; }
 .tooltip .tt-row span { color: var(--slate); }
 .tooltip .legend-key { width: 12px; }
 
-/* Levels and changes: a two-part switch above the chart. */
+/* Levels and changes: a two-part switch above the chart. A switch with more views than the width holds scrolls
+   sideways on phones, as the menu does. */
 .chart-switch { margin-top: 18px; min-width: 0; }
 .chart-switch > .chart { margin-top: 10px; }
-.view-buttons { display: inline-flex; border: 1px solid var(--axis); border-radius: 3px; max-width: 100%; }
-.view-buttons button { font: inherit; font-size: 13.5px; color: var(--slate); background: transparent; border: 0;
+.view-buttons { display: inline-flex; border: 1px solid var(--axis); border-radius: 3px; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none; }
+.view-buttons::-webkit-scrollbar { display: none; }
+.view-buttons button { flex: none; font: inherit; font-size: 13.5px; color: var(--slate); background: transparent; border: 0;
   padding: 4px 12px; min-height: 30px; cursor: pointer; white-space: nowrap; }
 .view-buttons button + button { border-left: 1px solid var(--axis); }
 .view-buttons button:hover { color: var(--ink); background: var(--wash); }
@@ -388,6 +392,30 @@ main:focus { outline: none; }
 .page-section .t-grid { margin-top: 18px; }
 .t-grid.single { grid-template-columns: minmax(0, 1fr); }
 .t-card { min-width: 0; }
+/* Comparar países: the chosen economies as chips, each with its line's color and a remove button, then a list to add
+   another. It sits above the charts' view buttons. */
+.picker { margin: 16px 0 6px; }
+.picker-label { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.picker-hint { margin-left: 6px; font-weight: 400; font-size: 13.5px; color: var(--slate); }
+.picker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pick { display: inline-flex; align-items: center; gap: 7px; padding: 2px 3px 2px 11px; border: 1px solid var(--axis);
+  border-radius: 999px; font-size: 14px; line-height: 1.4; color: var(--ink); background: var(--paper); }
+.pick-swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--axis); }
+.pick[data-slot="1"] .pick-swatch { background: var(--series-1); }
+.pick[data-slot="2"] .pick-swatch { background: var(--series-2); }
+.pick[data-slot="3"] .pick-swatch { background: var(--series-3); }
+.pick[data-slot="4"] .pick-swatch { background: var(--series-4); }
+.pick-remove { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--slate); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; }
+.pick-remove:hover { background: var(--wash); color: var(--ink); }
+.pick-remove:focus-visible { outline: 2px solid var(--lapis); outline-offset: 1px; }
+.pick-remove:disabled { visibility: hidden; }
+.picker-add { font: inherit; font-size: 14px; color: var(--ink); background: var(--paper); border: 1px dashed var(--slate);
+  border-radius: 999px; padding: 4px 12px; max-width: 100%; cursor: pointer; }
+.picker-add:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
+.picker-add:disabled { color: var(--slate); border-color: var(--axis); cursor: not-allowed; }
+
 /* A section whose chart and latest-reading table share the width, half each (Internacional). */
 .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .side-main, .side-table { min-width: 0; }

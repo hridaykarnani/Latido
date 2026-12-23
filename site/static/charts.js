@@ -489,14 +489,25 @@
         steps.sort(function (a, b) { return a - b; });
         var usual = steps.length ? steps[Math.floor(steps.length / 2)] : 0;
         var breakAfter = usual >= 25 * DAY ? 1.5 * usual : Infinity;
-        s.pts.forEach(function (p, i) {
-          var jump = i > 0 && p.t - s.pts[i - 1].t > breakAfter;
-          d += (i && !jump ? "L" : "M") + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1);
-          // A point cut off on both sides would draw nothing: mark it with a small dot.
-          var next = s.pts[i + 1];
-          var alone = (i === 0 || jump) && (!next || next.t - p.t > breakAfter);
-          if (alone && s.pts.length > 1) el("circle", { cx: X(p.t), cy: Y(p.v), r: 2.5, "class": "dot-mark fill-" + s.slot }, svg);
-        });
+        var trace = function (pts) {
+          var path = "";
+          pts.forEach(function (p, i) {
+            var jump = i > 0 && p.t - pts[i - 1].t > breakAfter;
+            path += (i && !jump ? "L" : "M") + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1);
+            // A point cut off on both sides would draw nothing: mark it with a small dot.
+            var next = pts[i + 1];
+            var alone = (i === 0 || jump) && (!next || next.t - p.t > breakAfter);
+            if (alone && pts.length > 1) el("circle", { cx: X(p.t), cy: Y(p.v), r: 2.5, "class": "dot-mark fill-" + s.slot }, svg);
+          });
+          return path;
+        };
+        // Projections (the IMF's, say) are dashed from spec.dashFrom on, joined to the last observed point.
+        var dashT = spec.dashFrom && s.kind === "line" ? parse(spec.dashFrom) : null;
+        var observed = dashT ? s.pts.filter(function (p) { return p.t < dashT; }) : s.pts;
+        var projected = dashT ? s.pts.filter(function (p) { return p.t >= dashT; }) : [];
+        if (projected.length && observed.length) projected.unshift(observed[observed.length - 1]);
+        d = observed.length > 1 ? trace(observed) : "";
+        if (projected.length > 1) el("path", { d: trace(projected), "class": "series-line dashed slot-" + s.slot }, svg);
       } else if (s.kind === "step") {
         s.pts.forEach(function (p, i) {
           d += i ? "H" + X(p.t).toFixed(1) + "V" + Y(p.v).toFixed(1) : "M" + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1);
@@ -607,7 +618,8 @@
       tip.textContent = "";
       var head = document.createElement("div");
       head.className = "tt-date";
-      head.textContent = fmtDate(t, spec.xfmt, lang);
+      head.textContent = fmtDate(t, spec.xfmt, lang) +
+        (spec.dashFrom && spec.projected && t >= Date.parse(spec.dashFrom) ? " (" + spec.projected + ")" : "");
       tip.appendChild(head);
       var rows = 0;
       // A stack's total comes first in the tooltip, then its parts.
@@ -687,8 +699,11 @@
     });
   }
   function svgEl(tag, attrs, parent) { return el(tag, attrs, parent); }
+  var RANGE_YEARS = { es: [["10A", 10], ["20A", 20], ["Todo", 0]], en: [["10Y", 10], ["20Y", 20], ["Max", 0]] };
   function rangeBar(figure, spec, full, win) {
     var lang = spec.lang || "en", text = RANGE_TEXT[lang] || RANGE_TEXT.en;
+    // Annual data: one or five years would show a handful of points, so the presets are decades.
+    if (spec.xfmt === "year") text = { presets: RANGE_YEARS[lang] || RANGE_YEARS.en, start: text.start, end: text.end, group: text.group };
     var ext = extent(full), lo = ext[0], hi = ext[1];
     var bar = figure._range;
     if (!bar) {
@@ -971,6 +986,181 @@
     var hash = (location.hash || "").replace("#", "");
     if (hash !== "en" && hash !== "es") goToHash();
   });
+
+  // Country pickers (Internacional, Comparar países): chips name the economies the charts of one switch draw, each with
+  // a remove button, and a list adds another, up to four. Each chart's spec carries all of them in "pool". The chosen
+  // ones become its series, each keeping its color (slot) while it stays chosen, so a change never repaints the others,
+  // and a new one takes the color that was freed. Both language versions share the choice, which this browser
+  // remembers. The data table and the CSV link follow it.
+  var PICKS = {};
+  function pickerState(box) {
+    var key = box.getAttribute("data-key");
+    if (PICKS[key]) return PICKS[key];
+    var max = +box.getAttribute("data-max") || 4, valid = {}, picks = [];
+    var options = box.querySelectorAll("select.picker-add option");
+    for (var i = 0; i < options.length; i++) if (options[i].value) valid[options[i].value] = true;
+    try {
+      var saved = JSON.parse(window.localStorage.getItem("latido-picks-" + key) || "null");
+      if (Object.prototype.toString.call(saved) === "[object Array]") {
+        var codes = {}, slots = {};
+        saved.forEach(function (p) {
+          if (!p || typeof p[0] !== "string" || !valid[p[0]] || codes[p[0]]) return;
+          var slot = +p[1];
+          if (!(slot >= 1 && slot <= max) || slots[slot]) return;
+          codes[p[0]] = slots[slot] = true;
+          picks.push([p[0], slot]);
+        });
+      }
+    } catch (err) { picks = []; }
+    if (!picks.length) {
+      picks = (box.getAttribute("data-default") || "").split(",").filter(function (c) { return valid[c]; })
+        .slice(0, max).map(function (c, n) { return [c, n + 1]; });
+    }
+    PICKS[key] = { key: key, max: max, picks: picks.slice(0, max), target: box.getAttribute("data-target") };
+    return PICKS[key];
+  }
+  function freeSlot(state) {
+    var used = {};
+    state.picks.forEach(function (p) { used[p[1]] = true; });
+    for (var n = 1; n <= state.max; n++) if (!used[n]) return n;
+    return 0;
+  }
+  function bySlot(state) {
+    return state.picks.slice().sort(function (a, b) { return a[1] - b[1]; });
+  }
+  function valueOn(pts, t) {
+    for (var i = 0; i < pts.length; i++) if (pts[i].t === t) return pts[i].v;
+    return null;
+  }
+  function fillTable(figure, spec) {
+    var table = figure.querySelector(".chart-table table");
+    if (!table) return;
+    var lang = spec.lang || "en", y = spec.y || { unit: "", decimals: 1 }, series = normalize(spec);
+    var projected = spec.dashFrom ? Date.parse(spec.dashFrom) : Infinity;
+    var seen = {};
+    series.forEach(function (s) { s.pts.forEach(function (p) { seen[p.t] = true; }); });
+    var times = Object.keys(seen).map(Number).sort(function (a, b) { return b - a; }).slice(0, 14);
+    var head = table.querySelector("thead tr"), body = table.querySelector("tbody");
+    head.textContent = "";
+    body.textContent = "";
+    var cell = function (tag, text, parent, cls) {
+      var c = document.createElement(tag);
+      c.textContent = text;
+      if (tag === "th") c.setAttribute("scope", parent === head ? "col" : "row");
+      if (cls) c.className = cls;
+      parent.appendChild(c);
+    };
+    cell("th", lang === "es" ? "Período" : "Period", head);
+    series.forEach(function (s) { cell("th", s.name, head); });
+    times.forEach(function (t) {
+      var tr = document.createElement("tr");
+      cell("th", fmtDate(t, spec.xfmt, lang) + (t >= projected && spec.projected ? " (" + spec.projected + ")" : ""), tr);
+      series.forEach(function (s) { cell("td", fmtVal(valueOn(s.pts, t), y, lang), tr, "num"); });
+      body.appendChild(tr);
+    });
+  }
+  function fillCsv(figure, spec) {
+    var link = figure.querySelector(".chart-download a");
+    if (!link || !window.Blob || !window.URL) return;
+    var lang = spec.lang || "en", series = normalize(spec), seen = {};
+    series.forEach(function (s) { s.pts.forEach(function (p) { seen[p.t] = true; }); });
+    var quote = function (x) { return /[",]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    var lines = [[lang === "es" ? "fecha" : "date"].concat(series.map(function (s) { return quote(s.name); })).join(",")];
+    Object.keys(seen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (t) {
+      lines.push([new Date(t).toISOString().slice(0, 10)].concat(series.map(function (s) {
+        var v = valueOn(s.pts, t);
+        return v === null || v === undefined ? "" : String(v);
+      })).join(","));
+    });
+    if (link._blob) URL.revokeObjectURL(link._blob);
+    link._blob = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+    link.href = link._blob;
+    var body = figure.querySelector(".chart-body");
+    link.setAttribute("download", (body ? body.id : "datos") + ".csv");
+  }
+  function renderPicker(box, state) {
+    var list = box.querySelector(".picks"), select = box.querySelector("select.picker-add");
+    if (!list || !select) return;
+    var options = select.querySelectorAll("option"), names = {}, chosen = {};
+    for (var i = 0; i < options.length; i++) if (options[i].value) names[options[i].value] = options[i].textContent;
+    list.textContent = "";
+    bySlot(state).forEach(function (p) {
+      chosen[p[0]] = true;
+      var name = names[p[0]] || p[0];
+      var li = document.createElement("li");
+      li.className = "pick";
+      li.setAttribute("data-code", p[0]);
+      li.setAttribute("data-slot", String(p[1]));
+      var swatch = document.createElement("span");
+      swatch.className = "pick-swatch";
+      swatch.setAttribute("aria-hidden", "true");
+      var label = document.createElement("span");
+      label.className = "pick-name";
+      label.textContent = name;
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "pick-remove";
+      remove.setAttribute("aria-label", (box.getAttribute("data-remove") || "") + " " + name);
+      remove.textContent = "\u00d7";
+      remove.disabled = state.picks.length <= 1;  // at least one economy stays on the chart
+      li.appendChild(swatch);
+      li.appendChild(label);
+      li.appendChild(remove);
+      list.appendChild(li);
+    });
+    for (var j = 0; j < options.length; j++) if (options[j].value) options[j].disabled = !!chosen[options[j].value];
+    var full = state.picks.length >= state.max;
+    select.disabled = full;
+    select.value = "";
+    if (options.length && !options[0].value) {
+      options[0].textContent = box.getAttribute(full ? "data-full" : "data-add") || options[0].textContent;
+    }
+    box.hidden = false;
+  }
+  function applyPicks(state) {
+    var boxes = document.querySelectorAll('.picker[data-key="' + state.key + '"]');
+    for (var b = 0; b < boxes.length; b++) renderPicker(boxes[b], state);
+    var figures = document.querySelectorAll('.chart-switch[data-key="' + state.target + '"] figure.chart');
+    var ordered = bySlot(state);
+    for (var g = 0; g < figures.length; g++) {
+      var figure = figures[g];
+      var spec = figure._spec || (figure._spec = JSON.parse(figure.querySelector(".chart-spec").textContent));
+      var byCode = {};
+      (spec.pool || []).forEach(function (p) { byCode[p.code] = p; });
+      spec.series = ordered.filter(function (p) { return byCode[p[0]]; })
+        .map(function (p) { return { name: byCode[p[0]].name, slot: p[1], kind: "line", d: byCode[p[0]].d }; });
+      figure._full = null;
+      try { fillTable(figure, spec); fillCsv(figure, spec); } catch (err) { /* the table keeps its last content */ }
+      var chartBody = figure.querySelector(".chart-body");
+      if (chartBody && chartBody.clientWidth) { try { draw(figure); } catch (err) { /* the table stays */ } }
+    }
+    try { window.localStorage.setItem("latido-picks-" + state.key, JSON.stringify(state.picks)); } catch (err) { /* private mode */ }
+  }
+  var pickerBoxes = document.querySelectorAll(".picker");
+  for (var pk = 0; pk < pickerBoxes.length; pk++) {
+    (function (box) {
+      var state = pickerState(box);
+      box.addEventListener("change", function (ev) {
+        var select = ev.target;
+        if (!select || !select.classList || !select.classList.contains("picker-add") || !select.value) return;
+        var code = select.value, known = state.picks.some(function (p) { return p[0] === code; });
+        if (!known && state.picks.length < state.max) state.picks.push([code, freeSlot(state)]);
+        applyPicks(state);
+        select.focus();
+      });
+      box.addEventListener("click", function (ev) {
+        var button = ev.target && ev.target.closest ? ev.target.closest(".pick-remove") : null;
+        if (!button || button.disabled) return;
+        var item = button.closest(".pick"), code = item ? item.getAttribute("data-code") : null;
+        if (!code || state.picks.length <= 1) return;
+        state.picks = state.picks.filter(function (p) { return p[0] !== code; });
+        applyPicks(state);
+        var select = box.querySelector("select.picker-add");
+        if (select) select.focus();  // the button is gone: keep the keyboard in the picker
+      });
+    })(pickerBoxes[pk]);
+  }
+  Object.keys(PICKS).forEach(function (k) { applyPicks(PICKS[k]); });
 
   // On narrow screens the menu scrolls sideways: bring the current page's item into view.
   function showCurrentNav() {

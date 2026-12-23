@@ -26,6 +26,8 @@ def _chart_entries(slug: str, es, en, where: tuple[str, str]) -> list[list[str]]
     """One entry per chart; a levels/changes switch gives one per view, so a search for the change opens that view."""
     out = []
     for c_es, c_en in zip(es, en):
+        if getattr(c_es, "is_picker", False):
+            continue
         if c_es.is_switch:
             views = zip(c_es.views, c_en.views, c_es.labels, c_en.labels)
         else:

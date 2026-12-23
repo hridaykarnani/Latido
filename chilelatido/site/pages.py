@@ -112,6 +112,8 @@ def page_charts(vs: list[Version]):
             panels += list(section.panels)
         for panel in panels:
             for chart in panel.charts:
+                if getattr(chart, "is_picker", False):
+                    continue
                 yield from (chart.views if chart.is_switch else [chart])
 
 
@@ -122,17 +124,23 @@ def share_chart_data(charts) -> dict:
     import hashlib
 
     store: dict[str, dict] = {}
-    for chart in charts:
-        spec = dict(chart.spec)
+
+    def move(items: list) -> list:
         moved = []
-        for item in spec.get("series", []):
+        for item in items:
             if "t" in item and "v" in item:
                 payload = json.dumps([item["t"], item["v"]], separators=(",", ":"))
                 key = hashlib.sha1(payload.encode()).hexdigest()[:12]
                 store[key] = {"t": item["t"], "v": item["v"]}
                 item = {k: v for k, v in item.items() if k not in ("t", "v")} | {"d": key}
             moved.append(item)
-        spec["series"] = moved
+        return moved
+
+    for chart in charts:
+        spec = dict(chart.spec)
+        spec["series"] = move(spec.get("series", []))
+        if "pool" in spec:  # every economy a picker can choose (chilelatido.site.weo), stored once too
+            spec["pool"] = move(spec["pool"])
         chart.page_spec = spec
     return store
 

@@ -1438,9 +1438,11 @@ def international_page(d: Data, f: F) -> Page:
         sections.append(currencies)
     from chilelatido.site.world import world_markets_section  # imports this module
 
-    world = world_markets_section(d, f)
-    if world is not None:
-        sections.insert(0, world)  # the page opens with the world's markets
+    from chilelatido.site.weo import compare_section
+
+    world, compare = world_markets_section(d, f), compare_section(d, f)
+    # The page opens with the world's markets, then the comparison of economies the reader picks.
+    sections[:0] = [s for s in (world, compare) if s is not None]
     return Page("internacional", t("Internacional", "International"), t(
         "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación, tasas y monedas, y los mercados "
         "globales.",
