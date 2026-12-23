@@ -658,6 +658,21 @@ def extra_payments_panel(d: Data, f: F) -> Panel | None:
             break
         streak += 1
     since = f.rolling_quarter(table.index[-streak])
+    # The previous spell with the payments on, if any, for context.
+    flags = table["activated"].astype(bool)
+    earlier = flags.iloc[: len(flags) - streak] if latest["activated"] else flags
+    before_es = before_en = ""
+    if earlier.any():
+        end = earlier[earlier].index[-1]
+        start = end
+        for month in reversed(earlier.loc[:end].index):
+            if not earlier[month]:
+                break
+            start = month
+        before_es = (f" La vez anterior estuvieron activados del trimestre {f.rolling_quarter(start)} al "
+                     f"{f.rolling_quarter(end)}.")
+        before_en = (f" They were last on from the {f.rolling_quarter(start)} quarter to the {f.rolling_quarter(end)} "
+                     f"quarter.")
     if latest["activated"]:
         lead_es = (f"En {quarter}, la tasa de desocupación ({f.pct(latest['rate'], 2)}) superó en {f.num(gap, 2)} puntos la "
                    f"tasa que activa los giros adicionales del seguro de cesantía ({f.pct(latest['threshold'], 2)}: el "
@@ -680,7 +695,7 @@ def extra_payments_panel(d: Data, f: F) -> Panel | None:
                    f"payments apply.")
     return Panel(
         t("El gatillo de los giros adicionales", "The extra-payments trigger"),
-        t(lead_es, lead_en),
+        t(lead_es + before_es, lead_en + before_en),
         [chart(f, "chart-extra-payments", t("Tasa de desocupación y tasa de activación, %", "Unemployment rate and trigger rate, %"),
                [(t("Tasa de desocupación (INE)", "Unemployment rate (INE)"), table["rate"], 1),
                 (t("Tasa de activación (promedio de 4 años + 1 punto)", "Trigger rate (4-year average + 1 point)"),
