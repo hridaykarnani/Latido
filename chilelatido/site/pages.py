@@ -527,6 +527,18 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Copper, lithium and oil prices are shown as indices (January 2024 average = 100) to compare their moves on one "
               "axis; the text gives the prices in dollars. Lithium and oil are reference values from international sources "
               "published by the Banco Central; WTI usually arrives a week late."),
+            t("Flujos de capital: la cuenta financiera mensual de la balanza de pagos del Banco Central, en sumas de 12 meses. "
+              "Sigue el sexto manual del FMI: un flujo positivo de pasivos (inversión extranjera directa en Chile, compras "
+              "netas de acciones y bonos chilenos por no residentes) es dinero que entra; uno positivo de activos (inversión "
+              "de cartera de los fondos de pensiones en el exterior, reservas) es dinero que residentes ponen afuera. La "
+              "posición de inversión internacional neta son los activos menos los pasivos con el exterior al cierre de cada "
+              "trimestre, como porcentaje del PIB que calcula el Banco Central.",
+              "Capital flows: the Banco Central's monthly balance-of-payments financial account, as 12-month sums. It follows "
+              "the IMF's sixth manual: a positive flow of liabilities (foreign direct investment in Chile, non-residents' net "
+              "purchases of Chilean shares and bonds) is money coming in; a positive flow of assets (pension funds' portfolio "
+              "investment abroad, reserves) is money residents put abroad. The net international investment position is "
+              "assets minus liabilities with the rest of the world at the end of each quarter, as the Banco Central's share "
+              "of GDP."),
         ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
             t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "
