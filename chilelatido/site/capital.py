@@ -107,19 +107,28 @@ def position_panel(d: Data, f: F) -> Panel | None:
         before_es = f" (posición neta de {f.pct(value, 1, signed=True)}, frente a {f.pct(year_ago, 1, signed=True)} un año antes)"
         before_en = f" (a net position of {f.pct(value, 1, signed=True)}, against {f.pct(year_ago, 1, signed=True)} a year earlier)"
     extra_es = extra_en = ""
+    debt = d("external_debt_gdp")
+    if debt is not None and when in debt.index and _ok(debt[when]):
+        debt_ago = debt.get(when - pd.DateOffset(years=1), float("nan"))
+        change_es = f", frente a {f.pct(debt_ago, 1)} un año antes" if _ok(debt_ago) else ""
+        change_en = f", against {f.pct(debt_ago, 1)} a year earlier" if _ok(debt_ago) else ""
+        extra_es += f" La deuda externa bruta equivalía a {f.pct(debt[when], 1)} del PIB{change_es}."
+        extra_en += f" Gross external debt was {f.pct(debt[when], 1)} of GDP{change_en}."
     reserves, pensions = d("iip_reserves"), d("iip_pension_assets")
     if reserves is not None and pensions is not None and when in reserves.index and when in pensions.index:
-        extra_es = (f" Los fondos de pensiones tenían {money(f, pensions[when])} en el exterior y el Banco Central, "
-                    f"{money(f, reserves[when])} en reservas internacionales.")
-        extra_en = (f" Pension funds held {money(f, pensions[when])} abroad and the Banco Central "
-                    f"{money(f, reserves[when])} in international reserves.")
+        extra_es += (f" Los fondos de pensiones tenían {money(f, pensions[when])} en el exterior y el Banco Central, "
+                     f"{money(f, reserves[when])} en reservas internacionales.")
+        extra_en += (f" Pension funds held {money(f, pensions[when])} abroad and the Banco Central "
+                     f"{money(f, reserves[when])} in international reserves.")
     return Panel(
         t("Posición de inversión internacional", "International investment position"),
         t(lead_es + before_es + "." + extra_es, lead_en + before_en + "." + extra_en),
-        [chart(f, "chart-niip", t("Posición de inversión internacional neta, % del PIB",
-                                  "Net international investment position, % of GDP"),
-               [(t("Posición neta", "Net position"), ratio, 1)], since="2008-01-01", xfmt="quarter", frequency="QUARTERLY",
-               refs=[{"name": "", "value": 0}], fmt=lambda v: f.pct(v, 1, signed=True), rows=12)]
+        [chart(f, "chart-niip", t("Posición de inversión internacional neta y deuda externa bruta, % del PIB",
+                                  "Net international investment position and gross external debt, % of GDP"),
+               [(t("Posición neta", "Net position"), ratio, 1)]
+               + ([(t("Deuda externa bruta", "Gross external debt"), debt, 4)] if debt is not None else []),
+               since="2008-01-01", xfmt="quarter", frequency="QUARTERLY", refs=[{"name": "", "value": 0}],
+               fmt=lambda v: f.pct(v, 1, signed=True), rows=12)]
         + ([chart(f, "chart-iip-holders", t("Activos en el exterior, US$ miles de millones", "Assets abroad, US$ billions"),
                   [(t("Fondos de pensiones", "Pension funds"), pensions / 1000, 2),
                    (t("Reservas del Banco Central", "Banco Central reserves"), reserves / 1000, 3)],
@@ -127,10 +136,12 @@ def position_panel(d: Data, f: F) -> Panel | None:
            if reserves is not None and pensions is not None else []),
         t("Banco Central de Chile: activos menos pasivos financieros de los residentes con el resto del mundo, al cierre de "
           "cada trimestre, como porcentaje del PIB de los últimos cuatro trimestres. Cambia con los flujos y también con "
-          "los precios de los activos y el tipo de cambio.",
+          "los precios de los activos y el tipo de cambio. La deuda externa bruta suma los pasivos en forma de deuda "
+          "(préstamos, bonos, créditos comerciales, depósitos), sin acciones ni inversión directa en capital.",
           "Banco Central de Chile: residents' financial assets minus liabilities with the rest of the world at the end of "
           "each quarter, as a share of GDP over the last four quarters. It moves with flows and also with asset prices and "
-          "the exchange rate."),
+          "the exchange rate. Gross external debt adds up the liabilities that take the form of debt (loans, bonds, trade "
+          "credit, deposits), leaving out shares and equity in direct investment."),
     )
 
 
