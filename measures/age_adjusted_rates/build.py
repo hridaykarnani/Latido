@@ -59,7 +59,7 @@ def benchmarks(root: Path) -> list:
         return []
     return [b for b in [benchmark("Participación de los seis tramos de edad frente a la de la BDE, mismo trimestre",
                                   "Participation of the six age groups against the BDE's, same quarter",
-                                  entry(when, actual[when]), entry(when, national[when]), 0.15)] if b is not None]
+                                  entry(when, actual[when]), entry(when, national[when]), 0.01)] if b is not None]
 
 
 if __name__ == "__main__":
