@@ -182,6 +182,14 @@
     var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
     var xs = [], ys = [];
     series.forEach(function (s) { s.pts.forEach(function (p) { xs.push(p.x); ys.push(p.y); }); });
+    // A two-by-two: the axes cross at a reference point, set in the middle so all four quadrants show.
+    var cross = spec.xy.cross;
+    if (cross) {
+      var rx = Math.max.apply(null, xs.map(function (v) { return Math.abs(v - cross.x); })) || 1;
+      var ry = Math.max.apply(null, ys.map(function (v) { return Math.abs(v - cross.y); })) || 1;
+      xs.push(cross.x - rx, cross.x + rx);
+      ys.push(cross.y - ry, cross.y + ry);
+    }
     var tx = niceTicks(Math.min.apply(null, xs), Math.max.apply(null, xs), Math.max(3, Math.floor(plotW / 80)));
     var ty = niceTicks(Math.min.apply(null, ys), Math.max.apply(null, ys), 4);
     var xa = tx[0], xb = tx[tx.length - 1], ya = ty[0], yb = ty[ty.length - 1];
@@ -202,6 +210,24 @@
     el("line", { x1: m.left, x2: m.left + plotW, y1: m.top + plotH, y2: m.top + plotH, "class": "base-line" }, svg);
     var xname = el("text", { x: m.left + plotW, y: height - 4, "text-anchor": "end", "class": "axis-name" }, svg);
     xname.textContent = ax.label;
+    if (cross) {
+      el("line", { x1: X(cross.x), x2: X(cross.x), y1: m.top, y2: m.top + plotH, "class": "base-line" }, svg);
+      el("line", { x1: m.left, x2: m.left + plotW, y1: Y(cross.y), y2: Y(cross.y), "class": "base-line" }, svg);
+      // Quadrant names in the corners: top left, top right, bottom left, bottom right.
+      // On a narrow chart each name takes two lines, split at its comma, so the left and right names do not meet.
+      var narrow = plotW < 460;
+      (cross.labels || []).forEach(function (text, i) {
+        var right = i % 2 === 1, bottom = i > 1;
+        var lines = narrow ? text.split(/,\s*/) : [text];
+        var x = right ? m.left + plotW - 6 : m.left + 6;
+        var y = bottom ? m.top + plotH - 8 - (lines.length - 1) * 13 : m.top + 12;
+        var q = el("text", { x: x, y: y, "text-anchor": right ? "end" : "start", "class": "quad-label" }, svg);
+        lines.forEach(function (line, j) {
+          var span = el("tspan", { x: x, dy: j ? 13 : 0 }, q);
+          span.textContent = line + (j < lines.length - 1 ? "," : "");
+        });
+      });
+    }
 
     var all = [];
     series.forEach(function (s) {

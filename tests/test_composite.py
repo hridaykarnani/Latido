@@ -1,0 +1,116 @@
+"""Offline tests for the composite activity and inflation indicators (chilelatido.site.composite). Every number is
+synthetic."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from chilelatido.site import composite as cm
+from chilelatido.site.data import Data
+from chilelatido.site.fmt import EN, ES, F
+from chilelatido.tidy import write_series
+
+MONTHS = pd.date_range("2012-01-01", "2026-10-01", freq="MS")
+
+
+def test_robust_z_uses_the_median_and_scaled_mad_since_2013():
+    values = pd.Series(np.arange(len(MONTHS), dtype=float), index=MONTHS)
+    values[values.index < "2013-01-01"] = 1000.0  # before 2013: ignored by the base
+    z, median, scale = cm.robust_z(values)
+    base = values[values.index >= "2013-01-01"]
+    assert median == base.median()
+    assert scale == pytest.approx(cm.SCALE * (base - base.median()).abs().median())
+    assert z.iloc[-1] == pytest.approx((values.iloc[-1] - median) / scale)
+    assert z.max() == cm.CAP  # the 2012 readings are capped
+    inverted, _, _ = cm.robust_z(values, sign=-1)
+    assert inverted.iloc[-1] == pytest.approx(-z.iloc[-1])
+
+
+def test_a_series_that_never_moves_cannot_be_scored():
+    z, median, scale = cm.robust_z(pd.Series(3.0, index=MONTHS))
+    assert z.empty and median == 3.0 and scale == 0
+
+
+def test_a_short_series_is_scored_against_its_whole_history():
+    short = pd.Series(np.arange(20, dtype=float), index=MONTHS[-20:])
+    _, median, _ = cm.robust_z(short)
+    assert median == short.median()
+
+
+@pytest.fixture
+def themes(monkeypatch):
+    """Three synthetic activity series (c stops two months early) and three inflation series."""
+    def component(key, sign=1):
+        return cm.Component(key, key, key, "%", sign, lambda d, k=key: cm.monthly(d(k)), key, key)
+
+    monkeypatch.setitem(cm.THEMES, "activity", [component("a1"), component("a2"), component("a3", sign=-1)])
+    monkeypatch.setitem(cm.THEMES, "inflation", [component("i1"), component("i2"), component("i3")])
+
+
+def write_themes(root, last_activity=-1.0, last_inflation=1.0):
+    rng = np.random.default_rng(11)
+    for key in ("a1", "a2", "a3", "i1", "i2", "i3"):
+        s = pd.Series(rng.normal(0, 1, len(MONTHS)), index=MONTHS)
+        if key == "a3":
+            s = s.iloc[:-2]  # released later: two months behind
+        write_series(key, s, root)
+    return rng
+
+
+def test_composite_averages_scores_and_carries_a_late_series(tmp_path, themes):
+    write_themes(tmp_path)
+    comp = cm.composite(Data(tmp_path), "activity")
+    last = comp.index.index[-1]
+    assert last == MONTHS[-1]  # a1 and a2 have October: two of three is more than 60%
+    a3 = comp.scores["a3"]
+    assert a3[MONTHS[-1]] == a3[MONTHS[-3]]  # carried two months
+    expected = np.mean([comp.scores[k][last] for k in ("a1", "a2", "a3")])
+    assert comp.index.iloc[-1] == pytest.approx(expected)
+    assert comp.index.index[0] == cm.BASE_START
+
+
+def test_a_month_needs_most_series_with_their_own_reading(tmp_path, themes):
+    write_themes(tmp_path)
+    # Only a1 has data for one more month: one of three is under 60%, so the composite still ends in October.
+    longer = pd.date_range("2012-01-01", "2026-11-01", freq="MS")
+    write_series("a1", pd.Series(np.random.default_rng(5).normal(0, 1, len(longer)), index=longer), tmp_path)
+    comp = cm.composite(Data(tmp_path), "activity")
+    assert comp.index.index[-1] == MONTHS[-1]
+
+
+def test_compass_names_the_quadrant_and_draws_the_last_twelve_months(tmp_path, themes):
+    write_themes(tmp_path)
+    for key in ("a1", "a2"):  # weak activity, high inflation in the latest months
+        s = pd.read_csv(tmp_path / f"{key}.csv", parse_dates=["date"]).set_index("date")["value"]
+        s.iloc[-3:] = -5.0
+        write_series(key, s, tmp_path)
+    for key in ("i1", "i2", "i3"):
+        s = pd.read_csv(tmp_path / f"{key}.csv", parse_dates=["date"]).set_index("date")["value"]
+        s.iloc[-3:] = 5.0
+        write_series(key, s, tmp_path)
+    for lang, words in ((ES, "menos actividad y más inflación que lo típico"),
+                        (EN, "weaker activity and higher inflation than typical")):
+        panel = cm.compass_panel(Data(tmp_path), F(lang))
+        assert words in panel.reading
+        spec = panel.charts[0].spec
+        assert spec["xy"]["cross"]["x"] == 0 and len(spec["xy"]["cross"]["labels"]) == 4
+        points = spec["series"][0]["points"]
+        assert len(points) == 13 and points[-1][0] == "2026-10-01"
+
+
+def test_sections_read_in_both_languages(tmp_path, themes):
+    write_themes(tmp_path)
+    es = cm.composite_section(Data(tmp_path), F(ES), "inflation")
+    en = cm.composite_section(Data(tmp_path), F(EN), "inflation")
+    assert "Puntaje más bajo" in es.panels[0].reading and "Lowest score" in en.panels[0].reading
+    assert es.id == en.id == "compuesto-inflacion"
+    assert len(es.grids[0].rows) == 3
+
+
+def test_every_series_has_names_for_tables_and_sentences():
+    for c in cm.ACTIVITY + cm.INFLATION:
+        assert c.es and c.en and c.es_in and c.en_in and c.sign in (1, -1)
+    assert len(cm.ACTIVITY) == 11 and len(cm.INFLATION) == 8
+    assert cm.lower_first("Imacec no minero") == "Imacec no minero"
+    assert cm.lower_first("IPC sin volátiles") == "IPC sin volátiles"
+    assert cm.lower_first("Ventas minoristas") == "ventas minoristas"

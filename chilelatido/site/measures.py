@@ -40,6 +40,16 @@ def site_measures(d: Data) -> dict[str, dict]:
     for n, _, _, contribution in rows:
         out[f"cpi_contribution_div{n:02d}"] = _entry(month, contribution)
     out["cpi_headline_from_divisions"] = _last(headline_from_divisions(d))
+    from chilelatido.site.composite import composite
+
+    for theme, name in (("activity", "composite_activity"), ("inflation", "composite_inflation")):
+        comp = composite(d, theme)
+        if comp is not None and not comp.index.empty:
+            when = comp.index.index[-1]
+            out[name] = _entry(when, comp.index.iloc[-1])
+            ago = when - pd.DateOffset(months=12)
+            if ago in comp.index.index:
+                out[f"{name}_year_ago"] = _entry(ago, comp.index.loc[ago])
     from chilelatido.site.cpi_parts import SHORT, contributions as component_contributions, fit_gap_at
 
     parts = component_contributions(d)

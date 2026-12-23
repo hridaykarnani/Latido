@@ -55,6 +55,7 @@ class Home:
     questions: list[Panel]
     tables: list[Table]
     recent: list = field(default_factory=list)
+    compass: list = field(default_factory=list)  # the activity-and-inflation two-by-two (chilelatido.site.composite)
 
 
 @dataclass
@@ -101,7 +102,7 @@ def page_charts(vs: list[Version]):
     """Every chart on a page, in both languages (home questions and section panels)."""
     for v in vs:
         page = v.page
-        panels = list(getattr(page, "questions", []) or [])
+        panels = list(getattr(page, "questions", []) or []) + list(getattr(page, "compass", []) or [])
         for section in getattr(page, "sections", []) or []:
             panels += list(section.panels)
         for panel in panels:
@@ -175,6 +176,7 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "subscribe": f.t("Suscribirse a las publicaciones que actualizan el sitio (.ics, para Google, Apple u Outlook)",
                          "Subscribe to the releases that update the site (.ics, for Google, Apple or Outlook)"),
         "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
+        "compass": f.t("Actividad e inflación", "Activity and inflation"),
         "latest": f.t("Últimos datos", "Latest readings"),
         "data_table": f.t("Tabla de datos", "Data table"),
         "th": [f.t("Indicador", "Indicator"), f.t("Último", "Latest"), f.t("Período", "Period"), f.t("Cambio", "Change"),
@@ -457,6 +459,8 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
 
 
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
+    from chilelatido.site.composite import ACTIVITY as ACTIVITY_SERIES, INFLATION as INFLATION_SERIES, lower_first
+
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
     fit_es, fit_en = components_fit(d, f) if d is not None else ("", "")
@@ -633,6 +637,32 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "The 2023-base CPI is a fixed-basket index: the headline is the average of the 13 division indices weighted by "
               "their basket shares. A division's contribution to the 12-month change is its weight times the change in its "
               f"index, divided by the headline index a year earlier. The contributions add up to the CPI's 12-month change{check_en}."),
+        ]),
+        Topic("compuestos", t("Indicadores compuestos", "Composite indicators"), [
+            t("Como los de Econvitals: cada serie se lee como un puntaje frente a su propia historia desde enero de 2013 (o "
+              "toda su historia, si es más corta): el dato menos la mediana, dividido por 1,4826 veces la desviación absoluta "
+              "mediana, que equivale a la desviación estándar en datos normales pero no se deja mover por meses extremos como "
+              "los de 2020. El signo hace que positivo sea más actividad o más presión de precios, y el puntaje tiene un tope "
+              "de ±4. El indicador de cada tema es el promedio de sus puntajes: cero es un mes típico desde 2013. Un mes "
+              "necesita el 60% de las series con dato propio, y una serie que se publica más tarde repite su último dato hasta "
+              "dos meses. La portada cruza ambos indicadores en un gráfico de cuatro cuadrantes.",
+              "As Econvitals does: each series is read as a score against its own history since January 2013 (or all of it, "
+              "if shorter): the reading minus the median, divided by 1.4826 times the median absolute deviation, which equals "
+              "the standard deviation for normal data but is not moved by extreme months such as 2020's. The sign makes "
+              "positive mean stronger activity or more price pressure, and scores are capped at ±4. Each theme's indicator "
+              "is the average of its scores: zero is a typical month since 2013. A month needs 60% of the series with their "
+              "own reading, and a series published later repeats its latest reading for up to two months. The front page "
+              "plots both indicators on a four-quadrant chart."),
+            t("Actividad: " + "; ".join(lower_first(c.es) for c in ACTIVITY_SERIES) + ". Inflación: "
+              + "; ".join(lower_first(c.es) for c in INFLATION_SERIES) + ". La expectativa a 23 meses de la EEE "
+              "queda fuera: casi siempre está en 3%, así que su desviación absoluta mediana es cero. A diferencia de "
+              "Econvitals, no hay una versión frente a pronósticos: en Chile las encuestas solo cubren el IPC y el Imacec "
+              "(ver Sorpresas).",
+              "Activity: " + "; ".join(lower_first(c.en) for c in ACTIVITY_SERIES) + ". Inflation: "
+              + "; ".join(lower_first(c.en) for c in INFLATION_SERIES) + ". The EEE's 23-month expectation is "
+              "left out: it sits at 3% nearly every month, so its median absolute deviation is zero. Unlike Econvitals, "
+              "there is no version against forecasts: in Chile the surveys only cover the CPI and the IMACEC (see "
+              "Surprises)."),
         ]),
         Topic("sorpresas", t("Sorpresas", "Surprises"), [
             t("IPC: la variación mensual que publica el INE menos la mediana de la última Encuesta de Operadores Financieros "
@@ -971,9 +1001,12 @@ def build(
 
     fs = {"es": F(ES, today=now.date()), "en": F(EN, today=now.date())}
     sections = {code: section_pages(d, f) for code, f in fs.items()}
+    from chilelatido.site.composite import compass_panel
+
     homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f),
                         [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
-                        recent_releases(d, f, pd.Timestamp(now.date()))) for code, f in fs.items()}
+                        recent_releases(d, f, pd.Timestamp(now.date())),
+                        [p for p in [compass_panel(d, f)] if p is not None]) for code, f in fs.items()}
     methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
 
     # The search index covers every page and is embedded in each of them.

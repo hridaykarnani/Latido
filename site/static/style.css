@@ -241,6 +241,9 @@ main { padding-top: 20px; }
 .chart-body text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums;
   paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
 .chart-body .end-label { fill: var(--text-primary); font-weight: 600; }
+.chart-body .quad-label { fill: var(--text-secondary); font-size: 11px; paint-order: stroke; stroke: var(--surface-1);
+  stroke-width: 3px; stroke-linejoin: round; }
+.compass-grid { max-width: 760px; }
 .chart-body .ref-label { fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px;
   stroke-linejoin: round; }
 .grid-line { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }

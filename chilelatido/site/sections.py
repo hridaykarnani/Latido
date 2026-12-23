@@ -375,6 +375,12 @@ def activity_page(d: Data, f: F) -> Page:
     if regional is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), regional)
+    from chilelatido.site.composite import composite_section
+
+    composite = composite_section(d, f, "activity")
+    if composite is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
     return Page("actividad", t("Actividad", "Activity"), t(
         "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
         "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
@@ -1017,6 +1023,12 @@ def inflation_page(d: Data, f: F) -> Page:
         sections[-1].panels.insert(1, firms)
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Precios y expectativas", "Prices and expectations"), price_rows(d, f))]))
+    from chilelatido.site.composite import composite_section
+
+    composite = composite_section(d, f, "inflation")
+    if composite is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
     return Page("inflacion", t("Inflación", "Inflation"), t(
         "¿Vuelve la inflación al 3%? Medidas subyacentes, qué partes de la canasta la empujan, cuántos precios cambian, las "
         "sorpresas y lo que esperan los mercados.",

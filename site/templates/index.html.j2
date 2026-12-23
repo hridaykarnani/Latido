@@ -52,6 +52,15 @@
   </div>
 </section>
 
+{% if h.compass %}
+<section class="questions compass" aria-labelledby="{{ v.anchor }}h-pulso">
+  <h2 id="{{ v.anchor }}h-pulso">{{ v.s.compass }}</h2>
+  <div class="compass-grid">
+  {% for q in h.compass %}{{ m.panel(q, v, prefix, pid=v.anchor ~ "pulso-" ~ loop.index) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="readings-section" aria-labelledby="{{ v.anchor }}h-t">
   <h2 id="{{ v.anchor }}h-t">{{ v.s.latest }}</h2>
   <div class="t-grid">

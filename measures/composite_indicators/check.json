@@ -1,0 +1,12 @@
+{
+  "title_es": "Indicadores compuestos de actividad e inflación",
+  "title_en": "Composite activity and inflation indicators",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "composite_activity",
+    "composite_activity_year_ago",
+    "composite_inflation",
+    "composite_inflation_year_ago"
+  ]
+}

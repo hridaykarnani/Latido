@@ -61,6 +61,7 @@ def home_entries(home_es, home_en, names: tuple[str, str]) -> list[list[str]]:
         out.append(["t", "", "h-tiles", _text(t_es.label), _text(t_en.label), names[0], names[1],
                     _text(t_es.detail), _text(t_en.detail)])
     out += _panel_entries("", home_es.questions, home_en.questions, lambda i: f"q-{i}", names)
+    out += _panel_entries("", getattr(home_es, "compass", []), getattr(home_en, "compass", []), lambda i: f"pulso-{i}", names)
     out += _rows("", "h-t", home_es.tables, home_en.tables, names)
     return out
 
