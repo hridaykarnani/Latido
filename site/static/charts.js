@@ -6,7 +6,11 @@
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
-  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MONTHS = {
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+  };
+  var LOCALES = { en: "en-US", es: "es-CL" };
   var DAY = 86400000;
   var HEIGHT = 220;
   var M = { top: 14, right: 70, bottom: 24, left: 46 };
@@ -21,15 +25,18 @@
     if (parent) parent.appendChild(node);
     return node;
   }
-  function fmtDate(t, kind) {
+  function fmtDate(t, kind, lang) {
     var d = new Date(t);
-    var month = MONTHS[d.getUTCMonth()];
-    return kind === "month" ? month + " " + d.getUTCFullYear() : month + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+    var month = (MONTHS[lang] || MONTHS.en)[d.getUTCMonth()];
+    if (kind === "month") return month + " " + d.getUTCFullYear();
+    return lang === "es" ? d.getUTCDate() + " " + month + " " + d.getUTCFullYear()
+                         : month + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
   }
-  function fmtVal(v, y) {
+  function fmtVal(v, y, lang) {
     if (v === null || v === undefined || isNaN(v)) return "\u2013";
-    var text = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: y.decimals, maximumFractionDigits: y.decimals });
-    var zero = Number(text.replace(/,/g, "")) === 0;
+    var text = Math.abs(v).toLocaleString(LOCALES[lang] || "en-US",
+      { minimumFractionDigits: y.decimals, maximumFractionDigits: y.decimals });
+    var zero = !/[1-9]/.test(text);
     return (v < 0 && !zero ? "\u2212" : "") + text + (y.unit || "");
   }
   function niceTicks(lo, hi, count) {
@@ -82,9 +89,11 @@
     var legend = figure.querySelector(".chart-legend");
     var spec = JSON.parse(figure.querySelector(".chart-spec").textContent);
     var series = normalize(spec);
+    if (!body.clientWidth) return; // hidden: drawn when its language is shown
     body.textContent = "";
     legend.textContent = "";
     if (!series.length) return;
+    var lang = spec.lang || "en";
     var y = spec.y || { unit: "", decimals: 1 };
     var refs = spec.refs || [];
     var width = Math.max(body.clientWidth, 260);
@@ -111,7 +120,7 @@
     ticksY.forEach(function (v) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(v), y2: Y(v), "class": v === 0 ? "base-line" : "grid-line" }, svg);
       var label = el("text", { x: M.left - 8, y: Y(v) + 4, "text-anchor": "end" }, svg);
-      label.textContent = fmtVal(v, { unit: y.unit, decimals: niceDecimals(ticksY) });
+      label.textContent = fmtVal(v, { unit: y.unit, decimals: niceDecimals(ticksY) }, lang);
     });
     if (y0 > 0 || y1 < 0) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: M.top + plotH, y2: M.top + plotH, "class": "base-line" }, svg);
@@ -133,7 +142,7 @@
     refs.forEach(function (r) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(r.value), y2: Y(r.value), "class": "ref-line" }, svg);
       var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
-      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 });
+      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang);
     });
 
     // Series.
@@ -156,7 +165,7 @@
         s.pts.forEach(function (p) {
           el("circle", { cx: X(p.t), cy: Y(p.v), r: 4.5, "class": "dot-mark fill-" + s.slot }, svg);
           var dl = el("text", { x: X(p.t), y: Y(p.v) + 18, "text-anchor": "middle", "class": "end-label" }, svg);
-          dl.textContent = fmtVal(p.v, y);
+          dl.textContent = fmtVal(p.v, y, lang);
         });
       } else {
         var lastPt = s.pts[s.pts.length - 1];
@@ -174,7 +183,7 @@
       placed.push(e.y);
       el("circle", { cx: e.x, cy: e.y, r: 4, "class": "dot-mark fill-" + e.slot }, svg);
       var tl = el("text", { x: e.x + 8, y: e.y + 4, "class": "end-label" }, svg);
-      tl.textContent = fmtVal(e.v, y);
+      tl.textContent = fmtVal(e.v, y, lang);
     });
 
     // Legend for two or more series: the colored key carries identity, never the text.
@@ -226,7 +235,7 @@
       tip.textContent = "";
       var head = document.createElement("div");
       head.className = "tt-date";
-      head.textContent = fmtDate(t, spec.xfmt);
+      head.textContent = fmtDate(t, spec.xfmt, lang);
       tip.appendChild(head);
       var rows = 0;
       series.forEach(function (s) {
@@ -237,7 +246,7 @@
         var key = document.createElement("span");
         key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : "");
         var strong = document.createElement("strong");
-        strong.textContent = fmtVal(v, y);
+        strong.textContent = fmtVal(v, y, lang);
         var name = document.createElement("span");
         name.textContent = s.name;
         row.appendChild(key);
@@ -290,6 +299,46 @@
     }
   }
 
+  // Language: Spanish by default; #en or #es in the address, or the reader's last choice.
+  var KEY = "chilelatido-lang";
+  var toggle = document.getElementById("lang-toggle");
+  function setLang(code, remember) {
+    var versions = document.querySelectorAll(".lang-version");
+    var found = false;
+    for (var i = 0; i < versions.length; i++) {
+      var match = versions[i].getAttribute("lang") === code;
+      versions[i].hidden = !match;
+      found = found || match;
+    }
+    if (!found) return;
+    document.documentElement.lang = code;
+    if (toggle) {
+      toggle.textContent = toggle.getAttribute("data-label-" + code);
+      toggle.setAttribute("lang", code === "es" ? "en" : "es");
+    }
+    if (remember) {
+      try { localStorage.setItem(KEY, code); } catch (err) { /* storage may be off */ }
+      try { history.replaceState(null, "", code === "en" ? "#en" : location.pathname + location.search); } catch (err) { /* ignore */ }
+    }
+    drawAll();
+  }
+  function initialLang() {
+    var hash = (location.hash || "").replace("#", "");
+    if (hash === "en" || hash === "es") return hash;
+    try { var saved = localStorage.getItem(KEY); if (saved === "en" || saved === "es") return saved; } catch (err) { /* ignore */ }
+    return "es";
+  }
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener("click", function () {
+      setLang(document.documentElement.lang === "es" ? "en" : "es", true);
+    });
+  }
+  window.addEventListener("hashchange", function () {
+    var hash = (location.hash || "").replace("#", "");
+    if (hash === "en" || hash === "es") setLang(hash, false);
+  });
+
   var lastWidth = 0, timer = null;
   function onResize() {
     var w = document.documentElement.clientWidth;
@@ -298,7 +347,7 @@
     clearTimeout(timer);
     timer = setTimeout(drawAll, 120);
   }
-  drawAll();
+  setLang(initialLang(), false);
   lastWidth = document.documentElement.clientWidth;
   window.addEventListener("resize", onResize);
 })();

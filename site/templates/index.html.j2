@@ -1,27 +1,34 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChileLatido: a running read on the Chilean economy</title>
-<meta name="claude:search" content="A dashboard of the Chilean economy updated from official Banco Central data: twelve headline numbers, four questions on inflation, jobs, activity and monetary policy answered with charts, and tables of the latest readings. White cards with line charts, sparklines and data tables, in the style of an economic data monitor such as Econvitals.">
-<meta name="description" content="The Chilean economy at a glance: activity, jobs, inflation and the Banco Central, updated from official data every day.">
+<title>ChileLatido: el pulso de la economía chilena</title>
+<meta name="claude:search" content="A dashboard of the Chilean economy in Spanish and English, updated from official Banco Central data: twelve headline numbers, upcoming releases, four questions on inflation, jobs, activity and monetary policy answered with charts, and tables of the latest readings. White cards with line charts, sparklines and data tables, like an economic data monitor such as Econvitals.">
+<meta name="description" content="La economía chilena de un vistazo: actividad, empleo, inflación y el Banco Central, con datos oficiales actualizados cada día. In Spanish and English.">
 <style>
 {{ css }}
 </style>
 </head>
 <body>
 <div class="viz-root page">
+<div class="topbar">
+  <p class="name">ChileLatido</p>
+  <button type="button" class="lang-toggle" id="lang-toggle" hidden data-label-es="English" data-label-en="Español" lang="en">English</button>
+</div>
+
+{% for v in versions %}
+<div class="lang-version" lang="{{ v.lang }}"{% if not loop.first %} hidden{% endif %}>
 <header class="masthead">
-  <p class="brand"><span class="name">ChileLatido</span><span class="tag">A running read on the Chilean economy</span></p>
-  {% if as_of %}<p class="asof">Data as of {{ as_of }}</p>{% endif %}
+  <p class="tag">{{ v.s.tagline }}</p>
+  {% if v.s.as_of %}<p class="asof">{{ v.s.as_of }}</p>{% endif %}
 </header>
 
 <main>
-<section aria-labelledby="h-tiles">
-  <h2 id="h-tiles" class="visually-hidden">Headline numbers</h2>
+<section aria-labelledby="{{ v.lang }}-h-tiles">
+  <h2 id="{{ v.lang }}-h-tiles" class="visually-hidden">{{ v.s.headline }}</h2>
   <ul class="tiles">
-  {% for t in tiles %}
+  {% for t in v.tiles %}
     <li class="tile">
       <p class="tile-label">{{ t.label }}</p>
       <p class="tile-value">{{ t.value }}</p>
@@ -33,22 +40,22 @@
   </ul>
 </section>
 
-{% if upcoming %}
-<section class="upcoming" aria-labelledby="h-up">
-  <h2 id="h-up">Coming up</h2>
+{% if v.upcoming %}
+<section class="upcoming" aria-labelledby="{{ v.lang }}-h-up">
+  <h2 id="{{ v.lang }}-h-up">{{ v.s.coming_up }}</h2>
   <ul class="up-list">
-  {% for u in upcoming %}
-    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+  {% for u in v.upcoming %}
+    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name" lang="es">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
   {% endfor %}
   </ul>
-  <p class="footnote">From the Banco Central's statistical calendar and INE's agenda; times are Santiago time where the source gives them.</p>
+  <p class="footnote">{{ v.s.coming_note }}</p>
 </section>
 {% endif %}
 
-<section class="questions" aria-labelledby="h-q">
-  <h2 id="h-q">The economy in four questions</h2>
+<section class="questions" aria-labelledby="{{ v.lang }}-h-q">
+  <h2 id="{{ v.lang }}-h-q">{{ v.s.four_questions }}</h2>
   <div class="q-grid">
-  {% for q in questions %}
+  {% for q in v.questions %}
     <article class="q-card">
       <h3>{{ q.title }}</h3>
       <p class="reading">{{ q.reading }}</p>
@@ -56,10 +63,10 @@
       <figure class="chart">
         <figcaption>{{ c.title }}</figcaption>
         <div class="chart-legend"></div>
-        <div class="chart-body" id="{{ c.id }}" tabindex="0" role="img" aria-label="{{ c.title }}. Use the left and right arrow keys to read values; the data table below lists them."></div>
+        <div class="chart-body" id="{{ c.id }}" tabindex="0" role="img" aria-label="{{ c.title }}. {{ v.s.chart_hint }}"></div>
         <script type="application/json" class="chart-spec">{{ c.spec_json }}</script>
         <details class="chart-table">
-          <summary>Data table</summary>
+          <summary>{{ v.s.data_table }}</summary>
           <table>
             <thead><tr>{% for h in c.table_head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
             <tbody>
@@ -77,14 +84,14 @@
   </div>
 </section>
 
-<section class="readings-section" aria-labelledby="h-t">
-  <h2 id="h-t">Latest readings</h2>
+<section class="readings-section" aria-labelledby="{{ v.lang }}-h-t">
+  <h2 id="{{ v.lang }}-h-t">{{ v.s.latest }}</h2>
   <div class="t-grid">
-  {% for t in tables %}
+  {% for t in v.tables %}
     <div class="t-card">
       <h3>{{ t.title }}</h3>
       <table class="readings">
-        <thead><tr><th scope="col">Indicator</th><th scope="col" class="num">Latest</th><th scope="col">Period</th><th scope="col">Change</th></tr></thead>
+        <thead><tr><th scope="col">{{ v.s.th[0] }}</th><th scope="col" class="num">{{ v.s.th[1] }}</th><th scope="col">{{ v.s.th[2] }}</th><th scope="col">{{ v.s.th[3] }}</th></tr></thead>
         <tbody>
         {% for r in t.rows %}
           <tr>
@@ -103,10 +110,12 @@
 </main>
 
 <footer>
-  <p>Source: Banco Central de Chile, Base de Datos Estadísticos (BDE), including INE series that the BDE republishes. Transformations are ChileLatido's own. <span lang="es">Fuente: Banco Central de Chile; las transformaciones son de ChileLatido.</span></p>
-  <p>Seasonally adjusted series are the Banco Central's and INE's own. Yields in UF are real. Experimental Banco Central statistics may be revised significantly. Every data pull is archived so that first prints and revisions can be scored later.</p>
-  <p>Code: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a> · Page built {{ built }}</p>
+  <p>{{ v.s.footer_source }}</p>
+  <p>{{ v.s.footer_notes }}</p>
+  <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a> · {{ v.s.built }}</p>
 </footer>
+</div>
+{% endfor %}
 </div>
 <script>
 {{ js }}
