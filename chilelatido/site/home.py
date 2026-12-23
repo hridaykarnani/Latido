@@ -469,6 +469,9 @@ def q_activity(d: Data, f: F) -> Panel:
         f"earlier. Mining output, charted apart because it swings with weather, maintenance and ore grades, was "
         f"{f.higher_lower(mining_yoy)} a year earlier.",
     ) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
+    from chilelatido.site.demand import expectations_sentence
+
+    reading += expectations_sentence(d, f)
     return Panel(
         f.t("¿Está tocando fondo la actividad?", "Is activity bottoming?"),
         reading,

@@ -205,3 +205,23 @@ def extra_activity_rows(d: Data, f: F) -> list:
                                                                   f"Expected GDP growth in {target} (EEE, median)"),
                                    1, change="points", note=t("encuesta del Banco Central", "Banco Central survey")))
     return rows
+
+
+def expectations_sentence(d: Data, f: F) -> str:
+    """' La Encuesta de Expectativas Económicas (dic 2026) espera ... para 2027, tras ... en 2026.' or ''."""
+    years = expectation_years(d)
+    if not years:
+        return ""
+    survey = max(s.index[-1] for s in years.values())
+    current, following = survey.year, survey.year + 1
+    if following not in years or survey not in years[following].index:
+        return ""
+    nxt = float(years[following][survey])
+    this = float(years[current][survey]) if current in years and survey in years[current].index else float("nan")
+    month = f.period(survey, "MONTHLY")
+    after_es = f", tras {f.pct(this, 1)} en {current}" if this == this else ""
+    after_en = f", after {f.pct(this, 1)} in {current}" if this == this else ""
+    return f.t(f" Los economistas de la encuesta del Banco Central ({month}) esperan que el PIB crezca {f.pct(nxt, 1)} en "
+               f"{following}{after_es}.",
+               f" Economists in the Banco Central's survey ({month}) expect GDP to grow {f.pct(nxt, 1)} in {following}"
+               f"{after_en}.")

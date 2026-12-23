@@ -137,6 +137,10 @@ def test_growth_expectations_name_the_survey_and_compare_with_the_outcome(tmp_pa
         "de 1,9% para 2026 y 2,4% para 2027. En enero esperaba 2,2% para 2026. Para 2025, la encuesta de diciembre esperaba "
         "2,4%; según las cuentas nacionales, el PIB creció 2,0%.")
     assert panel.charts[0].table_head[1:] == ["2025", "2026", "2027"]
+    from chilelatido.site.demand import expectations_sentence
+
+    assert expectations_sentence(Data(root), F(ES)) == (" Los economistas de la encuesta del Banco Central (dic 2026) esperan "
+                                                         "que el PIB crezca 2,4% en 2027, tras 1,9% en 2026.")
 
 
 def test_households_section_deflates_income_and_splits_debt(tmp_path):
