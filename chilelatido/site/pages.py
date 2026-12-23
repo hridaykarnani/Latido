@@ -322,6 +322,11 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         month = f.period(pd.Timestamp(claims["last_month"] + "-01"), "MONTHLY")
         items.append(t(f"Superintendencia de Pensiones, solicitudes del seguro de cesantía: hasta {month}.",
                        f"Superintendencia de Pensiones, unemployment-insurance claims: through {month}."))
+    trigger = d.sp_trigger()
+    if trigger is not None:
+        quarter = f.rolling_quarter(trigger.index[-1])
+        items.append(t(f"Superintendencia de Pensiones, gatillo de los giros adicionales: hasta el trimestre {quarter}.",
+                       f"Superintendencia de Pensiones, extra-payments trigger: through the {quarter} quarter."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
