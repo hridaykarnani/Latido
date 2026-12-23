@@ -115,10 +115,41 @@ def underutilization_section(d: Data, f: F) -> Section | None:
         t("Encuesta Nacional de Empleo del INE, cuadro de indicadores complementarios.",
           "INE's National Employment Survey, table of complementary indicators."),
     )
+    panels = [rates, count]
+    hours = hours_panel(d, f)
+    if hours is not None:
+        panels.append(hours)
     return Section("subutilizacion", t("Subutilización", "Underutilization"), t(
         "La tasa de desocupación deja fuera a quienes trabajan menos horas de las que quieren y a quienes dejaron de buscar.",
         "The unemployment rate leaves out people who work fewer hours than they want and people who stopped looking."),
-        [rates, count])
+        panels)
+
+
+def hours_panel(d: Data, f: F) -> Panel | None:
+    """Average weekly hours worked (INE's ENE hours table)."""
+    t = f.t
+    table = d.ene("hours")
+    when, row = latest_quarter(table, "hours_effective")
+    if when is None:
+        return None
+    rq = f.rolling_quarter(when)
+    change = row["hours_effective"] - year_ago(table, "hours_effective", when)
+    moved = f.num(change, 1, signed=True)
+    return Panel(
+        t("Horas trabajadas", "Hours worked"),
+        t(f"En {rq}, las personas ocupadas trabajaron en promedio {f.num(row['hours_effective'])} horas efectivas a la semana, "
+          f"contando a quienes estuvieron ausentes ({moved} horas en un año); sus horas habituales eran {f.num(row['hours_usual'])}.",
+          f"In {rq}, employed people worked an average of {f.num(row['hours_effective'])} effective hours a week, counting those "
+          f"who were absent ({moved} hours over the year); their usual hours were {f.num(row['hours_usual'])}."),
+        [chart(f, "chart-hours", t("Horas a la semana, promedio de los ocupados", "Hours a week, average of the employed"),
+               [(t("Efectivas, con ausentes", "Effective, absent included"), table["hours_effective"], 1),
+                (t("Efectivas, sin ausentes", "Effective, absent excluded"), table["hours_effective_present"], 2),
+                (t("Habituales", "Usual"), table["hours_usual"], 3)], since="2018-01-01", unit="", decimals=1)],
+        t("ENE del INE, cuadro de horas trabajadas. Las horas efectivas son las de la semana de referencia; las habituales, "
+          "las de una semana normal. Desde 2024 la jornada legal baja por etapas de 45 a 40 horas (Ley 21.561).",
+          "INE's ENE, hours-worked table. Effective hours are those of the reference week; usual hours, those of a normal "
+          "week. Since 2024 the legal work week has been falling in steps from 45 to 40 hours (Law 21,561)."),
+    )
 
 
 def informality_section(d: Data, f: F) -> Section | None:
