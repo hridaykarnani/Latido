@@ -328,6 +328,41 @@ def activity_page(d: Data, f: F) -> Page:
 # ---------------------------------------------------------------- Empleo
 
 
+WAGE_SECTORS = ["accommodation", "real_estate", "public_administration", "education", "health", "arts", "mining",
+                "manufacturing", "electricity", "water", "information", "professional", "administrative", "construction",
+                "commerce", "transport", "finance"]
+
+
+def wages_by_sector(d: Data, f: F):
+    """Bar table: 12-month change of INE's nominal wage index by sector, latest month."""
+    from chilelatido.ine import SECTORS
+
+    t = f.t
+    names = {key: (es, en) for _, key, es, en in SECTORS}
+    items, when = [], None
+    for key in WAGE_SECTORS:
+        s = d(f"wages_{key}")
+        if s is None:
+            continue
+        yearly = metrics.yoy(s, "MONTHLY").dropna()
+        if yearly.empty:
+            continue
+        when = yearly.index[-1] if when is None or yearly.index[-1] > when else when
+        before = yearly.get(yearly.index[-1] - pd.DateOffset(months=12), float("nan"))
+        items.append((t(*names[key]), float(yearly.iloc[-1]),
+                      f"{f.pct(before, 1, signed=True)} {t('un año antes', 'a year earlier')}", False))
+    if len(items) < 10:
+        return None
+    return bar_table(f, t(f"Remuneraciones nominales por sector, variación en 12 meses, {f.period(when, 'MONTHLY')}",
+                          f"Nominal wages by sector, 12-month change, {f.period(when, 'MONTHLY')}"),
+                     items, signed=False, fmt=lambda v: f.pct(v, 1, signed=True),
+                     head=[t("Sector", "Sector"), t("12 meses", "12 months"), t("Antes", "Before")],
+                     note=t("Índice de remuneraciones del INE por actividad económica, series empalmadas. No incluye la "
+                            "agricultura ni los hogares como empleadores.",
+                            "INE's wage index by economic activity, spliced series. Agriculture and households as employers "
+                            "are not covered."))
+
+
 def real_wages(d: Data) -> tuple[pd.Series | None, pd.Series | None]:
     """Nominal and real 12-month wage growth (IR deflated by INE's CPI index), %."""
     wages, cpi = d("wages_ir"), d("cpi_index")
@@ -454,18 +489,28 @@ def jobs_page(d: Data, f: F) -> Page:
     if nominal is not None:
         w_when, w_v = last(nominal)
         _, r_v = last(real)
+        icl = d("labor_cost_icl")
+        cost = metrics.yoy(icl, "MONTHLY").dropna() if icl is not None else None
+        c_when, c_v = last(cost)
+        cost_text = t(f" El costo laboral por hora (ICL) subió {f.pct(c_v)} en 12 meses a {f.period(c_when, 'MONTHLY')}.",
+                      f" The hourly labor cost (ICL) rose {f.pct(c_v)} in the 12 months to {f.period(c_when, 'MONTHLY')}.") \
+            if cost is not None and len(cost) else ""
+        wage_lines = [(t("Nominales", "Nominal"), nominal, 1), (t("Reales", "Real"), real, 2)]
+        if cost is not None and len(cost):
+            wage_lines.append((t("Costo laboral (ICL)", "Labor cost (ICL)"), cost, 3))
         sections.append(Section("salarios", t("Salarios", "Wages"), "", [Panel(
             t("Remuneraciones nominales y reales", "Nominal and real wages"),
             t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}; descontada "
               f"la inflación, {moved(f, r_v, plural=True)}.",
               f"Nominal wages rose {f.pct(w_v)} in the 12 months to {f.period(w_when, 'MONTHLY')}; after inflation they "
-              f"{moved(f, r_v, plural=True)}."),
-            [chart(f, "chart-wages", t("Remuneraciones, variación en 12 meses, %", "Wages, 12-month change, %"),
-                   [(t("Nominales", "Nominal"), nominal, 1), (t("Reales", "Real"), real, 2)], since="2019-01-01",
+              f"{moved(f, r_v, plural=True)}.") + cost_text,
+            [chart(f, "chart-wages", t("Variación en 12 meses, %", "12-month change, %"), wage_lines, since="2019-01-01",
                    fmt=lambda x: f.pct(x, signed=True))],
-            t("Índice de remuneraciones (IR) del INE, serie empalmada base 2023; reales: deflactadas por el IPC del INE.",
-              "INE's wage index (IR), spliced 2023 base; real: deflated by INE's CPI."),
-        )]))
+            t("Índice de remuneraciones (IR) e índice de costos laborales (ICL) del INE, series empalmadas base 2023; reales: "
+              "deflactadas por el IPC del INE. El ICL suma a los salarios otros costos del empleador, por hora pagada.",
+              "INE's wage index (IR) and labor cost index (ICL), spliced 2023 base; real: deflated by INE's CPI. The ICL adds the "
+              "employer's other costs to wages, per hour paid."),
+        )], bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
 
     from chilelatido.site.labor_panels import informality_section, underutilization_row, underutilization_section
 
@@ -581,6 +626,26 @@ def components_section(d: Data, f: F) -> Section | None:
               "indexación; los bienes, al tipo de cambio.",
               "The Banco Central's 2023-basket splice. Services respond more to wages and indexation; goods, to the "
               "exchange rate."),
+        ))
+    tradables, nontradables = d("cpi_tradables"), d("cpi_nontradables")
+    if tradables is not None and nontradables is not None:
+        tr, nt = metrics.yoy(tradables, "MONTHLY").dropna(), metrics.yoy(nontradables, "MONTHLY").dropna()
+        when, tr_v = last(tr)
+        _, nt_v = last(nt)
+        panels.append(Panel(
+            t("Transables y no transables", "Tradables and non-tradables"),
+            t(f"Los precios de lo transable subieron {f.pct(tr_v)} en los 12 meses a {f.period(when, 'MONTHLY')} y los de lo no "
+              f"transable {f.pct(nt_v)}.",
+              f"Tradable prices rose {f.pct(tr_v)} in the 12 months to {f.period(when, 'MONTHLY')} and non-tradable prices "
+              f"{f.pct(nt_v)}."),
+            [chart(f, "chart-tradables", t("Variación en 12 meses, %", "12-month change, %"),
+                   [(t("No transables", "Non-tradables"), nt, 1), (t("Transables", "Tradables"), tr, 2)], since="2019-01-01",
+                   refs=[{"name": t("Meta", "Target"), "value": 3}])],
+            t("Series empalmadas del INE. Transables: bienes y servicios que se comercian con el exterior, cuyos precios "
+              "siguen más al tipo de cambio y a los precios externos; no transables: los que se producen y consumen en el "
+              "país, como la mayoría de los servicios.",
+              "INE's spliced series. Tradables: goods and services traded with the rest of the world, whose prices follow the "
+              "exchange rate and foreign prices more; non-tradables: those produced and consumed at home, like most services."),
         ))
     month, rows = division_contributions(d)
     if rows:
