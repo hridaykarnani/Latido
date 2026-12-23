@@ -1,0 +1,10 @@
+{
+  "title_es": "Tasas de participación y ocupación ajustadas por edad",
+  "title_en": "Age-adjusted participation and employment rates",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "participation_age_adjusted",
+    "employment_age_adjusted"
+  ]
+}

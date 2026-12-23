@@ -228,3 +228,30 @@ def test_hours_columns():
     assert list(frame.columns) == ["month", "employed", "employed_reporting_hours", "hours_effective",
                                    "hours_effective_present", "hours_usual"]
     assert frame["hours_effective"].iloc[-1] == 36.4
+
+
+def test_age_table_and_age_adjusted_rates():
+    from chilelatido.ine import AGE_SHEETS, age_adjusted, read_age_table
+
+    headers = ["Población en edad de trabajar (Total)", "Fuerza de trabajo (Total)", "Población ocupada (Total)",
+               "Fuera de la fuerza de trabajo (Total)", "Tasa de desocupación [1]", "Tasa de ocupación [2]",
+               "Tasa de participación [3]"]
+    quarters = [(2019, "Oct - Dic"), (2019, "Nov - Ene"), (2020, "Dic - Feb")]  # end in Dec 2019, Jan and Feb 2020
+    sheets = {}
+    for i, age in enumerate(AGE_SHEETS):
+        rows = []
+        for j, (year, quarter) in enumerate(quarters):
+            # synthetic: the oldest group grows after 2019 and participates less; other groups stay the same
+            population = 1000.0 + (400.0 if (age == "65-Más" and j == 2) else 0.0)
+            force = population * (0.2 if age == "65-Más" else 0.7)
+            employed = force * 0.9
+            rows.append((year, quarter, [population, force, employed, population - force, 10.0, employed / population * 100,
+                                         force / population * 100]))
+        sheets[age] = (headers, rows)
+    table = read_age_table(workbook(sheets))
+    assert set(table["age"]) == set(AGE_SHEETS) and len(table) == 18 and table["month"].max() == pd.Timestamp("2020-02-01")
+    rates = age_adjusted(table)
+    latest = rates.iloc[-1]
+    assert abs(rates["participation"].iloc[0] - rates["participation_adjusted"].iloc[0]) < 1e-9  # base year: equal
+    assert latest["participation"] < latest["participation_adjusted"]  # aging pulls the actual rate down
+    assert abs(latest["participation_adjusted"] - (5 * 70 + 20) / 6) < 1e-9

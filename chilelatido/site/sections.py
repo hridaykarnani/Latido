@@ -488,6 +488,14 @@ def jobs_page(d: Data, f: F) -> Page:
     if regions is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), regions)
+    from chilelatido.site.labor_panels import age_adjusted_panel
+
+    aged = age_adjusted_panel(d, f)
+    if aged is not None:
+        for sec in sections:
+            if sec.id == "desocupacion":
+                sec.panels.insert(1, aged)
+                break
     tight = tightness_panel(d, f)
     if tight is not None:
         for sec in sections:

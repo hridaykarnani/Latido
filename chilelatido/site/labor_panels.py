@@ -215,3 +215,49 @@ def underutilization_row(d: Data, f: F) -> Row | None:
                f"{f.pp(change)} {t('en un año', 'in a year')}",
                t("INE; suma tiempo parcial involuntario y fuerza potencial", "INE; adds involuntary part-time and potential labor force"),
                d.released(f, "unemployment_nsa", when))
+
+
+def age_adjusted_rates(d: Data) -> pd.DataFrame | None:
+    """Participation and employment rates, actual and with 2019's age structure (data/ine/ene_ages.csv)."""
+    from chilelatido.ine import age_adjusted
+
+    table = d.ene("ages")
+    if table is None:
+        return None
+    try:
+        return age_adjusted(table.reset_index())
+    except (KeyError, ValueError):
+        return None
+
+
+def age_adjusted_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    rates = age_adjusted_rates(d)
+    if rates is None or len(rates) < 13:
+        return None
+    when = rates.index[-1]
+    row = rates.iloc[-1]
+    rq = f.rolling_quarter(when)
+    gap = row["participation_adjusted"] - row["participation"]
+    return Panel(
+        t("Participación ajustada por edad", "Age-adjusted participation"),
+        t(f"En {rq}, la tasa de participación fue {f.pct(row['participation'])}. Con la estructura de edades de 2019 habría sido "
+          f"{f.pct(row['participation_adjusted'])}: el mayor peso de las personas de más edad, que participan menos, la reduce en "
+          f"{f.num(gap, 1)} puntos. La tasa de ocupación ajustada por edad fue {f.pct(row['employment_adjusted'])}, frente al "
+          f"{f.pct(row['employment'])} observado.",
+          f"In {rq}, the participation rate was {f.pct(row['participation'])}. With 2019's age structure it would have been "
+          f"{f.pct(row['participation_adjusted'])}: the larger weight of older people, who participate less, lowers it by "
+          f"{f.num(gap, 1)} points. The age-adjusted employment rate was {f.pct(row['employment_adjusted'])}, against the "
+          f"{f.pct(row['employment'])} observed."),
+        [chart(f, "chart-age-adjusted", t("% de la población de 15 años y más, sin desestacionalizar",
+                                          "% of the population aged 15 and over, unadjusted"),
+               [(t("Participación", "Participation"), rates["participation"], 1),
+                (t("Participación, edades de 2019", "Participation, 2019 ages"), rates["participation_adjusted"], 2),
+                (t("Ocupación", "Employment"), rates["employment"], 3),
+                (t("Ocupación, edades de 2019", "Employment, 2019 ages"), rates["employment_adjusted"], 4)],
+               since="2015-01-01")],
+        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE (15–24, 25–34, 35–44, 45–54, 55–64 y 65 "
+          "años y más): la tasa de cada tramo, ponderada por su peso promedio en la población de 15 años y más en 2019.",
+          "ChileLatido's calculation from the age-group table of INE's ENE (15–24, 25–34, 35–44, 45–54, 55–64 and 65 and "
+          "over): each group's rate, weighted by its average share of the population aged 15 and over in 2019."),
+    )

@@ -99,6 +99,12 @@ def site_measures(d: Data) -> dict[str, dict]:
     if informal is not None:
         out["informality_rate"] = _last(informal["informality_rate"])
 
+    from chilelatido.site.labor_panels import age_adjusted_rates
+
+    aged = age_adjusted_rates(d)
+    if aged is not None and not aged.empty:
+        out["participation_age_adjusted"] = _last(aged["participation_adjusted"])
+        out["employment_age_adjusted"] = _last(aged["employment_adjusted"])
     from chilelatido.site.productivity import productivity_value
 
     for key, (when, value) in productivity_value(d).items():

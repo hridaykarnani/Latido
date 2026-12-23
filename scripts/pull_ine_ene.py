@@ -14,6 +14,8 @@ Runs in the bde workflow with the morning pull (and task ene). Writes, for the w
                                      and informal employed in thousands, by the sector of the firm that pays
   data/ine/ene_hours.csv             month, employed, those who reported hours (thousands) and average weekly
                                      hours: effective (with and without absent workers) and usual
+  data/ine/ene_ages.csv              month, age group, population aged 15 and over in it, labor force and employed
+                                     (thousands), employment and participation rates
   data/ine/ene_source.json           which files they came from
 A workbook is not parsed again when it has not changed. Unadjusted moving quarters: compare a
 quarter with the same quarter a year earlier.
@@ -39,6 +41,7 @@ from chilelatido.ine import (  # noqa: E402
     UNDERUTILIZATION_COLUMNS,
     LayoutError,
     ene_file_url,
+    read_age_table,
     read_moving_quarters,
     read_sector_table,
     underutilization_rates,
@@ -48,13 +51,15 @@ from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine"
 STATE = OUT / "ene_source.json"
-FORMAT = 4  # bump to rewrite the CSVs from unchanged workbooks (2: full precision; 3: regional informality; 4: sectors, hours)
+FORMAT = 5  # bump to rewrite the CSVs from unchanged workbooks (2: full precision; 3: regional informality; 4: sectors,
+# hours; 5: ages)
 REGIONS_OUT = OUT / "ene_informality_regions.csv"
 TABLES = {
     "underutilization": (lambda data: read_moving_quarters(data, UNDERUTILIZATION_COLUMNS), OUT / "ene_underutilization.csv"),
     "informality": (lambda data: read_moving_quarters(data, INFORMALITY_COLUMNS), OUT / "ene_informality.csv"),
     "sectors": (read_sector_table, OUT / "ene_sectors.csv"),
     "hours": (lambda data: read_moving_quarters(data, HOURS_COLUMNS), OUT / "ene_hours.csv"),
+    "ages": (read_age_table, OUT / "ene_ages.csv"),
 }
 
 
@@ -78,6 +83,13 @@ def check(key: str, frame) -> list[str]:
         gap = (parts - total).abs().max().max()
         if not gap < 0.5:
             problems.append(f"sectors add up to the total only within {gap:.2f} thousand")
+    elif key == "ages":
+        rate = frame["labor_force"] / frame["population"] * 100
+        gap = (rate - frame["participation_rate"]).abs().max()
+        if not gap < 0.01:
+            problems.append(f"participation rebuilt from the levels differs from INE's by up to {gap:.3f} pp")
+        if frame.groupby("month")["age"].nunique().min() < 6:
+            problems.append("a month is missing an age group")
     elif key == "hours":
         hours = frame["hours_effective"].dropna()
         if hours.empty or not hours.between(15, 60).all():
@@ -161,7 +173,9 @@ def main() -> int:
             "first_month": first.strftime("%Y-%m-%d"), "last_month": last_month.strftime("%Y-%m-%d"), "rows": len(frame),
         }
         latest = frame[frame["month"] == last_month]
-        if "sector" in frame:
+        if "age" in frame:
+            shown = {r["age"]: round(float(r["participation_rate"]), 1) for _, r in latest.iterrows()}
+        elif "sector" in frame:
             shown = {r["sector"]: round(float(r["formal"]) + float(r["informal"] if r["informal"] == r["informal"] else 0), 1)
                      for _, r in latest.iterrows() if r["sector"] in ("total", "commerce", "construction", "health")}
         else:

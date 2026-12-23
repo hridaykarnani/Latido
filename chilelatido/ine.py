@@ -347,6 +347,9 @@ ENE_FILES = {
     "hours": (ENE_PAGE, ENE_TABLES_FOLDER, "Serie: Indicadores relacionados con horas trabajadas", "series-vigentes",
               "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/"
               "series-vigentes/horas.xlsx"),
+    "ages": (ENE_PAGE, ENE_TABLES_FOLDER, "Serie: Indicadores principales de empleo por tramo etario", "series-vigentes",
+             "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/"
+             "series-vigentes/indicadores_principales_edad.xlsx"),
 }
 # Column headers (folded: lower case, no accents, spaces collapsed) by prefix, most specific first.
 UNDERUTILIZATION_COLUMNS = [
@@ -387,6 +390,16 @@ HOURS_COLUMNS = [
     ("promedio de horas efectivas trabajadas a la semana (incluyendo", "hours_effective"),
     ("promedio de horas efectivas trabajadas a la semana (excluyendo", "hours_effective_present"),
     ("promedio de horas habitualmente", "hours_usual"),
+]
+
+# The age table has one sheet per age group, national, both sexes.
+AGE_SHEETS = ["15-24", "25-34", "35-44", "45-54", "55-64", "65-Más"]
+AGE_COLUMNS = [
+    ("poblacion en edad de trabajar", "population"),
+    ("fuerza de trabajo (total)", "labor_force"),
+    ("poblacion ocupada", "employed"),
+    ("tasa de ocupacion", "employment_rate"),
+    ("tasa de participacion", "participation_rate"),
 ]
 
 
@@ -533,6 +546,39 @@ def read_sector_table(data: bytes, sheet: str = "AS") -> pd.DataFrame:
             "informal": pd.to_numeric(rows.iloc[:, found[(key, "informal")]], errors="coerce").to_numpy(),
         }))
     return pd.concat(frames, ignore_index=True)
+
+
+def read_age_table(data: bytes) -> pd.DataFrame:
+    """INE's main employment indicators by age group, long: month, age (sheet name), population aged 15 and over in
+    the group, labor force and employed (thousands), employment and participation rates (percent)."""
+    frames = []
+    for sheet in AGE_SHEETS:
+        frame = read_moving_quarters(data, AGE_COLUMNS, sheet=sheet)
+        frame.insert(1, "age", sheet)
+        frames.append(frame)
+    return pd.concat(frames, ignore_index=True)
+
+
+def age_adjusted(table: pd.DataFrame, base_year: int = 2019) -> pd.DataFrame:
+    """Participation and employment rates with the age structure of ``base_year`` held fixed, beside the actual rates.
+
+    Each group's rate (labor force or employed over its population) is weighted by the group's average share of the
+    population aged 15 and over in the base year; the actual rate weights by the current shares.
+    """
+    wide = {k: table.pivot(index="month", columns="age", values=k) for k in ("population", "labor_force", "employed")}
+    population = wide["population"]
+    base = population[population.index.year == base_year]
+    if base.empty:
+        raise ValueError(f"no {base_year} data for the age weights")
+    weights = (base.div(base.sum(axis=1), axis=0)).mean()
+    participation = wide["labor_force"] / population
+    employment = wide["employed"] / population
+    return pd.DataFrame({
+        "participation": wide["labor_force"].sum(axis=1) / population.sum(axis=1) * 100,
+        "participation_adjusted": (participation * weights).sum(axis=1, min_count=len(weights)) * 100,
+        "employment": wide["employed"].sum(axis=1) / population.sum(axis=1) * 100,
+        "employment_adjusted": (employment * weights).sum(axis=1, min_count=len(weights)) * 100,
+    }).dropna()
 
 
 def underutilization_rates(levels: pd.DataFrame) -> pd.DataFrame:
