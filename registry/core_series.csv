@@ -2,6 +2,7 @@ key,indicator,block,source,bde_code,search_terms,notes
 uf,UF (unidad de fomento),prices,BDE,F073.UFF.PRE.Z.D,,catalog: Unidad de fomento (UF) a fin de mes; code from the BCCh API help page
 utm,UTM,prices,BDE,F073.UTR.PRE.Z.M,,catalog: Unidad tributaria mensual (UTM); code from the BCCh API help page
 usd_observed,Observed dollar (CLP per USD),markets,BDE,F073.TCO.PRE.Z.D,,catalog: Dólar observado | Tipo de cambio nominal ($CLP/USD); code from the BCCh API help page
+fx_eur_clp,"Euro in pesos (CLP per EUR), daily",markets,BDE,F072.CLP.EUR.N.O.D,,catalog: Tipo de cambio nominal euro
 tpm,Monetary policy rate (TPM),policy,BDE,F022.TPM.TIN.D001.NO.Z.D,,"catalog: TPM, Tasa de política monetaria (porcentaje) | Tasas y montos transado en el mercado interbancario; code from the BCCh API documentation"
 cpi_var,CPI monthly change (2023 basket),prices,BDE,F074.IPC.VAR.Z.EP23.C.M,,"catalog: IPC variación mensual (Inflación) | INE; code from the BCCh API help page; INE's spliced series, not the BCCh splice (see cpi_index_bcch)"
 cpi_index,CPI index (2023 basket),prices,BDE,F074.IPC.IND.Z.EP23.C.M,,"catalog: IPC Índice base 2023 (Inflación) |Empalmado | INE; code from the BCCh API help page; INE's spliced series, not the BCCh splice (see cpi_index_bcch)"
