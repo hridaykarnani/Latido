@@ -200,7 +200,21 @@
         return;
       }
       if (s.kind === "line") {
-        s.pts.forEach(function (p, i) { d += (i ? "L" : "M") + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1); });
+        // Monthly or slower series break where an observation is missing (a gap of more than 1.5 times the usual
+        // spacing), so a line never bridges data that are not there. Daily and weekly series are left whole.
+        var steps = [];
+        for (var k = 1; k < s.pts.length; k++) steps.push(s.pts[k].t - s.pts[k - 1].t);
+        steps.sort(function (a, b) { return a - b; });
+        var usual = steps.length ? steps[Math.floor(steps.length / 2)] : 0;
+        var breakAfter = usual >= 25 * DAY ? 1.5 * usual : Infinity;
+        s.pts.forEach(function (p, i) {
+          var jump = i > 0 && p.t - s.pts[i - 1].t > breakAfter;
+          d += (i && !jump ? "L" : "M") + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1);
+          // A point cut off on both sides would draw nothing: mark it with a small dot.
+          var next = s.pts[i + 1];
+          var alone = (i === 0 || jump) && (!next || next.t - p.t > breakAfter);
+          if (alone && s.pts.length > 1) el("circle", { cx: X(p.t), cy: Y(p.v), r: 2.5, "class": "dot-mark fill-" + s.slot }, svg);
+        });
       } else if (s.kind === "step") {
         s.pts.forEach(function (p, i) {
           d += i ? "H" + X(p.t).toFixed(1) + "V" + Y(p.v).toFixed(1) : "M" + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1);

@@ -94,7 +94,7 @@ def fiscal_page(d: Data, f: F) -> Page:
         if ratio is not None:
             charts.append(chart(f, "chart-fiscal-balance", t("Balance del Gobierno Central, suma de 12 meses, % del PIB",
                                                              "Central government balance, 12-month sum, % of GDP"),
-                                [(t("Balance", "Balance"), ratio, 1)], since="2010-01-01", fmt=lambda v: f.pct(v, signed=True)))
+                                [(t("Balance", "Balance"), ratio, 1)], since="2012-01-01", fmt=lambda v: f.pct(v, signed=True)))
         charts.append(chart(f, "chart-fiscal-real", t("Ingresos y gastos, suma de 12 meses, variación real en un año, %",
                                                       "Revenue and spending, 12-month sums, real change over a year, %"),
                             [(t("Ingresos", "Revenue"), rev_real, 1), (t("Gastos", "Spending"), spend_real, 2)],
