@@ -116,3 +116,25 @@ def test_rise_from_low_uses_the_previous_twelve_months(tmp_path):
     assert "Es el alza más grande desde ene–mar 2020" not in panel.reading
     assert "Es el alza más grande desde " in panel.reading and "por sobre ese umbral" in panel.reading
     assert "en algún momento de 1 de los 6 años entre 2020 y 2025" in panel.reading
+
+
+def test_groups_section_splits_employment_and_unemployment(tmp_path):
+    from chilelatido.site.labor_panels import CATEGORIES, groups_section
+    from chilelatido.tidy import write_series
+
+    root = tmp_path / "series"
+    months = pd.date_range("2025-01-01", "2026-10-01", freq="MS")
+    synthetic = {"employed_wage_earners": (6000.0, 85.0), "employed_own_account": (2000.0, -20.0), "employed_employers": (300.0, 0.0),
+                 "employed_domestic": (250.0, 0.0), "employed_family": (50.0, 0.0)}  # synthetic levels, change over 12 months
+    for key, (level, change) in synthetic.items():
+        write_series(key, pd.Series([level] * (len(months) - 12) + [level + change] * 12, index=months), root)
+    write_series("unemployment_women", pd.Series([9.0] * (len(months) - 12) + [10.4] * 12, index=months), root)
+    write_series("unemployment_men", pd.Series([8.0] * (len(months) - 12) + [8.5] * 12, index=months), root)
+    section = groups_section(Data(root), F(ES))
+    sex, category = section.panels
+    assert sex.reading == ("En ago–oct 2026, la tasa de desocupación desestacionalizada fue 10,4% para las mujeres (+1,4 pp en "
+                           "un año) y 8,5% para los hombres (+0,5 pp).")
+    assert category.reading == ("En ago–oct 2026, frente a un año antes, el número de asalariados aumentó en 85 mil personas y "
+                                "el de trabajadores por cuenta propia disminuyó en 20 mil personas. Sumando empleadores, servicio "
+                                "doméstico y familiares no remunerados, la ocupación aumentó en 65 mil personas.")
+    assert len(CATEGORIES) == 5

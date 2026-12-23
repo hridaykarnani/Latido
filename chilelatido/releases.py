@@ -113,6 +113,8 @@ RULES.update({key: WAGES for key in ["labor_cost_icl"] + [f"wages_{s}" for s in 
     "finance")]})
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
 RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
+RULES.update({key: JOBS for key in ["employed_employers", "employed_own_account", "employed_wage_earners", "employed_domestic",
+                                     "employed_family", "unemployment_men", "unemployment_women"]})
 RULES.update({f"gdp_r{n:02d}": REGIONAL_ACCOUNTS for n in range(1, 17)})
 RULES["gdp_regionalized"] = REGIONAL_ACCOUNTS
 RULES.update({key: NATIONAL_ACCOUNTS for key in [

@@ -324,3 +324,70 @@ def unemployment_rise_panel(d: Data, f: F) -> Panel | None:
           "monthly rates; the ENE already averages three months, so the published rate is used. The threshold was "
           "calibrated on US data."),
     )
+
+
+CATEGORIES = [  # registry key, Spanish, English
+    ("employed_wage_earners", "Asalariados", "Wage earners"),
+    ("employed_own_account", "Cuenta propia", "Own-account workers"),
+    ("employed_employers", "Empleadores", "Employers"),
+    ("employed_domestic", "Servicio doméstico", "Domestic service"),
+    ("employed_family", "Familiar no remunerado", "Unpaid family workers"),
+]
+
+
+def groups_section(d: Data, f: F) -> Section | None:
+    """Unemployment by sex (INE's seasonally adjusted rates) and employment by occupational category (unadjusted
+    levels against a year earlier)."""
+    t = f.t
+    panels = []
+    men, women = d("unemployment_men"), d("unemployment_women")
+    if men is not None and women is not None and len(men) > 12 and len(women) > 12:
+        when = min(men.index[-1], women.index[-1])
+        rq = f.rolling_quarter(when)
+        year_before = when - pd.DateOffset(months=12)
+        w_now, m_now = float(women[when]), float(men[when])
+        w_then, m_then = float(women.get(year_before, float("nan"))), float(men.get(year_before, float("nan")))
+        panels.append(Panel(
+            t("Desocupación por sexo", "Unemployment by sex"),
+            t(f"En {rq}, la tasa de desocupación desestacionalizada fue {f.pct(w_now, 1)} para las mujeres ({f.pp(w_now - w_then)} "
+              f"en un año) y {f.pct(m_now, 1)} para los hombres ({f.pp(m_now - m_then)}).",
+              f"In {rq}, the seasonally adjusted unemployment rate was {f.pct(w_now, 1)} for women ({f.pp(w_now - w_then)} over "
+              f"the year) and {f.pct(m_now, 1)} for men ({f.pp(m_now - m_then)})."),
+            [chart(f, "chart-unemployment-sex", t("Tasa de desocupación desestacionalizada, %", "Seasonally adjusted unemployment rate, %"),
+                   [(t("Mujeres", "Women"), women, 1), (t("Hombres", "Men"), men, 2)], since="2018-01-01")],
+            t("Encuesta Nacional de Empleo del INE, trimestres móviles desestacionalizados por el INE.",
+              "INE's employment survey, moving quarters seasonally adjusted by INE."),
+        ))
+    levels = {key: d(key) for key, *_ in CATEGORIES}
+    if all(s is not None and len(s) > 12 for s in levels.values()):
+        when = min(s.index[-1] for s in levels.values())
+        year_before = when - pd.DateOffset(months=12)
+        changes = {key: float(s[when] - s.get(year_before, float("nan"))) for key, s in levels.items()}
+        total = sum(changes.values())
+        names = {key: (es, en) for key, es, en in CATEGORIES}
+        wage, own = changes["employed_wage_earners"], changes["employed_own_account"]
+        wage_es, wage_en = changed_by(f, wage)
+        own_es, own_en = changed_by(f, own)
+        total_es, total_en = changed_by(f, total)
+        lines = []
+        for i, key in enumerate(["employed_wage_earners", "employed_own_account"]):
+            s = levels[key].sort_index()
+            lines.append((t(*names[key]), (s - s.shift(12)).dropna(), i + 1))
+        panels.append(Panel(
+            t("Ocupados por categoría", "Employment by category"),
+            t(f"En {f.rolling_quarter(when)}, frente a un año antes, el número de asalariados {wage_es} y el de trabajadores por "
+              f"cuenta propia {own_es}. Sumando empleadores, servicio doméstico y familiares no remunerados, la ocupación "
+              f"{total_es}.",
+              f"In {f.rolling_quarter(when)}, against a year earlier, the number of wage earners {wage_en} and that of "
+              f"own-account workers {own_en}. Adding employers, domestic service and unpaid family workers, employment "
+              f"{total_en}."),
+            [chart(f, "chart-employment-category", t("Cambio en 12 meses, miles de personas", "12-month change, thousands of people"),
+                   lines, since="2022-01-01", unit="", decimals=0, signed=True,
+                   fmt=lambda x: thousands(f, x), refs=[{"name": "", "value": 0}])],
+            t("Encuesta Nacional de Empleo del INE (categoría en la ocupación), trimestres móviles sin desestacionalizar.",
+              "INE's employment survey (status in employment), unadjusted moving quarters."),
+        ))
+    if not panels:
+        return None
+    return Section("grupos", t("Por sexo y categoría", "By sex and category"), t(
+        "Cómo se reparte el cambio del mercado laboral.", "How the change in the labor market is shared out."), panels)
