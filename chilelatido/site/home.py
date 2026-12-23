@@ -578,6 +578,19 @@ def retail_yoy(d: Data) -> pd.Series | None:
     return out.dropna()
 
 
+def real_retail_yoy(d: Data) -> pd.Series | None:
+    """retail_yoy deflated by INE's CPI goods index: each day's 12-month change over the 12-month goods
+    inflation of its month (the latest month carried forward until the next CPI), in percent."""
+    nominal, goods = retail_yoy(d), d("cpi_goods")
+    if nominal is None or goods is None or len(goods) < 13:
+        return None
+    inflation = (goods / goods.shift(12) - 1).dropna()
+    month = nominal.index.to_period("M").to_timestamp()
+    deflator = inflation.reindex(inflation.index.union(month.unique())).ffill().reindex(month).to_numpy()
+    out = pd.Series(((1 + nominal.to_numpy() / 100) / (1 + deflator) - 1) * 100, index=nominal.index)
+    return out.dropna()
+
+
 def formal_jobs(d: Data) -> tuple[pd.Timestamp | None, float, float]:
     """(latest month, contributors, 12-month change %) from the SP's unemployment-insurance series."""
     frame = d.sp()

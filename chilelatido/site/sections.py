@@ -243,18 +243,30 @@ def activity_page(d: Data, f: F) -> Page:
     retail = retail_yoy(d)
     panels = []
     if retail is not None:
+        from chilelatido.site.home import real_retail_yoy
+
         r_when, r_v = last(retail)
+        real = real_retail_yoy(d)
+        _, real_v = last(real)
+        lines = [(t("Nominal", "Nominal"), retail, 1)] + ([(t("Real (descontado el IPC de bienes)", "Real (deflated by CPI goods)"), real, 2)]
+                                                          if real is not None else [])
+        real_text = t(f" Descontada la inflación de bienes, la variación fue {f.pct(real_v, signed=True)}.",
+                      f" After goods inflation, the change was {f.pct(real_v, signed=True)}.") if real is not None else ""
         panels.append(Panel(
             t("Ventas diarias del comercio minorista", "Daily retail sales"),
             t(f"Las ventas minoristas de los 28 días al {f.day(r_when)} fueron {f.pct(r_v, signed=True)} respecto de los mismos "
               f"28 días de un año antes, en pesos corrientes.",
               f"Retail sales in the 28 days to {f.day(r_when)} were {f.pct(r_v, signed=True)} against the same 28 days a year "
-              f"earlier, in current pesos."),
+              f"earlier, in current pesos.") + real_text,
             [chart(f, "chart-retail", t("IVDCM, promedio de 28 días, variación en 12 meses, %", "IVDCM, 28-day average, 12-month change, %"),
-                   [(t("Ventas minoristas", "Retail sales"), retail, 1)], since="2024-01-01", xfmt="day", frequency="DAILY",
-                   fmt=lambda x: f.pct(x, signed=True))],
-            t("Estadística experimental del Banco Central basada en boletas electrónicas; nominal, puede revisarse significativamente.",
-              "An experimental Banco Central statistic from electronic receipts; nominal, and it may be revised significantly."),
+                   lines, since="2024-01-01", xfmt="day", frequency="DAILY", fmt=lambda x: f.pct(x, signed=True))],
+            t("Estadística experimental del Banco Central basada en boletas electrónicas; puede revisarse significativamente. La "
+              "serie real divide por la inflación en 12 meses del IPC de bienes del INE del mes de cada fecha (el último mes "
+              "publicado mientras no sale el siguiente): una aproximación, porque las ventas incluyen servicios y sus precios "
+              "no son los del IPC.",
+              "An experimental Banco Central statistic from electronic receipts; it may be revised significantly. The real "
+              "series divides by the 12-month change in INE's CPI goods index for each date's month (the latest published month "
+              "until the next one): an approximation, since sales include services and their prices are not the CPI's."),
         ))
     if panels:
         sections.append(Section("consumo", t("Consumo", "Consumption"), t(

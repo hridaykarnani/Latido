@@ -4,6 +4,7 @@
   "page": "actividad",
   "tolerance": 1e-06,
   "measures": [
-    "retail_28d_yoy"
+    "retail_28d_yoy",
+    "retail_28d_real_yoy"
   ]
 }

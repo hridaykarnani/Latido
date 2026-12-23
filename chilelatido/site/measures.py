@@ -49,6 +49,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     when, _, change = formal_jobs(d)
     out["formal_jobs_yoy"] = _entry(when, change)
     out["retail_28d_yoy"] = _last(retail_yoy(d))
+    from chilelatido.site.home import real_retail_yoy
+
+    out["retail_28d_real_yoy"] = _last(real_retail_yoy(d))
     out["breakeven_2y"] = _last(breakeven_2y(d))
 
     swaps = {t: d(k) for t, k in SWAP_TENORS.items()}

@@ -118,3 +118,21 @@ def test_ipsa_estimate_rebuild_matches_the_site(tmp_path):
     report = check_measures.check(data)
     status = {r["key"]: r["status"] for r in report["results"]}
     assert status["ipsa_close"] == "ok" and status["ipsa_yoy"] == "ok"
+
+
+def test_real_retail_divides_by_goods_inflation(tmp_path):
+    from chilelatido.site.data import Data
+    from chilelatido.site.home import real_retail_yoy, retail_yoy
+
+    series = tmp_path / "series"
+    days = pd.date_range("2024-01-01", "2026-03-31", freq="D")
+    growth = (1.08) ** ((days - days[0]).days / 365)  # synthetic: sales grow 8% a year
+    write_series("ivdcm", pd.Series(100 * growth, index=days), series)
+    write_series("cpi_goods", monthly([100 * 1.04 ** (i / 12) for i in range(27)]), series)  # synthetic: 4% a year
+    d = Data(series)
+    nominal, real = retail_yoy(d), real_retail_yoy(d)
+    assert abs(nominal.iloc[-1] - 8.0) < 0.05
+    assert abs(real.iloc[-1] - (1.08 / 1.04 - 1) * 100) < 0.05
+    report = check_measures.check(tmp_path)
+    status = {r["key"]: r["status"] for r in report["results"]}
+    assert status["retail_28d_yoy"] == "ok" and status["retail_28d_real_yoy"] == "ok"
