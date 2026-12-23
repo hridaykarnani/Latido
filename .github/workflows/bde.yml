@@ -43,6 +43,7 @@ on:
         default: ""
   schedule:
     - cron: "17 12 * * *" # 09:17 in Santiago in summer: after the 08:00 CPI and 08:30 IMACEC releases
+    - cron: "47 14 * * *" # 11:47 in Santiago: a second morning pull, because GitHub delays or drops some scheduled runs
     - cron: "17 0 * * *" # 21:17 in Santiago in summer: end-of-day rates, FX and policy decisions
     - cron: "43 6 * * 0" # Sundays: full refresh of daily series
 

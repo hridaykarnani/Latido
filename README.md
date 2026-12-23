@@ -29,7 +29,7 @@ The transformations (growth rates, averages, comparisons, surprises) are ChileLa
 
 ## How it works
 
-GitHub Actions pull the data twice a day, store each raw response before transforming it, and rebuild the site on GitHub Pages. The code is Python with offline tests. Its layout follows Econvitals' replication repository: shared data readers, then the measures built on them.
+GitHub Actions pull the data several times a day, store each raw response before transforming it, and rebuild the site on GitHub Pages. The code is Python with offline tests. Its layout follows Econvitals' replication repository: shared data readers, then the measures built on them.
 
 ## En español
 

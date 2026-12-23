@@ -4,7 +4,7 @@ How ChileLatido runs and how to maintain it. The plan is in `docs/plan.md`; inst
 
 ## How it runs
 
-1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE twice a day (09:17 and 21:17 in Santiago in summer), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
+1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE three times a day (09:17, 11:47 and 21:17 in Santiago in summer; the 11:47 run is a backup, because GitHub delays or drops some scheduled runs), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
 2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
 3. **Pages.** Inicio, Actividad, Empleo, Inflación, Mercados, Comercio, Fiscal, Internacional, Calendario and Métodos, in Spanish by default with an English button.
 4. **Watch for stale series.** After each pull, `scripts/check_staleness.py` warns (an annotation on the run) about any series whose latest observation is older than its usual lag: the sign that a source discontinued a series or changed its code. Fix it by finding the new code in the catalog (`scripts/find_series.py`), never by guessing.
