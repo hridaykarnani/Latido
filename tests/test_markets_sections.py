@@ -210,3 +210,15 @@ def test_invoices_panel_compares_nominal_sales_with_inflation(tmp_path):
     assert panel.reading.startswith("En oct 2026, las compraventas registradas en facturas electrónicas fueron 8,0% mayores "
                                     "que un año antes en pesos corrientes, con una inflación de 4,5% en el mismo período.")
     assert [row.period for row in table.rows][:1] == ["40% del total"] and len(table.rows) == len(INVOICE_SECTORS)
+
+
+def test_interest_panel_measures_the_burden(tmp_path):
+    from chilelatido.site.fiscal import interest_panel
+
+    root = tmp_path / "series"
+    write_series("fiscal_interest", monthly([100.0] * 26, start="2024-09-01"), root)  # synthetic, CLP millions a month
+    write_series("fiscal_revenue", monthly([1000.0] * 26, start="2024-09-01"), root)
+    write_series("gdp_nominal_q", quarterly([30.0] * 9, start="2024-07-01"), root)  # CLP billions a quarter
+    panel = interest_panel(Data(root), F(ES))
+    assert panel.reading == ("En los 12 meses a oct 2026, los intereses que pagó el Gobierno Central equivalieron a 1,00% del "
+                             "PIB y 10,0% de sus ingresos, frente a 1,00% del PIB un año antes.")
