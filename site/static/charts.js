@@ -64,15 +64,69 @@
     return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
   }
 
+  // Series data come as [date, value] pairs ("points"), or compact: "t" (the first day counted from 1970-01-01, then
+  // the gaps in days) with "v", either inline or in the page's shared store (#chart-data) under the key "d". The
+  // store holds each chart's numbers once for both languages.
+  var STORE = null;
+  function chartStore() {
+    if (STORE === null) {
+      var node = document.getElementById("chart-data");
+      try { STORE = node ? JSON.parse(node.textContent) : {}; } catch (err) { STORE = {}; }
+    }
+    return STORE;
+  }
+  function decode(s) {
+    var src = s.d ? chartStore()[s.d] : s;
+    if (!src || !src.t) return [];
+    var pts = [], day = 0;
+    for (var i = 0; i < src.t.length; i++) {
+      day += src.t[i];
+      pts.push({ t: day * DAY, v: src.v[i] });
+    }
+    return pts;
+  }
   function normalize(spec) {
     return spec.series.map(function (s) {
       var out = { name: s.name, slot: s.slot, kind: s.kind, pts: [] };
       if (s.kind === "segments") {
         out.pts = s.points.map(function (p) { return { t0: parse(p[0]), t1: parse(p[1]), v: p[2] }; });
-      } else {
+      } else if (s.points) {
         out.pts = s.points.map(function (p) { return { t: parse(p[0]), v: p[1] }; });
+      } else {
+        out.pts = decode(s);
       }
       return out;
+    }).filter(function (s) { return s.pts.length > 0; });
+  }
+  function extent(series) {
+    var lo = Infinity, hi = -Infinity;
+    series.forEach(function (s) {
+      var a = s.pts[0], b = s.pts[s.pts.length - 1];
+      lo = Math.min(lo, a.t0 !== undefined ? a.t0 : a.t);
+      hi = Math.max(hi, b.t1 !== undefined ? b.t1 : b.t);
+    });
+    return [lo, hi];
+  }
+  // The window a chart shows: the reader's (set with the range bar), else the spec's opening view to the last date.
+  function windowOf(figure, spec, full) {
+    if (!spec.range && !spec.view) return null;
+    var ext = extent(full), w = figure._win;
+    if (!w) w = [spec.view ? parse(spec.view) : ext[0], ext[1]];
+    var a = Math.max(ext[0], Math.min(w[0], ext[1])), b = Math.min(ext[1], Math.max(w[1], ext[0]));
+    return b > a ? [a, b] : [ext[0], ext[1]];
+  }
+  // The points inside the window; a step line also starts from the level in force when the window opens.
+  function clip(full, w0, w1) {
+    return full.map(function (s) {
+      var pts = [], before = null;
+      for (var i = 0; i < s.pts.length; i++) {
+        var p = s.pts[i];
+        if (p.t < w0) { before = p; continue; }
+        if (p.t > w1) break;
+        pts.push(p);
+      }
+      if (s.kind === "step" && before) pts.unshift({ t: w0, v: before.v });
+      return { name: s.name, slot: s.slot, kind: s.kind, pts: pts };
     }).filter(function (s) { return s.pts.length > 0; });
   }
 
@@ -241,7 +295,7 @@
   function draw(figure) {
     var body = figure.querySelector(".chart-body");
     var legend = figure.querySelector(".chart-legend");
-    var spec = JSON.parse(figure.querySelector(".chart-spec").textContent);
+    var spec = figure._spec || (figure._spec = JSON.parse(figure.querySelector(".chart-spec").textContent));
     if (spec.xy) {
       if (!body.clientWidth) return;
       body.textContent = "";
@@ -249,10 +303,13 @@
       drawXY(figure, spec, body, legend);
       return;
     }
-    var series = normalize(spec);
     if (!body.clientWidth) return; // hidden: drawn when its language is shown
+    var full = figure._full || (figure._full = normalize(spec));
+    var win = windowOf(figure, spec, full);
+    var series = win ? clip(full, win[0], win[1]) : full;
     body.textContent = "";
     legend.textContent = "";
+    if (spec.range && full.length) rangeBar(figure, spec, full, win);
     if (!series.length) return;
     var lang = spec.lang || "en";
     var y = spec.y || { unit: "", decimals: 1 };
@@ -271,7 +328,7 @@
     });
     refs.forEach(function (r) { values.push(r.value); });
     if (hasBars) values.push(0);
-    var x0 = Math.min.apply(null, times), x1 = Math.max.apply(null, times);
+    var x0 = win ? win[0] : Math.min.apply(null, times), x1 = win ? win[1] : Math.max.apply(null, times);
     var spacing = 0;
     if (hasBars) {
       var barTimes = [];
@@ -302,16 +359,33 @@
       el("line", { x1: M.left, x2: M.left + plotW, y1: M.top + plotH, y2: M.top + plotH, "class": "base-line" }, svg);
     }
 
-    // Year labels on the x-axis.
-    var firstYear = new Date(x0).getUTCFullYear(), lastYear = new Date(x1).getUTCFullYear();
-    var span = lastYear - firstYear + 1, maxLabels = Math.max(2, Math.floor(plotW / 56));
-    var every = Math.max(1, Math.ceil(span / maxLabels));
-    for (var yr = firstYear; yr <= lastYear; yr++) {
-      var t = Date.UTC(yr, 0, 1);
-      if (t < x0 || (yr - firstYear) % every) continue;
+    // Labels on the x-axis: years, or months when the window is short (as after zooming in with the range bar).
+    var maxLabels = Math.max(2, Math.floor(plotW / 56));
+    function tick(t, text) {
       el("line", { x1: X(t), x2: X(t), y1: M.top + plotH, y2: M.top + plotH + 4, "class": "base-line" }, svg);
       var xl = el("text", { x: X(t), y: HEIGHT - 6, "text-anchor": "middle" }, svg);
-      xl.textContent = String(yr);
+      xl.textContent = text;
+    }
+    var months = (x1 - x0) / (30.44 * DAY);
+    if (months <= 30 && !hasBars) {
+      var stepM = [1, 2, 3, 6, 12].filter(function (m) { return months / m <= maxLabels; })[0] || 12;
+      var d0 = new Date(x0);
+      for (var mi = d0.getUTCFullYear() * 12 + d0.getUTCMonth() + 1; ; mi++) {
+        var tm = Date.UTC(Math.floor(mi / 12), mi % 12, 1);
+        if (tm > x1) break;
+        if ((mi % 12) % stepM) continue;
+        var names = MONTHS[lang] || MONTHS.en;
+        tick(tm, mi % 12 === 0 ? String(Math.floor(mi / 12)) : names[mi % 12]);
+      }
+    } else {
+      var firstYear = new Date(x0).getUTCFullYear(), lastYear = new Date(x1).getUTCFullYear();
+      var span = lastYear - firstYear + 1;
+      var every = Math.max(1, Math.ceil(span / maxLabels));
+      for (var yr = firstYear; yr <= lastYear; yr++) {
+        var t = Date.UTC(yr, 0, 1);
+        if (t < x0 || (yr - firstYear) % every) continue;
+        tick(t, String(yr));
+      }
     }
 
     // Reference lines: under the data, named with their number (the names are drawn after the series, so the
@@ -394,8 +468,8 @@
     });
 
     // Legend for two or more series: the colored key carries identity, never the text.
-    if (series.length > 1) {
-      series.forEach(function (s) {
+    if (full.length > 1) {
+      full.forEach(function (s) {
         var item = document.createElement("span");
         item.className = "legend-item";
         var key = document.createElement("span");
@@ -494,6 +568,186 @@
     };
   }
 
+  // The range bar under a chart, as on FRED: the whole history in miniature with the window shown, handles to move
+  // either end, the window itself to drag, a click outside it to move it there, and buttons for the last 1, 5 or 10
+  // years or all of it. The chart, its y-axis included, follows the window; the handles work with the arrow keys
+  // (a month, or a quarter on quarterly charts), Page Up and Page Down (a year), Home and End.
+  var RANGE_TEXT = {
+    es: { presets: [["1A", 1], ["5A", 5], ["10A", 10], ["Todo", 0]], start: "Inicio del período", end: "Fin del período",
+          group: "Período del gráfico" },
+    en: { presets: [["1Y", 1], ["5Y", 5], ["10Y", 10], ["Max", 0]], start: "Start of the period", end: "End of the period",
+          group: "Chart period" }
+  };
+  var RANGE_H = 34, PAD = 7, YEAR = 365.25 * DAY;
+  function yearsBefore(t, n) {  // the same calendar day n years earlier
+    var d = new Date(t);
+    return Date.UTC(d.getUTCFullYear() - n, d.getUTCMonth(), d.getUTCDate());
+  }
+  var pending = [];
+  function redrawSoon(figure) {
+    if (pending.indexOf(figure) < 0) pending.push(figure);
+    if (pending.length > 1) return;
+    (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () {
+      var list = pending;
+      pending = [];
+      list.forEach(function (fig) { try { draw(fig); } catch (err) { /* the table stays */ } });
+    });
+  }
+  function svgEl(tag, attrs, parent) { return el(tag, attrs, parent); }
+  function rangeBar(figure, spec, full, win) {
+    var lang = spec.lang || "en", text = RANGE_TEXT[lang] || RANGE_TEXT.en;
+    var ext = extent(full), lo = ext[0], hi = ext[1];
+    var bar = figure._range;
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "range";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", text.group);
+      var top = document.createElement("div");
+      top.className = "range-top";
+      var presets = document.createElement("div");
+      presets.className = "range-presets";
+      text.presets.forEach(function (pr) {
+        if (pr[1] && (hi - lo) < pr[1] * YEAR * 1.05) return; // not that much history: the button would mean "all"
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = pr[0];
+        b.setAttribute("data-years", String(pr[1]));
+        b.setAttribute("aria-pressed", "false");
+        presets.appendChild(b);
+      });
+      var label = document.createElement("span");
+      label.className = "range-label";
+      top.appendChild(presets);
+      top.appendChild(label);
+      bar.appendChild(top);
+      var svg = svgEl("svg", { "class": "range-track", height: RANGE_H, "aria-hidden": "false" }, bar);
+      bar._bg = svgEl("rect", { "class": "range-bg", x: 0, y: 0, height: RANGE_H, rx: 4 }, svg);
+      bar._lines = svgEl("g", {}, svg);
+      bar._maskL = svgEl("rect", { "class": "range-mask", y: 0, height: RANGE_H }, svg);
+      bar._maskR = svgEl("rect", { "class": "range-mask", y: 0, height: RANGE_H }, svg);
+      bar._window = svgEl("rect", { "class": "range-window", y: 0.5, height: RANGE_H - 1, rx: 3 }, svg);
+      bar._h = [0, 1].map(function (i) {
+        var h = svgEl("rect", { "class": "range-handle", y: 7, width: 9, height: RANGE_H - 14, rx: 3, tabindex: 0,
+                                role: "slider", "aria-label": i ? text.end : text.start }, svg);
+        h.addEventListener("keydown", function (ev) { keyMove(i, ev); });
+        return h;
+      });
+      bar._svg = svg;
+      bar._label = label;
+      bar._presets = presets;
+      figure._range = bar;
+      var body = figure.querySelector(".chart-body");
+      body.parentNode.insertBefore(bar, body.nextSibling);
+
+      var setWin = function (w) {
+        figure._win = w;
+        redrawSoon(figure);
+      };
+      presets.addEventListener("click", function (ev) {
+        var b = ev.target.closest("button[data-years]");
+        if (!b) return;
+        var years = +b.getAttribute("data-years");
+        setWin(years ? [Math.max(bar._lo, yearsBefore(bar._hi, years)), bar._hi] : [bar._lo, bar._hi]);
+      });
+      var tAt = function (clientX) {
+        var box = svg.getBoundingClientRect();
+        var x = (clientX - box.left) * (bar._W / (box.width || bar._W));
+        return bar._lo + (x - PAD) / Math.max(1, bar._W - 2 * PAD) * (bar._hi - bar._lo);
+      };
+      var drag = null;
+      svg.addEventListener("pointerdown", function (ev) {
+        var w = bar._win, t = tAt(ev.clientX), px = bar._X(t), a = bar._X(w[0]), b = bar._X(w[1]);
+        var mode = Math.abs(px - a) <= 12 && px <= b ? "start" : Math.abs(px - b) <= 12 ? "end" : px > a && px < b ? "pan" : "jump";
+        if (mode === "jump") {
+          var len = w[1] - w[0], s0 = Math.min(Math.max(t - len / 2, bar._lo), bar._hi - len);
+          w = [s0, s0 + len];
+          setWin(w);
+          mode = "pan";
+        }
+        drag = { mode: mode, t: t, w: w.slice() };
+        try { svg.setPointerCapture(ev.pointerId); } catch (err) { /* older browsers */ }
+        ev.preventDefault();
+      });
+      svg.addEventListener("pointermove", function (ev) {
+        if (!drag) return;
+        var d = tAt(ev.clientX) - drag.t, a = drag.w[0], b = drag.w[1], min = bar._min;
+        if (drag.mode === "start") a = Math.min(Math.max(drag.w[0] + d, bar._lo), b - min);
+        else if (drag.mode === "end") b = Math.max(Math.min(drag.w[1] + d, bar._hi), a + min);
+        else { var len = b - a; a = Math.min(Math.max(drag.w[0] + d, bar._lo), bar._hi - len); b = a + len; }
+        setWin([a, b]);
+      });
+      var stop = function () { drag = null; };
+      svg.addEventListener("pointerup", stop);
+      svg.addEventListener("pointercancel", stop);
+      var keyMove = function (i, ev) {
+        var w = bar._win.slice(), step = bar._step, delta = 0;
+        if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") delta = -step;
+        else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") delta = step;
+        else if (ev.key === "PageDown") delta = -YEAR;
+        else if (ev.key === "PageUp") delta = YEAR;
+        else if (ev.key === "Home") delta = (i ? w[0] + bar._min : bar._lo) - w[i];
+        else if (ev.key === "End") delta = (i ? bar._hi : w[1] - bar._min) - w[i];
+        else return;
+        ev.preventDefault();
+        if (i === 0) w[0] = Math.min(Math.max(w[0] + delta, bar._lo), w[1] - bar._min);
+        else w[1] = Math.max(Math.min(w[1] + delta, bar._hi), w[0] + bar._min);
+        setWin(w);
+      };
+    }
+    layoutRange(figure, bar, spec, full, win || [lo, hi], lo, hi);
+  }
+  function layoutRange(figure, bar, spec, full, win, lo, hi) {
+    var lang = spec.lang || "en";
+    var W = Math.max(bar.clientWidth, 200);
+    var X = function (t) { return PAD + (t - lo) / ((hi - lo) || 1) * (W - 2 * PAD); };
+    bar._lo = lo; bar._hi = hi; bar._W = W; bar._X = X; bar._win = win;
+    bar._step = spec.xfmt === "quarter" ? 91 * DAY : 31 * DAY;
+    bar._min = Math.min(hi - lo, spec.xfmt === "quarter" ? 2 * YEAR : spec.xfmt === "day" ? 90 * DAY : YEAR);
+    bar._svg.setAttribute("viewBox", "0 0 " + W + " " + RANGE_H);
+    bar._svg.setAttribute("width", W);
+    bar._bg.setAttribute("width", W);
+    // The miniature: every series, faint, on one scale; redrawn only when the width changes.
+    if (bar._drawnW !== W) {
+      bar._drawnW = W;
+      bar._lines.textContent = "";
+      var lowV = Infinity, highV = -Infinity;
+      full.forEach(function (s) { s.pts.forEach(function (p) { if (p.v < lowV) lowV = p.v; if (p.v > highV) highV = p.v; }); });
+      var Yr = function (v) { return 4 + (highV - v) / ((highV - lowV) || 1) * (RANGE_H - 8); };
+      full.forEach(function (s) {
+        var d = "", px = -1;
+        s.pts.forEach(function (p, i) {
+          var x = X(p.t !== undefined ? p.t : p.t0);
+          if (i && Math.abs(x - px) < 0.6 && i < s.pts.length - 1) return; // one point per pixel is enough
+          px = x;
+          d += (d ? "L" : "M") + x.toFixed(1) + "," + Yr(p.v).toFixed(1);
+        });
+        if (d) svgEl("path", { d: d, "class": "range-line slot-" + s.slot }, bar._lines);
+      });
+    }
+    var a = X(win[0]), b = X(win[1]);
+    bar._maskL.setAttribute("x", PAD); bar._maskL.setAttribute("width", Math.max(0, a - PAD));
+    bar._maskR.setAttribute("x", b); bar._maskR.setAttribute("width", Math.max(0, W - PAD - b));
+    bar._window.setAttribute("x", a); bar._window.setAttribute("width", Math.max(1, b - a));
+    var unit = spec.xfmt === "quarter" ? "quarter" : "month";
+    [win[0], win[1]].forEach(function (t, i) {
+      var h = bar._h[i];
+      h.setAttribute("x", (i ? b : a) - 4.5);
+      h.setAttribute("aria-valuemin", Math.round(lo / DAY));
+      h.setAttribute("aria-valuemax", Math.round(hi / DAY));
+      h.setAttribute("aria-valuenow", Math.round(t / DAY));
+      h.setAttribute("aria-valuetext", fmtDate(t, unit, lang));
+    });
+    bar._label.textContent = fmtDate(win[0], unit, lang) + " \u2013 " + fmtDate(win[1], unit, lang);
+    var buttons = bar._presets.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      var years = +buttons[i].getAttribute("data-years");
+      var target = years ? Math.max(lo, yearsBefore(hi, years)) : lo;
+      var on = Math.abs(win[1] - hi) < 3 * DAY && Math.abs(win[0] - target) < 20 * DAY;
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
   function showCurrentNavSoon() { setTimeout(function () { if (typeof showCurrentNav === "function") showCurrentNav(); }, 0); }
 
   function drawAll() {
@@ -582,6 +836,8 @@
       var figs = groups[g].querySelectorAll("figure.chart");
       var buttons = groups[g].querySelectorAll(".view-buttons button");
       if (index < 0 || index >= figs.length) continue;
+      // The view shown next keeps the period the reader chose on the other one.
+      for (var k = 0; k < figs.length; k++) if (!figs[k].hidden && figs[k]._win && k !== index) figs[index]._win = figs[k]._win.slice();
       for (var i = 0; i < figs.length; i++) figs[i].hidden = i !== index;
       for (var j = 0; j < buttons.length; j++) buttons[j].setAttribute("aria-pressed", j === index ? "true" : "false");
       try { draw(figs[index]); } catch (err) { /* the data table stays as the fallback */ }

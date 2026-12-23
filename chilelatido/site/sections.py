@@ -496,7 +496,7 @@ def jobs_page(d: Data, f: F) -> Page:
         contracts = [(name, col) for name, col in
                      ((t("Total", "Total"), "total"), (t("Contrato indefinido", "Permanent contract"), "indefinido"),
                       (t("Plazo fijo, obra o faena", "Fixed-term contract"), "plazo_fijo")) if col in jobs]
-        yearly = {name: (jobs[col] / jobs[col].shift(12) - 1) * 100 for name, col in contracts}
+        yearly = {name: year_change(jobs[col].where(jobs[col] > 0), "MONTHLY") for name, col in contracts}
         when, level, change = formal_jobs(d)
         ind = yearly.get(t("Contrato indefinido", "Permanent contract"))
         pf = yearly.get(t("Plazo fijo, obra o faena", "Fixed-term contract"))
@@ -1089,6 +1089,10 @@ def markets_page(d: Data, f: F) -> Page:
           "10-year bonds traded; a negative slope (an inverted curve) means long rates below short ones."),
     )]))
 
+    risk = sovereign_risk_section(d, f)
+    if risk is not None:
+        sections.append(risk)
+
     usd, cu = d("usd_observed"), d("copper_lme")
     u_when, u_v = last(usd)
     _, c_v = last(cu)
@@ -1465,6 +1469,60 @@ def ipsa_check(d: Data, months: int = 6) -> tuple[int, float]:
     if both.empty:
         return 0, float("nan")
     return len(both), float(((both["a"] / both["b"] - 1) * 100).abs().max())
+
+
+EMBIG_PEERS = [("chile", "Chile", "Chile", 1), ("peru", "Perú", "Peru", 2), ("colombia", "Colombia", "Colombia", 3),
+               ("mexico", "México", "Mexico", 4)]
+
+
+def sovereign_risk_section(d: Data, f: F) -> Section | None:
+    """Sovereign spreads: JP Morgan's EMBIG for Chile and its Pacific Alliance peers, from Peru's central bank. Public CDS
+    quotes for Chile do not exist (they are commercial data), so this is the public measure of the same risk."""
+    t = f.t
+    frame = d.embig()
+    if frame is None or "chile" not in frame or frame["chile"].dropna().empty:
+        return None
+    chile = frame["chile"].dropna()
+    when, value = chile.index[-1], float(chile.iloc[-1])
+    month_ago = metrics.value_days_ago(chile, 30)
+    year_ago = metrics.value_days_ago(chile, 365)
+    peers = sorted((float(frame[key].dropna().iloc[-1]), es, en) for key, es, en, _ in EMBIG_PEERS
+                   if key != "chile" and key in frame and not frame[key].dropna().empty and frame[key].dropna().index[-1] == when)
+    lowest = all(value <= v for v, *_ in peers)
+    peers_es = ", ".join(f"{es} {f.num(v, 0)} pb" for v, es, _ in peers)
+    peers_en = ", ".join(f"{en} {f.num(v, 0)} bp" for v, _, en in peers)
+    rank_es = (f" Era el menor entre sus pares de la Alianza del Pacífico: {peers_es}." if lowest and peers
+               else f" Sus pares de la Alianza del Pacífico: {peers_es}." if peers else "")
+    rank_en = (f" It was the lowest among its Pacific Alliance peers: {peers_en}." if lowest and peers
+               else f" Its Pacific Alliance peers: {peers_en}." if peers else "")
+    reading = t(
+        f"El {f.day(when)}, los bonos soberanos de Chile en dólares rendían {f.num(value, 0)} pb más que los del Tesoro de "
+        f"EE.UU. (spread EMBIG), frente a {f.num(month_ago, 0)} pb un mes antes y {f.num(year_ago, 0)} pb un año antes."
+        + rank_es,
+        f"On {f.day(when)}, Chile's dollar sovereign bonds yielded {f.num(value, 0)} bp more than US Treasuries (EMBIG "
+        f"spread), against {f.num(month_ago, 0)} bp a month earlier and {f.num(year_ago, 0)} bp a year earlier." + rank_en)
+    lines = [(t(es, en), frame[key], slot) for key, es, en, slot in EMBIG_PEERS if key in frame]
+    return Section("riesgo", t("Riesgo soberano", "Sovereign risk"), t(
+        "Cuánto más rinden los bonos del Estado en dólares que los del Tesoro de EE.UU.: el premio que piden los inversionistas "
+        "por el riesgo de crédito del país.",
+        "How much more the government's dollar bonds yield than US Treasuries: the premium investors ask for the country's "
+        "credit risk."), [Panel(
+        t("Spread soberano (EMBIG)", "Sovereign spread (EMBIG)"),
+        reading,
+        [chart(f, "chart-embig", t("Spread EMBIG, puntos básicos", "EMBIG spread, basis points"), lines, since="2020-01-01",
+               start="1998-01-01", xfmt="day", frequency="DAILY", unit=t(" pb", " bp"), decimals=0)],
+        t("EMBI Global de JP Morgan, que publica el Banco Central de Reserva del Perú (BCRPData), con unos tres días hábiles "
+          "de rezago: la diferencia entre el rendimiento de los bonos soberanos en dólares de cada país y el de bonos del "
+          "Tesoro de EE.UU. comparables. No es el CDS: las cotizaciones de los CDS soberanos son datos comerciales, sin una "
+          "fuente pública gratuita; ambos miden el riesgo de crédito del país y suelen moverse juntos. Antes de 2016, las "
+          "series anteriores del BCRP, que en los días en que coinciden difieren en a lo más 2 pb para Chile y 10 pb para "
+          "México. Promedios mensuales antes de los últimos seis años.",
+          "JP Morgan's EMBI Global, published by Peru's central bank (BCRPData) about three business days late: the yield on "
+          "each country's dollar sovereign bonds minus that on comparable US Treasuries. It is not the CDS: sovereign CDS "
+          "quotes are commercial data with no free public source; both measure the country's credit risk and usually move "
+          "together. Before 2016, the BCRP's earlier series, which on the days both exist differ by at most 2 bp for Chile "
+          "and 10 bp for Mexico. Monthly averages before the last six years."),
+    )])
 
 
 def stocks_section(d: Data, f: F) -> Section | None:

@@ -196,6 +196,25 @@ main { padding-top: 20px; }
 .reading { margin: 0 0 12px; }
 .footnote { margin: 10px 0 0; color: var(--text-secondary); font-size: 12.5px; }
 .chart { margin: 14px 0 0; position: relative; }
+/* The range bar under a chart (as on FRED): presets, the period shown, and the whole history in miniature. */
+.range { margin: 4px 0 2px; }
+.range-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 4px; }
+.range-presets { display: inline-flex; gap: 4px; }
+.range-presets button { font: inherit; font-size: 12px; color: var(--text-secondary); background: var(--surface-1);
+  border: 1px solid var(--grid); border-radius: 6px; padding: 2px 8px; min-height: 26px; min-width: 34px; cursor: pointer; }
+.range-presets button:hover { color: var(--text-primary); border-color: var(--axis); }
+.range-presets button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-secondary); font-weight: 600; }
+.range-presets button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+.range-label { margin-left: auto; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.range-track { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.range-bg { fill: var(--page); }
+.range-line { fill: none; stroke-width: 1; opacity: 0.6; }
+.range-mask { fill: var(--surface-1); opacity: 0.62; }
+.range-window { fill: none; stroke: var(--axis); stroke-width: 1; cursor: grab; }
+.range-handle { fill: var(--surface-1); stroke: var(--text-secondary); stroke-width: 1; cursor: ew-resize; }
+.range-handle:focus { outline: none; }
+.range-handle:focus-visible { stroke: var(--series-1); stroke-width: 2.5; }
+
 /* Levels and changes of the same chart: a two-button switch above it. */
 .chart-switch { margin-top: 14px; }
 .chart-switch > .chart { margin-top: 8px; }

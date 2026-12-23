@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,7 @@ from markupsafe import Markup
 from chilelatido.calendar import MONTHS as MONTHS_ES
 from chilelatido.calendar import read_calendar
 from chilelatido.ene_flows import with_adjusted
+from chilelatido.site.charts import safe_json
 from chilelatido.site.data import ROOT, Data
 from chilelatido.site.fmt import EN, ES, SITE, F
 from chilelatido.site.home import (Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, recent_releases,
@@ -105,6 +107,28 @@ def page_charts(vs: list[Version]):
         for panel in panels:
             for chart in panel.charts:
                 yield from (chart.views if chart.is_switch else [chart])
+
+
+def share_chart_data(charts) -> dict:
+    """Move each series' encoded data (``t`` and ``v``) out of the charts into one store for the page, keyed by its
+    content. The Spanish and English versions of a chart carry the same numbers, so the page stores them once; each
+    chart's rendered spec (``page_spec``) points at its entries with ``d``."""
+    import hashlib
+
+    store: dict[str, dict] = {}
+    for chart in charts:
+        spec = dict(chart.spec)
+        moved = []
+        for item in spec.get("series", []):
+            if "t" in item and "v" in item:
+                payload = json.dumps([item["t"], item["v"]], separators=(",", ":"))
+                key = hashlib.sha1(payload.encode()).hexdigest()[:12]
+                store[key] = {"t": item["t"], "v": item["v"]}
+                item = {k: v for k, v in item.items() if k not in ("t", "v")} | {"d": key}
+            moved.append(item)
+        spec["series"] = moved
+        chart.page_spec = spec
+    return store
 
 
 def href(prefix: str, slug: str, lang: str, anchor: str = "") -> str:
@@ -335,6 +359,11 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         quarter = f.rolling_quarter(trigger.index[-1])
         items.append(t(f"Superintendencia de Pensiones, gatillo de los giros adicionales: hasta el trimestre {quarter}.",
                        f"Superintendencia de Pensiones, extra-payments trigger: through the {quarter} quarter."))
+    embig = d.embig()
+    if embig is not None and "chile" in embig and not embig["chile"].dropna().empty:
+        day = f.day(embig["chile"].dropna().index[-1].date())
+        items.append(t(f"BCRP, spreads EMBIG (JP Morgan): hasta el {day} (unos tres días hábiles de rezago).",
+                       f"BCRP, EMBIG spreads (JP Morgan): through {day} (about three business days late)."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -428,16 +457,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the "
               "Comisión para el Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's "
               "monthly IPSA. The page says which of the two it shows."),
+            t("Los spreads soberanos (EMBIG de JP Morgan) los publica el Banco Central de Reserva del Perú en BCRPData, que "
+              "permite reproducir sus datos citando la fuente. No hay una fuente pública de los CDS soberanos de Chile: son "
+              "datos comerciales.",
+              "Sovereign spreads (JP Morgan's EMBIG) are published by Peru's central bank in BCRPData, which allows its data "
+              "to be reproduced with the source cited. There is no public source for Chile's sovereign CDS: they are "
+              "commercial data."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "ChileLatido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "
               "not those of the institutions that publish the data."),
-            t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con la misma "
-              "ventana que muestra el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
+            t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con toda la "
+              "historia que trae el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
               "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de ChileLatido. Los "
               "cierres diarios del IPSA leídos de Yahoo Finance no se ofrecen para descarga.",
-              "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the window the "
-              "chart shows. When reusing them, cite the original source given in the chart's note (for example the Banco "
+              "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the whole history "
+              "the chart carries. When reusing them, cite the original source given in the chart's note (for example the Banco "
               "Central de Chile or INE) and say that the transformations are ChileLatido's. The IPSA's daily closes read from "
               "Yahoo Finance are not offered for download."),
         ]),
@@ -473,6 +508,18 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "that change sign and charts whose panel already shows the change do not. The change compares each figure with "
               "the one for the same month, quarter or day a year earlier (the last trading day before it, at most a week); "
               "when that figure is missing, no change is computed. Each view has its own table and data file."),
+            t("Período: los gráficos traen la historia desde 1990, o desde que existe la serie, y se abren mostrando al menos "
+              "diez años (cinco en los de barras y en los diarios). La barra bajo cada gráfico, como la de FRED, cambia el "
+              "período: se arrastran sus extremos o la ventana completa, un clic fuera de la ventana la lleva ahí, y los "
+              "botones muestran el último año, los últimos cinco, diez o toda la historia; el eje vertical se ajusta a lo que "
+              "se ve. Los gráficos diarios usan promedios mensuales antes de los últimos seis años, para que la página no pese "
+              "demasiado; los datos descargables son los diarios. La tabla de datos lista los períodos más recientes.",
+              "Period: charts carry their history from 1990, or from when the series begins, and open on at least ten years "
+              "(five for bar charts and daily ones). The bar under each chart, like FRED's, changes the period: drag its ends "
+              "or the whole window, click outside the window to move it there, and the buttons show the last year, the last "
+              "five or ten, or all of it; the vertical axis fits what is shown. Daily charts use monthly averages before the "
+              "last six years, to keep the page light; the downloadable data are the daily ones. The data table lists the "
+              "most recent periods."),
             t("Buscador: el cuadro de búsqueda (o la tecla /) encuentra un indicador en cualquier página por su nombre en "
               "español o en inglés, sin importar tildes ni mayúsculas, con algunos sinónimos (desempleo encuentra desocupación; "
               "dólar, tipo de cambio), y lleva al gráfico, panel, tabla o cifra que lo muestra.",
@@ -886,8 +933,10 @@ def build(
 
     def write(slug: str, template: str, vs: list[Version], title: str, description: str) -> Path:
         canonical = SITE + (f"{slug}/" if slug else "")
+        chart_data = safe_json(share_chart_data(page_charts(vs)))
         html = env.get_template(template).render(versions=vs, title=title, description=description,
-                                                 prefix="../" if slug else "", canonical=canonical, **assets)
+                                                 prefix="../" if slug else "", canonical=canonical,
+                                                 chart_data=chart_data, **assets)
         written.append(canonical)
         folder = out / slug if slug else out
         folder.mkdir(parents=True, exist_ok=True)

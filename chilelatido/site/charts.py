@@ -61,13 +61,50 @@ class Chart:
     table_head: list[str]
     table_rows: list[list[str]]
     csv: str = ""  # the plotted data for download ("" when there is none or it may not be published)
+    page_spec: dict | None = None  # the spec as rendered, its data moved to the page's shared store (pages.py)
     is_switch = False  # a class attribute, not a field: templates tell a Chart from a Switch with it
 
     @property
     def spec_json(self) -> Markup:
-        # Safe inside <script type="application/json">: escape the characters that could close it.
-        text = json.dumps(self.spec, ensure_ascii=False, separators=(",", ":"))
-        return Markup(text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+        return safe_json(self.page_spec if self.page_spec is not None else self.spec)
+
+
+def safe_json(value) -> Markup:
+    """JSON that is safe inside <script type="application/json">: the characters that could close it are escaped."""
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)  # NaN would break JSON.parse
+    return Markup(text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+EPOCH = pd.Timestamp("1970-01-01")
+
+
+def compact(value: float) -> float | int:
+    """Six significant digits: enough for any label or tooltip, and short in the page."""
+    out = float(f"{float(value):.6g}")
+    return int(out) if out.is_integer() and abs(out) < 1e15 else out
+
+
+def encode(s: pd.Series) -> dict:
+    """A series as {"t": [first day, then gaps in days], "v": [values]}, days counted from 1970-01-01: about a
+    third of the size of [date, value] pairs. charts.js decodes it."""
+    s = s.replace([float("inf"), float("-inf")], float("nan")).dropna()  # JSON has no infinity: JSON.parse would fail
+    if s.empty:
+        return {"t": [], "v": []}
+    days = ((pd.DatetimeIndex(s.index).normalize() - EPOCH).days).to_numpy()
+    gaps = [int(days[0])] + [int(d) for d in (days[1:] - days[:-1])]
+    return {"t": gaps, "v": [compact(v) for v in s.to_numpy()]}
+
+
+def thin_daily(s: pd.Series, keep_from: pd.Timestamp) -> pd.Series:
+    """Daily observations from ``keep_from`` on; before it, monthly averages dated on the 15th. A long history stays
+    light in the page, and at that span one point a month is all the chart can show anyway."""
+    s = s.dropna()
+    old, recent = s[s.index < keep_from], s[s.index >= keep_from]
+    if old.empty:
+        return recent
+    monthly = old.groupby(old.index.to_period("M")).mean()
+    monthly.index = monthly.index.to_timestamp() + pd.Timedelta(days=14)
+    return pd.concat([monthly, recent])
 
 
 @dataclass
@@ -152,6 +189,18 @@ def spec(f: F, **parts) -> dict:
 SLOTS = (1, 2, 3, 4)  # the series colors defined in site/static/style.css
 
 
+HISTORY_START = "1990-01-01"  # how far back charts carry their data (the range bar reaches it)
+MIN_VIEW_YEARS = {"line": 10, "step": 10, "bars": 5, "daily": 5}  # shortest default view, in years
+DAILY_DETAIL_YEARS = 6  # daily charts keep daily points for this many years; monthly averages before
+
+
+def default_view(since: pd.Timestamp, first: pd.Timestamp, last: pd.Timestamp, kinds: set, daily: bool) -> pd.Timestamp:
+    """Where a chart opens: at ``since``, but never showing less than MIN_VIEW_YEARS (bars five years, daily charts
+    five, other monthly or quarterly charts ten), nor before the data start."""
+    years = MIN_VIEW_YEARS["daily"] if daily else MIN_VIEW_YEARS["bars"] if "bars" in kinds else MIN_VIEW_YEARS["line"]
+    return max(first, min(since, last - pd.DateOffset(years=years)))
+
+
 def chart(
     f: F,
     cid: str,
@@ -159,6 +208,7 @@ def chart(
     lines: list[tuple],
     *,
     since: str,
+    start: str | None = None,
     unit: str = "%",
     decimals: int = 1,
     xfmt: str = "month",
@@ -171,23 +221,49 @@ def chart(
 ) -> Chart:
     """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars or dots.
 
+    The data reach back to ``start`` (HISTORY_START by default, or ``since`` if that is earlier), and the chart opens
+    at ``since`` or earlier (``default_view``); a range bar under it moves the window, as FRED's does. Charts with
+    dots (survey medians) keep only the data from ``since`` and get no range bar. Daily lines keep daily points for
+    the last DAILY_DETAIL_YEARS years and monthly averages before.
+
     ``unit`` follows each value ("%", " pp" or nothing); ``signed`` puts a plus on positive values in the
     tooltip and labels (never on the axis). ``download`` offers the plotted data as a CSV file; turn it off for
     data that may be shown but not redistributed (licensed market data).
     """
+    kinds = {item[3] if len(item) > 3 else "line" for item in lines}
+    fixed = bool(kinds & {"dots", "segments"})  # a policy path or survey dots: the window is the point
+    first_date = pd.Timestamp(since) if fixed else min(pd.Timestamp(since), pd.Timestamp(start or HISTORY_START))
+    present = [item[1].dropna() for item in lines if item[1] is not None and not item[1].dropna().empty]
+    last = max((s.index.max() for s in present), default=pd.Timestamp(since))
+    daily = frequency == "DAILY" or xfmt == "day"
     series_spec, frames = [], {}
     for item in lines:
         name, data, slot = item[:3]
         if slot not in SLOTS:  # site/static/style.css colors four series; a fifth line would be drawn invisible
             raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
         kind = item[3] if len(item) > 3 else "line"
-        pts = steps(data, since) if kind == "step" else points(data, since)
-        series_spec.append({"name": name, "slot": slot, "kind": kind, "points": pts})
-        frames[name] = data[data.index >= pd.Timestamp(since)] if data is not None else None
+        window = data[data.index >= first_date].dropna() if data is not None else None
+        frames[name] = window
+        if window is None or window.empty:
+            series_spec.append({"name": name, "slot": slot, "kind": kind, "t": [], "v": []})
+            continue
+        if kind == "step":
+            shown = pd.Series({pd.Timestamp(d): v for d, v in steps(window, first_date.strftime("%Y-%m-%d"))})
+        elif daily and kind == "line":
+            shown = thin_daily(window, last - pd.DateOffset(years=DAILY_DETAIL_YEARS))
+        else:
+            shown = window
+        series_spec.append({"name": name, "slot": slot, "kind": kind, **encode(shown)})
     y = {"unit": unit, "decimals": decimals}
     if signed:
         y["signed"] = True
     parts = {"y": y, "xfmt": xfmt, "series": series_spec}
+    data_first = min((w.index.min() for w in frames.values() if w is not None and not w.empty), default=None)
+    if data_first is not None and not fixed:
+        view = default_view(pd.Timestamp(since), data_first, last, kinds, daily)
+        parts["view"] = view.strftime("%Y-%m-%d")
+        # A range bar when there is more history than the opening view shows, or at least three years of it.
+        parts["range"] = bool(data_first < view or last - data_first >= pd.Timedelta(days=3 * 365))
     if refs:
         parts["refs"] = refs
     fmt = fmt or ((lambda v: f.pct(v, decimals, signed)) if unit == "%" else (lambda v: f.num(v, decimals, signed)))

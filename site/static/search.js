@@ -35,7 +35,9 @@
     deuda: ["debt"], prestamos: ["colocaciones", "credito"], credito: ["colocaciones", "credit"], loans: ["colocaciones"],
     productividad: ["productivity"], confianza: ["imce", "ipec", "confidence"], expectativas: ["eee", "eof", "esperada"],
     fiscal: ["gobierno central", "deuda bruta"], impuestos: ["tributarios"], taxes: ["tributarios"],
-    informalidad: ["informal"], migrantes: ["migracion"], construccion: ["imacon", "permisos", "construction"]
+    informalidad: ["informal"], migrantes: ["migracion"], construccion: ["imacon", "permisos", "construction"],
+    cds: ["embig", "riesgo soberano", "sovereign"], embi: ["embig"], spread: ["embig", "spread"],
+    riesgo: ["riesgo soberano", "embig"], soberano: ["embig", "soberanos"], sovereign: ["embig"]
   };
   var KIND_ORDER = "cprsgt";
   var KIND_BONUS = { p: 3, c: 2.5, t: 2.5, s: 2, r: 1.5, g: 1 };
