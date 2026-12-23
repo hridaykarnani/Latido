@@ -697,7 +697,7 @@ def inflation_page(d: Data, f: F) -> Page:
                since="2018-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
         t("Cada serie usa su propia historia: el INE y el Banco Central empalman distinto las canastas anteriores.",
           "Each series uses its own history: INE and the Banco Central splice earlier baskets differently."),
-    )], [grid]))
+    )] + trend_panels(d, f, cpi), [grid]))
 
     components = components_section(d, f)
     if components is not None:
@@ -843,17 +843,9 @@ def markets_page(d: Data, f: F) -> Page:
               t("Cobre refinado, precio contado.", "Refined copper, cash price.")),
     ]))
 
-    ipsa = d("ipsa")
-    if ipsa is not None:
-        i_when, i_v = last(ipsa)
-        sections.append(Section("acciones", t("Acciones", "Stocks"), "", [Panel(
-            t("IPSA", "IPSA"),
-            t(f"El IPSA cerró {f.period(i_when, 'MONTHLY')} en {f.num(i_v, 0)} puntos.",
-              f"The IPSA ended {f.period(i_when, 'MONTHLY')} at {f.num(i_v, 0)} points."),
-            [chart(f, "chart-ipsa", t("IPSA, puntos", "IPSA, points"), [("IPSA", ipsa, 1)], since="2015-01-01", unit="", decimals=0)],
-            t("Promedio mensual publicado por el Banco Central; la serie diaria requiere un proveedor de datos de mercado.",
-              "Monthly figures published by the Banco Central; the daily series needs a market-data vendor."),
-        )]))
+    stocks = stocks_section(d, f)
+    if stocks is not None:
+        sections.append(stocks)
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
     return Page("mercados", t("Mercados", "Markets"), t(
@@ -939,3 +931,102 @@ def international_page(d: Data, f: F) -> Page:
 
 def section_pages(d: Data, f: F) -> list[Page]:
     return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), international_page(d, f)]
+
+
+def ipsa_check(d: Data, months: int = 6) -> tuple[int, float]:
+    """How many recent months the daily closes' average can be compared with the Banco Central's
+    monthly IPSA, and the largest gap between them in percent."""
+    daily, monthly = d.ipsa_daily(), d("ipsa")
+    if daily is None or monthly is None:
+        return 0, float("nan")
+    averages = daily.groupby(daily.index.to_period("M")).mean()
+    official = monthly.set_axis(monthly.index.to_period("M"))
+    both = pd.concat([averages.rename("a"), official.rename("b")], axis=1).dropna().tail(months)
+    if both.empty:
+        return 0, float("nan")
+    return len(both), float(((both["a"] / both["b"] - 1) * 100).abs().max())
+
+
+def stocks_section(d: Data, f: F) -> Section | None:
+    """The IPSA: daily closes when the licensed file is there, else the Banco Central's monthly averages."""
+    t = f.t
+    daily, monthly = d.ipsa_daily(), d("ipsa")
+    if daily is not None:
+        when, value = last(daily)
+        year_ago = metrics.value_days_ago(daily, 365)
+        last_year = daily[daily.index.year < when.year]
+        ytd = (value / last_year.iloc[-1] - 1) * 100 if len(last_year) else float("nan")
+        months, gap = ipsa_check(d)
+        check = t(f" Su promedio mensual coincide con el que publica el Banco Central (diferencia máxima de {f.pct(gap, 2)} "
+                  f"en los últimos {months} meses).",
+                  f" Its monthly average matches the one the Banco Central publishes (largest gap {f.pct(gap, 2)} over the "
+                  f"last {months} months).") if months else ""
+        return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
+            t("IPSA", "IPSA"),
+            t(f"El IPSA cerró en {f.num(value, 0)} puntos el {f.day(when)}: {f.pct((value / year_ago - 1) * 100, 1, signed=True)} "
+              f"en un año y {f.pct(ytd, 1, signed=True)} en lo que va de {when.year}.",
+              f"The IPSA closed at {f.num(value, 0)} points on {f.day(when)}: {f.pct((value / year_ago - 1) * 100, 1, signed=True)} "
+              f"over a year and {f.pct(ytd, 1, signed=True)} so far in {when.year}."),
+            [chart(f, "chart-ipsa", t("IPSA, puntos, cierre diario", "IPSA, points, daily close"), [("IPSA", daily, 1)],
+                   since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0)],
+            t("Cierres diarios de la Bolsa de Santiago leídos de Yahoo Finance, como hace Econvitals con el S&P 500; por los "
+              "términos de uso, el archivo no se republica. Desde el 1 de septiembre de 2026 el índice lo calcula MSCI, en reemplazo "
+              "de S&P Dow Jones Indices." + check,
+              "Daily closes of the Santiago exchange read from Yahoo Finance, as Econvitals does for the S&P 500; under its terms "
+              "the file is not passed on. Since September 1, 2026 MSCI calculates the index, replacing S&P Dow Jones Indices." + check),
+        )])
+    if monthly is None:
+        return None
+    i_when, i_v = last(monthly)
+    return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
+        t("IPSA", "IPSA"),
+        t(f"El IPSA promedió {f.num(i_v, 0)} puntos en {f.period(i_when, 'MONTHLY')}.",
+          f"The IPSA averaged {f.num(i_v, 0)} points in {f.period(i_when, 'MONTHLY')}."),
+        [chart(f, "chart-ipsa", t("IPSA, puntos, promedio mensual", "IPSA, points, monthly average"), [("IPSA", monthly, 1)],
+               since="2015-01-01", unit="", decimals=0)],
+        t("Promedio mensual publicado por el Banco Central.", "Monthly average published by the Banco Central."),
+    )])
+
+
+def cpi_trend(d: Data) -> pd.DataFrame | None:
+    """House trend measures from INE's CPI by product (data/ine/cpi_underlying.csv), indexed by month."""
+    frame = d.ine("cpi_underlying")
+    if frame is None or frame.empty:
+        return None
+    frame = frame.copy()
+    frame.index = pd.to_datetime(frame.pop("month"))
+    return frame
+
+
+def trend_panels(d: Data, f: F, cpi: pd.Series | None) -> list[Panel]:
+    """Weighted median, trimmed mean and the share of the basket above 3%, across the CPI's products."""
+    t = f.t
+    frame = cpi_trend(d)
+    if frame is None:
+        return []
+    when, row = frame.index[-1], frame.iloc[-1]
+    month = f.period(when, "MONTHLY")
+    official = cpi.get(when, float("nan")) if cpi is not None else float("nan")
+    return [Panel(
+        t("Tendencia: mediana y media recortada", "Trend: median and trimmed mean"),
+        t(f"En {month}, la mediana ponderada de las variaciones en 12 meses de los {f.num(row['products'], 0)} productos del IPC "
+          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total. "
+          f"El {f.pct(row['share_above_threshold'], 0)} de la canasta subió más de 3% en 12 meses.",
+          f"In {month}, the weighted median of the 12-month changes of the CPI's {f.num(row['products'], 0)} products was "
+          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI. "
+          f"{f.pct(row['share_above_threshold'], 0)} of the basket rose more than 3% over 12 months."),
+        [chart(f, "chart-cpi-trend", t("Variación en 12 meses, %", "12-month change, %"),
+               [(t("IPC", "CPI"), cpi, 1), (t("Mediana ponderada", "Weighted median"), frame["median"], 2),
+                (t("Media recortada", "Trimmed mean"), frame["trimmed_mean"], 3)],
+               since=frame.index[0].strftime("%Y-%m-%d"), refs=[{"name": t("Meta", "Target"), "value": 3}]),
+         chart(f, "chart-cpi-breadth", t("Parte de la canasta que subió más de 3% en 12 meses, %",
+                                         "Share of the basket up more than 3% over 12 months, %"),
+               [(t("Sobre 3%", "Above 3%"), frame["share_above_threshold"], 1, "bars")],
+               since=frame.index[0].strftime("%Y-%m-%d"), decimals=0)],
+        t("Medidas propias con los índices por producto del IPC del INE (canasta 2023). Cada producto pesa según su ponderación "
+          "por su índice de hace un año, con lo que el promedio sin recortar es exactamente la variación del IPC. La media "
+          "recortada deja fuera el 10% de la ponderación en cada extremo.",
+          "House measures from INE's CPI indices by product (2023 basket). Each product weighs its basket weight times its "
+          "index a year earlier, so the untrimmed average is exactly the CPI's change. The trimmed mean leaves out 10% of the "
+          "weight at each end."),
+    )]

@@ -74,3 +74,28 @@ def test_methods_page_shows_the_check(tmp_path):
     assert 'id="verificacion"' in spanish and "Coinciden 3 de 3 medidas" in spanish
     assert "Tasas de ocupación y participación: coincide (2 valores)" in spanish
     assert 'id="en-verificacion"' in english and "3 of 3 measures match" in english
+
+
+def test_trend_rebuild_matches_the_pipeline(tmp_path):
+    """Synthetic products: the site reads the pipeline's file, the rebuild starts from the products."""
+    import numpy as np
+
+    from chilelatido.ine import underlying
+
+    data = synthetic_data(tmp_path / "data")
+    rng = np.random.default_rng(7)
+    months = pd.date_range("2024-01-01", periods=15, freq="MS")
+    rows = []
+    for k in range(80):
+        growth, weight = rng.normal(0.003, 0.004), float(rng.uniform(0.2, 3.0))
+        for i, month in enumerate(months):
+            rows.append({"month": month, "code": f"1.1.1.1.{k}", "name": f"Producto {k}", "weight": weight,
+                         "index": round(100 * (1 + growth) ** i, 2)})
+    products = pd.DataFrame(rows)
+    (data / "ine").mkdir(parents=True, exist_ok=True)
+    products.assign(month=products["month"].dt.strftime("%Y-%m-%d")).to_csv(data / "ine" / "cpi_products.csv", index=False)
+    underlying(products).to_csv(data / "ine" / "cpi_underlying.csv", index=False)
+    report = check_measures.check(data)
+    status = {r["key"]: r["status"] for r in report["results"]}
+    assert status["cpi_trend_median"] == "ok" and status["cpi_trend_trimmed_mean"] == "ok"
+    assert status["cpi_trend_share_above_3"] == "ok"

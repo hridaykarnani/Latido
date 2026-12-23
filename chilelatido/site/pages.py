@@ -254,6 +254,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
               "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
               "(unemployment-insurance contributors) from the Superintendencia de Pensiones."),
+            t("Los cierres diarios del IPSA se leen de Yahoo Finance, como hace Econvitals con el S&P 500. Son datos de un índice "
+              "con licencia (de MSCI desde el 1 de septiembre de 2026; antes, de S&P Dow Jones Indices): se muestran aquí pero el "
+              "archivo no se publica en el repositorio. Su promedio mensual se compara con el IPSA mensual del Banco Central.",
+              "The IPSA's daily closes are read from Yahoo Finance, as Econvitals does for the S&P 500. They are licensed index "
+              "data (MSCI's since September 1, 2026; S&P Dow Jones Indices' before): shown here, but the file is not published in "
+              "the repository. Their monthly average is checked against the Banco Central's monthly IPSA."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "ChileLatido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "
@@ -304,6 +310,20 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "CPI: INE's monthly change minus the median of the last traders' survey (EOF) of the same month, which asks "
               "about that month. IMACEC: the 12-month change minus the median of the following month's economists' survey "
               "(EEE), which asks about the month before."),
+        ]),
+        Topic("tendencia", t("Tendencia de la inflación", "Inflation trend"), [
+            t("Con los índices por producto del IPC que publica el INE (canasta 2023, unos 300 productos) se calcula la variación "
+              "en 12 meses de cada producto. Cada uno pesa su ponderación en la canasta por su índice de hace un año: con esos "
+              "pesos, el promedio de todas las variaciones es exactamente la variación del IPC, lo que sirve de control. La "
+              "mediana ponderada es la variación del producto en que la ponderación acumulada, de menor a mayor alza, llega a la "
+              "mitad; la media recortada promedia el 80% central de la ponderación, sin el 10% de cada extremo. También se "
+              "informa qué parte de la canasta subió más de 3% en 12 meses, la meta del Banco Central.",
+              "From INE's CPI indices by product (2023 basket, about 300 products) we compute each product's 12-month change. "
+              "Each weighs its basket weight times its index a year earlier: with those weights the average of all the changes is "
+              "exactly the CPI's change, which serves as a check. The weighted median is the change of the product at which the "
+              "cumulative weight, from the smallest rise to the largest, reaches half; the trimmed mean averages the middle 80% "
+              "of the weight, leaving out 10% at each end. We also report how much of the basket rose more than 3% over 12 "
+              "months, the Banco Central's target."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "

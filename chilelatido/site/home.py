@@ -160,12 +160,21 @@ def tiles(d: Data, f: F) -> list[Tile]:
                     f.t(f"BCP/BTP · {f.bp(change)} en un mes", f"BCP/BTP · {f.bp(change)} in a month"),
                     "BCCh", sparkline(spread, 250)))
 
-    ipsa = d("ipsa")
-    when, value = last(ipsa)
-    ipsa_yoy = metrics.yoy(ipsa, "MONTHLY").iloc[-1] if ipsa is not None else float("nan")
-    out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.period(when, "MONTHLY"),
-                    f.t(f"mensual · {f.pct(ipsa_yoy, signed=True)} en un año", f"monthly · {f.pct(ipsa_yoy, signed=True)} in a year"),
-                    "BCCh", sparkline(ipsa)))
+    daily = d.ipsa_daily()
+    if daily is not None:
+        when, value = last(daily)
+        ipsa_yoy = (value / metrics.value_days_ago(daily, 365) - 1) * 100
+        out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.day(when),
+                        f.t(f"cierre · {f.pct(ipsa_yoy, signed=True)} en un año", f"close · {f.pct(ipsa_yoy, signed=True)} in a year"),
+                        f.t("Bolsa de Santiago vía Yahoo", "Santiago exchange via Yahoo"), sparkline(daily, 250)))
+    else:
+        ipsa = d("ipsa")
+        when, value = last(ipsa)
+        ipsa_yoy = metrics.yoy(ipsa, "MONTHLY").iloc[-1] if ipsa is not None else float("nan")
+        out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.period(when, "MONTHLY"),
+                        f.t(f"promedio mensual · {f.pct(ipsa_yoy, signed=True)} en un año",
+                            f"monthly average · {f.pct(ipsa_yoy, signed=True)} in a year"),
+                        "BCCh", sparkline(ipsa)))
 
     cu = d("copper_lme")
     when, value = last(cu)
@@ -643,8 +652,23 @@ def market_rows(d: Data, f: F) -> list[Row]:
         _row_level(d, f, "usd_observed", t("Dólar, pesos por US$", "Dollar, pesos per US$"), 2, unit="", change="month"),
         _row_level(d, f, "tcm", t("Tipo de cambio multilateral (TCM)", "Multilateral exchange rate (TCM)"), 2, unit="", change="month"),
         _row_level(d, f, "copper_lme", t("Cobre, US$ por libra", "Copper, US$ per pound"), 3, unit="", change="month"),
-        _row_level(d, f, "ipsa", t("Índice IPSA", "IPSA stock index"), 0, unit="", change="year", note=t("mensual", "monthly")),
+        ipsa_row(d, f),
     ]
+
+
+def ipsa_row(d: Data, f: F) -> Row:
+    """The IPSA's latest daily close (Yahoo Finance) or, without it, the Banco Central's monthly average."""
+    t = f.t
+    daily = d.ipsa_daily()
+    if daily is None:
+        return _row_level(d, f, "ipsa", t("Índice IPSA, promedio mensual", "IPSA stock index, monthly average"), 0, unit="",
+                          change="year", note=t("Banco Central", "Banco Central"))
+    when, value = last(daily)
+    change = (value / metrics.value_days_ago(daily, 365) - 1) * 100
+    return Row(t("Índice IPSA, cierre", "IPSA stock index, close"), f.num(value, 0), f.day(when),
+               f"{f.pct(change, 1, signed=True)} {t('en un año', 'in a year')}",
+               t("Bolsa de Santiago vía Yahoo Finance", "Santiago exchange via Yahoo Finance"),
+               d.released(f, "ipsa_daily", when))
 
 
 def tables(d: Data, f: F) -> list[Table]:

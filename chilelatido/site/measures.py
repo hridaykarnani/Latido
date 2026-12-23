@@ -60,6 +60,21 @@ def site_measures(d: Data) -> dict[str, dict]:
             for start, end, rate in forwards:
                 out[f"swap_forward_{start:g}_{end:g}y"] = _entry(day, rate)
 
+    from chilelatido.site.sections import cpi_trend
+
+    trend = cpi_trend(d)
+    if trend is not None:
+        when = trend.index[-1]
+        for column, key in (("median", "cpi_trend_median"), ("trimmed_mean", "cpi_trend_trimmed_mean"),
+                            ("share_above_threshold", "cpi_trend_share_above_3")):
+            out[key] = _entry(when, trend[column].iloc[-1])
+
+    daily = d.ipsa_daily()
+    if daily is not None and len(daily) > 1:
+        when, value = daily.index[-1], float(daily.iloc[-1])
+        out["ipsa_close"] = _entry(when, value)
+        out["ipsa_yoy"] = _entry(when, (value / metrics.value_days_ago(daily, 365) - 1) * 100)
+
     for name, table in (("cpi_surprise", cpi_surprise_table(d)), ("imacec_surprise", imacec_surprise_table(d))):
         if table is not None and not table.empty:
             out[name] = _entry(table.index[-1], table["surprise"].iloc[-1])

@@ -13,8 +13,9 @@ Claude, Anthropic's AI model, does most of the work on this project with little 
 Every number on the site comes from public sources:
 
 - **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
-- **Instituto Nacional de Estadísticas (INE)**: the CPI price microdata and the yearly release calendar.
+- **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata and the yearly release calendar.
 - **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs.
+- **Yahoo Finance**: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository; their monthly average is checked against the Banco Central's.
 
 The transformations (growth rates, averages, comparisons, surprises) are ChileLatido's own, not those of the institutions that publish the data.
 
@@ -22,7 +23,7 @@ The transformations (growth rates, averages, comparisons, surprises) are ChileLa
 
 - **Home:** twelve headline numbers, upcoming releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
 - **Sections:** Activity, Jobs, Inflation, Markets, International, Calendar and Methods.
-- **House measures:** how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages.
+- **House measures:** the trend of inflation across the CPI's products (weighted median, trimmed mean, share of the basket above 3%), how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages. Each is rebuilt independently in `measures/` and checked against the site before every update.
 
 ## How it works
 
@@ -30,4 +31,4 @@ GitHub Actions pull the data twice a day, store each raw response before transfo
 
 ## En español
 
-ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE y de la Superintendencia de Pensiones, en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE y de la Superintendencia de Pensiones (más los cierres diarios del IPSA, que se leen de Yahoo Finance y no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.

@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays)."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures."
         type: choice
         options:
           - pull
@@ -24,6 +24,7 @@ on:
           - inspect
           - ine
           - sp
+          - cpi
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -151,6 +152,21 @@ jobs:
           echo "::${level} title=Formal jobs::$(sed 's/%/%25/g' sp.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # INE's CPI table by product (2023 basket) and the trend measures built from it: checked with
+      # the morning pull; nothing changes until INE posts a new month.
+      - name: Update INE's CPI by product
+        if: always() && (env.TASK == 'cpi' || env.TASK == 'ine' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_ine_cpi_products.py > cpi.txt 2>&1
+          status=$?
+          set -e
+          cat cpi.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=INE CPI by product::$(sed 's/%/%25/g' cpi.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Pull INE's CPI microdata
         if: always() && (env.TASK == 'ine' || github.event.schedule == '43 6 * * 0')
         continue-on-error: true
@@ -189,7 +205,7 @@ jobs:
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -217,7 +233,7 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,0 +1,11 @@
+{
+  "title_es": "Tendencia de la inflación: mediana y media recortada",
+  "title_en": "Inflation trend: median and trimmed mean",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_trend_median",
+    "cpi_trend_trimmed_mean",
+    "cpi_trend_share_above_3"
+  ]
+}

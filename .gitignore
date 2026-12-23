@@ -13,3 +13,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 _site/
+
+# Licensed market data read at build time (e.g. the IPSA's daily closes from Yahoo Finance):
+# shown on the site, never committed or republished.
+data/licensed/

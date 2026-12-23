@@ -196,3 +196,120 @@ def price_changes(long: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
         })
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------- CPI by product
+
+# CUADROS ESTADÍSTICOS > Base anual 2023=100 on the CPI page: "IPC CSV" holds every level of the
+# 2023-basket CPI (general, division, group, class, subclass, product) by month since January 2024,
+# with weights, indices, changes and contributions. Semicolons, decimal commas.
+CPI_TABLES_2023_FOLDER = "087b5b71-8954-4239-bd56-a73c1d8b24f4"
+CPI_PRODUCTS_TITLE = "IPC CSV"
+CPI_PRODUCTS_URL = ("https://www.ine.gob.cl/docs/default-source/índice-de-precios-al-consumidor/cuadros-estadisticos/"
+                    "base-anual-2023_100/series-de-tiempo/ipc_base_20237baa955a44fe4eada201c196338fb3be.csv")
+_PRODUCT_COLUMNS = {"ano": "year", "mes": "month_number", "division": "division", "grupo": "group", "clase": "class",
+                    "subclase": "subclass", "producto": "product", "glosa": "name", "ponderacion": "weight",
+                    "indice": "index", "variacion mensual (%)": "mom", "variacion 12 meses (%)": "yoy"}
+
+
+def products_url(session: requests.Session, store: VintageStore | None = None) -> str:
+    """The current product-level CPI table, as INE lists it; the known address if the listing fails."""
+    try:
+        files = list_folder(CPI_PAGE, CPI_TABLES_2023_FOLDER, session, store)["documento"]
+    except (requests.RequestException, ValueError):
+        return CPI_PRODUCTS_URL
+    for item in files:
+        if item.get("Titulo", "").strip().lower() == CPI_PRODUCTS_TITLE.lower() and item.get("Url"):
+            return https(item["Url"])
+    return CPI_PRODUCTS_URL
+
+
+def _fold_name(text: str) -> str:
+    import unicodedata
+
+    normalized = unicodedata.normalize("NFKD", str(text))
+    return "".join(c for c in normalized if not unicodedata.combining(c)).strip().lower()
+
+
+def read_cpi_table(data: bytes) -> pd.DataFrame:
+    """INE's 2023-basket CPI table: one row per item and month, with its level and code."""
+    for encoding in ("utf-8-sig", "latin-1"):
+        try:
+            text = data.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    frame = pd.read_csv(io.StringIO(text), sep=";", decimal=",", dtype=str, keep_default_na=False)
+    frame = frame.rename(columns={c: _PRODUCT_COLUMNS[_fold_name(c)] for c in frame.columns
+                                  if _fold_name(c) in _PRODUCT_COLUMNS})
+    missing = {"year", "month_number", "product", "name", "weight", "index"} - set(frame.columns)
+    if missing:
+        raise ValueError(f"CPI table: missing columns {sorted(missing)}")
+    for column in ("weight", "index", "mom", "yoy"):
+        if column in frame:
+            frame[column] = pd.to_numeric(frame[column].str.replace(",", ".", regex=False), errors="coerce")
+    frame["month"] = pd.to_datetime(frame["year"].str.strip() + "-" + frame["month_number"].str.strip().str.zfill(2) + "-01",
+                                    errors="coerce")
+    levels = ["division", "group", "class", "subclass", "product"]
+    parts = frame[levels].apply(lambda col: col.str.strip())
+    frame["level"] = parts.apply(lambda row: next((lvl for lvl in reversed(levels) if row[lvl]), "general"), axis=1)
+    frame["code"] = parts.apply(lambda row: ".".join(row[lvl] for lvl in levels if row[lvl]), axis=1)
+    return frame.dropna(subset=["month"])
+
+
+def cpi_products(table: pd.DataFrame) -> pd.DataFrame:
+    """Product rows only: month, code, name, weight (% of the basket) and index (2023 = 100)."""
+    out = table.loc[table["level"] == "product", ["month", "code", "name", "weight", "index"]].copy()
+    out["name"] = out["name"].str.strip()
+    return out.sort_values(["month", "code"]).reset_index(drop=True)
+
+
+def weighted_quantile_mean(values: np.ndarray, weights: np.ndarray, trim: float) -> float:
+    """Weighted mean after dropping ``trim`` of the total weight at each end (boundary items count in part)."""
+    order = np.argsort(values, kind="stable")
+    x, w = values[order], weights[order] / weights.sum()
+    upper = np.cumsum(w)
+    lower = upper - w
+    kept = np.clip(np.minimum(upper, 1 - trim) - np.maximum(lower, trim), 0, None)
+    return float((x * kept).sum() / kept.sum())
+
+
+def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
+    """The value at which the cumulative weight first reaches half (the midpoint when it lands exactly on it)."""
+    order = np.argsort(values, kind="stable")
+    x, w = values[order], weights[order] / weights.sum()
+    cumulative = np.cumsum(w)
+    i = int(np.searchsorted(cumulative, 0.5 - 1e-12))
+    if abs(cumulative[i] - 0.5) < 1e-9 and i + 1 < len(x):
+        return float((x[i] + x[i + 1]) / 2)
+    return float(x[i])
+
+
+def underlying(products: pd.DataFrame, trim: float = 0.10, threshold: float = 3.0, min_products: int = 50) -> pd.DataFrame:
+    """Trend measures of 12-month inflation across the products of the 2023 basket.
+
+    Each product's 12-month change is weighted by its basket weight times its index a year
+    earlier, the weights under which the weighted mean of the changes is the headline 12-month
+    change. Returns, by month: that mean (a check against INE's headline), the weighted median,
+    the mean trimmed by ``trim`` of the weight at each end, and the share of the basket whose
+    price rose more than ``threshold`` percent over 12 months.
+    """
+    wide_index = products.pivot_table(index="month", columns="code", values="index")
+    weights = products.groupby("code")["weight"].last()
+    rows = []
+    for month in wide_index.index:
+        before = month - pd.DateOffset(months=12)
+        if before not in wide_index.index:
+            continue
+        now, then = wide_index.loc[month], wide_index.loc[before]
+        ok = now.notna() & then.notna() & (then > 0) & weights.reindex(now.index).notna()
+        if ok.sum() < min_products:
+            continue
+        change = (now[ok] / then[ok] - 1).to_numpy() * 100
+        w = (weights.reindex(now.index)[ok] * then[ok]).to_numpy()
+        rows.append({"month": month.strftime("%Y-%m-%d"), "products": int(ok.sum()),
+                     "mean": float((change * w).sum() / w.sum()),
+                     "median": weighted_median(change, w),
+                     "trimmed_mean": weighted_quantile_mean(change, w, trim),
+                     "share_above_threshold": float(w[change > threshold].sum() / w.sum() * 100)})
+    return pd.DataFrame(rows, columns=["month", "products", "mean", "median", "trimmed_mean", "share_above_threshold"])

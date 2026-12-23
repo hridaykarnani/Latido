@@ -65,3 +65,57 @@ def test_price_changes_by_division():
     assert table["quotes"].sum() == price_changes(long)["quotes"].sum()
     assert division_number("01") == 1.0 and division_number("x") != division_number("x")  # NaN
     assert DIVISIONS[7] == ("Transporte", "Transport") and len(DIVISIONS) == 13
+
+
+# ---------------------------------------------------------------- CPI by product (synthetic table)
+
+SYNTHETIC_CPI_TABLE = """"Año";"Mes";"División";"Grupo";"Clase";"Subclase";"Producto";"Glosa";"Ponderación";"Índice";"Variación Mensual (%)";"Variación Acumulada (%)";"Variación 12 Meses (%)";"Incidencia Mensual (%)";"Incidencia Acumulada (%)";"Incidencia 12 Meses (%)"
+"""
+
+
+def synthetic_cpi_table(months=14):
+    """Made-up table in INE's layout: two divisions, three products, a general row per month."""
+    from chilelatido.ine import cpi_products  # noqa: F401
+
+    rows = [SYNTHETIC_CPI_TABLE.strip()]
+    weights = {"1.1.1.1.1": 50.0, "1.1.1.1.2": 30.0, "2.1.1.1.1": 20.0}
+    growth = {"1.1.1.1.1": 0.002, "1.1.1.1.2": 0.010, "2.1.1.1.1": -0.001}
+    for m in range(months):
+        year, month = 2024 + m // 12, m % 12 + 1
+        rows.append(f"{year};{month};;;;;;\"IPC General\";;100,00;;;;;;")
+        rows.append(f"{year};{month};1;;;;;\"ALIMENTOS\";80,0;100,00;;;;;;")
+        for code, w in weights.items():
+            d, g, c, s, p = code.split(".")
+            index = 100 * (1 + growth[code]) ** m
+            rows.append(f"{year};{month};{d};{g};{c};{s};{p};\"Producto {code}\";{str(w).replace('.', ',')};"
+                        f"{index:.2f}".replace(".", ",") + ";;;;;;")
+    return ("\n".join(rows) + "\n").encode("utf-8")
+
+
+def test_read_cpi_table_finds_levels_and_products():
+    from chilelatido.ine import cpi_products, read_cpi_table
+
+    table = read_cpi_table(synthetic_cpi_table())
+    assert set(table["level"]) == {"general", "division", "product"}
+    products = cpi_products(table)
+    assert sorted(products["code"].unique()) == ["1.1.1.1.1", "1.1.1.1.2", "2.1.1.1.1"]
+    assert products["weight"].max() == 50.0 and products["month"].min() == pd.Timestamp("2024-01-01")
+    assert abs(products.loc[products["month"] == pd.Timestamp("2024-02-01"), "index"].iloc[1] - 101.0) < 1e-9
+
+
+def test_underlying_measures_are_consistent():
+    from chilelatido.ine import cpi_products, read_cpi_table, underlying
+
+    products = cpi_products(read_cpi_table(synthetic_cpi_table(months=15)))
+    trend = underlying(products, trim=0.10, threshold=3.0, min_products=1)
+    assert list(trend["month"]) == ["2025-01-01", "2025-02-01", "2025-03-01"]
+    latest = trend.iloc[-1]
+    wide = products.pivot_table(index="month", columns="code", values="index")
+    now, then = wide.iloc[-1], wide.iloc[-13]
+    weights = pd.Series({"1.1.1.1.1": 50.0, "1.1.1.1.2": 30.0, "2.1.1.1.1": 20.0})
+    headline = (weights * now).sum() / (weights * then).sum() * 100 - 100
+    assert abs(latest["mean"] - headline) < 1e-9  # the weighted mean is the headline change
+    changes = (now / then - 1) * 100
+    assert abs(latest["median"] - changes["1.1.1.1.1"]) < 1e-9  # half the weight sits below the 50% product
+    assert changes.min() < latest["trimmed_mean"] < changes.max()
+    assert abs(latest["share_above_threshold"] - 30.0 * then["1.1.1.1.2"] / (weights * then).sum() * 100) < 1e-9

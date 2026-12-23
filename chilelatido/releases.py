@@ -103,7 +103,7 @@ RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 
 DAILY = {
     "tpm", "usd_observed", "tcm", "copper_lme", "uf",
     "spc_90d", "spc_180d", "spc_360d", "spc_2y", "spc_2y_uf",
-    "bcp_2y", "bcp_10y", "bcu_10y", "us_policy_rate",
+    "bcp_2y", "bcp_10y", "bcu_10y", "us_policy_rate", "ipsa_daily",
 }
 
 MAX_LAG_DAYS = 200

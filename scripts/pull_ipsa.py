@@ -1,0 +1,69 @@
+"""Read the IPSA's daily closes from Yahoo Finance into data/licensed/ipsa_daily.csv (not committed).
+
+Usage:  python scripts/pull_ipsa.py [--out data/licensed/ipsa_daily.csv]
+Runs in the site workflow before the build; the file is kept between runs in the workflow's
+cache and merged with each new read, so a day Yahoo does not answer only delays the update.
+Prints a check of the monthly averages against the Banco Central's monthly IPSA (data/series/ipsa.csv).
+Exit codes: 0 with data (fresh or cached), 1 with neither.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import pandas as pd  # noqa: E402
+
+from chilelatido.markets import SYMBOL, fetch_closes, merge_closes, read_closes, write_closes  # noqa: E402
+from chilelatido.tidy import read_series  # noqa: E402
+
+
+def compare_with_bde(daily: pd.Series, monthly: pd.Series | None, months: int = 8) -> pd.DataFrame:
+    """Monthly averages of the daily closes against the Banco Central's monthly IPSA, in percent."""
+    if monthly is None:
+        return pd.DataFrame()
+    averages = daily.groupby(daily.index.to_period("M")).mean()
+    official = monthly.copy()
+    official.index = official.index.to_period("M")
+    both = pd.DataFrame({"daily_average": averages, "bde": official}).dropna().tail(months)
+    both["gap_pct"] = (both["daily_average"] / both["bde"] - 1) * 100
+    return both
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", default=str(ROOT / "data" / "licensed" / "ipsa_daily.csv"))
+    args = parser.parse_args(argv)
+    out = Path(args.out)
+    cached = read_closes(out)
+    try:
+        fresh, meta = fetch_closes(SYMBOL)
+    except RuntimeError as exc:
+        print(f"::warning title=IPSA::{exc}; {'keeping the cached closes' if cached is not None else 'no closes'}")
+        return 0 if cached is not None else 1
+    daily = merge_closes(cached, fresh)
+    write_closes(daily, out, {
+        "symbol": SYMBOL, "source": "Yahoo Finance chart endpoint", "exchange": meta.get("exchangeName"),
+        "currency": meta.get("currency"), "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "first_day": f"{daily.index[0]:%Y-%m-%d}", "last_day": f"{daily.index[-1]:%Y-%m-%d}",
+        "note": "Licensed index data read from Yahoo Finance; shown on the site, not redistributed.",
+    })
+    print(f"{SYMBOL}: {len(fresh):,} closes read ({fresh.index[0]:%Y-%m-%d} to {fresh.index[-1]:%Y-%m-%d}), "
+          f"{len(daily):,} kept; latest {daily.iloc[-1]:,.2f} on {daily.index[-1]:%Y-%m-%d}")
+    check = compare_with_bde(daily, read_series("ipsa", ROOT / "data" / "series"))
+    if not check.empty:
+        print("Monthly average of the daily closes against the Banco Central's monthly IPSA:")
+        print(check.round(3).to_string())
+        worst = check["gap_pct"].abs().max()
+        if worst > 0.5:
+            print(f"::warning title=IPSA check::monthly averages differ from the Banco Central's by up to {worst:.2f}%")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -14,6 +14,7 @@ on:
       - "chilelatido/**"
       - "scripts/build_site.py"
       - "scripts/check_measures.py"
+      - "scripts/pull_ipsa.py"
       - "measures/**"
       - "data/series/**"
       - "data/ine/**"
@@ -45,6 +46,26 @@ jobs:
 
       - name: Install
         run: pip install -e .
+
+      # The IPSA's daily closes are licensed index data: read from Yahoo Finance at build time,
+      # kept between runs in the workflow cache, shown on the site and never committed.
+      - name: Restore the licensed market data
+        uses: actions/cache/restore@v4
+        with:
+          path: data/licensed
+          key: licensed-${{ github.run_id }}
+          restore-keys: licensed-
+
+      - name: Read the IPSA's daily closes (Yahoo Finance)
+        continue-on-error: true
+        run: python scripts/pull_ipsa.py
+
+      - name: Keep the licensed market data for the next run
+        if: always() && hashFiles('data/licensed/ipsa_daily.csv') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/licensed
+          key: licensed-${{ github.run_id }}
 
       - name: Check the house measures
         # Rebuilds each measure in measures/ and compares it with the site; mismatches become warnings.

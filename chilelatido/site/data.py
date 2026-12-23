@@ -44,6 +44,14 @@ class Data:
         path = self.root.parent / "ine" / f"{name}.csv"
         return pd.read_csv(path) if path.exists() else None
 
+    def ipsa_daily(self) -> pd.Series | None:
+        """The IPSA's daily closes (data/licensed/ipsa_daily.csv, read from Yahoo Finance and not committed), or None."""
+        if "_ipsa_daily" not in self._cache:
+            from chilelatido.markets import read_closes
+
+            self._cache["_ipsa_daily"] = read_closes(self.root.parent / "licensed" / "ipsa_daily.csv")
+        return self._cache["_ipsa_daily"]
+
     def sp(self) -> pd.DataFrame | None:
         """Formal jobs (data/sp/contributors.csv): total and by contract type, indexed by month."""
         path = self.root.parent / "sp" / "contributors.csv"

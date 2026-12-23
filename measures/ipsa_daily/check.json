@@ -1,0 +1,10 @@
+{
+  "title_es": "IPSA diario",
+  "title_en": "Daily IPSA",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "ipsa_close",
+    "ipsa_yoy"
+  ]
+}
