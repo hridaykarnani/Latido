@@ -79,7 +79,7 @@ The claude.ai account behind this project is on an organization plan, where only
 - [x] Smoke-test the token: run the `bde` workflow with task `smoke` (passed December 22, 2026).
 - [x] Build the catalog (`bde` workflow, task `catalog`; 25,875 series) and fill `bde_code` for every BDE row of `registry/core_series.csv`. `tests/test_registry.py` fails if a code is not in the catalog.
 - [x] Write `scripts/pull_registry.py`: pull every registry series into the vintage store and write tidy CSVs (first pull December 23, 2026: 47 series).
-- [x] Release calendar: the BCCh statistical calendar and INE's agenda into `registry/calendar.csv` (INE's page shows one month at a time; its full-year agenda is a PDF, not parsed yet).
+- [x] Release calendar: the BCCh statistical calendar, INE's yearly calendar (PDF) and INE's agenda page into `registry/calendar.csv`.
 - [x] INE readers: the CPI microdata zip (first run December 23, 2026: 5.9 million outlet-variety-months, January 2024 to August 2026). ENE files still to do.
 
 Phase 2, the site: built (`chilelatido/site/`). Home (twelve tiles, Coming up, four questions, latest readings with release dates) and a menu across the top like Econvitals': Actividad, Empleo, Inflación, Mercados, Internacional, Calendario, Métodos, each with sub-sections. House measures on the page: CPI price changes from INE's microdata, CPI and IMACEC surprises, swap-implied TPM path, inflation compensation, real wages, IVDCM 28-day change, Chile against its Pacific Alliance peers. Still to do: formal jobs (Superintendencia de Pensiones), the IPSA daily (needs a vendor), the house underlying-inflation gauge, ENE files, and `measures/<name>/` checks.

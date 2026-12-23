@@ -427,4 +427,6 @@
   if (start === "en" && location.hash && location.hash !== "#en") followAnchor();
   lastWidth = document.documentElement.clientWidth;
   window.addEventListener("resize", onResize);
+  // A page opened in a hidden tab has no width yet: draw when it is shown.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) drawAll(); });
 })();
