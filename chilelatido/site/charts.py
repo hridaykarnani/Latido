@@ -221,7 +221,8 @@ def chart(
     signed: bool = False,
     download: bool = True,
 ) -> Chart:
-    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars, dots, or stack and total:
+    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars, dots (each with its value
+    as a label), points (dots without labels), or stack and total:
     stacked bars of contributions (slot 0 is a neutral "other" part) with their total as a dark line.
 
     The data reach back to ``start`` (HISTORY_START by default, or ``since`` if that is earlier), and the chart opens
@@ -234,7 +235,7 @@ def chart(
     data that may be shown but not redistributed (licensed market data).
     """
     kinds = {item[3] if len(item) > 3 else "line" for item in lines}
-    fixed = bool(kinds & {"dots", "segments"})  # a policy path or survey dots: the window is the point
+    fixed = bool(kinds & {"dots", "points", "segments"})  # a policy path, survey dots or yearly points: the window is the point
     first_date = pd.Timestamp(since) if fixed else min(pd.Timestamp(since), pd.Timestamp(start or HISTORY_START))
     present = [item[1].dropna() for item in lines if item[1] is not None and not item[1].dropna().empty]
     last = max((s.index.max() for s in present), default=pd.Timestamp(since))

@@ -137,6 +137,22 @@ class Data:
         day = stamp.tz_convert("America/Santiago").date()
         return Released(f.short_day(day), day)
 
+    def dipres_seen(self, f: F, year: int | None) -> str:
+        """When Dipres's structural balance for ``year`` first appeared in a pull (Santiago date), or a dash: unknown
+        for the year the first pull found, which was published before it (data/dipres/source.json)."""
+        import json
+
+        path = self.root.parent / "dipres" / "source.json"
+        if year is None or not path.exists():
+            return Released(DASH)
+        state = json.loads(path.read_text())
+        if state.get("last_year") != int(year) or not state.get("last_year_seen_at"):
+            return Released(DASH)
+        stamp = pd.Timestamp(state["last_year_seen_at"])
+        stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp
+        day = stamp.tz_convert("America/Santiago").date()
+        return Released(f.short_day(day), day)
+
     def released(self, f: F, key: str, when) -> str:
         """When the figure for ``when`` was released: a date, 'daily', or a dash."""
         if when is None:

@@ -1,6 +1,7 @@
 /* Latido charts and language. Each figure carries a JSON spec; this draws it as SVG at the
    container's width. Kinds: line, step (policy rates), bars (rounded at the data end, square at
-   zero), dots (survey medians) and segments (swap-implied path); specs with "xy" are x-y paths
+   zero), dots (survey medians, each with its value), points (dots without value labels, for long annual
+   series) and segments (swap-implied path); specs with "xy" are x-y paths
    through dated points (a Beveridge curve). One y-axis, a legend for two or
    more series, end labels, dashed reference lines, and a crosshair with a tooltip on hover and on
    keyboard focus. Names are inserted with textContent only. */
@@ -30,6 +31,7 @@
   function fmtDate(t, kind, lang) {
     var d = new Date(t);
     var month = (MONTHS[lang] || MONTHS.en)[d.getUTCMonth()];
+    if (kind === "year") return String(d.getUTCFullYear());
     if (kind === "month") return month + " " + d.getUTCFullYear();
     if (kind === "quarter") {
       var q = Math.floor(d.getUTCMonth() / 3);
@@ -87,7 +89,7 @@
   }
   function keyClass(s) {
     if (s.kind === "total") return "legend-key key-total";
-    return "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" || s.kind === "stack" ? " bar" : "");
+    return "legend-key key-" + s.slot + (s.kind === "dots" || s.kind === "points" ? " dot" : s.kind === "bars" || s.kind === "stack" ? " bar" : "");
   }
   function normalize(spec) {
     return spec.series.map(function (s) {
@@ -513,9 +515,10 @@
                     slot: 0, force: true, bar: true, total: true });
         return;
       }
-      if (s.kind === "dots") {
+      if (s.kind === "dots" || s.kind === "points") {
         s.pts.forEach(function (p) {
           el("circle", { cx: X(p.t), cy: Y(p.v), r: 4.5, "class": "dot-mark fill-" + s.slot }, svg);
+          if (s.kind === "points") return;  // points carry no value labels: the tooltip and the table have them
           // Each value goes under its dot, or over it when another dot's label is already there; with no room, the
           // value is left to the tooltip and the table.
           var x = X(p.t), spots = [Y(p.v) + 18, Y(p.v) - 10];
@@ -585,7 +588,7 @@
       }
     });
     stops = stops.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    var tol = spec.xfmt === "month" ? 20 * DAY : spec.xfmt === "quarter" ? 50 * DAY : 45 * DAY;
+    var tol = spec.xfmt === "month" ? 20 * DAY : spec.xfmt === "quarter" ? 50 * DAY : spec.xfmt === "year" ? 200 * DAY : 45 * DAY;
     var cross = el("line", { y1: M.top, y2: M.top + plotH, "class": "crosshair", visibility: "hidden" }, svg);
     var hit = el("rect", { x: M.left, y: M.top, width: plotW, height: plotH, fill: "transparent" }, svg);
     var tip = document.createElement("div");
@@ -822,7 +825,7 @@
     bar._maskL.setAttribute("x", PAD); bar._maskL.setAttribute("width", Math.max(0, a - PAD));
     bar._maskR.setAttribute("x", b); bar._maskR.setAttribute("width", Math.max(0, W - PAD - b));
     bar._window.setAttribute("x", a); bar._window.setAttribute("width", Math.max(1, b - a));
-    var unit = spec.xfmt === "quarter" ? "quarter" : "month";
+    var unit = spec.xfmt === "quarter" || spec.xfmt === "year" ? spec.xfmt : "month";
     [win[0], win[1]].forEach(function (t, i) {
       var h = bar._h[i];
       h.setAttribute("x", (i ? b : a) - 4.5);
@@ -977,12 +980,15 @@
       if (!list) continue;
       // The item's position inside the scrolling list, whatever element it is measured from.
       var left = links[i].getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
-      if (left + links[i].offsetWidth > list.clientWidth - 24) list.scrollLeft = left - 4;
+      var right = left + links[i].offsetWidth;
+      if (left < list.scrollLeft || right > list.scrollLeft + list.clientWidth - 24) list.scrollLeft = Math.max(0, left - 4);
     }
   }
   var start = initialLang();
   setLang(start, false);
   showCurrentNav();
+  // The web font changes the items' widths when it arrives: place the current item again then.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(showCurrentNav);
   if (location.hash && location.hash !== "#en" && location.hash !== "#es") goToHash();
   lastWidth = document.documentElement.clientWidth;
   window.addEventListener("resize", onResize);

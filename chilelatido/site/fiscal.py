@@ -111,59 +111,71 @@ def fiscal_page(d: Data, f: F) -> Page:
               "changes deflate by the average CPI of each 12-month period."),
         )]))
 
-        tax, copper = monthly(d, "fiscal_tax_revenue"), monthly(d, "fiscal_copper_revenue")
-        if tax is not None:
-            tax_real = real_change12(tax, cpi)
-            copper_share = (rolling12(copper) / revenue12 * 100).dropna() if copper is not None else None
-            t_when, t_v = last(tax_real)
-            _, c_share = last(copper_share)
+        copper = monthly(d, "fiscal_copper_revenue")
+        copper_share = (rolling12(copper) / revenue12 * 100).dropna() if copper is not None else None
+        c_when, c_share = last(copper_share)
+        if c_when is not None:
+            c_before = copper_share.get(c_when - pd.DateOffset(years=1))
+            before_es = (f", frente a {f.pct(float(c_before), 1)} un año antes" if c_before is not None else "")
+            before_en = (f", against {f.pct(float(c_before), 1)} a year earlier" if c_before is not None else "")
             sections.append(Section("ingresos", t("Ingresos", "Revenue"), "", [Panel(
-                t("Impuestos y cobre", "Taxes and copper"),
-                t(f"La recaudación tributaria neta de los 12 meses a {f.period(t_when, 'MONTHLY')} varió {f.pct(t_v, 1, signed=True)} "
-                  f"en términos reales. Los aportes de Codelco (cobre bruto) fueron el {f.pct(c_share, 1)} de los ingresos.",
-                  f"Net tax revenue over the 12 months to {f.period(t_when, 'MONTHLY')} changed {f.pct(t_v, 1, signed=True)} in real "
-                  f"terms. Codelco's contributions (gross copper revenue) were {f.pct(c_share, 1)} of revenue."),
-                [chart(f, "chart-fiscal-tax", t("Ingresos tributarios netos, suma de 12 meses, variación real en un año, %",
-                                                 "Net tax revenue, 12-month sum, real change over a year, %"),
-                       [(t("Tributarios", "Taxes"), tax_real, 1)], since="2015-01-01", fmt=lambda v: f.pct(v, signed=True))]
-                + ([chart(f, "chart-fiscal-copper", t("Aportes de Codelco, % de los ingresos totales, 12 meses",
-                                                       "Codelco's contributions, % of total revenue, 12 months"),
-                          [(t("Codelco", "Codelco"), copper_share, 2)], since="2010-01-01", decimals=1)] if copper_share is not None else []),
+                t("El cobre de Codelco", "Codelco's copper"),
+                t(f"En los 12 meses a {f.period(c_when, 'MONTHLY')}, los aportes de Codelco fueron el {f.pct(c_share, 1)} de los "
+                  f"ingresos del Gobierno Central{before_es}.",
+                  f"Over the 12 months to {f.period(c_when, 'MONTHLY')}, Codelco's contributions were {f.pct(c_share, 1)} of the "
+                  f"central government's revenue{before_en}."),
+                [chart(f, "chart-fiscal-copper", t("Aportes de Codelco, % de los ingresos totales, 12 meses",
+                                                   "Codelco's contributions, % of total revenue, 12 months"),
+                       [(t("Codelco", "Codelco"), copper_share, 2)], since="2010-01-01", start="2001-01-01", decimals=1)],
                 t("Cobre bruto: lo que Codelco transfiere al fisco. Los impuestos de la minería privada están dentro de los "
                   "ingresos tributarios.",
                   "Gross copper revenue: what Codelco transfers to the treasury. Taxes on private mining are part of tax revenue."),
             )]))
 
-    debt = d("fiscal_debt_gdp")
-    if debt is not None:
-        when, value = last(debt)
-        prev = debt.iloc[-5] if len(debt) > 4 else float("nan")
-        sections.append(Section("deuda", t("Deuda", "Debt"), "", [Panel(
-            t("Deuda bruta del Gobierno Central", "Central government gross debt"),
-            t(f"Al {f.period(when, 'QUARTERLY')}, la deuda bruta del Gobierno Central equivalía al {f.pct(value)} del PIB, "
-              f"{f.pp(value - prev)} en un año.",
-              f"At {f.period(when, 'QUARTERLY')}, central government gross debt stood at {f.pct(value)} of GDP, "
-              f"{f.pp(value - prev)} over a year."),
-            [chart(f, "chart-fiscal-debt", t("Deuda bruta, % del PIB", "Gross debt, % of GDP"), [(t("Deuda bruta", "Gross debt"), debt, 1)],
-                   since="2008-01-01", xfmt="quarter", frequency="QUARTERLY")],
-            t("Dirección de Presupuestos, publicada por el Banco Central.", "Budget office (Dipres), as published by the Banco Central."),
-        )]))
+    from chilelatido.site.fiscal_parts import (SPENDING_PARTS, TAX_PARTS, contributions_panel, debt_anchor_panel,
+                                               funds_panel, rule_panel, transfers_share)
 
-    interest = interest_panel(d, f)
-    if interest is not None:
+    # Revenue: what drives tax revenue, before the panel on taxes and copper.
+    taxes = contributions_panel(d, f, TAX_PARTS, "chart-fiscal-tax-parts", "taxes")
+    if taxes is not None:
         for sec in sections:
-            if sec.id == "deuda":
-                sec.panels.append(interest)
+            if sec.id == "ingresos":
+                sec.panels.insert(0, taxes)
                 break
         else:
-            sections.append(Section("deuda", t("Deuda", "Debt"), "", [interest]))
+            sections.append(Section("ingresos", t("Ingresos", "Revenue"), "", [taxes]))
+    spending_panel = contributions_panel(d, f, SPENDING_PARTS, "chart-fiscal-spending-parts", "spending")
+    if spending_panel is not None:
+        when, share = transfers_share(d)
+        intro = t(f"Los subsidios y las prestaciones previsionales fueron el {f.pct(share, 0)} del gasto del Gobierno "
+                  f"Central en los 12 meses a {f.period(when, 'MONTHLY')}.",
+                  f"Subsidies and pension benefits were {f.pct(share, 0)} of the central government's spending over the "
+                  f"12 months to {f.period(when, 'MONTHLY')}.") if when is not None else ""
+        sections.append(Section("gastos", t("Gastos", "Spending"), intro, [spending_panel]))
 
-    rows = fiscal_rows(d, f)
+    # The fiscal rule opens the page: the structural balance against its target, and gross debt against its anchor.
+    rule = [p for p in [rule_panel(d, f), debt_anchor_panel(d, f)] if p is not None]
+    if rule:
+        sections.insert(0, Section("regla", t("Regla fiscal", "Fiscal rule"), t(
+            "Desde 2001 la política fiscal se guía por una meta de balance estructural, y desde 2021 la acompaña un nivel "
+            "prudente de deuda bruta, hoy un ancla de 45% del PIB.",
+            "Since 2001 fiscal policy has been guided by a structural balance target, and since 2021 by a prudent level of "
+            "gross debt as well, now an anchor of 45% of GDP."), rule))
+
+    debt_panels = [p for p in [interest_panel(d, f), funds_panel(d, f)] if p is not None]
+    if debt_panels:
+        sections.append(Section("deuda", t("Deuda y activos", "Debt and assets"), "", debt_panels))
+
+    from chilelatido.site.fiscal_parts import rule_rows
+
+    rows = fiscal_rows(d, f) + rule_rows(d, f)
     if rows:
         sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Fiscal", "Fiscal"), rows)]))
     return Page("fiscal", t("Fiscal", "Public finances"), t(
-        "¿Cómo están las cuentas fiscales? Ingresos, gastos, balance y deuda del Gobierno Central.",
-        "How are the public finances doing? The central government's revenue, spending, balance and debt."), sections)
+        "¿Cómo están las cuentas fiscales? La regla fiscal y la deuda, los ingresos, los gastos y los fondos soberanos del "
+        "Gobierno Central.",
+        "How are the public finances doing? The fiscal rule and the debt, the central government's revenue, spending and "
+        "sovereign funds."), sections)
 
 
 def interest_burden(d: Data) -> tuple[pd.Series | None, pd.Series | None]:

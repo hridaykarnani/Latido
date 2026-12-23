@@ -1,0 +1,19 @@
+{
+  "title_es": "Qué mueve la recaudación y el gasto",
+  "title_en": "What drives tax revenue and spending",
+  "page": "fiscal",
+  "tolerance": 1e-06,
+  "measures": [
+    "tax_real_12m",
+    "tax_contribution_vat",
+    "tax_contribution_income",
+    "tax_contribution_specific",
+    "tax_contribution_other",
+    "spending_real_12m",
+    "spending_contribution_subsidies",
+    "spending_contribution_pensions",
+    "spending_contribution_personnel",
+    "spending_contribution_capital",
+    "spending_contribution_other"
+  ]
+}

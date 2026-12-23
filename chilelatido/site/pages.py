@@ -212,11 +212,11 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores; la tabla de datos debajo los lista.",
                           "Use the left and right arrow keys to read values; the data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
-                             "Instituto Nacional de Estadísticas, Superintendencia de Pensiones, Comisión para el Mercado Financiero y "
-                             "Banco Central de Reserva del Perú (EMBIG). Las transformaciones son de Latido.",
+                             "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
+                             "el Mercado Financiero y Banco Central de Reserva del Perú (EMBIG). Las transformaciones son de Latido.",
                              "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
-                             "Instituto Nacional de Estadísticas, Superintendencia de Pensiones, Comisión para el Mercado Financiero and "
-                             "Banco Central de Reserva del Perú (EMBIG). Transformations are Latido's own."),
+                             "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
+                             "el Mercado Financiero and Banco Central de Reserva del Perú (EMBIG). Transformations are Latido's own."),
         "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
                             "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
@@ -422,6 +422,12 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         day = f.day(embig["chile"].dropna().index[-1].date())
         items.append(t(f"BCRP, spreads EMBIG (JP Morgan): hasta el {day} (unos tres días hábiles de rezago).",
                        f"BCRP, EMBIG spreads (JP Morgan): through {day} (about three business days late)."))
+    dipres = _source(root / "dipres" / "source.json")
+    if dipres.get("last_year"):
+        items.append(t(f"Dirección de Presupuestos, balance estructural: hasta {dipres['last_year']} (cifra de cierre que "
+                       f"se publica a mediados del año siguiente; leído el {read_on(dipres.get('retrieved_at', ''))}).",
+                       f"Budget office (Dipres), structural balance: through {dipres['last_year']} (a closing figure "
+                       f"published around the middle of the next year; read on {read_on(dipres.get('retrieved_at', ''))})."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -500,12 +506,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "con su API. La BDE también publica series del INE, como el IPC y la Encuesta Nacional de Empleo, y datos de "
               "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE, y el empleo "
               "formal (cotizantes del seguro de cesantía) y las solicitudes del seguro de cesantía, de la Superintendencia de "
-              "Pensiones.",
+              "Pensiones. El balance estructural por año viene del libro de gráficos del informe anual de la Dirección de "
+              "Presupuestos sobre el balance cíclicamente ajustado, y las metas fiscales, de los decretos de política fiscal.",
               "Almost every series comes from the Banco Central de Chile's statistical database (BDE), read through its API. "
               "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
               "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
               "(unemployment-insurance contributors) and unemployment-insurance claims from the Superintendencia de "
-              "Pensiones."),
+              "Pensiones. The structural balance by year comes from the chart workbook of the budget office's (Dipres) yearly "
+              "report on the cyclically adjusted balance, and the fiscal targets from the fiscal policy decrees."),
             t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios vienen de la API "
               "pública de findic.cl, un sitio chileno de indicadores económicos cuyos datos son «de libre uso»: la serie diaria "
               "del Banco Central del 2 de enero de 1989 al 31 de agosto de 2026 y, desde entonces, la de otro proveedor. El "
@@ -818,6 +826,33 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Banco Central publishes them. The 12-month balance as % of GDP uses nominal GDP over the latest four quarters "
               "available, and matches the one Dipres reports (−1.5% of GDP in October 2026). Real changes deflate the 12-month "
               "sums by the average CPI of the same period."),
+            t("Qué mueve la recaudación y el gasto: cada parte se suma en 12 meses y se deflacta por el IPC promedio de esos "
+              "meses; su aporte es su variación real dividida por el total de los 12 meses anteriores, de modo que los aportes "
+              "suman la variación real del total. La recaudación es la del Gobierno Central presupuestario, que la BDE "
+              "detalla por impuesto: IVA, impuestos a la renta (netos de devoluciones, con la declaración anual de "
+              "abril), específicos (combustibles y tabaco) y el resto. El gasto es el total del Gobierno Central: el gasto "
+              "corriente por tipo más la inversión y las transferencias de capital; sus partes suman el total publicado. Con "
+              "este método, la recaudación de 2023 cayó 16,6% real frente a 2022, la misma cifra que publica la Dipres.",
+              "What drives revenue and spending: each part is summed over 12 months and deflated by the average CPI of those "
+              "months; its contribution is its real change divided by the total of the previous 12 months, so the "
+              "contributions add up to the total's real change. Tax revenue is the budgetary central government's, which the BDE "
+              "details by tax: VAT, income taxes (net of refunds, with April's annual return), specific "
+              "taxes (fuels and tobacco) and the rest. Spending is the total central government's: current spending by type "
+              "plus investment and capital transfers; its parts add up to the published total. By this method, tax revenue fell "
+              "16.6% in real terms in 2023 from 2022, the same figure Dipres publishes."),
+            t("Regla fiscal: el balance estructural (o cíclicamente ajustado) estima el balance que tendría el fisco con el PIB "
+              "en su tendencia y el cobre y el litio a sus precios de referencia. Cada año es la cifra de cierre que la Dipres "
+              "publicó con la metodología y las cuentas nacionales de su momento, no una reestimación de toda la historia. Las "
+              "metas son las de los decretos de política fiscal vigentes en cada año, con su fuente en "
+              "registry/fiscal_targets.csv; el ancla de deuda bruta de 45% del PIB, la del Decreto N°486 de 2026. Los fondos "
+              "soberanos y los demás activos del Tesoro son valores de mercado a fin de mes en dólares, del reporte de activos "
+              "consolidados del Tesoro Público.",
+              "Fiscal rule: the structural (cyclically adjusted) balance estimates the balance the treasury would have with GDP "
+              "at its trend and copper and lithium at their reference prices. Each year is the closing figure Dipres published "
+              "with the methodology and national accounts of its time, not a re-estimate of the whole history. The targets are "
+              "those of the fiscal policy decrees in force each year, with their source in registry/fiscal_targets.csv; the "
+              "45% of GDP anchor for gross debt is Decree No. 486 of 2026's. The sovereign funds and the Treasury's other "
+              "assets are month-end market values in dollars, from the report on the Treasury's consolidated assets."),
             t("Crédito: saldos de colocaciones de los bancos por tipo de deudor, deflactados por el IPC, y tasas promedio de los "
               "créditos nuevos del mes (la de vivienda es real, en UF).",
               "Credit: banks' loan stocks by type of borrower, deflated by the CPI, and the average rates on the month's new loans "

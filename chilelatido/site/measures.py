@@ -125,6 +125,18 @@ def site_measures(d: Data) -> dict[str, dict]:
     revenue, spending = monthly(d, "fiscal_revenue"), monthly(d, "fiscal_spending")
     if revenue is not None and spending is not None:
         out["fiscal_balance_gdp"] = _last(share_of_gdp(rolling12((revenue - spending).dropna()), gdp_four_quarters(d)))
+    from chilelatido.site.fiscal_parts import SPENDING_PARTS, TAX_PARTS, real_contributions
+
+    names = {"tax": ["vat", "income", "specific", "other"],
+             "spending": ["subsidies", "pensions", "personnel", "capital", "other"]}
+    for prefix, parts in (("tax", TAX_PARTS), ("spending", SPENDING_PARTS)):
+        table = real_contributions(d, parts)
+        if table is None or table.empty:
+            continue
+        when, row = table.index[-1], table.iloc[-1]
+        out[f"{prefix}_real_12m"] = _entry(when, row["total"])
+        for name, (keys, slot, es, en) in zip(names[prefix], parts):
+            out[f"{prefix}_contribution_{name}"] = _entry(when, row[es])
     exports, imports = monthly(d, "exports_total"), monthly(d, "imports_fob")
     if exports is not None and imports is not None:
         out["trade_balance_12m"] = _last((rolling12(exports) - rolling12(imports)).dropna())
