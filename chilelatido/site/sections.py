@@ -856,8 +856,11 @@ def markets_page(d: Data, f: F) -> Page:
     sections.append(Section("tpm", t("Banco Central", "Banco Central"), "", [
         Panel(t("Trayectoria esperada de la TPM", "The priced path of the policy rate"), policy_reading(d, f, facts),
               [path_chart], t(*POLICY_NOTE)),
-        Panel(t("La TPM desde 2015", "The policy rate since 2015"), "", [history],
-              t("Tasa vigente cada día.", "The rate in force each day.")),
+        Panel(t("La TPM desde 2015", "The policy rate since 2015"), policy_cycle_reading(d, f), [history],
+              t("Tasa vigente cada día. Un ciclo es una seguidilla de movimientos en la misma dirección. La TPM real resta "
+                "la inflación que esperan los economistas a 11 meses (EEE).",
+                "The rate in force each day. A cycle is a run of moves in the same direction. The real policy rate subtracts "
+                "the inflation economists expect 11 months ahead (EEE).")),
     ]))
 
     b2, b10, u10 = d("bcp_2y"), d("bcp_10y"), d("bcu_10y")
@@ -910,6 +913,52 @@ def markets_page(d: Data, f: F) -> Page:
         "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
         "el cobre y las acciones.",
         "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper and stocks."), sections)
+
+
+def policy_cycle_reading(d: Data, f: F) -> str:
+    """What the policy rate has done: the current run of moves, the one before it, and the real rate."""
+    t = f.t
+    tpm = d("tpm")
+    if tpm is None:
+        return ""
+    cycles = metrics.policy_cycles(tpm)
+    if not cycles:
+        return ""
+    now = cycles[-1]
+    level = float(tpm.dropna().iloc[-1])
+    up = now.direction > 0
+    size = f.num(abs(now.to_level - now.from_level) * 100, 0)
+    prev = cycles[-2] if len(cycles) > 1 else None
+    if prev is not None:
+        p_es, p_en = ("alzas", "hikes") if prev.direction > 0 else ("recortes", "cuts")
+        p_count_es = f"{prev.moves} {p_es}" if prev.moves > 1 else ("un alza" if prev.direction > 0 else "un recorte")
+        p_count_en = f"{prev.moves} {p_en}" if prev.moves > 1 else ("one hike" if prev.direction > 0 else "one cut")
+        span_es = (f", del {f.day(prev.start)} al {f.day(prev.end)}," if prev.moves > 1 else f" el {f.day(prev.start)},")
+        span_en = (f", from {f.day(prev.start)} to {f.day(prev.end)}," if prev.moves > 1 else f" on {f.day(prev.start)},")
+    if now.moves == 1:
+        text_es = f"La TPM está en {f.pct(level, 2)} desde el {f.day(now.end)}, tras {'un alza' if up else 'un recorte'} de {size} pb."
+        text_en = f"The policy rate has been {f.pct(level, 2)} since {f.day(now.end)}, after a {size} bp {'hike' if up else 'cut'}."
+        if prev is not None:
+            text_es += (f" Fue el primer movimiento después de {p_count_es}{span_es} que la habían llevado de "
+                        f"{f.pct(prev.from_level, 2)} a {f.pct(prev.to_level, 2)}.")
+            text_en += (f" It was the first move after {p_count_en}{span_en} which had taken it from "
+                        f"{f.pct(prev.from_level, 2)} to {f.pct(prev.to_level, 2)}.")
+    else:
+        text_es = (f"La TPM está en {f.pct(level, 2)}: {now.moves} {'alzas' if up else 'recortes'} desde el {f.day(now.start)}, "
+                   f"que suman {size} pb.")
+        text_en = (f"The policy rate is {f.pct(level, 2)}: {now.moves} {'hikes' if up else 'cuts'} since {f.day(now.start)}, "
+                   f"adding up to {size} bp.")
+        if prev is not None:
+            text_es += f" Antes hubo {p_count_es}{span_es} de {f.pct(prev.from_level, 2)} a {f.pct(prev.to_level, 2)}."
+            text_en += f" Before that came {p_count_en}{span_en} from {f.pct(prev.from_level, 2)} to {f.pct(prev.to_level, 2)}."
+    expected = d("eee_infl_11m")
+    if expected is not None and len(expected):
+        e_when, e_v = last(expected)
+        text_es += (f" Descontada la inflación esperada a 11 meses ({f.pct(e_v)}, EEE de {f.period(e_when, 'MONTHLY')}), la TPM real "
+                    f"es {f.pct(level - e_v, 2)}.")
+        text_en += (f" Net of expected inflation 11 months ahead ({f.pct(e_v)}, {f.period(e_when, 'MONTHLY')} EEE), the real policy "
+                    f"rate is {f.pct(level - e_v, 2)}.")
+    return t(text_es, text_en)
 
 
 def real_exchange_rate_panel(d: Data, f: F) -> Panel | None:

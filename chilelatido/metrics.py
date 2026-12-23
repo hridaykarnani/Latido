@@ -60,6 +60,34 @@ def last_step(series: pd.Series) -> StepChange | None:
     return StepChange(date=when, level=float(clean.loc[when]), change=float(clean.loc[when] - before))
 
 
+@dataclass
+class Cycle:
+    """A run of policy-rate moves in one direction."""
+    direction: int  # +1 hikes, -1 cuts
+    start: pd.Timestamp  # first day after the first move
+    end: pd.Timestamp  # first day after the last move
+    moves: int
+    from_level: float  # before the first move
+    to_level: float  # after the last move
+
+
+def policy_cycles(series: pd.Series) -> list[Cycle]:
+    """Moves of a step series grouped into runs in the same direction, oldest first."""
+    clean = series.dropna()
+    diff = clean.diff()
+    moves = diff[diff.fillna(0) != 0]
+    cycles: list[Cycle] = []
+    for when, change in moves.items():
+        sign = 1 if change > 0 else -1
+        level = float(clean.loc[when])
+        if cycles and cycles[-1].direction == sign:
+            last = cycles[-1]
+            cycles[-1] = Cycle(sign, last.start, when, last.moves + 1, last.from_level, level)
+        else:
+            cycles.append(Cycle(sign, when, when, 1, level - float(change), level))
+    return cycles
+
+
 def period_label(when: pd.Timestamp, frequency: str) -> str:
     if frequency == "QUARTERLY":
         return f"Q{(when.month - 1) // 3 + 1} {when.year}"

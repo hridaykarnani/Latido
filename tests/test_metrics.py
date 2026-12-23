@@ -62,3 +62,14 @@ def test_swap_forwards():
     assert segments[0] == (0.0, 0.25, 4.8)
     assert segments[1][2] == pytest.approx((4.9 * 0.5 - 4.8 * 0.25) / 0.25)
     assert segments[2][:2] == (0.5, 1.0)
+
+
+def test_policy_cycles_group_moves_by_direction():
+    from chilelatido.metrics import policy_cycles
+
+    days = pd.date_range("2025-01-01", periods=10, freq="D")
+    rate = pd.Series([5.0, 5.0, 4.75, 4.75, 4.5, 4.5, 4.5, 4.75, 5.0, 5.0], index=days)  # synthetic
+    cycles = policy_cycles(rate)
+    assert [(c.direction, c.moves, c.from_level, c.to_level) for c in cycles] == [(-1, 2, 5.0, 4.5), (1, 2, 4.5, 5.0)]
+    assert cycles[0].start == days[2] and cycles[0].end == days[4] and cycles[1].start == days[7]
+    assert policy_cycles(pd.Series([4.0, 4.0], index=days[:2])) == []
