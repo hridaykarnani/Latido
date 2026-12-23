@@ -771,6 +771,24 @@ class Upcoming:
     category: str = ""
     key: bool = True
     date: str = ""
+    page: str = ""  # the page of this site whose numbers the release updates
+
+
+# Which page each release pattern (chilelatido.releases.RULES) updates, so calendar entries can link to it.
+RELEASE_PAGES = {
+    "imacec": "actividad", "cuentas nacionales trimestrales": "actividad", "ventas diarias del comercio minorista": "actividad",
+    "indice de precios de vivienda": "actividad", "precios al consumidor": "inflacion", "precios de productor": "inflacion",
+    "encuesta de expectativas economicas": "inflacion", "empleo nacional": "empleo", "remuneraciones": "empleo",
+    "avisos laborales de internet": "empleo", "operadores financieros": "mercados",
+    "estadisticas monetarias y financieras": "mercados", "encuesta de credito bancario": "mercados",
+    "comercio exterior semanal": "comercio", "comercio exterior -": "comercio", "balanza de pagos": "comercio",
+}
+
+
+def release_page(release: str) -> str:
+    """The page a release updates, or ""."""
+    name = _fold(release)
+    return next((page for pattern, page in RELEASE_PAGES.items() if pattern in name), "")
 
 
 @dataclass
@@ -850,6 +868,7 @@ def upcoming(calendar_path: str | Path, today, f: F | None = None, days: int = 1
         d = pd.Timestamp(row["date"])
         weekday, month = f.lang.days[d.weekday()], f.lang.months[d.month - 1]
         label = f"{weekday} {d.day} {month}" if f.es else f"{weekday} {month} {d.day}"
+        key = is_key(row["release"])
         out.append(Upcoming(label, row["time"], row["release"], row["source"], row["url"], row.get("category", ""),
-                            is_key(row["release"]), d.strftime("%Y-%m-%d")))
+                            key, d.strftime("%Y-%m-%d"), release_page(row["release"]) if key else ""))
     return out

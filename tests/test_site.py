@@ -218,3 +218,20 @@ def test_licensed_ipsa_closes_are_not_offered_for_download(tmp_path):
     s = pd.Series([1.0, 2.0], index=pd.to_datetime(["2026-12-21", "2026-12-22"]))
     assert chart(Fmt(EN), "x", "t", [("IPSA", s, 1)], since="2026-01-01", download=False).csv == ""
     assert chart(Fmt(EN), "x", "t", [("IPSA", s, 1)], since="2026-01-01").csv.startswith("date,IPSA")
+
+
+def test_every_release_the_site_uses_links_to_a_page(tmp_path):
+    from chilelatido.releases import RULES
+    from chilelatido.site.home import RELEASE_PAGES, release_page
+
+    assert {rule.pattern for rule in RULES.values()} <= set(RELEASE_PAGES)
+    assert release_page("IMACEC - noviembre 2026") == "actividad"
+    assert release_page("Encuesta de Crédito Bancario (ECB) 4to trimestre 2026") == "mercados"
+    assert release_page("Encuesta Mensual de Alojamiento Turístico (EMAT)") == ""
+    cal = tmp_path / "calendar.csv"
+    pd.DataFrame([{"date": "2026-12-28", "time": "", "source": "BCCh", "category": "", "url": "",
+                   "release": "IMACEC - noviembre 2026"}]).to_csv(cal, index=False)
+    site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=cal)
+    home = (tmp_path / "out" / "index.html").read_text()
+    assert '<a href="actividad/">IMACEC - noviembre 2026</a>' in home
+    assert '<a href="actividad/?lang=en">IMACEC - noviembre 2026</a>' in home

@@ -26,7 +26,7 @@
   <h2 id="{{ v.anchor }}h-up">{{ v.s.coming_up }}</h2>
   <ul class="up-list">
   {% for u in h.upcoming %}
-    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name" lang="es">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name" lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
   {% endfor %}
   </ul>
   <p class="footnote">{{ v.s.coming_note }} <a href="{{ href(prefix, 'calendario', v.lang) }}">{{ v.s.full_calendar }} →</a></p>

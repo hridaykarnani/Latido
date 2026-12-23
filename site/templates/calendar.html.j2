@@ -12,7 +12,7 @@
   <h2 id="{{ v.anchor }}cal-{{ loop.index }}">{{ month.label }}</h2>
   <ul class="up-list cal-list">
   {% for u in month.items %}
-    <li{% if u.key %} class="key"{% endif %}><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name"><span lang="es">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span>{% if u.key %} <span class="on-site">{{ v.s.on_site }}</span>{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+    <li{% if u.key %} class="key"{% endif %}><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name"><span lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span>{% if u.key %} <span class="on-site">{{ v.s.on_site }}</span>{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
   {% endfor %}
   </ul>
 </section>
