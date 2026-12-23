@@ -118,6 +118,7 @@ RULES.update({key: NATIONAL_ACCOUNTS for key in [
     "demand_domestic_sa", "consumption_private_sa", "consumption_durables_sa", "consumption_nondurables_sa",
     "consumption_services_sa", "consumption_government_sa", "investment_sa", "investment_construction_sa",
     "investment_machinery_sa", "exports_gs_sa", "imports_gs_sa"]})
+RULES.update({f"eee_gdp_{year}": EEE for year in range(2020, 2036)})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
 RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_lithium", "exports_agro",
                                      "exports_industrial",

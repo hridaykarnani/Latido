@@ -95,3 +95,74 @@ def demand_section(d: Data, f: F) -> Section | None:
               "adds exports and subtracts imports."),
         )], grids=[grid])
 
+
+
+def expectation_years(d: Data) -> dict[int, pd.Series]:
+    """The EEE's median GDP growth expectation for each target year the registry carries (eee_gdp_<year>)."""
+    out = {}
+    for year in range(2020, 2036):
+        s = d(f"eee_gdp_{year}")
+        if s is not None and len(s):
+            out[year] = s.sort_index()
+    return out
+
+
+def annual_growth(quarterly: pd.Series | None, year: int) -> float:
+    """GDP growth in a calendar year from an unadjusted quarterly volume: the year's four quarters against the
+    previous year's, %, or NaN when a quarter is missing."""
+    if quarterly is None:
+        return float("nan")
+    q = quarterly.sort_index()
+    this, before = q[q.index.year == year], q[q.index.year == year - 1]
+    if len(this) != 4 or len(before) != 4:
+        return float("nan")
+    return float(this.sum() / before.sum() * 100 - 100)
+
+
+def growth_expectations_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    years = expectation_years(d)
+    if not years:
+        return None
+    survey = max(s.index[-1] for s in years.values())
+    current = survey.year
+    shown = [y for y in (current - 1, current, current + 1, current + 2) if y in years]
+    latest = [(y, float(years[y][survey])) for y in shown if survey in years[y].index]
+    if not latest:
+        return None
+    month = f.period(survey, "MONTHLY")
+    parts_es = [f"{f.pct(v, 1)} para {y}" for y, v in latest]
+    parts_en = [f"{f.pct(v, 1)} for {y}" for y, v in latest]
+
+    def joined(parts: list[str], word: str) -> str:
+        return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + f" {word} " + parts[-1]
+
+    reading_es = (f"En la Encuesta de Expectativas Económicas del Banco Central de {month}, la mediana esperaba un "
+                  f"crecimiento del PIB de {joined(parts_es, 'y')}.")
+    reading_en = (f"In the Banco Central's Economic Expectations Survey of {month}, the median expected GDP growth of "
+                  f"{joined(parts_en, 'and')}.")
+    this_year = years.get(current)
+    january = pd.Timestamp(year=current, month=1, day=1)
+    if this_year is not None and january in this_year.index and survey in this_year.index and survey != january:
+        reading_es += f" En enero esperaba {f.pct(float(this_year[january]), 1)} para {current}."
+        reading_en += f" In January it expected {f.pct(float(this_year[january]), 1)} for {current}."
+    previous = years.get(current - 1)
+    actual = annual_growth(d("gdp_q"), current - 1)
+    if previous is not None and actual == actual:
+        december = pd.Timestamp(year=current - 1, month=12, day=1)
+        if december in previous.index:
+            reading_es += (f" Para {current - 1}, la encuesta de diciembre esperaba {f.pct(float(previous[december]), 1)}; "
+                           f"según las cuentas nacionales, el PIB creció {f.pct(actual, 1)}.")
+            reading_en += (f" For {current - 1}, the December survey expected {f.pct(float(previous[december]), 1)}; "
+                           f"according to the national accounts, GDP grew {f.pct(actual, 1)}.")
+    lines = [(str(y), years[y], i + 1) for i, y in enumerate(shown)]
+    return Panel(
+        t("Crecimiento esperado", "Expected growth"), t(reading_es, reading_en),
+        [chart(f, "chart-gdp-expectations", t("Crecimiento esperado del PIB en cada año, mediana de la EEE, %",
+                                              "Expected GDP growth in each year, EEE median, %"),
+               lines, since=f"{current - 2}-01-01", rows=12, fmt=lambda x: f.pct(x, 1))],
+        t("Cada línea es un año; el eje muestra el mes de la encuesta. La EEE consulta a académicos, consultores y "
+          "ejecutivos o asesores de instituciones financieras, y se publica alrededor del día 10 de cada mes.",
+          "Each line is a year; the axis shows the survey month. The EEE asks academics, consultants and executives or "
+          "advisers of financial institutions, and is published around the 10th of each month."),
+    )

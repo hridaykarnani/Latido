@@ -320,8 +320,14 @@ def activity_page(d: Data, f: F) -> Page:
         ids = [sec.id for sec in sections]
         at = ids.index("sectores") + 1 if "sectores" in ids else (ids.index("datos") if "datos" in ids else len(sections))
         sections.insert(at, productive)
-    from chilelatido.site.demand import demand_section
+    from chilelatido.site.demand import demand_section, growth_expectations_panel
 
+    expected = growth_expectations_panel(d, f)
+    if expected is not None:
+        for sec in sections:
+            if sec.id == "pib":
+                sec.panels.append(expected)
+                break
     demand = demand_section(d, f)
     if demand is not None:
         ids = [sec.id for sec in sections]

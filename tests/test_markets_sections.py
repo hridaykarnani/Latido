@@ -118,3 +118,20 @@ def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):
     assert "la inversión +8,2%" in reading
     rows = section.grids[0].rows
     assert rows[0][0] == "Demanda interna" and rows[2][0] == "\u2003\u2003Bienes durables" and rows[-1][0] == "PIB"
+
+
+def test_growth_expectations_name_the_survey_and_compare_with_the_outcome(tmp_path):
+    from chilelatido.site.demand import annual_growth, growth_expectations_panel
+
+    root = tmp_path / "series"
+    write_series("eee_gdp_2025", monthly([2.0] * 11 + [2.4], start="2025-01-01"), root)  # synthetic survey medians
+    write_series("eee_gdp_2026", monthly([2.5] * 12 + [2.2] * 11 + [1.9], start="2025-01-01"), root)
+    write_series("eee_gdp_2027", monthly([2.4] * 24, start="2025-01-01"), root)
+    write_series("gdp_q", quarterly([100.0, 101.0, 102.0, 103.0, 102.0, 103.02, 104.04, 105.06]), root)  # 2025: +2%
+    assert abs(annual_growth(quarterly([100.0, 101.0, 102.0, 103.0, 102.0, 103.02, 104.04, 105.06]), 2025) - 2.0) < 1e-9
+    panel = growth_expectations_panel(Data(root), F(ES))
+    assert panel.reading == (
+        "En la Encuesta de Expectativas Económicas del Banco Central de dic 2026, la mediana esperaba un crecimiento del PIB "
+        "de 1,9% para 2026 y 2,4% para 2027. En enero esperaba 2,2% para 2026. Para 2025, la encuesta de diciembre esperaba "
+        "2,4%; según las cuentas nacionales, el PIB creció 2,0%.")
+    assert panel.charts[0].table_head[1:] == ["2025", "2026", "2027"]
