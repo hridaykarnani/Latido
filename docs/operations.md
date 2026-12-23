@@ -26,7 +26,7 @@ The site shows a curated set: fourteen headline figures, the four questions, sec
 
 ## Running things by hand
 
-- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata), `cpi` (INE's CPI by product), `ene` (INE's ENE tables), `sp` (formal jobs), `cmf` (the IPSA index fund's daily value), `global` (the FRED series), `imf` (the IMF's World Economic Outlook), `dt` (the Dirección del Trabajo's termination notices) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
+- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata), `cpi` (INE's CPI by product), `ene` (INE's ENE tables), `sp` (formal jobs), `cmf` (the IPSA index fund's daily value and bank delinquency), `global` (the FRED series), `imf` (the IMF's World Economic Outlook), `dt` (the Dirección del Trabajo's termination notices) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
 - Actions > site > Run workflow: rebuild and publish the site.
 - Runs share one concurrency group, so they never overlap. GitHub keeps only one waiting run: starting a third run while one runs and one waits cancels the waiting one. Start them one at a time.
 - Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
@@ -74,7 +74,7 @@ chilelatido/        bde.py (BDE API client), vintage.py (raw archive), pull.py (
                     calendar.py (release calendars), releases.py (release dates), surprises.py (forecast surprises),
                     web.py (official pages and files), ine.py (INE listings, CPI tables and microdata, ENE tables),
                     ene_flows.py (labor flows from ENE microdata), sp.py (pension regulator's files), cmf.py (IPSA
-                    index fund), bolsa.py and markets.py (the IPSA's official closes), bcrp.py (EMBIG spreads),
+                    index fund), bolsa.py and markets.py (the IPSA's official closes), bcrp.py (EMBIG spreads), banks.py (bank delinquency, CMF),
                     dipres.py (structural balance, public finance reports), dt.py (termination notices), globalmarkets.py (VIX, S&P 500, bitcoin,
                     FRED), imf.py (World Economic Outlook), cen.py (the CEN's API, on hold)
 chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), charts.py (chart specs), home.py and
@@ -96,7 +96,8 @@ data/series/        tidy CSV per registry key plus _meta.csv (committed by the b
 data/ine/           CPI by product and its trend measures, the microdata price changes, the ENE tables and labor
                     flows, and the source records
 data/sp/            formal jobs, unemployment-insurance claims and the extra-payments trigger (pension regulator)
-data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate
+data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate, and bank delinquency by
+                    portfolio from the CMF's monthly workbooks
 data/bcrp/          EMBIG sovereign spreads (Peru's central bank)
 data/dipres/        the structural balance by year and the public finance reports' projections (Dipres)
 data/fred/          the 10-year and 2-year Treasury yields and the broad dollar index (public domain, FRED)

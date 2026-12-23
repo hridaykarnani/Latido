@@ -390,10 +390,12 @@ def bank_delinquency_panel(d: Data, f: F) -> Panel | None:
                since=f"{frame.index[0].year}-01-01", decimals=2)],
         t("Comisión para el Mercado Financiero, indicador de morosidad de 90 días o más del sistema bancario (balances "
           "individuales, operaciones en Chile): el monto total de los créditos con alguna cuota impaga por 90 días o más, "
-          "como porcentaje de cada cartera.",
+          "como porcentaje de cada cartera. El informe mensual de desempeño de la CMF destaca una cifra algo menor, "
+          "calculada sobre otra base.",
           "Comisión para el Mercado Financiero, the banking system's 90-day delinquency indicator (individual balance "
           "sheets, operations in Chile): the whole amount of loans with an installment 90 days or more overdue, as a "
-          "share of each portfolio."),
+          "share of each portfolio. The CMF's monthly performance report headlines a somewhat lower figure, computed on "
+          "another basis."),
     )
 
 

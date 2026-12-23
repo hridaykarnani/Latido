@@ -2,7 +2,7 @@
 from the CMF's monthly workbooks (chilelatido.banks).
 
 Usage:  python scripts/pull_cmf_delinquency.py [--seconds 240]
-Runs with the morning pull and task cmf. Reads the CMF's listing, then every workbook not read yet (or replaced: a new
+Runs with the morning pull and task cmf. Reads the CMF's listing, then every workbook from chilelatido.banks.FIRST (January 2022) not read yet (or replaced: a new
 address), newest first, within the time budget, so a first run that stops early carries on at the next one. Each
 workbook is archived under data/vintages/web/ before it is read and dated by its own title. Workbooks that do not read
 (older layouts) are recorded in data/cmf/delinquency_source.json as unusable and not tried again, until
@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.banks import COLUMNS, FORMAT, LISTING, read_workbook, workbook_links  # noqa: E402
+from chilelatido.banks import COLUMNS, FIRST, FORMAT, LISTING, read_workbook, workbook_links  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
 
@@ -48,7 +48,7 @@ def main() -> int:
     if page.status != 200:
         print(f"CMF listing: HTTP {page.status}; file left as it was.")
         return 1
-    links = workbook_links(_decode(page.content), LISTING)
+    links = {m: u for m, u in workbook_links(_decode(page.content), LISTING).items() if m >= FIRST}
     if not links:
         print("CMF listing: no workbook found; file left as it was.")
         return 1

@@ -27,7 +27,10 @@ WORKBOOK = re.compile(r"articles-\d+_recurso_1\.xlsx(?:\?ts=\d+)?")
 LABEL = re.compile(r"Descargar\s+([A-Za-záéíóúÁÉÍÓÚ]+)\s+(\d{4})")
 TITLE = re.compile(r"AL MES DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)\s+DE\s+(\d{4})", re.IGNORECASE)
 COLUMNS = ["total", "commercial", "persons", "consumer", "housing"]
-FORMAT = 2  # bump when the reader changes: every workbook is read again
+FORMAT = 3  # bump when the reader changes: every workbook is read again
+# The first month read: earlier workbooks use other layouts (2016 to 2021), and June 2021's system row repeats one
+# value for persons, consumer and housing loans, an error in that file.
+FIRST = pd.Timestamp("2022-01-01")
 
 
 def _month(name: str, year: str) -> pd.Timestamp | None:
