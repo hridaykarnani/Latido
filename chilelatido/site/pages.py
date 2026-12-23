@@ -14,7 +14,8 @@ from chilelatido.calendar import MONTHS as MONTHS_ES
 from chilelatido.calendar import read_calendar
 from chilelatido.site.data import ROOT, Data
 from chilelatido.site.fmt import EN, ES, F
-from chilelatido.site.home import Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, tables, tiles, upcoming
+from chilelatido.site.home import (Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, recent_releases,
+                                   tables, tiles, upcoming)
 from chilelatido.site.sections import Page, section_pages
 
 SITE_DIR = ROOT / "site"
@@ -50,6 +51,7 @@ class Home:
     upcoming: list[Upcoming]
     questions: list[Panel]
     tables: list[Table]
+    recent: list = field(default_factory=list)
 
 
 @dataclass
@@ -112,6 +114,9 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "on_this_page": f.t("En esta página", "On this page"),
         "headline": f.t("Cifras principales", "Headline numbers"),
         "coming_up": f.t("Próximas publicaciones", "Coming up"),
+        "just_out": f.t("Recién publicado", "Just out"),
+        "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
+                             "Figures on this site released in the last three weeks, as the tables' Released column dates them."),
         "coming_note": f.t("Las publicaciones de los próximos 14 días que actualizan cifras de este sitio, del calendario estadístico "
                            "del Banco Central y del INE (hora de Santiago cuando la fuente la informa). El calendario completo "
                            "incluye además las demás publicaciones de ambas instituciones.",
@@ -503,7 +508,8 @@ def build(
 
     home = write("", "index.html.j2", versions("", lambda code, f: Home(
         tiles(d, f), upcoming(calendar_path, now.date(), f),
-        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f))),
+        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
+        recent_releases(d, f, pd.Timestamp(now.date())))),
         "ChileLatido: el pulso de la economía chilena",
         "La economía chilena de un vistazo: actividad, empleo, inflación y el Banco Central, con datos oficiales "
         "actualizados cada día. In Spanish and English.")

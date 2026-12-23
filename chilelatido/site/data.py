@@ -14,6 +14,17 @@ from chilelatido.tidy import read_meta, read_series
 ROOT = Path(__file__).resolve().parents[2]
 
 
+class Released(str):
+    """A release date as shown in a table (a date, 'daily' or a dash) that keeps the date it shows."""
+
+    date = None
+
+    def __new__(cls, text: str, day=None):
+        obj = super().__new__(cls, text)
+        obj.date = day
+        return obj
+
+
 class Data:
     """Reads tidy series and their frequencies; caches each file once."""
 
@@ -90,19 +101,20 @@ class Data:
 
         path = self.root.parent / "sp" / "source.json"
         if when is None or not path.exists():
-            return DASH
+            return Released(DASH)
         state = json.loads(path.read_text())
         if state.get("last_month") != pd.Timestamp(when).strftime("%Y-%m") or not state.get("last_month_seen_at"):
-            return DASH
+            return Released(DASH)
         stamp = pd.Timestamp(state["last_month_seen_at"])
         stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp
-        return f.short_day(stamp.tz_convert("America/Santiago").date())
+        day = stamp.tz_convert("America/Santiago").date()
+        return Released(f.short_day(day), day)
 
     def released(self, f: F, key: str, when) -> str:
         """When the figure for ``when`` was released: a date, 'daily', or a dash."""
         if when is None:
-            return DASH
+            return Released(DASH)
         day, how = self.releases.lookup(key, pd.Timestamp(when), self.freq(key) or "MONTHLY")
         if how == "daily":
-            return f.t("a diario", "daily")
-        return f.short_day(day) if day is not None else DASH
+            return Released(f.t("a diario", "daily"))
+        return Released(f.short_day(day), day) if day is not None else Released(DASH)

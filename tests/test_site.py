@@ -133,6 +133,9 @@ def test_readings_say_when_each_figure_was_released(tmp_path):
     assert re.search(r'IPC, variación en 12 meses.*?<td class="released" data-label="Publicado:">7 dic</td>', spanish, re.S)
     assert re.search(r'CPI, 12-month change.*?<td class="released" data-label="Released:">Dec 7</td>', english, re.S)
     assert re.search(r'Policy rate \(TPM\)</th>.*?<td class="released" data-label="Released:">daily</td>', english, re.S)
+    # "Just out" lists the figures released in the last three weeks, not the daily ones.
+    just_out = spanish[spanish.index("Recién publicado"):spanish.index("La economía en cuatro preguntas")]
+    assert "lun 7 dic" in just_out and "IPC, variación en 12 meses" in just_out and "TPM" not in just_out
     # The CPI surprise: November's 0.6% against the 0.4% traders expected on November 11, as bars.
     inflation = (tmp_path / "out" / "inflacion" / "index.html").read_text()
     assert "una sorpresa de +0,2 pp" in inflation and "a +0.2 pp surprise" in inflation

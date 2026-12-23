@@ -773,6 +773,50 @@ class Upcoming:
     date: str = ""
 
 
+@dataclass
+class Recent:
+    day: str
+    label: str
+    value: str
+    period: str
+    page: str
+    date: str = ""
+
+
+def recent_releases(d: Data, f: F, today, days: int = 21, limit: int = 8) -> list[Recent]:
+    """Figures released in the last ``days`` days, newest first, from the rows of the latest-readings tables
+    (their "Publicado" dates). Daily market series are left out."""
+    from chilelatido.site.fiscal import fiscal_rows
+    from chilelatido.site.labor_panels import underutilization_row
+    from chilelatido.site.trade import trade_rows
+
+    groups = [("actividad", activity_rows(d, f)), ("empleo", labor_rows(d, f) + [underutilization_row(d, f)]),
+              ("inflacion", price_rows(d, f)), ("comercio", trade_rows(d, f)), ("fiscal", fiscal_rows(d, f))]
+    start, end = pd.Timestamp(today) - pd.Timedelta(days=days), pd.Timestamp(today)
+    seen, picked = set(), []
+    for page, rows in groups:
+        for row in rows:
+            day = getattr(row.released, "date", None) if row is not None else None
+            if day is None or row.label in seen or not (start <= pd.Timestamp(day) <= end):
+                continue
+            seen.add(row.label)
+            picked.append((pd.Timestamp(day), page, row))
+    picked.sort(key=lambda x: x[0], reverse=True)  # stable: within a day, pages and table order stay
+    per_group: dict = {}
+    kept = []
+    for when, page, row in picked:
+        n = per_group.get((when, page), 0)
+        if n < 2:  # at most two figures per page and day, so one release does not fill the list
+            per_group[(when, page)] = n + 1
+            kept.append((when, page, row))
+    out = []
+    for when, page, row in kept[:limit]:
+        weekday, month = f.lang.days[when.weekday()], f.lang.months[when.month - 1]
+        label = f"{weekday} {when.day} {month}" if f.es else f"{weekday} {month} {when.day}"
+        out.append(Recent(label, row.label, row.value, row.period, page, when.strftime("%Y-%m-%d")))
+    return out
+
+
 # The releases that update numbers on this site: the calendar patterns of the series it uses
 # (chilelatido.releases.RULES), so the home page's list and the calendar's marks agree.
 def site_release_patterns() -> set[str]:
