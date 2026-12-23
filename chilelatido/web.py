@@ -28,6 +28,8 @@ OFFICIAL_HOSTS = {
     "www.cmfchile.cl",
     "www.coordinador.cl",
     "estadisticas.bcrp.gob.pe",  # Peru's central bank, which republishes JP Morgan's EMBIG spreads (Chile's included)
+    "cibe.bolsadesantiago.com",  # the Santiago exchange (nuam): its daily bulletin carries the IPSA's official close
+    "www.bolsadesantiago.com",
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"
