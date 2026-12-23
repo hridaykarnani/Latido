@@ -477,6 +477,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Confidence: the IMCE (ICARE and Universidad Adolfo Ibáñez) and the IPEC (GfK Adimark) are diffusion indices "
               "from 0 to 100; above 50, optimistic answers dominate. Commodities: dollar prices of copper (London Metal "
               "Exchange), lithium and WTI oil, as indices based on January 2024."),
+            t("Monedas: el Banco Central publica cada moneda en unidades por dólar (para el peso chileno, el dólar "
+              "observado). El sitio usa su inverso, el valor en dólares, para que un alza sea una moneda más fuerte. El cambio "
+              "en 12 meses compara la última cotización con la del mismo día un año antes, o la anterior más cercana.",
+              "Currencies: the Banco Central publishes each currency in units per dollar (for the Chilean peso, the observed "
+              "dollar). The site uses the inverse, the value in dollars, so that a rise is a stronger currency. The 12-month "
+              "change compares the latest quote with the one on the same day a year earlier, or the closest one before it."),
         ]),
         Topic("aportes", t("Aportes por división", "Contributions by division"), [
             t("El IPC de base 2023 es un índice de canasta fija: el índice general es el promedio de los índices de las 13 "
