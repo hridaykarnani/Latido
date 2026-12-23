@@ -137,3 +137,32 @@ wages_ir,Nominal wage index (IR),labor,BDE,G049.RMM.IND.INE23.NE.M,indice nomina
 labor_cost,Hourly labor cost index (ICMO),labor,BDE,F049.CMH.IND.HIST.Z.M,costo de la mano de obra,"catalog: Índice de costo de la mano de obra por hora, nominal, serie histórica; INE series republished in the BDE; no 2023-base labor cost index in the BDE yet; values look like 12-month % changes, not index levels (5.8 to 10.8 in 2022-2026): check before use"
 formal_jobs,Unemployment-insurance contributors,labor,SP,,,Superintendencia de Pensiones monthly report
 fiscal,Central-government execution,fiscal,DIPRES,,,DIPRES monthly report
+exports_total,"Goods exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.Z.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Balanza de pagos, bienes , exportaciones (mensual)"
+exports_mining,"Mining exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB Mineras, (millones de dólares)"
+exports_copper,"Copper exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A1.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Mineras, Cobre (millones de dólares)"
+exports_agro,"Agriculture, forestry and fishing exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.B.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Agrop, Silvíc. y Pesq. (millones de dólares)"
+exports_industrial,"Industrial exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.C.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Industriales (millones de dólares)"
+imports_total,"Goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.0.Z.Z.Z.6.0.M,,catalog: Importaciones CIF (millones de dólares)
+imports_consumer,"Consumer goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.A.Z.Z.Z.6.0.M,,catalog: Importaciones consumo (CIF)\ Comercio exterior (millones de dólares)\ Flujo\ Mensual\ Banco Central de Chile\ Sin desestacionalizar
+imports_intermediate,"Intermediate goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.E.Z.Z.Z.6.0.M,,"catalog: Importaciones CIF, Bienes intermedios (millones de dólares)"
+imports_energy,"Fuel and lubricant imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.F.Z.Z.Z.6.0.M,,catalog: Importaciones combustibles y lubricantes (CIF); comercio exterior (millones de dólares); ; flujo; mensual; ; Banco Central de Chile; sin desestacionalizar; 
+imports_capital,"Capital goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.K.Z.Z.Z.6.0.M,,catalog: Importaciones capital (CIF); comercio exterior (millones de dólares); ; flujo; mensual; ; Banco Central de Chile; sin desestacionalizar; 
+exports_weekly,"Goods exports, weekly flow, US$ millions",trade,BDE,F068.B1.FLU.Z.0.C.N.Z.Z.Z.Z.6.0.D,,"catalog: Balanza de pagos, bienes,exportaciones, Total exportaciones, flujo semanal"
+exports_copper_weekly,"Copper exports, weekly flow, US$ millions",trade,BDE,F068.B1.FLU.A1.0.C.N.Z.Z.Z.Z.6.0.D,,"catalog: Balanza de pagos, exportaciones, mineras, cobre, flujo semanal"
+imports_weekly,"Goods imports, weekly flow, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.0.Z.Z.Z.6.0.D,,"catalog: Balanza de pagos, bienes, importaciones, CIF, flujo semanal"
+current_account,"Current account balance, US$ millions",trade,BDE,F068.A.FLU.Z.0.S.N.Z.Z.Z.Z.6.0.T,,catalog: Cuenta corriente (millones de dólares) 
+current_account_gdp,"Current account, % of GDP, last 12 months",trade,BDE,F068.A.PFA18.Z.0.S.N.Z.Z.Z.Z.6.0.T,,"catalog: Cuenta corriente de la balanza de pagos (porcentaje del PIB, últimos 12 meses), Ratios estadísticas externas, nominal, porcentaje trimestral, no desestacionalizado"
+copper_production,Copper production (Cochilco),trade,BDE,F034.PCUM.FLU.COCHILCO.Z.0.M,,catalog: Producción de cobre | COCHILCO
+copper_exports_volume,Copper exports (Cochilco),trade,BDE,F034.ECUM.FLU.COCHILCO.Z.0.M,,catalog: Exportación de cobre| COCHILCO
+fiscal_revenue,"Central government total revenue, CLP millions",fiscal,BDE,F051.BT02.FLU.C.D.CLP.M,,"catalog: Total ingresos | Operaciones no financieras, Gobierno Central total"
+fiscal_spending,"Central government total spending, CLP millions",fiscal,BDE,F051.BT03.FLU.C.D.CLP.M,,"catalog: Total gastos | Operaciones no financieras, Gobierno Central total"
+fiscal_tax_revenue,"Central government net tax revenue, CLP millions",fiscal,BDE,F051.AT011.FLU.C.D.CLP.M,,"catalog: Ingresos tributarios netos | Ingresos, Operaciones no financieras, Gobierno Central total"
+fiscal_copper_revenue,"Central government gross copper revenue, CLP millions",fiscal,BDE,F051.AT012.FLU.C.D.CLP.M,,"catalog: Cobre bruto | Ingresos, Operaciones no financieras, Gobierno Central total"
+fiscal_debt_gdp,"Central government gross debt, % of GDP",fiscal,BDE,F051.D7.PPB.C.Z.Z.T,,catalog: Deuda bruta Gobierno Central | Deuda pública con relación al PIB
+loans_total,"Bank loans, total, stock, CLP",credit,BDE,F022.CTOBI.STO.Z.M1.CLP.M,,"catalog: Colocaciones totales \ Colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"
+loans_business,"Bank loans, commercial, stock, CLP",credit,BDE,F022.COMBI.STO.Z.M1.CLP.M,,"catalog: Comerciales \ Empresas, colocaciones totales, colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"
+loans_consumer,"Bank loans, consumer, stock, CLP",credit,BDE,F022.CONBI.STO.Z.M1.CLP.M,,"catalog: Consumo \ Colocaciones totales, colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"
+loans_housing,"Bank loans, housing, stock, CLP",credit,BDE,F022.VIVBI.STO.Z.M1.CLP.M,,"catalog: Vivienda \ Colocaciones totales, colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"
+rate_commercial,"Average rate on new commercial loans in pesos, %",credit,BDE,F022.COM.TIP.N.NO.Z.M,,"catalog: Comerciales total ($) - tasa | En pesos ($), Tasa y flujo de colocación promedio comerciales, nivel nacional, por tipo producto y moneda"
+rate_consumer,"Average rate on new consumer loans, %",credit,BDE,F022.CON.TIP.N.NO.Z.M,,"catalog: Consumo total - tasa | Tasa y flujo de colocación promedio de consumo, nivel nacional, por tipo de producto"
+rate_housing,"Average rate on new housing loans in UF (real), %",credit,BDE,F022.VIV.TIP.MA03N.UF.Z.M,,"catalog: Vivienda- tasa | Tasa y flujo de colocación promedio de vivienda, nivel nacional"
