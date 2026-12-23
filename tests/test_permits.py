@@ -3,7 +3,7 @@
 import pandas as pd
 
 from chilelatido.site.data import Data
-from chilelatido.site.fmt import EN, ES, F
+from chilelatido.site.fmt import DASH, EN, ES, F
 from chilelatido.site.tracker_panels import permits_panel, twelve_month_sum, year_to_date
 from chilelatido.tidy import write_series
 
@@ -53,3 +53,13 @@ def test_panel_in_january(tmp_path):
     reading = permits_panel(Data(tmp_path), F(ES)).reading
     assert reading.startswith("En enero de 2026 se autorizaron 6,0 mil viviendas en obras nuevas, −40,0% respecto de enero "
                               "de 2025.")
+
+
+def test_row_for_the_activity_table(tmp_path):
+    from chilelatido.site.tracker_panels import permits_row
+
+    write_permits(tmp_path)
+    row = permits_row(Data(tmp_path), F(EN))
+    assert (row.value, row.period) == ("−40.0%", "Oct 2026")
+    assert row.change == "60.0 thousand, vs the same months a year earlier"
+    assert row.released == DASH  # no calendar and no pull has seen it: a dash, never a typed date

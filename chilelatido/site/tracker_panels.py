@@ -352,6 +352,26 @@ def year_to_date(s: pd.Series | None, when: pd.Timestamp) -> tuple[float, float]
     return float(this.sum()), float(before.sum())
 
 
+def permits_row(d: Data, f: F):
+    """The Actividad table's row: dwellings authorized in new works so far this year against the same months a year
+    earlier, with INE's release date."""
+    from chilelatido.site.home import Row
+
+    raw = d("permits_dwellings")
+    if raw is None or raw.empty:
+        return None
+    when = raw.index[-1]
+    ytd = year_to_date(raw, when)
+    if ytd is None:
+        return None
+    t = f.t
+    return Row(t("Viviendas autorizadas en obras nuevas, en lo que va del año", "Dwellings authorized in new works, year to date"),
+               f.pct((ytd[0] / ytd[1] - 1) * 100, signed=True), f.period(when, "MONTHLY"),
+               t(f"{f.num(ytd[0] / 1000, 1)} mil, vs. los mismos meses de un año antes",
+                 f"{f.num(ytd[0] / 1000, 1)} thousand, vs the same months a year earlier"),
+               t("permisos de edificación, INE", "building permits, INE"), d.released(f, "permits_dwellings", when))
+
+
 def permits_panel(d: Data, f: F) -> Panel | None:
     """Building permits (INE): dwellings and floor area authorized in new works, year to date and as 12-month sums."""
     t = f.t
