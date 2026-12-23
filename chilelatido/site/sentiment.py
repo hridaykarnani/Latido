@@ -47,10 +47,10 @@ def confidence_section(d: Data, f: F) -> Section | None:
         panels.append(Panel(
             t("Confianza empresarial", "Business confidence"),
             t(f"En {f.period(when, 'MONTHLY')}, el Indicador Mensual de Confianza Empresarial (IMCE) marcó {f.num(value)} puntos, "
-              f"{side} el nivel neutral de 50 ({f.updown(year_change(imce, when))} respecto de un año antes); sin minería, "
+              f"{side} el nivel neutral de 50 ({f.updown(year_change(imce, when))} respecto de un año antes). Sin minería, "
               f"{f.num(nm)}.",
               f"In {f.period(when, 'MONTHLY')}, the monthly business confidence indicator (IMCE) stood at {f.num(value)} points, "
-              f"{side} the neutral level of 50 ({f.updown(year_change(imce, when))} from a year earlier); excluding mining, "
+              f"{side} the neutral level of 50 ({f.updown(year_change(imce, when))} from a year earlier). Excluding mining, "
               f"{f.num(nm)}.") + extremes,
             [chart(f, "chart-imce", t("IMCE, puntos (50 = neutral)", "IMCE, points (50 = neutral)"),
                    [(t("Total", "Total"), imce, 1), (t("Sin minería", "Excluding mining"), nonmining, 2)],
@@ -72,8 +72,8 @@ def confidence_section(d: Data, f: F) -> Section | None:
               f"{f.updown(year_change(ipec, when))} from a year earlier."),
             [chart(f, "chart-ipec", t("IPEC, puntos (50 = neutral)", "IPEC, points (50 = neutral)"), [("IPEC", ipec, 1)],
                    since="2018-01-01", unit="", refs=neutral)],
-            t("Publicado por GfK Adimark; la BDE del Banco Central lo reproduce.",
-              "Published by GfK Adimark; the Banco Central's BDE republishes it."),
+            t("Publicado por GfK Adimark. La BDE del Banco Central lo reproduce.",
+              "Published by GfK Adimark. The Banco Central's BDE republishes it."),
         ))
     if not panels:
         return None
@@ -98,9 +98,9 @@ def firms_inflation_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-firms-inflation", t("Inflación esperada a 12 meses, %", "Expected inflation over 12 months, %"),
                [(t("Comercio", "Commerce"), commerce, 1), (t("Industria", "Manufacturing"), industry, 2)],
                since="2019-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
-        t("Pregunta del IMCE (ICARE y Universidad Adolfo Ibáñez) sobre la inflación de los próximos 12 meses, por sector; la BDE "
+        t("Pregunta del IMCE (ICARE y Universidad Adolfo Ibáñez) sobre la inflación de los próximos 12 meses, por sector. La BDE "
           "del Banco Central la reproduce.",
-          "The IMCE's question (ICARE and Universidad Adolfo Ibáñez) on inflation over the next 12 months, by sector; the Banco "
+          "The IMCE's question (ICARE and Universidad Adolfo Ibáñez) on inflation over the next 12 months, by sector. The Banco "
           "Central's BDE republishes it."),
     )
 

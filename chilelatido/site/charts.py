@@ -247,7 +247,7 @@ def chart(
         # site/static/style.css colors four series; a fifth would be drawn invisible. Slot 0 is the neutral "other"
         # part of a stack, and a stack's total is drawn in ink, whatever its slot.
         if kind != "total" and slot not in SLOTS and not (kind == "stack" and slot == 0):
-            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}. The palette has slots {SLOTS}")
         window = data[data.index >= first_date].dropna() if data is not None else None
         frames[name] = window
         if window is None or window.empty:
@@ -312,7 +312,7 @@ def xy_chart(
     series_spec, previous, shown = [], None, []
     for name, start, end, slot in periods:
         if slot not in SLOTS:
-            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}. The palette has slots {SLOTS}")
         part = both.loc[pd.Timestamp(start):pd.Timestamp(end)] if end else both.loc[pd.Timestamp(start):]
         if part.empty:
             continue

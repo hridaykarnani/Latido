@@ -132,12 +132,12 @@ def surveys_section(d: Data, f: F):
         [t("Pregunta", "Question"), t("Mediana", "Median"), t("Encuesta", "Survey"), t("Anterior", "Previous"),
          t("Hoy", "Today")],
         rows,
-        t("EEE: Encuesta de Expectativas Económicas del Banco Central, mensual, a economistas; fechada por el mes de la "
-          "encuesta. EOF: Encuesta de Operadores Financieros, dos rondas al mes; fechada por el día de cada ronda. PIB e "
-          "inflación: variación en 12 meses; dólar: pesos por dólar. Anterior: la ronda previa de la misma encuesta. Hoy: la "
+        t("EEE: Encuesta de Expectativas Económicas del Banco Central, mensual, a economistas. Fechada por el mes de la "
+          "encuesta. EOF: Encuesta de Operadores Financieros, dos rondas al mes. Fechada por el día de cada ronda. PIB e "
+          "inflación: variación en 12 meses. Dólar: pesos por dólar. Anterior: la ronda previa de la misma encuesta. Hoy: la "
           "TPM vigente, el dólar observado y la inflación en 12 meses del INE, para comparar.",
           "EEE: the Banco Central's monthly survey of economists, dated by survey month. EOF: the survey of financial "
-          "traders, two rounds a month, dated by the day of each round. GDP and inflation: 12-month changes; dollar: pesos "
+          "traders, two rounds a month, dated by the day of each round. GDP and inflation: 12-month changes. Dollar: pesos "
           "per dollar. Previous: the same survey's round before. Today: the policy rate in force, the observed dollar and "
           "INE's 12-month inflation, for comparison."),
     )

@@ -139,13 +139,13 @@ def cpi_parts_panel(d: Data, f: F) -> Panel | None:
     when = parts.index[-1]
     month = f.period(when, "MONTHLY")
     now = parts.loc[when]
-    bits_es = [f"{es_in}, {f.pp(now[key])}" for key, _, _, _, es_in, _ in COMPONENTS]
-    bits_en = [f"{en_in}, {f.pp(now[key])}" for key, _, _, _, _, en_in in COMPONENTS]
+    bits_es = [f"{es_in} ({f.pp(now[key])})" for key, _, _, _, es_in, _ in COMPONENTS]
+    bits_en = [f"{en_in} ({f.pp(now[key])})" for key, _, _, _, _, en_in in COMPONENTS]
     reading = t(
-        f"De los {f.pct(now['headline'])} de inflación en los 12 meses a {month}, aportaron: {'; '.join(bits_es[:-1])} y "
+        f"De los {f.pct(now['headline'])} de inflación en los 12 meses a {month}, aportaron {', '.join(bits_es[:-1])} y "
         f"{bits_es[-1]}.",
         f"Of the {f.pct(now['headline'])} of inflation in the 12 months to {month}, the contributions were: "
-        f"{'; '.join(bits_en[:-1])} and {bits_en[-1]}.")
+        f"{', '.join(bits_en[:-1])} and {bits_en[-1]}.")
     lines = [(t(es, en), parts[key], slot, "stack") for key, slot, es, en, _, _ in COMPONENTS]
     lines.append((t("IPC", "CPI"), parts["headline"], 0, "total"))
     return Panel(
@@ -156,11 +156,11 @@ def cpi_parts_panel(d: Data, f: F) -> Panel | None:
                fmt=lambda v: f.pp(v), refs=[{"name": t("Meta", "Target"), "value": 3,
                                              "label": t("Meta 3%", "Target 3%")}])],
         t("Empalme de la canasta 2023 del Banco Central, desde 2009. Los pesos de cada canasta del INE (2008, 2013, 2018 y "
-          "2023) se deducen de los propios índices, que dentro de una canasta suman el IPC; al cambiar de canasta, el aporte "
+          "2023) se deducen de los propios índices, que dentro de una canasta suman el IPC. Al cambiar de canasta, el aporte "
           "se encadena en diciembre. Las barras apiladas suman la inflación (la línea): exactamente desde diciembre de 2024, "
           "y con una diferencia de menos de 0,1 pp antes. Métodos explica el cálculo.",
           "The Banco Central's 2023-basket splice, since 2009. Each INE basket's weights (2008, 2013, 2018 and 2023) are "
-          "worked out from the indices themselves, which within a basket add up to the CPI; across a basket change, the "
+          "worked out from the indices themselves, which within a basket add up to the CPI. Across a basket change, the "
           "contribution is chained in December. The stacked bars add up to inflation (the line): exactly since December "
           "2024, and within 0.1 pp before. Methods explains the calculation."),
     )

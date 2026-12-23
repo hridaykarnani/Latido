@@ -166,7 +166,7 @@ def test_prime_age_rate_uses_the_three_middle_groups(tmp_path):
     rate = prime_age_rate(d)
     assert rate.iloc[-1] == 75.0 and rate[pd.Timestamp("2019-06-01")] == 80.0
     panel = prime_age_panel(d, F(ES))
-    assert panel.reading.startswith("En ago–oct 2026, 75,0% de las personas de 25 a 54 años tenía empleo (−3,0 pp en un año; "
+    assert panel.reading.startswith("En ago–oct 2026, 75,0% de las personas de 25 a 54 años tenía empleo (−3,0 pp en un año, "
                                     "−5,0 pp frente al mismo trimestre de 2019).")
 
 

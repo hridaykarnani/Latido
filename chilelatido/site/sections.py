@@ -159,10 +159,10 @@ def activity_page(d: Data, f: F) -> Page:
     _, v3 = last(m3)
     _, nm_yoy = last(metrics.yoy(d("imacec_nonmining"), "MONTHLY") if d("imacec_nonmining") is not None else None)
     reading = t(
-        f"En {f.period(when, 'MONTHLY')}, el Imacec no minero desestacionalizado {moved(f, v1)} respecto del mes anterior; "
-        f"en los últimos tres meses creció a un ritmo anualizado de {f.pct(v3, signed=True)}. Frente a un año antes, la serie "
+        f"En {f.period(when, 'MONTHLY')}, el Imacec no minero desestacionalizado {moved(f, v1)} respecto del mes anterior. "
+        f"En los últimos tres meses creció a un ritmo anualizado de {f.pct(v3, signed=True)}. Frente a un año antes, la serie "
         f"original no minera fue {bigger_smaller(f, nm_yoy)}.",
-        f"In {f.period(when, 'MONTHLY')}, seasonally adjusted non-mining IMACEC {moved(f, v1)} from the month before; over "
+        f"In {f.period(when, 'MONTHLY')}, seasonally adjusted non-mining IMACEC {moved(f, v1)} from the month before. Over "
         f"the last three months it grew at a {f.pct(v3, signed=True)} annualized pace. Against a year earlier, the original "
         f"non-mining series was {bigger_smaller(f, nm_yoy)}.",
     )
@@ -233,8 +233,8 @@ def activity_page(d: Data, f: F) -> Page:
                        (t("Variación en 12 meses", "12-month change"), gdp_yoy, 2)],
                       since="2022-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))
     sections.append(Section("pib", t("PIB", "GDP"), t(
-        "Las cuentas nacionales trimestrales; el Imacec las anticipa mes a mes.",
-        "Quarterly national accounts; the IMACEC previews them month by month."), [Panel(
+        "Las cuentas nacionales trimestrales. El Imacec las anticipa mes a mes.",
+        "Quarterly national accounts. The IMACEC previews them month by month."), [Panel(
         t("PIB trimestral", "Quarterly GDP"),
         t(f"En el {f.period(q_when, 'QUARTERLY')}, el PIB desestacionalizado varió {f.pct(q_v, signed=True)} a tasa anualizada "
           f"(no minero: {f.pct(nm_v, signed=True)}) y {f.pct(y_v, signed=True)} en 12 meses.",
@@ -266,11 +266,11 @@ def activity_page(d: Data, f: F) -> Page:
               f"earlier, in current pesos.") + real_text,
             [chart(f, "chart-retail", t("IVDCM, promedio de 28 días, variación en 12 meses, %", "IVDCM, 28-day average, 12-month change, %"),
                    lines, since="2024-01-01", xfmt="day", frequency="DAILY", fmt=lambda x: f.pct(x, signed=True))],
-            t("Estadística experimental del Banco Central basada en boletas electrónicas; puede revisarse significativamente. La "
+            t("Estadística experimental del Banco Central basada en boletas electrónicas. Puede revisarse significativamente. La "
               "serie real divide por la inflación en 12 meses del IPC de bienes del INE del mes de cada fecha (el último mes "
               "publicado mientras no sale el siguiente): una aproximación, porque las ventas incluyen servicios y sus precios "
               "no son los del IPC.",
-              "An experimental Banco Central statistic from electronic receipts; it may be revised significantly. The real "
+              "An experimental Banco Central statistic from electronic receipts. It may be revised significantly. The real "
               "series divides by the 12-month change in INE's CPI goods index for each date's month (the latest published month "
               "until the next one): an approximation, since sales include services and their prices are not the CPI's."),
         ))
@@ -303,8 +303,8 @@ def activity_page(d: Data, f: F) -> Page:
                       [(t("Precios de vivienda (IPV)", "House prices (IPV)"), ipv_yoy, 1)], since="2012-01-01",
                       xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True)),
                 default="change")],
-            t("Casas y departamentos, nacional; nominal. Se publica unos cuatro meses después de cada trimestre.",
-              "Houses and apartments, nationwide; nominal. Published about four months after each quarter."),
+            t("Casas y departamentos, nacional. Nominal. Se publica unos cuatro meses después de cada trimestre.",
+              "Houses and apartments, nationwide. Nominal. Published about four months after each quarter."),
         )]))
 
     from chilelatido.site.demand import extra_activity_rows
@@ -479,9 +479,9 @@ def jobs_page(d: Data, f: F) -> Page:
                    [(t("Tasa de participación", "Participation rate"), participation, 1), (t("Tasa de ocupación", "Employment rate"), employment, 2)],
                    since="2018-01-01")],
             t("Ocupados y fuerza de trabajo sobre la población en edad de trabajar (fuerza de trabajo más personas fuera de ella), "
-              "con las cifras sin desestacionalizar de la ENE que publica la BDE; compárense meses iguales de años distintos.",
+              "con las cifras sin desestacionalizar de la ENE que publica la BDE. Compárense meses iguales de años distintos.",
               "Employed and labor force over the working-age population (the labor force plus those outside it), from the "
-              "unadjusted ENE figures the BDE carries; compare the same months of different years."),
+              "unadjusted ENE figures the BDE carries. Compare the same months of different years."),
         )]
     sections.append(Section("desocupacion", t("Ocupación y desocupación", "Employment and unemployment"), t(
         "La Encuesta Nacional de Empleo (ENE) del INE: trimestres móviles fechados por su último mes.",
@@ -576,15 +576,15 @@ def jobs_page(d: Data, f: F) -> Page:
 
         sections.append(Section("salarios", t("Salarios", "Wages"), "", [Panel(
             t("Remuneraciones nominales y reales", "Nominal and real wages"),
-            t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}; descontada "
+            t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}. Descontada "
               f"la inflación, {moved(f, r_v, plural=True)}.",
-              f"Nominal wages rose {f.pct(w_v)} in the 12 months to {f.period(w_when, 'MONTHLY')}; after inflation they "
+              f"Nominal wages rose {f.pct(w_v)} in the 12 months to {f.period(w_when, 'MONTHLY')}. After inflation they "
               f"{moved(f, r_v, plural=True)}.") + cost_text,
             [chart(f, "chart-wages", t("Variación en 12 meses, %", "12-month change, %"), wage_lines, since="2019-01-01",
                    fmt=lambda x: f.pct(x, signed=True))],
-            t("Índice de remuneraciones (IR) e índice de costos laborales (ICL) del INE, series empalmadas base 2023; reales: "
+            t("Índice de remuneraciones (IR) e índice de costos laborales (ICL) del INE, series empalmadas base 2023. Reales: "
               "deflactadas por el IPC del INE. El ICL suma a los salarios otros costos del empleador, por hora pagada.",
-              "INE's wage index (IR) and labor cost index (ICL), spliced 2023 base; real: deflated by INE's CPI. The ICL adds the "
+              "INE's wage index (IR) and labor cost index (ICL), spliced 2023 base. Real: deflated by INE's CPI. The ICL adds the "
               "employer's other costs to wages, per hour paid."),
         )] + [p for p in [ulc_panel(d, f)] if p is not None], bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
 
@@ -724,8 +724,8 @@ def components_section(d: Data, f: F) -> Section | None:
                    [(t("Servicios", "Services"), services_sv, 1), (t("Bienes", "Goods"), goods_sv, 2)], since="2019-01-01",
                    refs=[{"name": t("Meta", "Target"), "value": 3}])],
             t("Empalme de la canasta 2023 del Banco Central. Los servicios reaccionan más a los salarios y a la "
-              "indexación; los bienes, al tipo de cambio.",
-              "The Banco Central's 2023-basket splice. Services respond more to wages and indexation; goods, to the "
+              "indexación, y los bienes, al tipo de cambio.",
+              "The Banco Central's 2023-basket splice. Services respond more to wages and indexation, and goods to the "
               "exchange rate."),
         ))
     tradables, nontradables = d("cpi_tradables"), d("cpi_nontradables")
@@ -743,10 +743,10 @@ def components_section(d: Data, f: F) -> Section | None:
                    [(t("No transables", "Non-tradables"), nt, 1), (t("Transables", "Tradables"), tr, 2)], since="2019-01-01",
                    refs=[{"name": t("Meta", "Target"), "value": 3}])],
             t("Series empalmadas del INE. Transables: bienes y servicios que se comercian con el exterior, cuyos precios "
-              "siguen más al tipo de cambio y a los precios externos; no transables: los que se producen y consumen en el "
+              "siguen más al tipo de cambio y a los precios externos. No transables: los que se producen y consumen en el "
               "país, como la mayoría de los servicios.",
               "INE's spliced series. Tradables: goods and services traded with the rest of the world, whose prices follow the "
-              "exchange rate and foreign prices more; non-tradables: those produced and consumed at home, like most services."),
+              "exchange rate and foreign prices more. Non-tradables: those produced and consumed at home, like most services."),
         ))
     month, rows = division_contributions(d)
     if rows:
@@ -827,10 +827,10 @@ def producer_section(d: Data, f: F) -> Section | None:
                  yearly.get("ppi_manufacturing"), 2), (t("Minería", "Mining"), yearly.get("ppi_mining"), 3)],
                since="2021-01-01", fmt=lambda x: f.pct(x, signed=True))],
         t("Índice de precios de productor del INE (promedio 2019 = 100), precios de primera venta sin impuestos. El IPP de "
-          "Industrias agrega minería, industria manufacturera y electricidad, gas y agua; el de agricultura es un índice "
+          "Industrias agrega minería, industria manufacturera y electricidad, gas y agua. El de agricultura es un índice "
           "aparte. La minería sigue de cerca al cobre.",
           "INE's producer price index (2019 average = 100), first-sale prices before taxes. The industries PPI combines "
-          "mining, manufacturing and electricity, gas and water; agriculture is a separate index. Mining tracks copper "
+          "mining, manufacturing and electricity, gas and water. Agriculture is a separate index. Mining tracks copper "
           "closely."),
     )]
     grid = Grid(
@@ -849,10 +849,10 @@ def producer_section(d: Data, f: F) -> Section | None:
         panels.append(Panel(
             t("Precios del comercio exterior", "Trade prices"),
             t(f"En el {f.period(q_when, 'QUARTERLY')}, los precios de las exportaciones de bienes variaron {f.pct(ex_v, signed=True)} "
-              f"en 12 meses y los de las importaciones {f.pct(im_v, signed=True)}; los términos de intercambio, "
+              f"en 12 meses y los de las importaciones {f.pct(im_v, signed=True)}. Los términos de intercambio, "
               f"{f.pct(tot_v, signed=True)}.",
               f"In {f.period(q_when, 'QUARTERLY')}, goods export prices changed {f.pct(ex_v, signed=True)} over 12 months and "
-              f"import prices {f.pct(im_v, signed=True)}; the terms of trade, {f.pct(tot_v, signed=True)}."),
+              f"import prices {f.pct(im_v, signed=True)}. The terms of trade, {f.pct(tot_v, signed=True)}."),
             [chart(f, "chart-trade-prices", t("Variación en 12 meses, %", "12-month change, %"),
                    [(t("Exportaciones", "Exports"), ex_y, 1), (t("Importaciones", "Imports"), im_y, 2)],
                    since="2019-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
@@ -924,17 +924,17 @@ def inflation_page(d: Data, f: F) -> Page:
         "The Banco Central targets 3% over 12 months, on a two-year horizon."), [Panel(
         t("Inflación total y subyacente", "Headline and core inflation"),
         t(f"El IPC subió {f.pct(c_v)} en los 12 meses a {f.period(c_when, 'MONTHLY')}. Sin alimentos ni energía, "
-          f"{f.pct(sae_v)}; sin volátiles, {f.pct(core_v)}.",
+          f"{f.pct(sae_v)}. Sin volátiles, {f.pct(core_v)}.",
           f"The CPI rose {f.pct(c_v)} in the 12 months to {f.period(c_when, 'MONTHLY')}. Excluding food and energy, "
-          f"{f.pct(sae_v)}; excluding volatile items, {f.pct(core_v)}."),
+          f"{f.pct(sae_v)}. Excluding volatile items, {f.pct(core_v)}."),
         [chart(f, "chart-inflation-core", t("Variación en 12 meses, %", "12-month change, %"),
                [(t("IPC", "CPI"), cpi, 1), (t("IPC sin volátiles", "CPI excluding volatile items"), core, 2),
                 (t("IPC sin alimentos ni energía (SAE)", "CPI excluding food and energy (SAE)"), sae, 3)],
                since="2018-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
-        t("El IPC sin volátiles excluye los precios más volátiles: parte de los alimentos, la energía y otros productos; "
-          "el SAE excluye todos los alimentos y la energía. Cada serie usa su propia historia: el INE y el Banco Central "
+        t("El IPC sin volátiles excluye los precios más volátiles: parte de los alimentos, la energía y otros productos. "
+          "El SAE excluye todos los alimentos y la energía. Cada serie usa su propia historia: el INE y el Banco Central "
           "empalman distinto las canastas anteriores.",
-          "The CPI excluding volatile items leaves out the most volatile prices: some foods, energy and other products; the "
+          "The CPI excluding volatile items leaves out the most volatile prices: some foods, energy and other products. The "
           "SAE leaves out all food and energy. Each series uses its own history: INE and the Banco Central splice earlier "
           "baskets differently."),
     )] + [p for p in [momentum_panel(d, f), underlying_panel(d, f)] if p is not None] + trend_panels(d, f, cpi), [grid]))
@@ -970,8 +970,8 @@ def inflation_page(d: Data, f: F) -> Page:
               f"{f.pct(lastrow['share_up'])} rose and {f.pct(lastrow['share_down'])} fell. Among those that changed, the "
               f"typical change was {f.pct(lastrow['median_abs_change_pct'])}."),
             [price_setting_chart(d, f, "chart-price-setting-page"), size],
-            t(*PRICE_SETTING_NOTE) + t(f" Los microdatos llegan hasta {month}; el INE los publica con rezago.",
-                                       f" The microdata run to {month}; INE publishes them with a lag."),
+            t(*PRICE_SETTING_NOTE) + t(f" Los microdatos llegan hasta {month}. El INE los publica con rezago.",
+                                       f" The microdata run to {month}. INE publishes them with a lag."),
         )], [g for g in (recent, division_price_changes(d, f)) if g is not None]))
         from chilelatido.site.sticky import sticky_panel
 
@@ -1111,9 +1111,9 @@ def markets_page(d: Data, f: F) -> Page:
                 (t("10 años, UF (real)", "10 years, UF (real)"), u10, 3)],
                since="2023-01-01", xfmt="day", frequency="DAILY", decimals=2)] + slope_charts,
         t("BCP/BTP en pesos y BCU/BTU en UF, promedio diario de transacciones. La pendiente usa solo los días en que se "
-          "transaron bonos a 2 y a 10 años; una pendiente negativa (curva invertida) indica tasas largas bajo las cortas.",
+          "transaron bonos a 2 y a 10 años. Una pendiente negativa (curva invertida) indica tasas largas bajo las cortas.",
           "BCP/BTP in pesos and BCU/BTU in UF, daily average of trades. The slope uses only the days on which both 2- and "
-          "10-year bonds traded; a negative slope (an inverted curve) means long rates below short ones."),
+          "10-year bonds traded. A negative slope (an inverted curve) means long rates below short ones."),
     )]))
 
     risk = sovereign_risk_section(d, f)
@@ -1295,9 +1295,9 @@ def uncertainty_panel(d: Data, f: F) -> Panel | None:
                             lines, since="2015-01-01", unit="", decimals=0))
     return Panel(
         t("Incertidumbre", "Uncertainty"), t(reading_es, reading_en), charts,
-        t("Índice diario de incertidumbre económica (IDIE) del Banco Central de Chile; índices de incertidumbre de política "
+        t("Índice diario de incertidumbre económica (IDIE) del Banco Central de Chile. Índices de incertidumbre de política "
           "económica (EPU) de Chile y mundial, que republica la BDE. Más alto, más incertidumbre.",
-          "The Banco Central de Chile's daily economic uncertainty index (IDIE); the economic policy uncertainty (EPU) indices "
+          "The Banco Central de Chile's daily economic uncertainty index (IDIE). The economic policy uncertainty (EPU) indices "
           "for Chile and the world, republished in the BDE. Higher means more uncertainty."),
     )
 
@@ -1374,8 +1374,8 @@ def international_page(d: Data, f: F) -> Page:
 
     cpi_lines = [(names[c], d("cpi_yoy" if c == "chl" else f"intl_cpi_{c}"), i + 1) for i, c in enumerate(PACIFIC)]
     sections.append(Section("inflacion", t("Inflación", "Inflation"), t(
-        "Variación del IPC en 12 meses. Las metas difieren: 3% en Chile, Colombia y México; 2% en Perú, Estados Unidos y la zona euro.",
-        "CPI change over 12 months. Targets differ: 3% in Chile, Colombia and Mexico; 2% in Peru, the United States and the euro area."),
+        "Variación del IPC en 12 meses. Las metas son de 3% en Chile, Colombia y México, y de 2% en Perú, Estados Unidos y la zona euro.",
+        "CPI change over 12 months. Targets are 3% in Chile, Colombia and Mexico, and 2% in Peru, the United States and the euro area."),
         [Panel(t("Chile y la Alianza del Pacífico", "Chile and the Pacific Alliance"), "",
                [chart(f, "chart-intl-cpi", t("IPC, variación en 12 meses, %", "CPI, 12-month change, %"), cpi_lines,
                       since="2021-01-01")],
@@ -1489,20 +1489,6 @@ def section_pages(d: Data, f: F) -> list[Page]:
             fiscal_page(d, f), international_page(d, f)]
 
 
-def ipsa_check(d: Data, months: int = 6) -> tuple[int, float]:
-    """How many recent months the daily closes' average can be compared with the Banco Central's
-    monthly IPSA, and the largest gap between them in percent."""
-    daily, monthly = d.ipsa_daily(), d("ipsa")
-    if daily is None or monthly is None:
-        return 0, float("nan")
-    averages = daily.groupby(daily.index.to_period("M")).mean()
-    official = monthly.set_axis(monthly.index.to_period("M"))
-    both = pd.concat([averages.rename("a"), official.rename("b")], axis=1).dropna().tail(months)
-    if both.empty:
-        return 0, float("nan")
-    return len(both), float(((both["a"] / both["b"] - 1) * 100).abs().max())
-
-
 EMBIG_PEERS = [("chile", "Chile", "Chile", 1), ("peru", "Perú", "Peru", 2), ("colombia", "Colombia", "Colombia", 3),
                ("mexico", "México", "Mexico", 4)]
 
@@ -1546,12 +1532,12 @@ def sovereign_risk_section(d: Data, f: F) -> Section | None:
         t("EMBI Global de JP Morgan, que publica el Banco Central de Reserva del Perú (BCRPData), con unos tres días hábiles "
           "de rezago: la diferencia entre el rendimiento de los bonos soberanos en dólares de cada país y el de bonos del "
           "Tesoro de EE.UU. comparables. No es el CDS: las cotizaciones de los CDS soberanos son datos comerciales, sin una "
-          "fuente pública gratuita; ambos miden el riesgo de crédito del país y suelen moverse juntos. Antes de 2016, las "
+          "fuente pública gratuita. Ambos miden el riesgo de crédito del país y suelen moverse juntos. Antes de 2016, las "
           "series anteriores del BCRP, que en los días en que coinciden difieren en a lo más 2 pb para Chile y 10 pb para "
           "México. Promedios mensuales antes de los últimos seis años.",
           "JP Morgan's EMBI Global, published by Peru's central bank (BCRPData) about three business days late: the yield on "
           "each country's dollar sovereign bonds minus that on comparable US Treasuries. It is not the CDS: sovereign CDS "
-          "quotes are commercial data with no free public source; both measure the country's credit risk and usually move "
+          "quotes are commercial data with no free public source. Both measure the country's credit risk and usually move "
           "together. Before 2016, the BCRP's earlier series, which on the days both exist differ by at most 2 bp for Chile "
           "and 10 bp for Mexico. Monthly averages before the last six years."),
     )])
@@ -1566,11 +1552,6 @@ def stocks_section(d: Data, f: F) -> Section | None:
         year_ago = metrics.value_days_ago(daily, 365)
         last_year = daily[daily.index.year < when.year]
         ytd = (value / last_year.iloc[-1] - 1) * 100 if len(last_year) else float("nan")
-        months, gap = ipsa_check(d)
-        check = t(f" Su promedio mensual coincide con el que publica el Banco Central (diferencia máxima de {f.pct(gap, 2)} "
-                  f"en los últimos {months} meses).",
-                  f" Its monthly average matches the one the Banco Central publishes (largest gap {f.pct(gap, 2)} over the "
-                  f"last {months} months).") if months else ""
         over_year = f.pct((value / year_ago - 1) * 100, 1, signed=True)
         if d.ipsa_source() == "cmf":
             reading = t(f"Según la estimación diaria, el IPSA estaba en {f.num(value, 0)} puntos el {f.day(when)}: {over_year} "
@@ -1579,11 +1560,11 @@ def stocks_section(d: Data, f: F) -> Section | None:
                         f"year and {f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, estimación diaria", "IPSA, points, daily estimate")
             note = t("Estimación de Latido: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice, "
-                     "publicado por la CMF, escalado cada mes para que su promedio sea el IPSA mensual del Banco Central; "
-                     "después del último mes publicado sigue al fondo. Desde el 1 de septiembre de 2026 el índice lo calcula "
+                     "publicado por la CMF, escalado cada mes para que su promedio sea el IPSA mensual del Banco Central. "
+                     "Después del último mes publicado sigue al fondo. Desde el 1 de septiembre de 2026 el índice lo calcula "
                      "MSCI, en reemplazo de S&P Dow Jones Indices.",
                      "Latido's estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, "
-                     "published by the CMF, scaled each month so that its average is the Banco Central's monthly IPSA; after "
+                     "published by the CMF, scaled each month so that its average is the Banco Central's monthly IPSA. After "
                      "the last published month it follows the fund. Since September 1, 2026 MSCI calculates the index, "
                      "replacing S&P Dow Jones Indices.")
         else:
@@ -1593,14 +1574,14 @@ def stocks_section(d: Data, f: F) -> Section | None:
                         f"{f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, cierre diario", "IPSA, points, daily close")
             first = daily.index[0]
-            note = t(f"Cierres oficiales del boletín diario de la Bolsa de Santiago, dueña del índice, desde el {f.day(first)}; "
-                     "antes, promedios mensuales del Banco Central. Desde el 1 de septiembre de 2026 el índice lo calcula "
-                     "MSCI, en reemplazo de S&P Dow Jones Indices; como son datos de un índice con licencia, se muestran "
-                     "pero no se ofrecen para descarga, como hace Econvitals con el S&P 500." + check,
+            note = t(f"Cierres oficiales del boletín diario de la Bolsa de Santiago, dueña del índice, desde el {f.day(first)}. "
+                     "Antes, promedios mensuales del Banco Central. Desde el 1 de septiembre de 2026 el índice lo calcula "
+                     "MSCI, en reemplazo de S&P Dow Jones Indices. Como son datos de un índice con licencia, se muestran "
+                     "pero no se ofrecen para descarga.",
                      f"Official closes from the daily bulletin of the Santiago exchange, which owns the index, since "
-                     f"{f.day(first)}; before that, the Banco Central's monthly averages. Since September 1, 2026 MSCI "
-                     "calculates the index, replacing S&P Dow Jones Indices; as licensed index data, they are shown but not "
-                     "offered for download, as Econvitals does with the S&P 500." + check)
+                     f"{f.day(first)}. Before that, the Banco Central's monthly averages. Since September 1, 2026 MSCI "
+                     "calculates the index, replacing S&P Dow Jones Indices. As licensed index data, they are shown but not "
+                     "offered for download.")
         return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
             t("IPSA", "IPSA"), reading,
             [level_change(
@@ -1669,23 +1650,23 @@ def trend_panels(d: Data, f: F, cpi: pd.Series | None) -> list[Panel]:
     return [Panel(
         t("Tendencia: mediana y media recortada", "Trend: median and trimmed mean"),
         t(f"En {month}, la mediana ponderada de las variaciones en 12 meses de los {f.num(row['products'], 0)} productos del IPC "
-          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total; "
-          f"el promedio de cuatro medidas subyacentes (sin alimentos ni energía, sin volátiles, mediana y media recortada) fue "
+          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total. "
+          f"El promedio de cuatro medidas subyacentes (sin alimentos ni energía, sin volátiles, mediana y media recortada) fue "
           f"{f.pct(row['average'])}. El {f.pct(row['share_above_threshold'], 0)} de la canasta subió más de 3% en 12 meses, y el "
           f"promedio superó a la mediana en {f.num(row['skew'], 1)} puntos: unas pocas alzas grandes pesan más que el resto.",
           f"In {month}, the weighted median of the 12-month changes of the CPI's {f.num(row['products'], 0)} products was "
-          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI; "
-          f"the average of four underlying measures (excluding food and energy, excluding volatile items, median and trimmed "
+          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI. "
+          f"The average of four underlying measures (excluding food and energy, excluding volatile items, median and trimmed "
           f"mean) was {f.pct(row['average'])}. {f.pct(row['share_above_threshold'], 0)} of the basket rose more than 3% over 12 "
           f"months, and the average exceeded the median by {f.num(row['skew'], 1)} points: a few large increases weigh more "
           f"than the rest.") if row["skew"] >= 0 else
         t(f"En {month}, la mediana ponderada de las variaciones en 12 meses de los {f.num(row['products'], 0)} productos del IPC "
-          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total; "
-          f"el promedio de cuatro medidas subyacentes fue {f.pct(row['average'])}. El {f.pct(row['share_above_threshold'], 0)} de la "
+          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total. "
+          f"El promedio de cuatro medidas subyacentes fue {f.pct(row['average'])}. El {f.pct(row['share_above_threshold'], 0)} de la "
           f"canasta subió más de 3% en 12 meses, y el promedio quedó {f.num(-row['skew'], 1)} puntos bajo la mediana.",
           f"In {month}, the weighted median of the 12-month changes of the CPI's {f.num(row['products'], 0)} products was "
-          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI; "
-          f"the average of four underlying measures was {f.pct(row['average'])}. {f.pct(row['share_above_threshold'], 0)} of the "
+          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI. "
+          f"The average of four underlying measures was {f.pct(row['average'])}. {f.pct(row['share_above_threshold'], 0)} of the "
           f"basket rose more than 3% over 12 months, and the average was {f.num(-row['skew'], 1)} points below the median."),
         [chart(f, "chart-cpi-trend", t("Variación en 12 meses, %", "12-month change, %"),
                [(t("IPC", "CPI"), cpi, 1), (t("Mediana ponderada", "Weighted median"), frame["median"], 2),

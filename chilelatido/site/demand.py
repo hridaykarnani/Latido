@@ -97,9 +97,9 @@ def gdp_contributions_panel(d: Data, f: F) -> Panel | None:
         bits_en.append(f"{down[2]} took away the most ({f.pp(down[0])})")
     reading = t(
         f"El PIB varió {f.pct(now['total'], 1, True)} en el {quarter} frente al mismo trimestre de un año antes"
-        + (": " + "; ".join(bits_es) if bits_es else "") + ".",
+        + (": " + " y ".join(bits_es) if bits_es else "") + ".",
         f"GDP changed {f.pct(now['total'], 1, True)} in {quarter} against the same quarter a year earlier"
-        + (": " + "; ".join(bits_en) if bits_en else "") + ".")
+        + (": " + " and ".join(bits_en) if bits_en else "") + ".")
     lines = [(t(es, en), parts[key], slot, "stack") for key, slot, es, en, _, _ in GDP_PARTS]
     lines.append((t("PIB", "GDP"), parts["total"], 0, "total"))
     return Panel(
@@ -110,10 +110,10 @@ def gdp_contributions_panel(d: Data, f: F) -> Panel | None:
                                                "contribution, percentage points"),
                lines, since="2022-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True, xfmt="quarter",
                frequency="QUARTERLY", rows=12, fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
-        t("Contribuciones publicadas por el Banco Central (series originales, referencia 2018, desde 2014); las barras "
+        t("Contribuciones publicadas por el Banco Central (series originales, referencia 2018, desde 2014). Las barras "
           "apiladas suman la variación del PIB (la línea). Exportaciones netas: el aporte de las exportaciones menos el de "
           "las importaciones, que el Banco Central publica con el signo de su crecimiento.",
-          "Contributions published by the Banco Central (original series, 2018 reference, since 2014); the stacked bars "
+          "Contributions published by the Banco Central (original series, 2018 reference, since 2014). The stacked bars "
           "add up to GDP's change (the line). Net exports: the exports' contribution minus the imports', which the "
           "Banco Central publishes with the sign of their growth."),
     )
@@ -139,11 +139,11 @@ def demand_section(d: Data, f: F) -> Section | None:
     _, i_y = values["investment_sa"]
     reading = t(
         f"En el {quarter}, la demanda interna varió {f.pct(dd_y, 1, True)} frente al mismo trimestre del año anterior y el "
-        f"PIB {f.pct(gdp_y, 1, True)}; el consumo privado varió {f.pct(c_y, 1, True)} y la inversión {f.pct(i_y, 1, True)}. "
+        f"PIB {f.pct(gdp_y, 1, True)}. El consumo privado varió {f.pct(c_y, 1, True)} y la inversión {f.pct(i_y, 1, True)}. "
         f"Desestacionalizada, la demanda interna varió {f.pct(dd_q, 1, True)} a tasa anualizada respecto del trimestre "
         f"anterior.",
         f"In {quarter}, domestic demand changed {f.pct(dd_y, 1, True)} against the same quarter a year earlier and GDP "
-        f"{f.pct(gdp_y, 1, True)}; private consumption changed {f.pct(c_y, 1, True)} and investment {f.pct(i_y, 1, True)}. "
+        f"{f.pct(gdp_y, 1, True)}. Private consumption changed {f.pct(c_y, 1, True)} and investment {f.pct(i_y, 1, True)}. "
         f"Seasonally adjusted, domestic demand changed {f.pct(dd_q, 1, True)} at an annualized rate from the previous "
         f"quarter.")
     lines = []
@@ -156,10 +156,10 @@ def demand_section(d: Data, f: F) -> Section | None:
                 [t("Componente", "Component"), t("Trimestre anualizado", "Quarter annualized"),
                  t("Frente a un año antes", "Against a year earlier")], rows,
                 t("Volúmenes encadenados del Banco Central (referencia 2018): el trimestre anualizado, con las series "
-                  "desestacionalizadas; la comparación con un año antes, con las series originales, como las informa el Banco "
+                  "desestacionalizadas. La comparación con un año antes, con las series originales, como las informa el Banco "
                   "Central. La demanda interna incluye la variación de existencias, que no se muestra aparte.",
                   "The Banco Central's chained volumes (2018 reference): the annualized quarter from the seasonally adjusted "
-                  "series; the comparison with a year earlier from the original series, as the Banco Central reports it. "
+                  "series. The comparison with a year earlier from the original series, as the Banco Central reports it. "
                   "Domestic demand includes the change in inventories, not shown separately."))
     return Section("demanda", t("Demanda", "Demand"), t(
         "Quién gasta: hogares, gobierno, inversión y el resto del mundo, según las cuentas nacionales.",
@@ -170,9 +170,9 @@ def demand_section(d: Data, f: F) -> Section | None:
                                         "Change against the same quarter a year earlier, %"),
                    lines, since="2019-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12,
                    fmt=lambda x: f.pct(x, 1, True), refs=[{"name": "", "value": 0}])],
-            t("La demanda interna suma el consumo de hogares y gobierno, la inversión y la variación de existencias; el PIB "
+            t("La demanda interna suma el consumo de hogares y gobierno, la inversión y la variación de existencias. El PIB "
               "le agrega las exportaciones y le resta las importaciones.",
-              "Domestic demand adds household and government consumption, investment and the change in inventories; GDP "
+              "Domestic demand adds household and government consumption, investment and the change in inventories. GDP "
               "adds exports and subtracts imports."),
         )] + [p for p in [gdp_contributions_panel(d, f)] if p is not None], grids=[grid])
 
@@ -232,19 +232,19 @@ def growth_expectations_panel(d: Data, f: F) -> Panel | None:
     if previous is not None and actual == actual:
         december = pd.Timestamp(year=current - 1, month=12, day=1)
         if december in previous.index:
-            reading_es += (f" Para {current - 1}, la encuesta de diciembre esperaba {f.pct(float(previous[december]), 1)}; "
-                           f"según las cuentas nacionales, el PIB creció {f.pct(actual, 1)}.")
-            reading_en += (f" For {current - 1}, the December survey expected {f.pct(float(previous[december]), 1)}; "
-                           f"according to the national accounts, GDP grew {f.pct(actual, 1)}.")
+            reading_es += (f" Para {current - 1}, la encuesta de diciembre esperaba {f.pct(float(previous[december]), 1)}. "
+                           f"Según las cuentas nacionales, el PIB creció {f.pct(actual, 1)}.")
+            reading_en += (f" For {current - 1}, the December survey expected {f.pct(float(previous[december]), 1)}. "
+                           f"According to the national accounts, GDP grew {f.pct(actual, 1)}.")
     lines = [(str(y), years[y], i + 1) for i, y in enumerate(shown)]
     return Panel(
         t("Crecimiento esperado", "Expected growth"), t(reading_es, reading_en),
         [chart(f, "chart-gdp-expectations", t("Crecimiento esperado del PIB en cada año, mediana de la EEE, %",
                                               "Expected GDP growth in each year, EEE median, %"),
                lines, since=f"{current - 2}-01-01", rows=12, fmt=lambda x: f.pct(x, 1))],
-        t("Cada línea es un año; el eje muestra el mes de la encuesta. La EEE consulta a académicos, consultores y "
+        t("Cada línea es un año. El eje muestra el mes de la encuesta. La EEE consulta a académicos, consultores y "
           "ejecutivos o asesores de instituciones financieras, y se publica alrededor del día 10 de cada mes.",
-          "Each line is a year; the axis shows the survey month. The EEE asks academics, consultants and executives or "
+          "Each line is a year. The axis shows the survey month. The EEE asks academics, consultants and executives or "
           "advisers of financial institutions, and is published around the 10th of each month."),
     )
 

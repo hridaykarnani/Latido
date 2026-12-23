@@ -92,11 +92,11 @@ def sticky_panel(d: Data, f: F) -> Panel | None:
                [(t("Rígidos", "Sticky"), changes["sticky"], 1), (t("Flexibles", "Flexible"), changes["flexible"], 2)],
                since="2025-01-01", rows=24, refs=[{"name": t("Meta", "Target"), "value": 3}])],
         t("Cálculo de Latido, como el IPC de precios rígidos de la Fed de Atlanta: cada producto se clasifica por la "
-          "frecuencia con que cambió su precio en los microdatos del INE (cotizaciones comparables desde 2024; duración "
+          "frecuencia con que cambió su precio en los microdatos del INE (cotizaciones comparables desde 2024. Duración "
           "implícita −1/ln(1 − frecuencia)), y cada grupo se agrega con las ponderaciones de la canasta 2023. Los productos "
           "que el INE no publica en microdatos (arriendos, servicios básicos, educación y otros) quedan fuera.",
           "Latido's calculation, like the Atlanta Fed's sticky-price CPI: each product is classified by how often its "
-          "price changed in INE's microdata (comparable quotes since 2024; implied duration −1/ln(1 − frequency)), and each "
+          "price changed in INE's microdata (comparable quotes since 2024. Implied duration −1/ln(1 − frequency)), and each "
           "group is aggregated with the 2023 basket weights. Products INE withholds from the microdata (rent, utilities, "
           "education and others) are left out."),
     )

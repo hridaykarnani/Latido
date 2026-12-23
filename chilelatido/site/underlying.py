@@ -82,22 +82,22 @@ def underlying_panel(d: Data, f: F):
     cpi = shifted[(MEASURES[0][0], 12)]
     reading = t(
         f"La mediana de nueve lecturas de la inflación de fondo fue {f.pct(value)} en {month} "
-        f"({f.pct(year_ago)} un año antes); las lecturas van de {f.pct(low)} a {f.pct(high)}. Son el IPC, el IPC sin "
+        f"({f.pct(year_ago)} un año antes). Las lecturas van de {f.pct(low)} a {f.pct(high)}. Son el IPC, el IPC sin "
         f"alimentos ni energía y el IPC sin volátiles, cada uno en los últimos 3, 6 y 12 meses.",
         f"The median of nine readings of underlying inflation was {f.pct(value)} in {month} "
-        f"({f.pct(year_ago)} a year earlier); the readings range from {f.pct(low)} to {f.pct(high)}. They are the CPI, "
+        f"({f.pct(year_ago)} a year earlier). The readings range from {f.pct(low)} to {f.pct(high)}. They are the CPI, "
         f"the CPI excluding food and energy and the CPI excluding volatile items, each over the last 3, 6 and 12 months.")
     sae_gap, sv_gap = gaps.get("cpi_sae", float("nan")), gaps.get("cpi_core_sv", float("nan"))
     note = t(
         f"Como la medida «ecuménica» de Econvitals. Los 3 y 6 meses, desestacionalizados (ajuste propio, STL) y "
         f"anualizados. Cada medida se corrige por su diferencia promedio con el IPC en 2010–2019 (sin alimentos ni energía, SAE, "
         f"{f.num(-sae_gap, 2, signed=True)} pp, sin volátiles {f.num(-sv_gap, 2, signed=True)} pp), para que todas estimen "
-        f"la tendencia del IPC. IPC y SAE: series empalmadas del INE; IPC sin volátiles: empalme de la canasta 2023 del Banco "
+        f"la tendencia del IPC. IPC y SAE: series empalmadas del INE. IPC sin volátiles: empalme de la canasta 2023 del Banco "
         f"Central.",
         f"Like Econvitals' \"ecumenical\" measure. The 3- and 6-month readings are seasonally adjusted (a house STL "
         f"adjustment) and annualized. Each measure is corrected by its average gap to the CPI in 2010-2019 (excluding food and energy, SAE, "
         f"{f.num(-sae_gap, 2, signed=True)} pp, excluding volatile items {f.num(-sv_gap, 2, signed=True)} pp), so that "
-        f"all estimate the CPI's trend. CPI and SAE: INE's spliced series; excluding volatile items: the Banco Central's "
+        f"all estimate the CPI's trend. CPI and SAE: INE's spliced series. Excluding volatile items: the Banco Central's "
         f"2023-basket splice.")
     return Panel(
         t("Inflación de fondo: mediana de nueve lecturas", "Underlying inflation: the median of nine readings"), reading,

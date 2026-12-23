@@ -12,7 +12,7 @@
   <div class="block-head"><h2 id="{{ v.anchor }}cal-recent">{{ v.s.just_out }}</h2></div>
   <ul class="up-list">
   {% for r in p.recent %}
-    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a><span class="up-meta">{{ r.period }}{% if r.expect %}; {{ r.expect }}{% endif %}</span></span><strong class="rec-value">{{ r.value }}</strong></li>
+    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a><span class="up-meta">{{ r.period }}{% if r.expect %}, {{ r.expect }}{% endif %}</span></span><strong class="rec-value">{{ r.value }}</strong></li>
   {% endfor %}
   </ul>
   <p class="footnote">{{ v.s.just_out_note }}</p>

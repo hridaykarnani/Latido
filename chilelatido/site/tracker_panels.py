@@ -33,22 +33,22 @@ def sectors_section(d: Data, f: F) -> Section | None:
                            f"Contribution to 12-month growth, {month}, percentage points"),
                       [(t(es, en), value, month, False) for _, es, en, value in rows],
                       fmt=lambda v: f.pp(v), head=[t("Sector", "Sector"), t("Aporte", "Contribution"), t("Mes", "Month")],
-                      note=t("Contribuciones publicadas por el Banco Central; suman la variación en 12 meses del Imacec.",
-                             "Contributions published by the Banco Central; they add up to the IMACEC's 12-month change."))
+                      note=t("Contribuciones publicadas por el Banco Central. Suman la variación en 12 meses del Imacec.",
+                             "Contributions published by the Banco Central. They add up to the IMACEC's 12-month change."))
     history = imacec_stack(d, f)
     return Section("sectores", t("Por sector", "By sector"), t(
         "Qué actividades empujan y cuáles frenan el Imacec.", "Which activities push the IMACEC up and which hold it back."), [Panel(
         t("Aportes al crecimiento", "Contributions to growth"),
-        t(f"El Imacec varió {f.pct(total, 1, signed=True)} en 12 meses en {month}: {'; '.join(parts_es)}.",
-          f"The IMACEC changed {f.pct(total, 1, signed=True)} over 12 months in {month}: {'; '.join(parts_en)}."),
+        t(f"El Imacec varió {f.pct(total, 1, signed=True)} en 12 meses en {month}: {' y '.join(parts_es)}.",
+          f"The IMACEC changed {f.pct(total, 1, signed=True)} over 12 months in {month}: {' and '.join(parts_en)}."),
         [chart(f, "chart-imacec-sectors", t("Variación del Imacec en 12 meses y aporte de cada sector, puntos porcentuales",
                                             "IMACEC's 12-month change and each sector's contribution, percentage points"),
                history, since="2023-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True,
                fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
         t("Las barras apiladas suman la variación del Imacec (la línea). En gris, el resto de bienes y los impuestos "
-          "sobre los productos, juntos; la tabla los muestra por separado.",
+          "sobre los productos, juntos. La tabla los muestra por separado.",
           "The stacked bars add up to the IMACEC's change (the line). In gray, other goods and taxes on products "
-          "together; the table shows them separately."),
+          "together. The table shows them separately."),
     )], bars=[table])
 
 
@@ -97,11 +97,11 @@ def tracker_section(d: Data, f: F) -> Section | None:
             f"{f.pct(track['qoq_annualized'], 1, signed=True)} at an annual rate from the previous quarter and "
             f"{f.pct(track['yoy'], 1, signed=True)} over 12 months.")
     gap = track.get("mean_abs_gap", float("nan"))
-    note = t("Promedio trimestral del Imacec desestacionalizado del Banco Central; los meses aún no publicados se mantienen "
+    note = t("Promedio trimestral del Imacec desestacionalizado del Banco Central. Los meses aún no publicados se mantienen "
              "en el último nivel conocido (un arrastre, no un pronóstico). "
              + (f"En los últimos 12 trimestres, la diferencia promedio con el PIB oficial fue de {f.num(gap, 1)} puntos "
                 "anualizados." if _ok(gap) else ""),
-             "Quarterly average of the Banco Central's seasonally adjusted IMACEC; months not yet published are held at the "
+             "Quarterly average of the Banco Central's seasonally adjusted IMACEC. Months not yet published are held at the "
              "latest level (a carry-over, not a forecast). "
              + (f"Over the last 12 quarters, the average gap with official GDP was {f.num(gap, 1)} annualized points."
                 if _ok(gap) else ""))
@@ -174,11 +174,11 @@ def beveridge_panel(d: Data, f: F) -> Panel | None:
                   y_label=t("Avisos por persona en la fuerza de trabajo", "Job ads per person in the labor force"))],
         t("Cada punto es un mes: la tasa de desocupación desestacionalizada del INE (eje horizontal) y el índice de avisos "
           "laborales de internet del Banco Central (promedio de 3 meses) por persona en la fuerza de trabajo (eje vertical). "
-          "Moverse hacia abajo y a la derecha es un mercado laboral más holgado; un desplazamiento de la curva sugiere "
+          "Moverse hacia abajo y a la derecha es un mercado laboral más holgado. Un desplazamiento de la curva sugiere "
           "cambios en cómo se encuentran empresas y trabajadores.",
           "Each point is a month: INE's seasonally adjusted unemployment rate (horizontal axis) and the Banco Central's "
           "internet job-ads index (3-month average) per person in the labor force (vertical axis). Moving down and to the "
-          "right is a looser labor market; a shift of the whole curve suggests changes in how firms and workers find each "
+          "right is a looser labor market. A shift of the whole curve suggests changes in how firms and workers find each "
           "other."),
     )
 
@@ -217,9 +217,9 @@ def regions_section(d: Data, f: F) -> Section | None:
     table = bar_table(f, t(f"Tasa de desocupación por región, {period}, %", f"Unemployment rate by region, {period}, %"),
                       items, signed=False, fmt=lambda v: f.pct(v),
                       head=[t("Región", "Region"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
-                      note=t("Encuesta Nacional de Empleo del INE, trimestres móviles sin desestacionalizar; las cifras regionales "
+                      note=t("Encuesta Nacional de Empleo del INE, trimestres móviles sin desestacionalizar. Las cifras regionales "
                              "tienen más error muestral que la nacional. En azul, la Región Metropolitana.",
-                             "INE's employment survey, unadjusted rolling quarters; regional figures carry more sampling error "
+                             "INE's employment survey, unadjusted rolling quarters. Regional figures carry more sampling error "
                              "than the national one. In blue, the Metropolitan Region."))
     lines = [(t("Nacional", "National"), national, 1)] + [
         (name, present.get(key), i + 2) for i, (key, name) in enumerate([("unemp_r13", "Metropolitana"),
@@ -516,8 +516,34 @@ def regional_gdp(d: Data):
     return when, rows
 
 
+def extremes(f: F, rows: dict, name, measure: int) -> tuple[str, str]:
+    """Where growth was highest and lowest, in words, from {code: (four-quarter growth, quarter's 12-month change)}:
+    the two largest falls and the largest rise when some regions fell and others grew."""
+    ranked = sorted(((v[measure], code) for code, v in rows.items() if _ok(v[measure])))
+    (low_v, low), (high_v, high) = ranked[0], ranked[-1]
+    second_v, second = ranked[1]
+    p = lambda v: f.pct(v, 1, True)  # noqa: E731
+    if low_v < 0 < high_v:
+        if second_v < 0:
+            return (f"las mayores caídas fueron las de {name(low)} ({p(low_v)}) y {name(second)} ({p(second_v)}), y el "
+                    f"mayor crecimiento, el de {name(high)} ({p(high_v)})",
+                    f"the largest falls were in {name(low, 'en')} ({p(low_v)}) and {name(second, 'en')} ({p(second_v)}), "
+                    f"and the largest rise in {name(high, 'en')} ({p(high_v)})")
+        return (f"la mayor caída fue la de {name(low)} ({p(low_v)}) y el mayor crecimiento, el de {name(high)} ({p(high_v)})",
+                f"the largest fall was in {name(low, 'en')} ({p(low_v)}) and the largest rise in {name(high, 'en')} "
+                f"({p(high_v)})")
+    if low_v >= 0:
+        return (f"todas las regiones crecieron, más {name(high)} ({p(high_v)}) y menos {name(low)} ({p(low_v)})",
+                f"every region grew, {name(high, 'en')} the most ({p(high_v)}) and {name(low, 'en')} the least "
+                f"({p(low_v)})")
+    return (f"todas las regiones cayeron, más {name(low)} ({p(low_v)}) y menos {name(high)} ({p(high_v)})",
+            f"every region fell, {name(low, 'en')} the most ({p(low_v)}) and {name(high, 'en')} the least ({p(high_v)})")
+
+
 def regional_gdp_section(d: Data, f: F) -> Section | None:
-    """GDP growth by region (the Banco Central's quarterly regional accounts, unadjusted chained volumes)."""
+    """GDP growth by region (the Banco Central's quarterly regional accounts, unadjusted chained volumes): the latest
+    quarter against the same quarter a year earlier first, as the Banco Central reports it, then the last four quarters
+    against the four before, which smooths the quarter-to-quarter swings of mining regions."""
     t = f.t
     when, rows = regional_gdp(d)
     if when is None or len(rows) < 12:
@@ -525,19 +551,20 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
     quarter = f.period(when, "QUARTERLY")
     year, shares = regional_shares(d)
     names = dict(GDP_REGIONS)
+
+    def name(code: str, lang: str = "es") -> str:
+        if code == "13":
+            return "la Región Metropolitana" if lang == "es" else "the Metropolitan Region"
+        return names[code]
+
     items = []
-    for code, name in GDP_REGIONS:
+    for code, region in GDP_REGIONS:
         if code not in rows:
-            items.append((name, float("nan"), "", code == "13"))
+            items.append((region, float("nan"), "", code == "13"))
             continue
         four, yoy = rows[code]
         share = f" ({f.pct(shares[code], 1)})" if code in shares else ""
-        items.append((name, four, f"{f.pct(yoy, 1, True)}{share}", code == "13"))
-    ranked = sorted(rows.items(), key=lambda kv: kv[1][0])
-    low, high = ranked[0], ranked[-1]
-    second = ranked[-2]
-    total = four_quarter_growth(d("gdp_regionalized"))
-    total_text_es = total_text_en = ""
+        items.append((region, yoy, f"{f.pct(four, 1, True)}{share}", code == "13"))
 
     def moved(value: float) -> tuple[str, str]:
         if round(value, 1) == 0:
@@ -545,52 +572,44 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
         size = f.pct(abs(value), 1)
         return (f"creció {size}", f"grew {size}") if value > 0 else (f"cayó {size}", f"fell {size}")
 
-    if when in total.index:
-        es, en = moved(float(total[when]))
-        total_text_es = f" La suma de las regiones {es}."
-        total_text_en = f" The sum of the regions {en}."
-    rm = rows.get("13")
+    regionalized = d("gdp_regionalized")
+    total_es = total_en = ""
+    if regionalized is not None and when in regionalized.index:
+        before = regionalized.get(when - pd.DateOffset(months=12))
+        if before is not None and before > 0:
+            es, en = moved(float(regionalized[when] / before * 100 - 100))
+            total_es, total_en = f" La suma de las regiones {es}.", f" The sum of the regions {en}."
     rm_es = rm_en = ""
-    if rm is not None:
+    if "13" in rows and _ok(rows["13"][1]):
         weight_es = f", que pesa {f.pct(shares['13'], 0)} del PIB regional," if "13" in shares else ""
         weight_en = f", {f.pct(shares['13'], 0)} of regional GDP," if "13" in shares else ""
-        es, en = moved(rm[0])
-        rm_es = f" La Región Metropolitana{weight_es} {es}."
-        rm_en = f" The Metropolitan Region{weight_en} {en}."
-    head = [t("Región", "Region"), t("Cuatro trimestres", "Four quarters"),
-            t("Último trimestre (peso)", "Latest quarter (share)")]
+        es, en = moved(rows["13"][1])
+        rm_es, rm_en = f" La Región Metropolitana{weight_es} {es}.", f" The Metropolitan Region{weight_en} {en}."
+    q_es, q_en = extremes(f, rows, name, 1)
+    y_es, y_en = extremes(f, rows, name, 0)
+    reading = t(
+        f"En el {quarter}, frente al mismo trimestre de un año antes, {q_es}." + total_es + rm_es
+        + f" En los cuatro trimestres hasta el {quarter}, frente a los cuatro anteriores, {y_es}.",
+        f"In {quarter}, against the same quarter a year earlier, {q_en}." + total_en + rm_en
+        + f" Over the four quarters to {quarter}, against the four before, {y_en}.")
+    head = [t("Región", "Region"), t("Último trimestre", "Latest quarter"),
+            t("Cuatro trimestres (peso)", "Four quarters (share)")]
     share_note_es = (f" Peso: PIB a precios corrientes de {year} sobre la suma de las regiones." if year else "")
     share_note_en = (f" Share: {year} GDP at current prices over the sum of the regions." if year else "")
-    table = bar_table(f, t(f"PIB por región, cuatro trimestres hasta el {quarter}, %",
-                           f"GDP by region, four quarters to {quarter}, %"), items, head=head,
+    table = bar_table(f, t(f"PIB por región, {quarter} frente al mismo trimestre de un año antes, %",
+                           f"GDP by region, {quarter} against the same quarter a year earlier, %"), items, head=head,
                       note=t("Banco Central de Chile, PIB regional trimestral (volumen encadenado, referencia 2018, sin "
-                             "desestacionalizar): los últimos cuatro trimestres frente a los cuatro anteriores, y el último "
-                             f"trimestre frente al mismo de un año antes.{share_note_es} En azul, la Región Metropolitana.",
+                             "desestacionalizar): el último trimestre frente al mismo de un año antes, como lo informa el "
+                             "Banco Central, y los últimos cuatro trimestres frente a los cuatro anteriores."
+                             f"{share_note_es} En azul, la Región Metropolitana.",
                              "Banco Central de Chile, quarterly regional GDP (chained volume, 2018 reference, unadjusted): the "
-                             "last four quarters against the four before, and the latest quarter against the same one a year "
-                             f"earlier.{share_note_en} In blue, the Metropolitan Region."))
-    lines = [(t("Suma de las regiones", "Sum of the regions"), total, 1)]
+                             "latest quarter against the same one a year earlier, as the Banco Central reports it, and the last "
+                             f"four quarters against the four before.{share_note_en} In blue, the Metropolitan Region."))
+    lines = [(t("Suma de las regiones", "Sum of the regions"), four_quarter_growth(regionalized), 1)]
     for i, code in enumerate(["13", "02", "08"]):
         growth = four_quarter_growth(d(f"gdp_r{code}"))
         if not growth.empty:
             lines.append((names[code], growth, i + 2))
-    # The latest quarter alone, against the same quarter a year earlier: the two worst and the best region.
-    by_quarter = sorted(((v[1], code) for code, v in rows.items() if _ok(v[1])))
-    latest_es = latest_en = ""
-    if len(by_quarter) >= 3:
-        (w1, c1), (w2, c2), (b, cb) = by_quarter[0], by_quarter[1], by_quarter[-1]
-        latest_es = (f" Solo en el {quarter}, frente al mismo trimestre del año anterior, {names[c1]} ({f.pct(w1, 1, True)}) y "
-                     f"{names[c2]} ({f.pct(w2, 1, True)}) tuvieron los peores resultados y {names[cb]} ({f.pct(b, 1, True)}), "
-                     f"el mejor.")
-        latest_en = (f" In {quarter} alone, against the same quarter a year earlier, {names[c1]} ({f.pct(w1, 1, True)}) and "
-                     f"{names[c2]} ({f.pct(w2, 1, True)}) did worst and {names[cb]} ({f.pct(b, 1, True)}) best.")
-    reading = t(
-        f"En los cuatro trimestres hasta el {quarter}, el PIB creció más en {names[high[0]]} ({f.pct(high[1][0], 1, True)}) y "
-        f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), y menos en {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
-        + total_text_es + rm_es + latest_es,
-        f"In the four quarters to {quarter}, GDP grew most in {names[high[0]]} ({f.pct(high[1][0], 1, True)}) and "
-        f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), and least in {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
-        + total_text_en + rm_en + latest_en)
     return Section("regiones", t("Regiones", "Regions"), t(
         "El crecimiento no es igual en todo el país: el norte depende de la minería.",
         "Growth is not the same across the country: the north depends on mining."), [Panel(
@@ -600,9 +619,11 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
                lines, since="2015-01-01", xfmt="quarter", frequency="QUARTERLY", rows=8,
                fmt=lambda x: f.pct(x, 1, True))],
         t("El Banco Central publica el PIB regional unos tres meses después de cada trimestre. La suma de las regiones "
-          "excluye los impuestos sobre los productos y lo que no se asigna a una región.",
+          "excluye los impuestos sobre los productos y lo que no se asigna a una región. El gráfico usa los últimos cuatro "
+          "trimestres, que suavizan los vaivenes de la minería.",
           "The Banco Central publishes regional GDP about three months after each quarter. The sum of the regions leaves "
-          "out taxes on products and what is not assigned to a region."),
+          "out taxes on products and what is not assigned to a region. The chart uses the last four quarters, which "
+          "smooth out mining's swings."),
     )], bars=[table])
 
 
@@ -647,10 +668,10 @@ def power_construction_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-power-construction", t("Variación en 12 meses, %", "12-month change, %"), lines,
                since="2019-01-01", fmt=lambda x: f.pct(x, 1, True), refs=[{"name": "", "value": 0}])],
         t("Generación eléctrica total del Coordinador Eléctrico Nacional e Índice mensual de actividad de la construcción "
-          "(Imacon, base 2014) de la Cámara Chilena de la Construcción, ambos publicados en la BDE del Banco Central; cada "
+          "(Imacon, base 2014) de la Cámara Chilena de la Construcción, ambos publicados en la BDE del Banco Central. Cada "
           "mes se compara con el mismo mes del año anterior.",
           "Total power generation from the Coordinador Eléctrico Nacional and the Cámara Chilena de la Construcción's monthly "
-          "construction activity index (IMACON, 2014 base), both published in the Banco Central's BDE; each month is "
+          "construction activity index (IMACON, 2014 base), both published in the Banco Central's BDE. Each month is "
           "compared with the same month a year earlier."),
     )
 
@@ -697,9 +718,9 @@ def invoices_panel(d: Data, f: F):
     table = bar_table(f, t(f"Compraventas por actividad, {month}, variación nominal en 12 meses, %",
                            f"Purchases and sales by activity, {month}, nominal 12-month change, %"), items,
                       head=[t("Actividad", "Activity"), t("Variación", "Change"), t("Peso", "Share")],
-                      note=t("Estadística experimental del Banco Central con facturas electrónicas del SII; montos en pesos "
+                      note=t("Estadística experimental del Banco Central con facturas electrónicas del SII. Montos en pesos "
                              "corrientes, por actividad del vendedor.",
-                             "The Banco Central's experimental statistic from the SII's electronic invoices; amounts in current "
+                             "The Banco Central's experimental statistic from the SII's electronic invoices. Amounts in current "
                              "pesos, by the seller's activity.")) if items else None
     panel = Panel(
         t("Compraventas con factura electrónica", "Purchases and sales in electronic invoices"),

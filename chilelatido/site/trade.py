@@ -70,8 +70,8 @@ def month_balance(f: F, exports: pd.Series | None, imports: pd.Series | None, wh
         return ""
     value = exports[when] - imports[when]
     if lang == "es":
-        return f"; solo en {f.period(when, 'MONTHLY')}, el saldo fue de {money(f, value)}"
-    return f"; in {f.period(when, 'MONTHLY')} alone, the balance was {money(f, value)}"
+        return f". Solo en {f.period(when, 'MONTHLY')}, el saldo fue de {money(f, value)}"
+    return f". In {f.period(when, 'MONTHLY')} alone, the balance was {money(f, value)}"
 
 
 def billions(s: pd.Series | None) -> pd.Series | None:
@@ -132,10 +132,10 @@ def trade_page(d: Data, f: F) -> Page:
                                                  "percentage points"),
                    growth, since="2021-01-01", unit=" pp", signed=True, fmt=lambda v: f.pp(v),
                    refs=[{"name": "", "value": 0}])],
-            t("Sumas de 12 meses para quitar la estacionalidad; la variación compara tres meses con los mismos tres de un año "
+            t("Sumas de 12 meses para quitar la estacionalidad. La variación compara tres meses con los mismos tres de un año "
               "antes, y las barras apiladas suman la del total (la línea). Valores en dólares corrientes: mezclan precios "
               "(sobre todo el del cobre) y volúmenes.",
-              "12-month sums remove seasonality; the change compares three months with the same three a year earlier, and "
+              "12-month sums remove seasonality. The change compares three months with the same three a year earlier, and "
               "the stacked bars add up to the total's (the line). Current dollars: they mix prices (above all copper's) "
               "and volumes."),
         )]))
@@ -172,9 +172,9 @@ def trade_page(d: Data, f: F) -> Page:
                                                  "percentage points"),
                    growth, since="2021-01-01", unit=" pp", signed=True, fmt=lambda v: f.pp(v),
                    refs=[{"name": "", "value": 0}])],
-            t("Combustibles incluye petróleo, diésel, gas y otros energéticos; forman parte de los bienes intermedios. Las "
+            t("Combustibles incluye petróleo, diésel, gas y otros energéticos. Forman parte de los bienes intermedios. Las "
               "barras apiladas suman la variación del total (la línea).",
-              "Fuel includes oil, diesel, gas and other energy products; they are part of intermediate goods. The stacked "
+              "Fuel includes oil, diesel, gas and other energy products. They are part of intermediate goods. The stacked "
               "bars add up to the total's change (the line)."),
         )]))
 
@@ -195,9 +195,9 @@ def trade_page(d: Data, f: F) -> Page:
             [chart(f, "chart-trade-balance", t(f"Exportaciones menos importaciones, ambas FOB, {months_label}",
                                                f"Exports minus imports, both FOB, {months_label}"),
                    [(t("Saldo", "Balance"), billions(balance), 1)], since="2010-01-01", unit="", decimals=1)],
-            t("Las importaciones se miden aquí FOB, sin fletes ni seguros, como en la balanza comercial del Banco Central; "
-              "en las secciones de arriba van CIF.",
-              "Imports are measured FOB here, without freight and insurance, as in the Banco Central's trade balance; the "
+            t("Las importaciones se miden aquí FOB, sin fletes ni seguros, como en la balanza comercial del Banco Central. "
+              "En las secciones de arriba van CIF.",
+              "Imports are measured FOB here, without freight and insurance, as in the Banco Central's trade balance. The "
               "sections above show them CIF."),
         )]))
 
@@ -352,12 +352,12 @@ def commodities_panel(d: Data, f: F) -> Panel | None:
             es_parts.append(f"{name_es[0].upper()}{name_es[1:]} se cotizaba en US$ {price} {unit[0]} el {day} ({change} en 12 meses)")
             en_parts.append(f"{name_en[0].upper()}{name_en[1:]} traded at US${price} {unit[1]} on {day} ({change} over 12 months)")
         else:
-            es_parts.append(f"{name_es}, en US$ {price} {unit[0]} el {day} ({change})")
-            en_parts.append(f"{name_en} at US${price} {unit[1]} on {day} ({change})")
-    reading_es = es_parts[0] + ("; " + ", ".join(es_parts[1:-1]) + (", y " if len(es_parts) > 2 else "") + es_parts[-1]
-                                if len(es_parts) > 1 else "") + "."
-    reading_en = en_parts[0] + ("; " + ", ".join(en_parts[1:-1]) + (", and " if len(en_parts) > 2 else "") + en_parts[-1]
-                                if len(en_parts) > 1 else "") + "."
+            es_parts.append(f"{name_es} estaba en US$ {price} {unit[0]} el {day} ({change})")
+            en_parts.append(f"{name_en} was at US${price} {unit[1]} on {day} ({change})")
+    rest_es = ", ".join(es_parts[1:-1]) + (", y " if len(es_parts) > 2 else "") + es_parts[-1] if len(es_parts) > 1 else ""
+    reading_es = es_parts[0] + (". " + rest_es[0].upper() + rest_es[1:] if rest_es else "") + "."
+    rest_en = ", ".join(en_parts[1:-1]) + (", and " if len(en_parts) > 2 else "") + en_parts[-1] if len(en_parts) > 1 else ""
+    reading_en = en_parts[0] + (". " + rest_en[0].upper() + rest_en[1:] if rest_en else "") + "."
     lines = [(t(es, en), rebased(s), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)]
     return Panel(
         t("Precios de materias primas", "Commodity prices"),

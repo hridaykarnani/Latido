@@ -20,8 +20,8 @@ def write_surveys(root):
 def test_imacec_takes_the_economists_survey_of_the_following_month(tmp_path):
     write_surveys(tmp_path)
     d = Data(tmp_path)
-    assert survey_expectation(d, "IMACEC - noviembre 2026", F(ES)) == "EEE de dic: +0,4% en 12 meses; no minero +0,8%"
-    assert survey_expectation(d, "IMACEC - noviembre 2026", F(EN)) == "Dec EEE: +0.4% over 12 months; non-mining +0.8%"
+    assert survey_expectation(d, "IMACEC - noviembre 2026", F(ES)) == "EEE de dic: +0,4% en 12 meses, no minero +0,8%"
+    assert survey_expectation(d, "IMACEC - noviembre 2026", F(EN)) == "Dec EEE: +0.4% over 12 months, non-mining +0.8%"
     assert survey_expectation(d, "IMACEC - diciembre 2026", F(ES)) == ""  # January's survey is not out yet
 
 

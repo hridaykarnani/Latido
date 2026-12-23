@@ -76,10 +76,10 @@ def ulc_panel(d: Data, f: F):
                 (t("Salarios (IR e ICL)", "Wages (IR and ICL)"), frame["wages"], 2)],
                since="2012-01-01", start="2011-01-01", refs=[{"name": t("Meta de inflación", "Inflation target"), "value": 3}])],
         t("Como el de Econvitals: los salarios menos la productividad de tendencia. Con una participación del trabajo "
-          "estable, un costo laboral unitario que crece 3% al año es coherente con la meta de inflación; la línea de 3% sirve "
+          "estable, un costo laboral unitario que crece 3% al año es coherente con la meta de inflación. La línea de 3% sirve "
           "de referencia, no de pronóstico. La productividad usa el PIB trimestral y las horas efectivas de la Encuesta "
           "Nacional de Empleo.",
           "As on Econvitals: wages less trend productivity. With a steady labor share, unit labor costs growing 3% a year "
-          "are consistent with the inflation target; the 3% line is a reference, not a forecast. Productivity uses "
+          "are consistent with the inflation target. The 3% line is a reference, not a forecast. Productivity uses "
           "quarterly GDP and the employment survey's actual hours."),
     )

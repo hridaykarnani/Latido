@@ -83,10 +83,10 @@ def currencies_section(d: Data, f: F) -> Section | None:
                                         f"Value in dollars, index ({f.day(base)} = 100)"),
                lines, since=f"{base:%Y-%m-%d}", xfmt="day", frequency="DAILY", refs=[{"name": "", "value": 100}],
                decimals=1, unit="", rows=12)],
-        t("Banco Central de Chile: tipo de cambio de cada moneda por dólar; el peso chileno es el dólar observado. El valor "
+        t("Banco Central de Chile: tipo de cambio de cada moneda por dólar. El peso chileno es el dólar observado. El valor "
           "en dólares es el inverso de esa cotización, así que un alza es una moneda más fuerte. Las cotizaciones de cada "
           "moneda pueden corresponder a horas distintas del día.",
-          "Banco Central de Chile: each currency's rate per dollar; the Chilean peso is the observed dollar. The value in "
+          "Banco Central de Chile: each currency's rate per dollar. The Chilean peso is the observed dollar. The value in "
           "dollars is the inverse of that quote, so a rise is a stronger currency. Each currency's quote may be taken at a "
           "different time of day."),
     )

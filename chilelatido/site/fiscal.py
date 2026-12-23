@@ -106,8 +106,8 @@ def fiscal_page(d: Data, f: F) -> Page:
             "(Dipres) as the Banco Central publishes them."), [Panel(
             t("Ingresos, gastos y balance", "Revenue, spending and balance"), reading, charts,
             t("Balance: ingresos totales menos gastos totales. Las razones usan el PIB nominal de los cuatro trimestres más "
-              "recientes disponibles; la variación real deflacta con el IPC promedio de cada período de 12 meses.",
-              "Balance: total revenue minus total spending. Ratios use nominal GDP over the latest four quarters available; real "
+              "recientes disponibles. La variación real deflacta con el IPC promedio de cada período de 12 meses.",
+              "Balance: total revenue minus total spending. Ratios use nominal GDP over the latest four quarters available. Real "
               "changes deflate by the average CPI of each 12-month period."),
         )]))
 
@@ -284,9 +284,9 @@ def credit_section(d: Data, f: F) -> Section | None:
                 f"{f.pct(housing_rate, 2)} real."),
               [chart(f, "chart-loan-rates", t("Tasas de colocación promedio, %", "Average lending rates, %"),
                      [r for r in rates if r[1] is not None], since="2018-01-01", decimals=1)],
-              t("Promedios ponderados de las operaciones del mes, nivel nacional. La tasa de vivienda es real (UF); las demás, "
+              t("Promedios ponderados de las operaciones del mes, nivel nacional. La tasa de vivienda es real (UF). Las demás, "
                 "nominales en pesos.",
-                "Weighted averages of the month's operations, nationwide. The housing rate is real (UF); the others are nominal "
+                "Weighted averages of the month's operations, nationwide. The housing rate is real (UF). The others are nominal "
                 "in pesos.")),
     ] + extra)
 
@@ -377,7 +377,7 @@ def delinquency_panel(d: Data, f: F) -> Panel | None:
                                                          "meses, %", "People with loans 90 days or more overdue, 12-month "
                                                          "change, %"),
                   [(t("Personas", "People"), year_change(people, "MONTHLY"), 1)], since="2016-01-01", signed=True))],
-        t("Comisión para el Mercado Financiero, en la base de datos del Banco Central; personas naturales, hombres y mujeres "
+        t("Comisión para el Mercado Financiero, en la base de datos del Banco Central. Personas naturales, hombres y mujeres "
           "sumados.",
-          "Comisión para el Mercado Financiero, in the Banco Central's database; individuals, men and women added."),
+          "Comisión para el Mercado Financiero, in the Banco Central's database. Individuals, men and women added."),
     )

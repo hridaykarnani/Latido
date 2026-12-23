@@ -147,8 +147,8 @@ def sectors_jobs_section(d: Data, f: F) -> Section | None:
                    f"thousand, informal {f.num(total['informal_change'], 0, signed=True)} thousand). ")
     gain_es = f"Los sectores que más sumaron fueron {named(gainers, 'es')}" if gainers else "Ningún sector sumó empleos"
     gain_en = f"The sectors that added the most were {named(gainers, 'en')}" if gainers else "No sector added jobs"
-    loss_es = f"; los que más restaron, {named(losers, 'es')}." if losers else "."
-    loss_en = f"; those that lost the most, {named(losers, 'en')}." if losers else "."
+    loss_es = f". Los que más restaron, {named(losers, 'es')}." if losers else "."
+    loss_en = f". Those that lost the most, {named(losers, 'en')}." if losers else "."
     items = [(t(*SECTOR_NAMES[k]), float(sectors.loc[k, "change"]),
               t(f"{f.num(sectors.loc[k, 'employed'], 0)} mil ocupados", f"{f.num(sectors.loc[k, 'employed'], 0)} thousand employed"),
               k in gainers or k in losers) for k in sectors.index]
@@ -157,9 +157,9 @@ def sectors_jobs_section(d: Data, f: F) -> Section | None:
                       items, signed=True, fmt=lambda v: f.num(v, 0, signed=True),
                       head=[t("Sector", "Sector"), t("Cambio", "Change"), t("Nivel", "Level")],
                       note=t("Ocupados formales e informales según la rama de la empresa que les paga (ENE del INE, trimestres "
-                             "móviles); las cifras por sector tienen error muestral. En azul, los dos que más sumaron y restaron.",
+                             "móviles). Las cifras por sector tienen error muestral. En azul, los dos que más sumaron y restaron.",
                              "Formal and informal employment by the sector of the firm that pays them (INE's ENE, rolling "
-                             "quarters); sector figures carry sampling error. In blue, the two that added and lost the most."))
+                             "quarters). Sector figures carry sampling error. In blue, the two that added and lost the most."))
     history = d.ene("sectors")
     lines = []
     for i, key in enumerate(["commerce", "manufacturing", "construction", "health"]):
@@ -172,7 +172,7 @@ def sectors_jobs_section(d: Data, f: F) -> Section | None:
         t(lead_es + gain_es + loss_es, lead_en + gain_en + loss_en),
         [chart(f, "chart-sector-jobs", t("Variación del empleo en 12 meses, miles de personas", "12-month change in employment, thousands"),
                lines, since="2023-01-01", unit="", decimals=0, signed=True)],
-        t("Cuatro sectores grandes; la tabla tiene todos.", "Four large sectors; the table has all of them."),
+        t("Cuatro sectores grandes. La tabla tiene todos.", "Four large sectors. The table has all of them."),
     )], bars=[table])
 
 

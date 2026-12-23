@@ -54,14 +54,14 @@ def flows_panel(d: Data, f: F) -> Panel | None:
         b, e = float(debt[when]), float(equity[when])
         if abs(b + e - portfolio) <= max(1.0, 0.01 * abs(portfolio)):  # the two parts add up to the total
             def part_es(value, what):
-                return f"en {what}, {'compras' if value >= 0 else 'ventas'} netas por {money(f, abs(value))}"
+                return f"{'compras' if value >= 0 else 'ventas'} netas por {money(f, abs(value))} en {what}"
 
             def part_en(value, what):
                 return f"net {'purchases' if value >= 0 else 'sales'} of {money(f, abs(value))} of {what}"
 
             reading_es = reading_es.replace(
                 " de acciones y bonos chilenos,",
-                f" de acciones y bonos chilenos ({part_es(b, 'bonos')}; {part_es(e, 'acciones y cuotas de fondos')}),", 1)
+                f" de acciones y bonos chilenos ({part_es(b, 'bonos')} y {part_es(e, 'acciones y cuotas de fondos')}),", 1)
             reading_en = reading_en.replace(
                 " of Chilean shares and bonds,",
                 f" of Chilean shares and bonds ({part_en(b, 'bonds')} and {part_en(e, 'shares and fund units')}),", 1)
@@ -79,11 +79,11 @@ def flows_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-capital-flows", t("Suma de 12 meses, US$ miles de millones", "12-month sum, US$ billions"),
                lines, since="2012-01-01", refs=[{"name": "", "value": 0}], unit="", decimals=1, rows=12)],
         t("Cuenta financiera de la balanza de pagos del Banco Central, mensual. Para los pasivos, un valor positivo es "
-          "dinero que entra a Chile; para los activos de los fondos de pensiones, dinero que sale. La inversión directa "
+          "dinero que entra a Chile. Para los activos de los fondos de pensiones, dinero que sale. La inversión directa "
           "incluye las utilidades que las empresas extranjeras reinvierten en el país, que suben y bajan con sus ganancias "
           "(en la minería, con el precio del cobre).",
           "The Banco Central's monthly balance-of-payments financial account. For liabilities, a positive value is money "
-          "coming into Chile; for pension funds' assets, money going out. Direct investment includes the profits foreign "
+          "coming into Chile. For pension funds' assets, money going out. Direct investment includes the profits foreign "
           "firms reinvest in the country, which rise and fall with their earnings (in mining, with the copper price)."),
     )
 

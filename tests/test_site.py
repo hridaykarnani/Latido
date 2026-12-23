@@ -216,6 +216,80 @@ def test_build_with_the_committed_data(tmp_path):
             json.loads(spec)
 
 
+class ReaderText:
+    """Collects what a reader can see or hear on a page: text outside scripts and styles, labels and titles, and the
+    strings inside the JSON the page's scripts turn into charts and search results."""
+
+    LABELS = {"title", "aria-label", "alt", "placeholder", "content"}
+
+    def __init__(self, page: str):
+        from html.parser import HTMLParser
+
+        self.texts: list[str] = []
+        collector = self
+
+        class Parser(HTMLParser):
+            script: list[str] | None = None
+
+            def handle_starttag(self, tag, attrs):
+                collector.texts += [v for k, v in attrs if v and k in collector.LABELS]
+                if tag in ("script", "style"):
+                    self.script = [] if dict(attrs).get("type", "").endswith("json") else None
+                    self.skip = True
+
+            def handle_endtag(self, tag):
+                if tag in ("script", "style"):
+                    if self.script is not None:
+                        collector.strings(json.loads("".join(self.script)))
+                    self.script, self.skip = None, False
+
+            def handle_data(self, data):
+                if getattr(self, "skip", False):
+                    if self.script is not None:
+                        self.script.append(data)
+                else:
+                    collector.texts.append(data)
+
+        Parser(convert_charrefs=True).feed(page)
+
+    def strings(self, value):
+        if isinstance(value, str):
+            self.texts.append(value)
+        elif isinstance(value, dict):
+            for v in value.values():
+                self.strings(v)
+        elif isinstance(value, list):
+            for v in value:
+                self.strings(v)
+
+
+def test_no_semicolons_in_what_readers_see(tmp_path):
+    """Semicolons read as machine-written: every sentence on the site is written without them, in both languages."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    series = root / "data" / "series"
+    if not (series / "_meta.csv").exists():
+        pytest.skip("no committed data")
+    calendar = root / "registry" / "calendar.csv"
+    out = tmp_path / "out"
+    site.build(series, out, now=NOW, calendar_path=calendar if calendar.exists() else None)
+    found = []
+    for page in sorted(out.rglob("*.html")):
+        for text in ReaderText(page.read_text()).texts:
+            if ";" in text:
+                found.append(f"{page.relative_to(out)}: {text.strip()[:120]}")
+    assert not found, "\n".join(found[:20])
+
+
+def test_reader_text_finds_semicolons_in_labels_and_chart_specs():
+    page = ('<p>Uno, dos.</p><span aria-label="a; b"></span><style>p { color: red; }</style>'
+            '<script>var x = 1;</script><script type="application/json">{"title": "c; d", "n": 1}</script>')
+    texts = ReaderText(page).texts
+    assert "a; b" in texts and "c; d" in texts
+    assert not any("color" in t or "var x" in t for t in texts)
+
+
 def test_charts_offer_their_data_as_csv(tmp_path):
     root = tmp_path / "series"
     write_series("cpi_yoy", synthetic_monthly("2017-01-01", [3.0] * 110 + [4.8]), root)

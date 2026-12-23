@@ -68,12 +68,12 @@ def test_week_note_says_what_came_out(tmp_path):
     d = setup(tmp_path, CALENDAR)
     note = week_note(d, F(ES, today=date(2026, 12, 8)), date(2026, 12, 8))
     assert note.title == "La semana en datos" and note.span == "Publicaciones del 1 al 8 de diciembre"
-    assert note.items[0] == ("El IPC de noviembre subió 0,6% en el mes y 4,8% en 12 meses; sin volátiles, 3,4%.")
+    assert note.items[0] == ("El IPC de noviembre subió 0,6% en el mes y 4,8% en 12 meses. Sin volátiles, 3,4%.")
     assert note.items[1].startswith("El Imacec de octubre cayó 1,7% respecto de un año antes")
     assert note.items[2] == "Las remuneraciones nominales de octubre subieron 7,6% en 12 meses."  # plural verb
     en = week_note(d, F(EN, today=date(2026, 12, 8)), date(2026, 12, 8))
     assert en.title == "The week in data" and en.span == "Releases from December 1 to 8"
-    assert en.items[0] == "The CPI rose 0.6% in November and 4.8% over 12 months; excluding volatile items, 3.4%."
+    assert en.items[0] == "The CPI rose 0.6% in November and 4.8% over 12 months. Excluding volatile items, 3.4%."
 
 
 def test_week_note_looks_back_two_weeks_when_quiet(tmp_path):

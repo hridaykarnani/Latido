@@ -86,7 +86,7 @@ def test_rule_panel_compares_the_balance_with_its_target(tmp_path):
     d = Data(tmp_path / "series")
     panel = rule_panel(d, F(ES))
     assert panel.reading == ("En 2025 el balance estructural del Gobierno Central fue −3,7% del PIB, frente a una meta de "
-                             "−1,6% (2,1 puntos por debajo); el balance efectivo, −2,8%. El Decreto N°486 de 2026 del "
+                             "−1,6% (2,1 puntos por debajo). El balance efectivo, −2,8%. El Decreto N°486 de 2026 del "
                              "Ministerio de Hacienda fija metas de −2,6% en 2026 a −1,5% en 2030.")
     english = rule_panel(d, F(EN)).reading
     assert english.endswith("The Finance Ministry's Decree No. 486 of 2026 sets targets from −2.6% in 2026 to "
@@ -131,7 +131,7 @@ def test_funds_panel_in_dollars(tmp_path):
     d = Data(tmp_path / "series")
     reading = funds_panel(d, F(ES)).reading
     assert reading == ("A fines de oct 2026, el Fondo de Estabilización Económica y Social (FEES) valía US$ 4.000 "
-                       "millones y el Fondo de Reserva de Pensiones (FRP), US$ 10.650 millones; un año antes, US$ 4.000 "
+                       "millones y el Fondo de Reserva de Pensiones (FRP), US$ 10.650 millones. Un año antes, US$ 4.000 "
                        "millones y US$ 10.050 millones. Los demás activos financieros del Tesoro sumaban US$ 3.500 "
                        "millones.")
     row = [r for r in rule_rows(d, F(ES)) if r.label.startswith("Fondos soberanos")][0]

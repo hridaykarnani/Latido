@@ -113,10 +113,10 @@ def contributions_panel(d: Data, f: F, parts: list, cid: str, which: str) -> Pan
                     f"terms from the 12 months before: {en_top}.")
         total_name = t("Recaudación tributaria", "Tax revenue")
         note = t("Ingresos tributarios netos del Gobierno Central presupuestario (Dipres, publicados por el Banco Central): "
-                 "sumas de 12 meses deflactadas por el IPC promedio de esos meses; las barras suman la variación real "
+                 "sumas de 12 meses deflactadas por el IPC promedio de esos meses. Las barras suman la variación real "
                  "(la línea). La renta incluye la declaración anual de abril, neta de devoluciones.",
                  "Net tax revenue of the budgetary central government (Dipres, as published by the Banco Central): "
-                 "12-month sums deflated by the average CPI of those months; the bars add up to the real change (the "
+                 "12-month sums deflated by the average CPI of those months. The bars add up to the real change (the "
                  "line). Income taxes include April's annual return, net of refunds.")
     else:
         title = t("Qué mueve el gasto", "What drives spending")
@@ -127,13 +127,13 @@ def contributions_panel(d: Data, f: F, parts: list, cid: str, which: str) -> Pan
         total_name = t("Gasto total", "Total spending")
         note = t("Gasto total del Gobierno Central (Dipres, publicado por el Banco Central): el gasto corriente por tipo más "
                  "la inversión y las transferencias de capital, sumas de 12 meses deflactadas por el IPC promedio de esos "
-                 "meses; las barras suman la variación real (la línea). Los subsidios y donaciones son las transferencias "
-                 "corrientes a personas, empresas e instituciones; las prestaciones previsionales incluyen la Pensión "
+                 "meses. Las barras suman la variación real (la línea). Los subsidios y donaciones son las transferencias "
+                 "corrientes a personas, empresas e instituciones. Las prestaciones previsionales incluyen la Pensión "
                  "Garantizada Universal.",
                  "The central government's total spending (Dipres, as published by the Banco Central): current spending by "
-                 "type plus investment and capital transfers, 12-month sums deflated by the average CPI of those months; "
-                 "the bars add up to the real change (the line). Subsidies and grants are current transfers to people, "
-                 "firms and institutions; pension benefits include the Pensión Garantizada Universal.")
+                 "type plus investment and capital transfers, 12-month sums deflated by the average CPI of those months. "
+                 "The bars add up to the real change (the line). Subsidies and grants are current transfers to people, "
+                 "firms and institutions. Pension benefits include the Pensión Garantizada Universal.")
     lines = [(t(es, en), table[es], slot, "stack") for keys, slot, es, en in parts]
     lines.append((total_name, table["total"], 0, "total"))
     return Panel(title, reading, [chart(
@@ -222,7 +222,7 @@ def rule_panel(d: Data, f: F) -> Panel | None:
             reading += t(f" ({f.num(abs(gap), 1)} puntos {'por debajo' if gap < 0 else 'por encima'})",
                          f" ({f.num(abs(gap), 1)} points {'below' if gap < 0 else 'above'})")
     if _ok(actual):
-        reading += t(f"; el balance efectivo, {f.pct(actual, 1, signed=True)}.", f"; the actual balance, "
+        reading += t(f". El balance efectivo, {f.pct(actual, 1, signed=True)}.", f". The actual balance, "
                      f"{f.pct(actual, 1, signed=True)}.")
     else:
         reading += "."
@@ -260,13 +260,13 @@ def rule_panel(d: Data, f: F) -> Panel | None:
                xfmt="year", frequency="ANNUAL", rows=30, fmt=lambda v: f.pct(v, 1, signed=True),
                refs=[{"name": "", "value": 0}])],
         t("El balance estructural (o cíclicamente ajustado) es el que tendría el fisco con el PIB en su tendencia y el "
-          "cobre y el litio a sus precios de referencia; desde 2001 la política fiscal se fija una meta para él. Cifras de "
+          "cobre y el litio a sus precios de referencia. Desde 2001 la política fiscal se fija una meta para él. Cifras de "
           "cierre del informe anual de la Dirección de Presupuestos sobre el balance cíclicamente ajustado. Metas: las de "
           "los decretos de política fiscal vigentes en cada año (N°1.387 de 2024 para 2024, N°542 de 2025 para 2025, "
           "N°486 de 2026 desde 2026). Proyecciones: las del último Informe de Finanzas Públicas (IFP) trimestral para los "
           "años sin cifra de cierre.",
           "The structural (cyclically adjusted) balance is the one the treasury would have with GDP at its trend and copper "
-          "and lithium at their reference prices; since 2001 fiscal policy sets a target for it. Closing figures from the "
+          "and lithium at their reference prices. Since 2001 fiscal policy sets a target for it. Closing figures from the "
           "budget office's (Dipres) yearly report on the cyclically adjusted balance. Targets: those of the fiscal policy "
           "decrees in force each year (No. 1,387 of 2024 for 2024, No. 542 of 2025 for 2025, No. 486 of 2026 from 2026). "
           "Projections: those of the latest quarterly public finance report (IFP) for the years without a closing figure."),
@@ -359,8 +359,8 @@ def funds_panel(d: Data, f: F) -> Panel | None:
                 f"and the Pension Reserve Fund (FRP) {money(float(now_frp))}")
     fees_before, frp_before = fees.get(year_ago), frp.get(year_ago)
     if fees_before is not None and frp_before is not None:
-        reading += t(f"; un año antes, {money(float(fees_before))} y {money(float(frp_before))}.",
-                     f"; a year earlier, {money(float(fees_before))} and {money(float(frp_before))}.")
+        reading += t(f". Un año antes, {money(float(fees_before))} y {money(float(frp_before))}.",
+                     f". A year earlier, {money(float(fees_before))} and {money(float(frp_before))}.")
     else:
         reading += "."
     other_now = other.get(when) if other is not None else None
@@ -377,13 +377,13 @@ def funds_panel(d: Data, f: F) -> Panel | None:
                                              "Sovereign funds, market value at each month's end, US$ millions"),
                lines, since="2007-03-01", start="2007-03-01", unit="", decimals=0, fmt=lambda v: money(v))],
         t("Activos consolidados del Tesoro Público (Dirección de Presupuestos), publicados por el "
-          "Banco Central. El FEES financia déficits y puede usarse para pagar deuda; el FRP respalda obligaciones "
+          "Banco Central. El FEES financia déficits y puede usarse para pagar deuda. El FRP respalda obligaciones "
           "previsionales del Estado. Los otros activos del Tesoro son sus demás inversiones financieras, en pesos y en "
-          "dólares; no incluyen los fondos para fines específicos (como el de apoyo regional o el de tratamientos de alto "
+          "dólares. No incluyen los fondos para fines específicos (como el de apoyo regional o el de tratamientos de alto "
           "costo).",
           "The Treasury's consolidated assets (budget office, Dipres), as published by the Banco Central. The "
-          "FEES funds deficits and can be used to pay down debt; the FRP backs the State's pension obligations. The "
-          "Treasury's other assets are its remaining financial investments, in pesos and dollars; they exclude the funds "
+          "FEES funds deficits and can be used to pay down debt. The FRP backs the State's pension obligations. The "
+          "Treasury's other assets are its remaining financial investments, in pesos and dollars. They exclude the funds "
           "earmarked for specific purposes (such as the regional support fund or the fund for high-cost treatments)."),
     )
 

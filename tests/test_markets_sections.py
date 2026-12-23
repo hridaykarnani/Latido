@@ -81,7 +81,7 @@ def test_peer_policy_rates_leave_china_out(tmp_path):
     assert "China" not in labels and labels[0] == "Brasil" and len(labels) == 7
 
 
-def test_regional_gdp_compares_four_quarters_with_the_four_before(tmp_path):
+def test_regional_gdp_leads_with_the_quarter_then_four_quarters(tmp_path):
     from chilelatido.site.tracker_panels import GDP_REGIONS, four_quarter_growth, regional_gdp_section
 
     root = tmp_path / "series"
@@ -96,7 +96,9 @@ def test_regional_gdp_compares_four_quarters_with_the_four_before(tmp_path):
     assert abs(s.iloc[-1] - 10.0) < 1e-9 and len(s) == 1
     section = regional_gdp_section(Data(root), F(ES))
     reading = section.panels[0].reading
-    assert "creció más en Antofagasta (+10,0%)" in reading and "y menos en Aysén (−5,0%)" in reading
+    assert reading.startswith("En el 1er trim. 2026, frente al mismo trimestre de un año antes, la mayor caída fue la de "
+                              "Aysén (−5,0%) y el mayor crecimiento, el de Antofagasta (+10,0%).")
+    assert "En los cuatro trimestres hasta el 1er trim. 2026, frente a los cuatro anteriores," in reading
     assert "La suma de las regiones creció 2,0%." in reading
     assert "La Región Metropolitana, que pesa 40% del PIB regional, creció 2,0%." in reading  # 400 of 1,000 at current prices
     rows = {row.label: row for row in section.bars[0].rows}
@@ -115,7 +117,7 @@ def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):
     section = demand_section(Data(root), F(ES))
     reading = section.panels[0].reading
     assert reading == ("En el 1er trim. 2026, la demanda interna varió +2,0% frente al mismo trimestre del año anterior y el "
-                       "PIB +2,0%; el consumo privado varió +2,0% y la inversión +2,0%. Desestacionalizada, la demanda "
+                       "PIB +2,0%. El consumo privado varió +2,0% y la inversión +2,0%. Desestacionalizada, la demanda "
                        "interna varió +4,1% a tasa anualizada respecto del trimestre anterior.")
     assert section.grids[0].rows[6][1:] == ["+8,2%", "+2,0%"]  # investment: 2% a quarter, annualized
     rows = section.grids[0].rows
@@ -135,7 +137,7 @@ def test_growth_expectations_name_the_survey_and_compare_with_the_outcome(tmp_pa
     assert panel.reading == (
         "En la Encuesta de Expectativas Económicas del Banco Central de dic 2026, la mediana esperaba un crecimiento del PIB "
         "de 1,9% para 2026 y 2,4% para 2027. En enero esperaba 2,2% para 2026. Para 2025, la encuesta de diciembre esperaba "
-        "2,4%; según las cuentas nacionales, el PIB creció 2,0%.")
+        "2,4%. Según las cuentas nacionales, el PIB creció 2,0%.")
     assert panel.charts[0].table_head[1:] == ["2025", "2026", "2027"]
     from chilelatido.site.demand import expectations_sentence
 
@@ -222,3 +224,20 @@ def test_interest_panel_measures_the_burden(tmp_path):
     panel = interest_panel(Data(root), F(ES))
     assert panel.reading == ("En los 12 meses a oct 2026, los intereses que pagó el Gobierno Central equivalieron a 1,00% del "
                              "PIB y 10,0% de sus ingresos, frente a 1,00% del PIB un año antes.")
+
+
+def test_regional_extremes_follow_the_measure_asked_for():
+    """A mining region can lead over four quarters and fall in the latest one (Atacama in 2026): each sentence names
+    the extremes of its own measure. Rows are (four-quarter growth, quarter's 12-month change), made up for the test."""
+    from chilelatido.site.tracker_panels import extremes
+
+    rows = {"02": (-6.6, -12.0), "03": (6.8, -10.0), "07": (0.5, 7.6), "13": (1.7, 0.7), "06": (-4.6, 2.2)}
+    names = {"02": "Antofagasta", "03": "Atacama", "07": "Maule", "13": "RM", "06": "O'Higgins"}
+    quarter, _ = extremes(F(ES), rows, lambda c, lang="es": names[c], 1)
+    four, _ = extremes(F(ES), rows, lambda c, lang="es": names[c], 0)
+    assert quarter == ("las mayores caídas fueron las de Antofagasta (−12,0%) y Atacama (−10,0%), y el mayor "
+                       "crecimiento, el de Maule (+7,6%)")
+    assert four == ("las mayores caídas fueron las de Antofagasta (−6,6%) y O'Higgins (−4,6%), y el mayor crecimiento, "
+                    "el de Atacama (+6,8%)")
+    grew, _ = extremes(F(ES), {k: (v[0], abs(v[1]) + 1) for k, v in rows.items()}, lambda c, lang="es": names[c], 1)
+    assert grew == "todas las regiones crecieron, más Antofagasta (+13,0%) y menos RM (+1,7%)"

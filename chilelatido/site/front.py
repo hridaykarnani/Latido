@@ -131,7 +131,7 @@ def _cpi(d: Data, f: F, start, end):
     text = f.t(f"El IPC de {month} {moved} en el mes y {f.pct(yoy)} en 12 meses",
                f"The CPI {moved} in {month} and {f.pct(yoy)} over 12 months")
     if _ok(core):
-        text += f.t(f"; sin volátiles, {f.pct(core)}", f"; excluding volatile items, {f.pct(core)}")
+        text += f.t(f". Sin volátiles, {f.pct(core)}", f". Excluding volatile items, {f.pct(core)}")
     text += "."
     from chilelatido.site.home import cpi_surprise_table
 
@@ -159,7 +159,7 @@ def _imacec(d: Data, f: F, start, end):
     text = f.t(f"El Imacec de {month} {_moved(f, value, *GROW)} respecto de un año antes",
                f"The IMACEC {_moved(f, value, *GROW)} from a year earlier in {month}")
     if _ok(nm_value):
-        text += f.t(f"; el no minero {_moved(f, nm_value, *GROW)}", f"; non-mining activity {_moved(f, nm_value, *GROW)}")
+        text += f.t(f". El no minero {_moved(f, nm_value, *GROW)}", f". Non-mining activity {_moved(f, nm_value, *GROW)}")
     text += "."
     from chilelatido.site.home import imacec_surprise_table
 
@@ -220,7 +220,7 @@ def _exports(d: Data, f: F, start, end):
         text += f.t(f", {f.pct(abs(change))} {'más' if change >= 0 else 'menos'} que un año antes",
                     f", {f.pct(abs(change))} {'more' if change >= 0 else 'less'} than a year earlier")
     if _ok(copper):
-        text += f.t(f"; las de cobre, {money(f, copper)}", f"; copper, {money(f, copper)}")
+        text += f.t(f". Las de cobre, {money(f, copper)}", f". Copper, {money(f, copper)}")
     return day, text + "."
 
 
@@ -266,7 +266,8 @@ def _eof(d: Data, f: F, start, end):
 
 
 def _regions(d: Data, f: F, start, end):
-    from chilelatido.site.tracker_panels import GDP_REGIONS, regional_gdp
+    """The regional accounts: the quarter against the same quarter a year earlier, as the Banco Central reports it."""
+    from chilelatido.site.tracker_panels import GDP_REGIONS, extremes, regional_gdp
 
     when, rows = regional_gdp(d)
     if when is None or len(rows) < 12:
@@ -275,18 +276,16 @@ def _regions(d: Data, f: F, start, end):
     if day is None or not (start <= day <= end):
         return None
     names = dict(GDP_REGIONS)
-    ranked = sorted(rows.items(), key=lambda kv: kv[1][0])
-    (low, (low_v, _)), (high, (high_v, _)) = ranked[0], ranked[-1]
 
-    def name(code: str) -> str:
-        return f.t("la Región Metropolitana", "the Metropolitan Region") if code == "13" else names[code]
+    def name(code: str, lang: str = "es") -> str:
+        if code == "13":
+            return "la Región Metropolitana" if lang == "es" else "the Metropolitan Region"
+        return names[code]
 
+    es, en = extremes(f, rows, name, 1)
     return day, f.t(
-        f"En las cuentas regionales del {_quarter(f, when)} trimestre, el mayor crecimiento de los últimos cuatro "
-        f"trimestres fue el de {name(high)} ({f.pct(high_v, 1, signed=True)}) y el menor, el de {name(low)} "
-        f"({f.pct(low_v, 1, signed=True)}).",
-        f"In the regional accounts for the {_quarter(f, when)} quarter, growth over the last four quarters was highest "
-        f"in {name(high)} ({f.pct(high_v, 1, signed=True)}) and lowest in {name(low)} ({f.pct(low_v, 1, signed=True)}).")
+        f"En las cuentas regionales del {_quarter(f, when)} trimestre, frente al mismo trimestre de {when.year - 1}, {es}.",
+        f"In the regional accounts for the {_quarter(f, when)} quarter, against the same quarter of {when.year - 1}, {en}.")
 
 
 def _retail(d: Data, f: F, start, end):

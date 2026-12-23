@@ -209,8 +209,8 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
             "que la cifra llegó a la base de datos del Banco Central. Las series de mercado se publican a diario.",
             "Released: the release date in the Banco Central's and INE's calendars or, where they do not list it, the day the "
             "figure reached the Banco Central's database. Market series are published daily."),
-        "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores; la tabla de datos debajo los lista.",
-                          "Use the left and right arrow keys to read values; the data table below lists them."),
+        "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores. La tabla de datos debajo los lista.",
+                          "Use the left and right arrow keys to read values. The data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
                              "el Mercado Financiero, Bolsa de Santiago (IPSA) y Banco Central de Reserva del Perú (EMBIG). Las "
@@ -255,15 +255,15 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | No
             months.append(CalendarMonth(label, []))
         months[-1].items.append(item)
     intro = f.t(f"Las cifras de este sitio publicadas en las últimas tres semanas y todas las publicaciones del Banco Central y "
-                f"del INE de los próximos {days} días. Las marcadas «en el sitio» actualizan cifras de Latido; las demás son "
+                f"del INE de los próximos {days} días. Las marcadas «en el sitio» actualizan cifras de Latido. Las demás son "
                 "estadísticas que el sitio todavía no sigue.",
                 f"The figures on this site released in the last three weeks, and every Banco Central and INE release in the next "
-                f"{days} days. Those marked “on this site” update numbers on Latido; the rest are statistics the site does not "
+                f"{days} days. Those marked “on this site” update numbers on Latido. The rest are statistics the site does not "
                 "follow yet.")
     for year in ine_missing_years(calendar_path, today, days):
-        intro += f.t(f" El INE aún no publica su calendario {year} (suele hacerlo a fines de diciembre); sus fechas de "
+        intro += f.t(f" El INE aún no publica su calendario {year} (suele hacerlo a fines de diciembre). Sus fechas de "
                      f"{year} aparecerán aquí cuando lo haga.",
-                     f" INE has not published its {year} calendar yet (it usually does in late December); its {year} "
+                     f" INE has not published its {year} calendar yet (it usually does in late December). Its {year} "
                      "dates will appear here when it does.")
     return CalendarPage(
         f.t("Calendario", "Calendar"),
@@ -375,9 +375,9 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
 
     if not d.meta.empty:
         when = d.as_of()
-        items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series; la última consulta con datos nuevos fue el "
+        items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series. La última consulta con datos nuevos fue el "
                        f"{read_on(when)}.",
-                       f"Banco Central de Chile (BDE): {len(d.meta)} series; the last query with new data was on "
+                       f"Banco Central de Chile (BDE): {len(d.meta)} series. The last query with new data was on "
                        f"{read_on(when)}."))
     products = _source(root / "ine" / "cpi_products_source.json")
     if products.get("last_month"):
@@ -427,9 +427,9 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
     dipres = _source(root / "dipres" / "source.json")
     if dipres.get("last_year"):
         items.append(t(f"Dirección de Presupuestos, balance estructural: hasta {dipres['last_year']} (cifra de cierre que "
-                       f"se publica a mediados del año siguiente; leído el {read_on(dipres.get('retrieved_at', ''))}).",
+                       f"se publica a mediados del año siguiente. Leído el {read_on(dipres.get('retrieved_at', ''))}).",
                        f"Budget office (Dipres), structural balance: through {dipres['last_year']} (a closing figure "
-                       f"published around the middle of the next year; read on {read_on(dipres.get('retrieved_at', ''))})."))
+                       f"published around the middle of the next year. Read on {read_on(dipres.get('retrieved_at', ''))})."))
     from chilelatido.site.fiscal_parts import projections, report_title
 
     report, _ = projections(d)
@@ -482,11 +482,11 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
      "IMACEC: the Banco Central's monthly economic activity index, which previews GDP."),
     ("Imacon: índice mensual de actividad de la construcción de la Cámara Chilena de la Construcción.",
      "IMACON: the Cámara Chilena de la Construcción's monthly construction activity index."),
-    ("IMCE: indicador mensual de confianza empresarial (ICARE y Universidad Adolfo Ibáñez); 50 es neutral.",
-     "IMCE: monthly business confidence indicator (ICARE and Universidad Adolfo Ibáñez); 50 is neutral."),
+    ("IMCE: indicador mensual de confianza empresarial (ICARE y Universidad Adolfo Ibáñez). 50 es neutral.",
+     "IMCE: monthly business confidence indicator (ICARE and Universidad Adolfo Ibáñez). 50 is neutral."),
     ("INE: Instituto Nacional de Estadísticas.", "INE: Chile's National Statistics Institute."),
-    ("IPC: índice de precios al consumidor; sin volátiles: sin los precios más volátiles (subyacente).",
-     "IPC (CPI): consumer price index; sin volátiles: excluding the most volatile prices (core)."),
+    ("IPC: índice de precios al consumidor. Sin volátiles: sin los precios más volátiles (subyacente).",
+     "IPC (CPI): consumer price index. Sin volátiles: excluding the most volatile prices (core)."),
     ("IPEC: índice de percepción de la economía de GfK Adimark (consumidores).",
      "IPEC: GfK Adimark's index of consumers' perception of the economy."),
     ("IPP: índice de precios de productor.", "IPP (PPI): producer price index."),
@@ -501,13 +501,13 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
     ("SU1 a SU4: indicadores de subutilización de la fuerza de trabajo del INE.",
      "SU1 to SU4: INE's labor underutilization indicators."),
     ("TPM: tasa de política monetaria, que fija el Banco Central.", "TPM: the monetary policy rate set by the Banco Central."),
-    ("UF: unidad de fomento, una unidad de cuenta reajustada por la inflación; las tasas en UF son reales.",
-     "UF: unidad de fomento, a unit of account indexed to inflation; rates in UF are real."),
+    ("UF: unidad de fomento, una unidad de cuenta reajustada por la inflación. Las tasas en UF son reales.",
+     "UF: unidad de fomento, a unit of account indexed to inflation. Rates in UF are real."),
 ]
 
 
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
-    from chilelatido.site.composite import ACTIVITY as ACTIVITY_SERIES, INFLATION as INFLATION_SERIES, lower_first
+    from chilelatido.site.composite import ACTIVITY as ACTIVITY_SERIES, INFLATION as INFLATION_SERIES, listing, lower_first
 
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
@@ -530,28 +530,26 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "report on the cyclically adjusted balance, and the fiscal targets from the fiscal policy decrees."),
             t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios son los "
               "oficiales que la Bolsa de Santiago, dueña del índice, publica cada día hábil en su boletín «Resumen de "
-              "Mercado»; el sitio los lee desde diciembre de 2020 y usa los promedios mensuales del Banco Central para los "
+              "Mercado». El sitio los lee desde diciembre de 2020 y usa los promedios mensuales del Banco Central para los "
               "años anteriores. A veces un boletín imprime un cierre provisorio (el 14 de septiembre de 2026, 11.272,10 frente "
-              "a un cierre oficial de 11.342,39): la variación que imprime el boletín del día siguiente, calculada sobre el "
+              "a un cierre oficial de 11.342,39). La variación que imprime el boletín del día siguiente, calculada sobre el "
               "cierre oficial, lo revela, y el sitio usa el cierre que esa variación implica, a menos de 0,01% del oficial. "
-              "Cada mes, el promedio de los cierres se compara con el IPSA mensual del Banco Central. El índice tiene licencia (de MSCI desde el 1 de septiembre "
-              "de 2026; antes, de S&P Dow Jones Indices), así que, como hace Econvitals con el S&P 500, los cierres se "
-              "muestran pero no se publican en el repositorio ni se ofrecen para descarga. Si los boletines no están, el sitio "
-              "usa una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice y que "
-              "publica la Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el IPSA "
-              "mensual del Banco Central. La página dice cuál de las dos muestra.",
+              "El índice tiene licencia (de MSCI desde el 1 de septiembre de 2026 y antes de S&P Dow Jones Indices), así que "
+              "los cierres se muestran pero no se publican en el repositorio ni se ofrecen para descarga. Si los boletines no "
+              "están, el sitio usa una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al "
+              "índice y que publica la Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea "
+              "el IPSA mensual del Banco Central. La página dice cuál de las dos muestra.",
               "The Banco Central publishes the IPSA in its database as a monthly average. The daily closes are the official ones "
               "that the Santiago exchange, which owns the index, publishes every trading day in its \"Resumen de Mercado\" "
-              "bulletin; the site reads them from December 2020 and uses the Banco Central's monthly averages for earlier "
+              "bulletin. The site reads them from December 2020 and uses the Banco Central's monthly averages for earlier "
               "years. Now and then a bulletin prints a provisional close (September 14, 2026: 11,272.10 against an official "
-              "11,342.39): the change printed in the next day's bulletin, computed on the official close, reveals it, and the "
-              "site uses the close that change implies, within 0.01% of the official one. Each month the closes' average is "
-              "checked against the Banco Central's monthly IPSA. The index is licensed (MSCI's since September 1, 2026; S&P "
-              "Dow Jones Indices' before), so, as Econvitals does with the S&P 500, the closes are shown but neither published "
-              "in the repository nor offered for download. Without the bulletins, the site uses a house estimate: the daily "
-              "share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the Comisión para el "
-              "Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's monthly IPSA. The page "
-              "says which of the two it shows."),
+              "11,342.39). The change printed in the next day's bulletin, computed on the official close, reveals it, and the "
+              "site uses the close that change implies, within 0.01% of the official one. The index is licensed (MSCI's since "
+              "September 1, 2026 and S&P Dow Jones Indices' before), so the closes are shown but neither published in the "
+              "repository nor offered for download. Without the bulletins, the site uses a house estimate: the daily share "
+              "value of the ETF It Now MSCI IPSA fund, which follows the index, published by the Comisión para el Mercado "
+              "Financiero (CMF), scaled each month so that its average is the Banco Central's monthly IPSA. The page says "
+              "which of the two it shows."),
             t("Los spreads soberanos (EMBIG de JP Morgan) los publica el Banco Central de Reserva del Perú en BCRPData, que "
               "permite reproducir sus datos citando la fuente. No hay una fuente pública de los CDS soberanos de Chile: son "
               "datos comerciales.",
@@ -573,11 +571,11 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
             t("Un proceso automático consulta las fuentes tres veces al día (cerca de las 12:15, 14:45 y 00:15 UTC: 9:15, "
-              "11:45 y 21:15 en Santiago en verano) y vuelve a generar el sitio cuando hay datos nuevos; la segunda consulta "
+              "11:45 y 21:15 en Santiago en verano) y vuelve a generar el sitio cuando hay datos nuevos. La segunda consulta "
               "existe porque GitHub a veces atrasa u omite las programadas. Cada respuesta se guarda tal como llegó antes de "
               "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
               "An automated job queries the sources three times a day (around 12:15, 14:45 and 00:15 UTC: 9:15, 11:45 and "
-              "21:15 in Santiago in summer) and rebuilds the site when there is new data; the second run exists because "
+              "21:15 in Santiago in summer) and rebuilds the site when there is new data. The second run exists because "
               "GitHub sometimes delays or skips scheduled runs. Every response is stored as it arrived before it is "
               "transformed, so first prints and their revisions can be scored later."),
         ]),
@@ -597,7 +595,7 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "deudores, permisos). No los tienen las tasas, participaciones, razones y saldos (desocupación, % del PIB, "
               "diferenciales), los índices que se leen como nivel (confianza en torno a 50, estrés, incertidumbre), las series "
               "que cambian de signo, ni los gráficos cuyo panel ya muestra la variación. La variación compara cada dato con el "
-              "del mismo mes, trimestre o día un año antes (el último día hábil anterior, a lo más una semana); si falta ese "
+              "del mismo mes, trimestre o día un año antes (el último día hábil anterior, a lo más una semana). Si falta ese "
               "dato, no se calcula. Cada vista tiene su propia tabla y su propio archivo de datos.",
               "Level or change: some charts have two buttons to switch between the level and the 12-month change. Charts get "
               "them when they show a quantity whose growth rate matters on its own: output volumes (IMACEC, productivity), trade "
@@ -605,25 +603,25 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "homes (contributors, unemployment-insurance claims, debtors, permits). Rates, shares, ratios and balances "
               "(unemployment, % of GDP, spreads), indices read as levels (confidence around 50, stress, uncertainty), series "
               "that change sign and charts whose panel already shows the change do not. The change compares each figure with "
-              "the one for the same month, quarter or day a year earlier (the last trading day before it, at most a week); "
-              "when that figure is missing, no change is computed. Each view has its own table and data file."),
+              "the one for the same month, quarter or day a year earlier (the last trading day before it, at most a week). "
+              "When that figure is missing, no change is computed. Each view has its own table and data file."),
             t("Período: los gráficos traen la historia desde 1990, o desde que existe la serie, y se abren mostrando al menos "
               "diez años (cinco en los de barras y en los diarios, tres en los de aportes apilados). La barra bajo cada gráfico, como la de FRED, cambia el "
               "período: se arrastran sus extremos o la ventana completa, un clic fuera de la ventana la lleva ahí, y los "
-              "botones muestran el último año, los últimos cinco, diez o toda la historia; el eje vertical se ajusta a lo que "
+              "botones muestran el último año, los últimos cinco, diez o toda la historia. El eje vertical se ajusta a lo que "
               "se ve. Los gráficos diarios usan promedios mensuales antes de los últimos seis años, para que la página no pese "
-              "demasiado; los datos descargables son los diarios. La tabla de datos lista los períodos más recientes.",
+              "demasiado. Los datos descargables son los diarios. La tabla de datos lista los períodos más recientes.",
               "Period: charts carry their history from 1990, or from when the series begins, and open on at least ten years "
               "(five for bar charts and daily ones, three for stacked contributions). The bar under each chart, like FRED's, changes the period: drag its ends "
               "or the whole window, click outside the window to move it there, and the buttons show the last year, the last "
-              "five or ten, or all of it; the vertical axis fits what is shown. Daily charts use monthly averages before the "
-              "last six years, to keep the page light; the downloadable data are the daily ones. The data table lists the "
+              "five or ten, or all of it. The vertical axis fits what is shown. Daily charts use monthly averages before the "
+              "last six years, to keep the page light. The downloadable data are the daily ones. The data table lists the "
               "most recent periods."),
             t("Buscador: el cuadro de búsqueda (o la tecla /) encuentra un indicador en cualquier página por su nombre en "
-              "español o en inglés, sin importar tildes ni mayúsculas, con algunos sinónimos (desempleo encuentra desocupación; "
-              "dólar, tipo de cambio), y lleva al gráfico, panel, tabla o cifra que lo muestra.",
+              "español o en inglés, sin importar tildes ni mayúsculas, con algunos sinónimos (desempleo encuentra desocupación y "
+              "dólar encuentra tipo de cambio), y lleva al gráfico, panel, tabla o cifra que lo muestra.",
               "Search: the search box (or the / key) finds an indicator on any page by its name in Spanish or English, "
-              "ignoring accents and case, with some synonyms (unemployment finds desocupación; dollar, tipo de cambio), and "
+              "ignoring accents and case, with some synonyms (unemployment finds desocupación and dollar finds tipo de cambio), and "
               "takes you to the chart, panel, table or figure that shows it."),
             t("Trayectoria de la TPM implícita en swaps: tasas promedio entre plazos sucesivos de los swaps promedio cámara "
               "(90 y 180 días, 1 y 2 años), con interés simple. Incluyen premios por plazo, así que son una guía, no un pronóstico.",
@@ -641,18 +639,18 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Ciclos de la TPM: seguidillas de movimientos en la misma dirección, según la tasa vigente cada día. La TPM real "
               "resta la inflación que esperan los economistas a 11 meses (EEE de ese mes). Tipo de cambio real: el índice TCR "
               "del Banco Central frente a su promedio de los últimos 20 años. Estrés financiero: el índice de stress local del "
-              "Banco Central, la suma de sus componentes de tipo de cambio y tasa soberana; el percentil compara el último día "
+              "Banco Central, la suma de sus componentes de tipo de cambio y tasa soberana. El percentil compara el último día "
               "con todos los días desde 2007.",
               "Policy-rate cycles: runs of moves in the same direction, from the rate in force each day. The real policy rate "
               "subtracts the inflation economists expect 11 months ahead (that month's EEE). Real exchange rate: the Banco "
               "Central's TCR index against its average of the last 20 years. Financial stress: the Banco Central's local stress "
-              "index, the sum of its exchange-rate and sovereign-rate components; the percentile compares the latest day with "
+              "index, the sum of its exchange-rate and sovereign-rate components. The percentile compares the latest day with "
               "every day since 2007."),
             t("Confianza: el IMCE (ICARE y Universidad Adolfo Ibáñez) y el IPEC (GfK Adimark) son índices de difusión entre 0 "
-              "y 100; sobre 50 predominan las respuestas optimistas. Materias primas: precios en dólares del cobre (Bolsa de "
+              "y 100. Sobre 50 predominan las respuestas optimistas. Materias primas: precios en dólares del cobre (Bolsa de "
               "Metales de Londres), el litio y el petróleo WTI, como índices con base en enero de 2024.",
               "Confidence: the IMCE (ICARE and Universidad Adolfo Ibáñez) and the IPEC (GfK Adimark) are diffusion indices "
-              "from 0 to 100; above 50, optimistic answers dominate. Commodities: dollar prices of copper (London Metal "
+              "from 0 to 100. Above 50, optimistic answers dominate. Commodities: dollar prices of copper (London Metal "
               "Exchange), lithium and WTI oil, as indices based on January 2024."),
             t("Monedas: el Banco Central publica cada moneda en unidades por dólar (para el peso chileno, el dólar "
               "observado). El sitio usa su inverso, el valor en dólares, para que un alza sea una moneda más fuerte. El cambio "
@@ -664,37 +662,37 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
         Topic("aportes", t("Aportes", "Contributions"), [
             t("Los gráficos de aportes apilan, en cada período, lo que cada parte sumó o restó a la variación del total: las "
               "partes que suben se apilan desde cero hacia arriba, las que bajan hacia abajo, y la línea oscura es la variación "
-              "del total, que es la suma de las barras. Hasta cuatro partes tienen color propio; si hay más, la quinta (o la "
+              "del total, que es la suma de las barras. Hasta cuatro partes tienen color propio. Si hay más, la quinta (o la "
               "suma de las que sobran) va en gris.",
               "Contribution charts stack, for each period, what each part added to or took from the total's change: parts "
               "that rise stack up from zero, parts that fall stack down, and the dark line is the total's change, which is "
-              "the sum of the bars. Up to four parts have their own color; with more, the fifth (or the sum of the rest) is "
+              "the sum of the bars. Up to four parts have their own color. With more, the fifth (or the sum of the rest) is "
               "gray."),
             t("PIB por componente del gasto e Imacec por sector: contribuciones que publica el Banco Central (series "
               "originales, referencia 2018, desde 2014). El Banco Central publica el aporte de las importaciones con el signo de "
-              "su crecimiento; como el PIB las resta, las exportaciones netas son el aporte de las exportaciones menos el de las "
+              "su crecimiento. Como el PIB las resta, las exportaciones netas son el aporte de las exportaciones menos el de las "
               "importaciones. Exportaciones e importaciones por sector: el cambio de cada sector en los últimos tres meses "
               "frente a los mismos de un año antes, dividido por el total de esos meses un año antes. Ocupados por categoría: "
               "el cambio en 12 meses de cada categoría de la Encuesta Nacional de Empleo, en miles de personas.",
               "GDP by expenditure component and IMACEC by sector: contributions the Banco Central publishes (original series, "
               "2018 reference, since 2014). The Banco Central publishes the imports' contribution with the sign of their "
-              "growth; since GDP subtracts them, net exports are the exports' contribution minus the imports'. Exports and "
+              "growth. Since GDP subtracts them, net exports are the exports' contribution minus the imports'. Exports and "
               "imports by sector: each sector's change over the last three months against the same months a year earlier, "
               "divided by the total for those months a year earlier. Employment by category: each category's 12-month "
               "change in the employment survey, in thousands of people."),
             t("Componentes del IPC (bienes y servicios sin volátiles, alimentos volátiles, energía y resto de volátiles): "
               "con el empalme de la canasta 2023 del Banco Central. Mientras dura una canasta del INE, el IPC es un índice de "
-              "pesos fijos, así que el índice general es una combinación fija de los índices de los componentes; sus "
+              "pesos fijos, así que el índice general es una combinación fija de los índices de los componentes. Sus "
               "coeficientes (los pesos de la canasta, escalados por el empalme) se estiman por mínimos cuadrados con los meses "
               "de cada canasta y el diciembre anterior, cuando la nueva canasta parte del nivel de la anterior. El aporte de un "
-              "componente es su coeficiente por el cambio de su índice, dividido por el IPC de un año antes; cuando entre los "
+              "componente es su coeficiente por el cambio de su índice, dividido por el IPC de un año antes. Cuando entre los "
               f"dos meses hubo cambio de canasta, la canasta antigua cubre el tramo hasta diciembre y la nueva el resto.{fit_es}",
               "CPI components (goods and services without volatile items, volatile food, energy and the other volatile "
               "items): with the Banco Central's 2023-basket splice. While an INE basket lasts, the CPI is a fixed-weight "
-              "index, so the headline is a fixed combination of the component indices; its coefficients (the basket's "
+              "index, so the headline is a fixed combination of the component indices. Its coefficients (the basket's "
               "weights, scaled by the splice) are estimated by least squares over each basket's months and the December "
               "before them, when the new basket starts at the old one's level. A component's contribution is its coefficient "
-              "times the change in its index, divided by the CPI a year earlier; when a basket changed between the two "
+              "times the change in its index, divided by the CPI a year earlier. When a basket changed between the two "
               f"months, the old basket covers the stretch up to December and the new one the rest.{fit_en}"),
             t("El IPC de base 2023 es un índice de canasta fija: el índice general es el promedio de los índices de las 13 "
               "divisiones ponderado por su peso en la canasta. El aporte de una división a la variación en 12 meses es su peso "
@@ -734,12 +732,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "(ICL) del INE. Productividad de tendencia: la tasa anual a la que creció el PIB por hora trabajada entre los "
               "promedios de 2010 y 2019, la década antes de la pandemia (PIB trimestral sobre las horas efectivas de la "
               "Encuesta Nacional de Empleo). Con una participación del trabajo estable, un costo laboral unitario que crece "
-              "3% al año es coherente con la meta de inflación; por eso el gráfico marca 3%, como referencia.",
+              "3% al año es coherente con la meta de inflación. Por eso el gráfico marca 3%, como referencia.",
               "As Econvitals does: wage growth less trend productivity growth. Wages: the average of the 12-month changes of "
               "INE's wage index (IR) and labor cost index (ICL). Trend productivity: the annual rate at which GDP per hour "
               "worked grew between its 2010 and 2019 averages, the decade before the pandemic (quarterly GDP over the "
               "employment survey's actual hours). With a steady labor share, unit labor costs growing 3% a year are "
-              "consistent with the inflation target; that is why the chart marks 3%, as a reference."),
+              "consistent with the inflation target. That is why the chart marks 3%, as a reference."),
         ]),
         Topic("compuestos", t("Indicadores compuestos", "Composite indicators"), [
             t("Como los de Econvitals: cada serie se lee como un puntaje frente a su propia historia desde enero de 2013 (o "
@@ -756,13 +754,13 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "is the average of its scores: zero is a typical month since 2013. A month needs 60% of the series with their "
               "own reading, and a series published later repeats its latest reading for up to two months. The front page "
               "plots both indicators on a four-quadrant chart."),
-            t("Actividad: " + "; ".join(lower_first(c.es) for c in ACTIVITY_SERIES) + ". Inflación: "
-              + "; ".join(lower_first(c.es) for c in INFLATION_SERIES) + ". La expectativa a 23 meses de la EEE "
+            t("Actividad: " + listing([lower_first(c.es) for c in ACTIVITY_SERIES], "y") + ". Inflación: "
+              + listing([lower_first(c.es) for c in INFLATION_SERIES], "y") + ". La expectativa a 23 meses de la EEE "
               "queda fuera: casi siempre está en 3%, así que su desviación absoluta mediana es cero. A diferencia de "
               "Econvitals, no hay una versión frente a pronósticos: en Chile las encuestas solo cubren el IPC y el Imacec "
               "(ver Sorpresas).",
-              "Activity: " + "; ".join(lower_first(c.en) for c in ACTIVITY_SERIES) + ". Inflation: "
-              + "; ".join(lower_first(c.en) for c in INFLATION_SERIES) + ". The EEE's 23-month expectation is "
+              "Activity: " + listing([lower_first(c.en) for c in ACTIVITY_SERIES], "and") + ". Inflation: "
+              + listing([lower_first(c.en) for c in INFLATION_SERIES], "and") + ". The EEE's 23-month expectation is "
               "left out: it sits at 3% nearly every month, so its median absolute deviation is zero. Unlike Econvitals, "
               "there is no version against forecasts: in Chile the surveys only cover the CPI and the IMACEC (see "
               "Surprises)."),
@@ -780,12 +778,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "en 12 meses de cada producto. Cada uno pesa su ponderación en la canasta por su índice de hace un año: con esos "
               "pesos, el promedio de todas las variaciones es exactamente la variación del IPC, lo que sirve de control. La "
               "mediana ponderada es la variación del producto en que la ponderación acumulada, de menor a mayor alza, llega a la "
-              "mitad; la media recortada promedia el 80% central de la ponderación, sin el 10% de cada extremo. También se "
+              "mitad. La media recortada promedia el 80% central de la ponderación, sin el 10% de cada extremo. También se "
               "informa qué parte de la canasta subió más de 3% en 12 meses, la meta del Banco Central.",
               "From INE's CPI indices by product (2023 basket, about 300 products) we compute each product's 12-month change. "
               "Each weighs its basket weight times its index a year earlier: with those weights the average of all the changes is "
               "exactly the CPI's change, which serves as a check. The weighted median is the change of the product at which the "
-              "cumulative weight, from the smallest rise to the largest, reaches half; the trimmed mean averages the middle 80% "
+              "cumulative weight, from the smallest rise to the largest, reaches half. The trimmed mean averages the middle 80% "
               "of the weight, leaving out 10% at each end. We also report how much of the basket rose more than 3% over 12 "
               "months, the Banco Central's target."),
         ]),
@@ -814,25 +812,25 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "the 7th, 15th, 23rd and the last day, and add up to the monthly number. Copper tonnage comes from Cochilco, via "
               "the Banco Central."),
             t("Los precios del cobre, el litio y el petróleo se muestran como índices (promedio de enero de 2024 = 100) para "
-              "comparar sus movimientos en un mismo eje; el texto da los precios en dólares. El litio y el petróleo son valores "
-              "referenciales de fuentes internacionales que publica el Banco Central; el WTI suele llegar con una semana de rezago.",
+              "comparar sus movimientos en un mismo eje. El texto da los precios en dólares. El litio y el petróleo son valores "
+              "referenciales de fuentes internacionales que publica el Banco Central. El WTI suele llegar con una semana de rezago.",
               "Copper, lithium and oil prices are shown as indices (January 2024 average = 100) to compare their moves on one "
-              "axis; the text gives the prices in dollars. Lithium and oil are reference values from international sources "
-              "published by the Banco Central; WTI usually arrives a week late."),
+              "axis. The text gives the prices in dollars. Lithium and oil are reference values from international sources "
+              "published by the Banco Central. WTI usually arrives a week late."),
             t("Flujos de capital: la cuenta financiera mensual de la balanza de pagos del Banco Central, en sumas de 12 meses. "
               "Sigue el sexto manual del FMI: un flujo positivo de pasivos (inversión extranjera directa en Chile, compras "
-              "netas de acciones y bonos chilenos por no residentes) es dinero que entra; uno positivo de activos (inversión "
+              "netas de acciones y bonos chilenos por no residentes) es dinero que entra. Uno positivo de activos (inversión "
               "de cartera de los fondos de pensiones en el exterior, reservas) es dinero que residentes ponen afuera. La "
               "posición de inversión internacional neta son los activos menos los pasivos con el exterior al cierre de cada "
-              "trimestre, como porcentaje del PIB que calcula el Banco Central; la deuda externa bruta, la parte de los "
+              "trimestre, como porcentaje del PIB que calcula el Banco Central. La deuda externa bruta, la parte de los "
               "pasivos que es deuda. Una verificación suma los flujos mensuales de 12 meses y los compara con las cifras "
               "trimestrales del Banco Central.",
               "Capital flows: the Banco Central's monthly balance-of-payments financial account, as 12-month sums. It follows "
               "the IMF's sixth manual: a positive flow of liabilities (foreign direct investment in Chile, non-residents' net "
-              "purchases of Chilean shares and bonds) is money coming in; a positive flow of assets (pension funds' portfolio "
+              "purchases of Chilean shares and bonds) is money coming in. A positive flow of assets (pension funds' portfolio "
               "investment abroad, reserves) is money residents put abroad. The net international investment position is "
               "assets minus liabilities with the rest of the world at the end of each quarter, as the Banco Central's share "
-              "of GDP; gross external debt is the part of the liabilities that is debt. A check adds up 12 months of the "
+              "of GDP. Gross external debt is the part of the liabilities that is debt. A check adds up 12 months of the "
               "monthly flows and compares them with the Banco Central's quarterly figures."),
         ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
@@ -845,24 +843,24 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "available, and matches the one Dipres reports (−1.5% of GDP in October 2026). Real changes deflate the 12-month "
               "sums by the average CPI of the same period."),
             t("Qué mueve la recaudación y el gasto: cada parte se suma en 12 meses y se deflacta por el IPC promedio de esos "
-              "meses; su aporte es su variación real dividida por el total de los 12 meses anteriores, de modo que los aportes "
+              "meses. Su aporte es su variación real dividida por el total de los 12 meses anteriores, de modo que los aportes "
               "suman la variación real del total. La recaudación es la del Gobierno Central presupuestario, que la BDE "
               "detalla por impuesto: IVA, impuestos a la renta (netos de devoluciones, con la declaración anual de "
               "abril), específicos (combustibles y tabaco) y el resto. El gasto es el total del Gobierno Central: el gasto "
-              "corriente por tipo más la inversión y las transferencias de capital; sus partes suman el total publicado. Con "
+              "corriente por tipo más la inversión y las transferencias de capital. Sus partes suman el total publicado. Con "
               "este método, la recaudación de 2023 cayó 16,6% real frente a 2022, la misma cifra que publica la Dipres.",
               "What drives revenue and spending: each part is summed over 12 months and deflated by the average CPI of those "
-              "months; its contribution is its real change divided by the total of the previous 12 months, so the "
+              "months. Its contribution is its real change divided by the total of the previous 12 months, so the "
               "contributions add up to the total's real change. Tax revenue is the budgetary central government's, which the BDE "
               "details by tax: VAT, income taxes (net of refunds, with April's annual return), specific "
               "taxes (fuels and tobacco) and the rest. Spending is the total central government's: current spending by type "
-              "plus investment and capital transfers; its parts add up to the published total. By this method, tax revenue fell "
+              "plus investment and capital transfers. Its parts add up to the published total. By this method, tax revenue fell "
               "16.6% in real terms in 2023 from 2022, the same figure Dipres publishes."),
             t("Regla fiscal: el balance estructural (o cíclicamente ajustado) estima el balance que tendría el fisco con el PIB "
               "en su tendencia y el cobre y el litio a sus precios de referencia. Cada año es la cifra de cierre que la Dipres "
               "publicó con la metodología y las cuentas nacionales de su momento, no una reestimación de toda la historia. Las "
               "metas son las de los decretos de política fiscal vigentes en cada año, con su fuente en "
-              "registry/fiscal_targets.csv; el ancla de deuda bruta de 45% del PIB, la del Decreto N°486 de 2026. Para los años "
+              "registry/fiscal_targets.csv. El ancla de deuda bruta de 45% del PIB, la del Decreto N°486 de 2026. Para los años "
               "sin cifra de cierre, el sitio muestra las proyecciones del último Informe de Finanzas Públicas trimestral: "
               "el balance efectivo y el estructural de las tablas de su anexo I (el año en curso y, en el informe del tercer "
               "trimestre, el del presupuesto) y la deuda bruta de mediano plazo. Los fondos "
@@ -871,7 +869,7 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Fiscal rule: the structural (cyclically adjusted) balance estimates the balance the treasury would have with GDP "
               "at its trend and copper and lithium at their reference prices. Each year is the closing figure Dipres published "
               "with the methodology and national accounts of its time, not a re-estimate of the whole history. The targets are "
-              "those of the fiscal policy decrees in force each year, with their source in registry/fiscal_targets.csv; the "
+              "those of the fiscal policy decrees in force each year, with their source in registry/fiscal_targets.csv. The "
               "45% of GDP anchor for gross debt is Decree No. 486 of 2026's. For the years without a closing figure, the site "
               "shows the projections of the latest quarterly public finance report: the actual and structural balances from "
               "its annex I tables (the current year and, in the third-quarter report, the budget year) and medium-term gross "
@@ -884,12 +882,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
         ]),
         Topic("trabajo-metodo", t("Holgura laboral, regiones y vivienda", "Labor slack, regions and housing"), [
             t("Avisos por desocupado: el índice de avisos laborales de internet (promedio de 3 meses) dividido por los "
-              "desocupados desestacionalizados (ocupados por la tasa de desocupación, ambos del INE), con 2019 = 100; una "
+              "desocupados desestacionalizados (ocupados por la tasa de desocupación, ambos del INE), con 2019 = 100. Una "
               "versión chilena de la razón entre vacantes y desocupados. Las tasas de desocupación regionales son trimestres "
               "móviles sin desestacionalizar, con más error muestral que la nacional. La vivienda frente a salarios divide el "
               "índice de precios de vivienda del Banco Central por el índice de remuneraciones del INE.",
               "Job ads per unemployed: the internet job-ads index (3-month average) over the seasonally adjusted number of "
-              "unemployed (employed times the unemployment rate, both from INE), 2019 = 100; a Chilean version of the "
+              "unemployed (employed times the unemployment rate, both from INE), 2019 = 100. A Chilean version of the "
               "vacancies-to-unemployed ratio. Regional unemployment rates are unadjusted rolling quarters with more sampling "
               "error than the national one. Homes against wages divides the Banco Central's house price index by INE's wage "
               "index."),
@@ -897,61 +895,61 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "y, en el vertical, el mismo índice de avisos (promedio de 3 meses) dividido por la fuerza de trabajo "
               "desestacionalizada (ocupados / (1 − tasa)), con 2019 = 100. Dividir por la fuerza de trabajo y no por los "
               "desocupados deja los dos ejes independientes, como en la curva de vacantes y desempleo. El trazo se separa en "
-              "2017–2019, 2020–2021 y desde 2022; cada tramo empieza donde termina el anterior.",
+              "2017–2019, 2020–2021 y desde 2022. Cada tramo empieza donde termina el anterior.",
               "The Beveridge curve places each month on a plane: the seasonally adjusted unemployment rate on the horizontal axis "
               "and, on the vertical one, the same job-ads index (3-month average) over the seasonally adjusted labor force "
               "(employed / (1 − rate)), 2019 = 100. Dividing by the labor force rather than by the unemployed keeps the two axes "
               "independent, as in the vacancy and unemployment curve. The path is split into 2017–2019, 2020–2021 and since "
-              "2022; each part starts where the one before ends."),
+              "2022. Each part starts where the one before ends."),
             t("Permisos de edificación: viviendas y superficie autorizadas en obras nuevas, sin ampliaciones, según las "
               "estadísticas de edificación del INE (que el Banco Central republica). La lectura compara enero hasta el último "
-              "mes con los mismos meses del año anterior, como el boletín del INE; el gráfico usa sumas de 12 meses. "
+              "mes con los mismos meses del año anterior, como el boletín del INE. El gráfico usa sumas de 12 meses. "
               "Algunos diciembres concentran muchos permisos (más de 24 mil viviendas en 2015, 2022 y 2024, frente a unas "
               "10 mil en un mes típico), así que las sumas de 12 meses saltan cuando entra o sale uno de ellos.",
               "Building permits: dwellings and floor area authorized in new works, without extensions, from INE's building "
               "statistics (republished by the Banco Central). The reading compares January through the latest month with the "
-              "same months a year earlier, as INE's bulletin does; the chart uses 12-month sums. Some Decembers bunch many "
+              "same months a year earlier, as INE's bulletin does. The chart uses 12-month sums. Some Decembers bunch many "
               "permits (more than 24 thousand dwellings in 2015, 2022 and 2024, against about 10 thousand in a typical "
               "month), so 12-month sums jump when one of them enters or leaves the window."),
             t("Subutilización e informalidad vienen de los cuadros estadísticos de la ENE en el sitio del INE (indicadores "
               "complementarios a la tasa de desocupación e informalidad laboral), que Latido descarga cada mañana. Con DO "
               "desocupados, ID iniciadores disponibles, FT fuerza de trabajo, TPI ocupados a tiempo parcial involuntario y FTP "
-              "fuerza de trabajo potencial: SU1 = (DO + ID) / (FT + ID); SU2 suma TPI al numerador; SU3 = (DO + ID + FTP) / "
-              "(FT + ID + FTP); SU4 suma TPI y FTP. La tasa de ocupación informal divide a los ocupados informales por todos los "
+              "fuerza de trabajo potencial: SU1 = (DO + ID) / (FT + ID). SU2 suma TPI al numerador. SU3 = (DO + ID + FTP) / "
+              "(FT + ID + FTP). SU4 suma TPI y FTP. La tasa de ocupación informal divide a los ocupados informales por todos los "
               "ocupados. Una verificación recalcula las tasas con los niveles y compara la desocupación del cuadro con la que "
               "publica la BDE para el mismo trimestre.",
               "Underutilization and informality come from the ENE's statistical tables on INE's website (complementary "
               "indicators to the unemployment rate, and labor informality), which Latido downloads every morning. With DO "
               "unemployed, ID available starters, FT labor force, TPI involuntary part-time workers and FTP potential labor force: "
-              "SU1 = (DO + ID) / (FT + ID); SU2 adds TPI to the numerator; SU3 = (DO + ID + FTP) / (FT + ID + FTP); SU4 adds TPI "
+              "SU1 = (DO + ID) / (FT + ID). SU2 adds TPI to the numerator. SU3 = (DO + ID + FTP) / (FT + ID + FTP). SU4 adds TPI "
               "and FTP. The informal employment rate divides informal employment by all employment. A check rebuilds the rates "
               "from the levels and compares the table's unemployment rate with the one the BDE publishes for the same quarter."),
             t("El empleo por sector suma ocupados formales e informales según la rama de la empresa que les paga (cuadro de "
               "informalidad por rama del INE, desde julio–septiembre de 2017). La productividad aparente divide el PIB "
               "trimestral a precios encadenados por las horas efectivas trabajadas a la semana (ocupados que declararon horas "
-              "por su promedio de horas efectivas, incluidos los ausentes) o por los ocupados, en el trimestre calendario; no "
+              "por su promedio de horas efectivas, incluidos los ausentes) o por los ocupados, en el trimestre calendario. No "
               "se ajusta por la composición del empleo, que explica el salto de 2020 y 2021, cuando se perdieron sobre todo "
               "empleos de baja productividad.",
               "Employment by sector adds formal and informal workers by the sector of the firm that pays them (INE's "
               "informality-by-sector table, from July–September 2017). Apparent productivity divides quarterly GDP at chained "
               "prices by effective weekly hours worked (people who reported hours times their average effective hours, absent "
-              "workers included) or by the number employed, in the calendar quarter; it is not adjusted for the composition of "
+              "workers included) or by the number employed, in the calendar quarter. It is not adjusted for the composition of "
               "employment, which explains the jump in 2020 and 2021, when mostly low-productivity jobs were lost."),
             t("PIB por región: el PIB regional trimestral del Banco Central (volumen encadenado, referencia 2018) no está "
               "desestacionalizado, así que se comparan los últimos cuatro trimestres con los cuatro anteriores. El peso de "
-              "cada región es su PIB a precios corrientes del último año publicado sobre la suma de las dieciséis regiones; "
-              "esa suma excluye los impuestos sobre los productos y lo que no se asigna a una región.",
+              "cada región es su PIB a precios corrientes del último año publicado sobre la suma de las dieciséis regiones. "
+              "Esa suma excluye los impuestos sobre los productos y lo que no se asigna a una región.",
               "GDP by region: the Banco Central's quarterly regional GDP (chained volume, 2018 reference) is not seasonally "
               "adjusted, so the last four quarters are compared with the four before. Each region's share is its GDP at "
-              "current prices in the latest published year over the sum of the sixteen regions; that sum leaves out taxes on "
+              "current prices in the latest published year over the sum of the sixteen regions. That sum leaves out taxes on "
               "products and what is not assigned to a region."),
-            t("Demanda: el ritmo trimestral anualizado usa los volúmenes desestacionalizados del Banco Central; la comparación "
+            t("Demanda: el ritmo trimestral anualizado usa los volúmenes desestacionalizados del Banco Central. La comparación "
               "con un año antes usa las series originales, como las informa el Banco Central. Crecimiento esperado: la "
-              "mediana de la Encuesta de Expectativas Económicas para cada año, por mes de encuesta; el crecimiento efectivo "
+              "mediana de la Encuesta de Expectativas Económicas para cada año, por mes de encuesta. El crecimiento efectivo "
               "de un año compara sus cuatro trimestres con los cuatro del año anterior (serie original).",
-              "Demand: the annualized quarterly pace uses the Banco Central's seasonally adjusted volumes; the comparison with "
+              "Demand: the annualized quarterly pace uses the Banco Central's seasonally adjusted volumes. The comparison with "
               "a year earlier uses the original series, as the Banco Central reports it. Expected growth: the Economic "
-              "Expectations Survey's median for each year, by survey month; a year's actual growth compares its four quarters "
+              "Expectations Survey's median for each year, by survey month. A year's actual growth compares its four quarters "
               "with the previous year's four (original series)."),
             t("Hogares: el ingreso disponible bruto de los hogares e instituciones sin fines de lucro (cuentas nacionales por "
               "sector institucional) se divide en cada trimestre por el deflactor del consumo privado y se comparan los "
@@ -964,19 +962,19 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Tasas ajustadas por edad: la tasa de participación (u ocupación) de cada tramo de edad de la ENE (15–24, 25–34, "
               "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019, como "
               "hace Econvitals con su ajuste por edad. La diferencia con la tasa observada mide el efecto de la composición "
-              "por edad; una verificación comprueba que los seis tramos reproducen la tasa nacional.",
+              "por edad. Una verificación comprueba que los seis tramos reproducen la tasa nacional.",
               "Age-adjusted rates: each ENE age group's participation (or employment) rate (15–24, 25–34, 35–44, 45–54, "
               "55–64, 65 and over) weighted by its average share of the population aged 15 and over in 2019, as Econvitals "
-              "does with its age adjustment. The gap with the actual rate measures the effect of the age mix; a check "
+              "does with its age adjustment. The gap with the actual rate measures the effect of the age mix. A check "
               "confirms that the six groups reproduce the national rate."),
             t("Alza de la desocupación desde su mínimo: la tasa desestacionalizada del INE menos su valor más bajo de los 12 "
               "meses anteriores, en puntos. Sigue la idea de la regla de Sahm, que en Estados Unidos compara el promedio de "
-              "tres meses de la tasa mensual con su mínimo del último año; como la ENE ya promedia tres meses (trimestres "
+              "tres meses de la tasa mensual con su mínimo del último año. Como la ENE ya promedia tres meses (trimestres "
               "móviles), se usa la tasa publicada. El umbral de 0,5 puntos se calibró con datos de Estados Unidos y en Chile "
               "se ha alcanzado con más frecuencia, así que se muestra como referencia, no como pronóstico.",
               "Rise in unemployment from its low: INE's seasonally adjusted rate minus its lowest value in the previous 12 "
               "months, in points. It follows the idea of the Sahm rule, which in the United States compares the three-month "
-              "average of the monthly rate with its low of the past year; since the ENE already averages three months "
+              "average of the monthly rate with its low of the past year. Since the ENE already averages three months "
               "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
               "reached more often in Chile, so it is shown as a reference, not a forecast."),
             t("Gatillo de los giros adicionales: Chile tiene su propia regla en la ley del seguro de cesantía (artículo 25 de "
@@ -1009,7 +1007,7 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               + ("Para corregir esa pérdida de muestra, la tabla de flujos se ajusta a los márgenes: se escala, por ajuste "
                  "proporcional iterativo, hasta que sus filas sumen los ocupados, desocupados e inactivos del primer trimestre "
                  "y sus columnas reproduzcan la composición del segundo, ambos según las muestras completas. Los flujos "
-                 "ajustados reproducen así las tasas de ocupación y de desocupación publicadas; las tasas sin ajustar quedan "
+                 "ajustados reproducen así las tasas de ocupación y de desocupación publicadas. Las tasas sin ajustar quedan "
                  "en los datos del repositorio." if flows_adjusted else "Las tasas no corrigen esa pérdida de muestra."),
               "Labor market flows: with the ENE databases INE publishes, the same people (identifier idrph) are followed across "
               "two moving quarters three months apart (dwellings stay six quarters in the sample). Each rate is the weight, with "
@@ -1019,14 +1017,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               + ("To correct for that loss of sample, the table of flows is margin-adjusted: it is scaled, by iterative "
                  "proportional fitting, until its rows add up to the first quarter's employed, unemployed and inactive and its "
                  "columns reproduce the second quarter's mix, both from the full samples. The adjusted flows thus reproduce "
-                 "the published employment and unemployment rates; the unadjusted rates stay in the repository's data."
+                 "the published employment and unemployment rates. The unadjusted rates stay in the repository's data."
                  if flows_adjusted else "The rates are not corrected for that loss of sample.")),
-            t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
+            t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE. Los "
               "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
               "son niveles sin desestacionalizar, comparados con el mismo trimestre móvil del año anterior. Electricidad y "
               "construcción: la generación eléctrica del Coordinador Eléctrico Nacional y el Imacon de la Cámara Chilena de la "
               "Construcción, tal como los publica la BDE, comparados con el mismo mes del año anterior.",
-              "By sex and category: women's and men's unemployment rates are INE's seasonally adjusted ones; employment by "
+              "By sex and category: women's and men's unemployment rates are INE's seasonally adjusted ones. Employment by "
               "category (wage earners, own-account workers, employers, domestic service and unpaid family workers) is in "
               "unadjusted levels, compared with the same moving quarter a year earlier. Power and construction: the Coordinador "
               "Eléctrico Nacional's power generation and the Cámara Chilena de la Construcción's IMACON, as the BDE publishes "
@@ -1044,12 +1042,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Precios rígidos y flexibles: para cada producto se calcula la proporción de sus cotizaciones comparables que "
               "cambió de precio de un mes al siguiente, sumando todos los meses desde 2024, y la duración implícita de un "
               "precio, −1/ln(1 − frecuencia) meses. Como en el IPC de precios rígidos de la Fed de Atlanta, los productos cuyo "
-              "precio dura más de 4,3 meses son rígidos y el resto flexibles; cada grupo se agrega con las ponderaciones de la "
+              "precio dura más de 4,3 meses son rígidos y el resto flexibles. Cada grupo se agrega con las ponderaciones de la "
               "canasta 2023 y los índices por producto del INE. Los productos sin microdatos quedan fuera.",
               "Sticky and flexible prices: for each product, the share of its comparable quotes whose price changed from one "
               "month to the next, pooling all months since 2024, and the implied duration of a price, −1/ln(1 − frequency) "
               "months. As in the Atlanta Fed's sticky-price CPI, products whose prices last more than 4.3 months are sticky and "
-              "the rest flexible; each group is aggregated with the 2023 basket weights and INE's indices by product. Products "
+              "the rest flexible. Each group is aggregated with the 2023 basket weights and INE's indices by product. Products "
               "without microdata are left out."),
         ]),
         Topic("ipc", t("Dos historias del IPC", "Two CPI histories"), [

@@ -76,24 +76,24 @@ def underutilization_section(d: Data, f: F) -> Section | None:
     rates = Panel(
         t("Desocupación y subutilización", "Unemployment and underutilization"),
         t(f"En {rq}, la tasa de desocupación fue {f.pct(row['unemployment_rate'])} ({f.pp(u_change)} en un año). Si se suma "
-          f"a quienes trabajan a tiempo parcial y quieren más horas, la tasa llega a {f.pct(row['su2'])} (SU2); si se suma la "
+          f"a quienes trabajan a tiempo parcial y quieren más horas, la tasa llega a {f.pct(row['su2'])} (SU2). Si se suma la "
           f"fuerza de trabajo potencial, personas que quieren trabajar pero no buscaron empleo o no podían empezar, llega a "
           f"{f.pct(row['su3'])} (SU3). Con ambas, la subutilización total fue {f.pct(row['su4'])} (SU4), {f.pp(su4_change)} "
           f"en un año.",
           f"In {rq}, the unemployment rate was {f.pct(row['unemployment_rate'])} ({f.pp(u_change)} over the year). Adding "
-          f"people who work part-time and want more hours, the rate reaches {f.pct(row['su2'])} (SU2); adding the potential "
+          f"people who work part-time and want more hours, the rate reaches {f.pct(row['su2'])} (SU2). Adding the potential "
           f"labor force, people who want work but did not search or could not start, it reaches {f.pct(row['su3'])} (SU3). "
           f"With both, total underutilization was {f.pct(row['su4'])} (SU4), {f.pp(su4_change)} over the year."),
         [chart(f, "chart-underutilization", t("% de la fuerza de trabajo (SU3 y SU4: de la fuerza de trabajo ampliada), sin desestacionalizar",
                                               "% of the labor force (SU3 and SU4: of the extended labor force), unadjusted"),
                [(t(es, en), table[key], i + 1) for i, (key, es, en) in enumerate(UNDERUTILIZATION_LINES)], since="2018-01-01")],
         t("Indicadores complementarios del INE (resolución de la OIT de 2013). Todos suman a los iniciadores disponibles, que "
-          "empezarán a trabajar pronto. SU2 agrega a los ocupados a tiempo parcial involuntario; SU3, a la fuerza de trabajo "
-          "potencial y se mide sobre la fuerza de trabajo ampliada (fuerza de trabajo, iniciadores y fuerza potencial); SU4 "
+          "empezarán a trabajar pronto. SU2 agrega a los ocupados a tiempo parcial involuntario. SU3, a la fuerza de trabajo "
+          "potencial y se mide sobre la fuerza de trabajo ampliada (fuerza de trabajo, iniciadores y fuerza potencial). SU4 "
           "agrega a ambos grupos. Compárense trimestres iguales de años distintos.",
           "INE's complementary indicators (the ILO's 2013 resolution). All of them add available starters, who will start a job "
-          "soon. SU2 adds involuntary part-time workers; SU3 adds the potential labor force and is measured over the extended "
-          "labor force (labor force, starters and potential labor force); SU4 adds both groups. Compare the same quarters of "
+          "soon. SU2 adds involuntary part-time workers. SU3 adds the potential labor force and is measured over the extended "
+          "labor force (labor force, starters and potential labor force). SU4 adds both groups. Compare the same quarters of "
           "different years."),
     )
     groups = [("unemployed", "Desocupados", "Unemployed"),
@@ -139,16 +139,16 @@ def hours_panel(d: Data, f: F) -> Panel | None:
     return Panel(
         t("Horas trabajadas", "Hours worked"),
         t(f"En {rq}, las personas ocupadas trabajaron en promedio {f.num(row['hours_effective'])} horas efectivas a la semana, "
-          f"contando a quienes estuvieron ausentes ({moved} horas en un año); sus horas habituales eran {f.num(row['hours_usual'])}.",
+          f"contando a quienes estuvieron ausentes ({moved} horas en un año). Sus horas habituales eran {f.num(row['hours_usual'])}.",
           f"In {rq}, employed people worked an average of {f.num(row['hours_effective'])} effective hours a week, counting those "
-          f"who were absent ({moved} hours over the year); their usual hours were {f.num(row['hours_usual'])}."),
+          f"who were absent ({moved} hours over the year). Their usual hours were {f.num(row['hours_usual'])}."),
         [chart(f, "chart-hours", t("Horas a la semana, promedio de los ocupados", "Hours a week, average of the employed"),
                [(t("Efectivas, con ausentes", "Effective, absent included"), table["hours_effective"], 1),
                 (t("Efectivas, sin ausentes", "Effective, absent excluded"), table["hours_effective_present"], 2),
                 (t("Habituales", "Usual"), table["hours_usual"], 3)], since="2018-01-01", unit="", decimals=1)],
-        t("ENE del INE, cuadro de horas trabajadas. Las horas efectivas son las de la semana de referencia; las habituales, "
+        t("ENE del INE, cuadro de horas trabajadas. Las horas efectivas son las de la semana de referencia. Las habituales, "
           "las de una semana normal. Desde 2024 la jornada legal baja por etapas de 45 a 40 horas (Ley 21.561).",
-          "INE's ENE, hours-worked table. Effective hours are those of the reference week; usual hours, those of a normal "
+          "INE's ENE, hours-worked table. Effective hours are those of the reference week. Usual hours, those of a normal "
           "week. Since 2024 the legal work week has been falling in steps from 45 to 40 hours (Law 21,561)."),
     )
 
@@ -181,11 +181,11 @@ def informality_section(d: Data, f: F) -> Section | None:
                since="2023-01-01", unit="", decimals=0, signed=True)],
         t("Según el INE, tiene un empleo informal quien trabaja como asalariado o en servicio doméstico sin cotizaciones de salud "
           "y pensión por ese empleo, quien trabaja por cuenta propia o es empleador en un negocio del sector informal (sin "
-          "registro en el SII) y todo familiar no remunerado. Serie desde julio–septiembre de 2017; compárense trimestres "
+          "registro en el SII) y todo familiar no remunerado. Serie desde julio–septiembre de 2017. Compárense trimestres "
           "iguales de años distintos.",
           "INE counts as informal anyone who works as an employee or in domestic service without health and pension "
           "contributions from that job, anyone self-employed or an employer in a business of the informal sector (not "
-          "registered with the tax service, SII) and every unpaid family worker. Series from July–September 2017; compare the "
+          "registered with the tax service, SII) and every unpaid family worker. Series from July–September 2017. Compare the "
           "same quarters of different years."),
     )
     return Section("informalidad", t("Informalidad", "Informality"), t(
@@ -214,7 +214,7 @@ def underutilization_row(d: Data, f: F) -> Row | None:
     change = row["su4"] - year_ago(table, "su4", when)
     return Row(t("Subutilización total (SU4)", "Total underutilization (SU4)"), f.pct(row["su4"]), f.rolling_quarter(when),
                f"{f.pp(change)} {t('en un año', 'in a year')}",
-               t("INE; suma tiempo parcial involuntario y fuerza potencial", "INE; adds involuntary part-time and potential labor force"),
+               t("INE. Suma tiempo parcial involuntario y fuerza potencial", "INE. Adds involuntary part-time and potential labor force"),
                d.released(f, "unemployment_nsa", when))
 
 
@@ -308,21 +308,21 @@ def unemployment_rise_panel(d: Data, f: F) -> Panel | None:
         t(f"La tasa de desocupación desestacionalizada de {rq} ({f.pct(float(rate[when]), 1)}) está {f.num(value, 1)} puntos "
           f"{'sobre' if value >= 0 else 'bajo'} su mínimo de los 12 meses anteriores ({f.pct(float(rate[low_when]), 1)}, "
           f"{f.rolling_quarter(low_when)}).{since_es} En Estados Unidos, la regla de Sahm asocia alzas de 0,5 puntos o más con "
-          f"el comienzo de las recesiones; el indicador está {'por sobre' if above else 'por debajo de'} ese umbral.{history_es}",
+          f"el comienzo de las recesiones. El indicador está {'por sobre' if above else 'por debajo de'} ese umbral.{history_es}",
           f"The seasonally adjusted unemployment rate for {rq} ({f.pct(float(rate[when]), 1)}) is {f.num(value, 1)} points "
           f"{'above' if value >= 0 else 'below'} its low of the previous 12 months ({f.pct(float(rate[low_when]), 1)}, "
           f"{f.rolling_quarter(low_when)}).{since_en} In the United States, the Sahm rule links rises of 0.5 points or more "
-          f"with the start of recessions; the indicator is {'above' if above else 'below'} that threshold.{history_en}"),
+          f"with the start of recessions. The indicator is {'above' if above else 'below'} that threshold.{history_en}"),
         [chart(f, "chart-unemployment-rise", t("Desocupación desestacionalizada menos su mínimo de 12 meses, puntos",
                                                "Seasonally adjusted unemployment minus its 12-month low, points"),
                [(t("Alza desde el mínimo", "Rise from the low"), rise, 1)], since="2011-01-01", unit=" pp", rows=24,
                refs=[{"name": t("Umbral de Sahm", "Sahm threshold"), "value": SAHM_THRESHOLD}],
                fmt=lambda x: f.pp(x))],
         t("Cálculo de Latido con la tasa desestacionalizada del INE (trimestres móviles). La regla de Sahm promedia "
-          "tres tasas mensuales; la ENE ya promedia tres meses, así que se usa la tasa publicada. El umbral se calibró con "
+          "tres tasas mensuales. La ENE ya promedia tres meses, así que se usa la tasa publicada. El umbral se calibró con "
           "datos de Estados Unidos.",
           "Latido's calculation with INE's seasonally adjusted rate (moving quarters). The Sahm rule averages three "
-          "monthly rates; the ENE already averages three months, so the published rate is used. The threshold was "
+          "monthly rates. The ENE already averages three months, so the published rate is used. The threshold was "
           "calibrated on US data."),
     )
 
@@ -498,8 +498,8 @@ def prime_age_panel(d: Data, f: F) -> Panel | None:
     if same_2019 is not None:
         parts_es.append(f"{f.pp(value - same_2019)} frente al mismo trimestre de 2019")
         parts_en.append(f"{f.pp(value - same_2019)} against the same quarter of 2019")
-    detail_es = f" ({'; '.join(parts_es)})" if parts_es else ""
-    detail_en = f" ({'; '.join(parts_en)})" if parts_en else ""
+    detail_es = f" ({', '.join(parts_es)})" if parts_es else ""
+    detail_en = f" ({', '.join(parts_en)})" if parts_en else ""
     return Panel(
         t("Empleo de 25 a 54 años", "Prime-age employment"),
         t(f"En {rq}, {f.pct(value, 1)} de las personas de 25 a 54 años tenía empleo{detail_es}. A esas edades la tasa casi no "
@@ -557,17 +557,17 @@ def flows_section(d: Data, f: F) -> Section | None:
             before_en += f" That job-finding rate is the lowest since the {when} quarter."
     sex_es = sex_en = ""
     if {"u_to_e_women", "u_to_e_men"} <= set(table.columns) and latest[["u_to_e_women", "u_to_e_men"]].notna().all():
-        sex_es = (f" Entre las mujeres desocupadas, {f.pct(latest['u_to_e_women'], 1)} encontró empleo; entre los hombres, "
+        sex_es = (f" Entre las mujeres desocupadas, {f.pct(latest['u_to_e_women'], 1)} encontró empleo. Entre los hombres, "
                   f"{f.pct(latest['u_to_e_men'], 1)}.")
-        sex_en = (f" Among unemployed women, {f.pct(latest['u_to_e_women'], 1)} found a job; among men, "
+        sex_en = (f" Among unemployed women, {f.pct(latest['u_to_e_women'], 1)} found a job. Among men, "
                   f"{f.pct(latest['u_to_e_men'], 1)}.")
     low, high, first_year = table["matched_share"].min(), table["matched_share"].max(), table["month"].min().year
     found_es = f"entre {f.pct(low, 0)} y {f.pct(high, 0)} en los pares desde {first_year}"
     found_en = f"between {f.pct(low, 0)} and {f.pct(high, 0)} in the pairs since {first_year}"
     if omitted:
-        found_es += (f"; se omite{'n' if omitted > 1 else ''} {omitted} par{'es' if omitted > 1 else ''} en que se encontró a "
+        found_es += (f". Se omite{'n' if omitted > 1 else ''} {omitted} par{'es' if omitted > 1 else ''} en que se encontró a "
                      f"menos de {f.pct(MIN_MATCHED, 0)}")
-        found_en += f"; {omitted} pair{'s' if omitted > 1 else ''} with fewer than {f.pct(MIN_MATCHED, 0)} found {'are' if omitted > 1 else 'is'} left out"
+        found_en += f". {omitted} pair{'s' if omitted > 1 else ''} with fewer than {f.pct(MIN_MATCHED, 0)} found {'are' if omitted > 1 else 'is'} left out"
     calendar = table.set_index("month")
     loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
             (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]
@@ -594,16 +594,16 @@ def flows_section(d: Data, f: F) -> Section | None:
            if sex_es else []),
         t(f"Cálculo de Latido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
-          f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}); " + (
-              "las tasas están ajustadas a los márgenes, para que reproduzcan las tasas de ocupación y de desocupación "
+          f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}). " + (
+              "Las tasas están ajustadas a los márgenes, para que reproduzcan las tasas de ocupación y de desocupación "
               "publicadas de ambos trimestres." if adjusted else
-              "las tasas no corrigen esa pérdida de muestra, así que sus cambios dicen más que sus niveles."),
+              "Las tasas no corrigen esa pérdida de muestra, así que sus cambios dicen más que sus niveles."),
           f"Latido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
           f"three months apart, weighted with the first one's factor. {f.pct(latest['matched_share'], 0)} of people aged 15 "
-          f"and over were found again ({found_en}); " + (
-              "the rates are margin-adjusted, so that they reproduce the published employment and unemployment rates of both "
+          f"and over were found again ({found_en}). " + (
+              "The rates are margin-adjusted, so that they reproduce the published employment and unemployment rates of both "
               "quarters." if adjusted else
-              "the rates are not corrected for that loss of sample, so their changes say more than their levels.")),
+              "The rates are not corrected for that loss of sample, so their changes say more than their levels.")),
     )
     return Section("flujos", t("Flujos", "Flows"), t(
         "Quiénes pierden y quiénes encuentran empleo, siguiendo a las mismas personas de un trimestre a otro.",

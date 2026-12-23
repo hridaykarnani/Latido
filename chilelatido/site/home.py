@@ -256,10 +256,10 @@ def price_setting_chart(d: Data, f: F, cid: str = "chart-price-setting") -> Char
 
 PRICE_SETTING_NOTE = (
     "Microdatos del IPC del INE: cotizaciones del mismo producto en el mismo local, levantadas en ambos meses, sin "
-    "reemplazos no comparables; sin ponderar. No incluyen arriendo, servicios básicos, educación ni otros productos que "
+    "reemplazos no comparables. Sin ponderar. No incluyen arriendo, servicios básicos, educación ni otros productos que "
     "el INE reserva por secreto estadístico.",
     "INE's CPI microdata: quotes for the same product in the same outlet, collected in both months, without "
-    "non-comparable replacements; unweighted. They leave out rent, utilities, education and other products INE "
+    "non-comparable replacements. Unweighted. They leave out rent, utilities, education and other products INE "
     "withholds for statistical secrecy.",
 )
 
@@ -342,11 +342,11 @@ def policy_reading(d: Data, f: F, facts: dict) -> str:
         what = f.t("anticipaban el movimiento" if matched else f"esperaban {f.pct(expected, 2)} para esa reunión",
                    "had expected the move" if matched else f"had expected {f.pct(expected, 2)} at that meeting")
         if surprise_day == t12:
-            survey = f.t(f"Los operadores encuestados el {f.day(t12)} {what}; preveían {path}.",
-                         f"Traders surveyed on {f.day(t12)} {what}; they saw {path}.")
+            survey = f.t(f"Los operadores encuestados el {f.day(t12)} {what}. Preveían {path}.",
+                         f"Traders surveyed on {f.day(t12)} {what}. They saw {path}.")
         else:
-            survey = f.t(f"Los operadores encuestados el {f.day(surprise_day)} {what}; la última encuesta ({f.day(t12)}) prevé {path}.",
-                         f"Traders surveyed on {f.day(surprise_day)} {what}; the latest survey ({f.day(t12)}) puts the rate at {path}.")
+            survey = f.t(f"Los operadores encuestados el {f.day(surprise_day)} {what}. La última encuesta ({f.day(t12)}) prevé {path}.",
+                         f"Traders surveyed on {f.day(surprise_day)} {what}. The latest survey ({f.day(t12)}) puts the rate at {path}.")
     else:
         survey = f.t(f"La encuesta de operadores del {f.day(t12)} prevé {path}.", f"The traders' survey of {f.day(t12)} puts the rate at {path}.")
     return f.t(
@@ -376,10 +376,10 @@ def q_inflation(d: Data, f: F) -> Panel:
     _, v_core = last(core)
     t_e, v_e = last(d("eee_infl_23m"))
     reading = f.t(
-        f"Los precios al consumidor subieron {f.pct(v_cpi)} en los 12 meses a {f.period(t_cpi, 'MONTHLY')}; la inflación "
+        f"Los precios al consumidor subieron {f.pct(v_cpi)} en los 12 meses a {f.period(t_cpi, 'MONTHLY')}. La inflación "
         f"subyacente, que excluye los precios volátiles, fue {f.pct(v_core)}. Los economistas de la encuesta del Banco "
         f"Central ({f.period(t_e, 'MONTHLY')}) esperan {f.pct(v_e)} a dos años. La meta es 3%.",
-        f"Consumer prices rose {f.pct(v_cpi)} in the 12 months to {f.period(t_cpi, 'MONTHLY')}; core inflation, which "
+        f"Consumer prices rose {f.pct(v_cpi)} in the 12 months to {f.period(t_cpi, 'MONTHLY')}. Core inflation, which "
         f"leaves out volatile prices, was {f.pct(v_core)}. Economists in the Banco Central's survey "
         f"({f.period(t_e, 'MONTHLY')}) expect {f.pct(v_e)} two years out. The target is 3%.",
     ) + pace_sentence(d, f) + cpi_surprise_sentence(d, f)
@@ -519,9 +519,9 @@ def q_activity(d: Data, f: F) -> Panel:
                                                  "Mining IMACEC, seasonally adjusted, 12-month change, %"),
                    [(f.t("Imacec minero, desest.", "Mining IMACEC, s.a."), year_change(mining, "MONTHLY"), 1)],
                    since="2018-01-01", signed=True))],
-        f.t("El Imacec se revisa a medida que llegan las cuentas nacionales trimestrales; Latido guarda cada "
+        f.t("El Imacec se revisa a medida que llegan las cuentas nacionales trimestrales. Latido guarda cada "
             "descarga para evaluar las primeras cifras.",
-            "IMACEC is revised as quarterly GDP arrives; Latido keeps every pull to score first prints."),
+            "IMACEC is revised as quarterly GDP arrives. Latido keeps every pull to score first prints."),
         ("actividad", "", f.t("Más sobre actividad", "More on activity")),
     )
 
@@ -616,8 +616,8 @@ def activity_rows(d: Data, f: F) -> list[Row]:
                              "Daily retail sales (IVDCM), 28-day average"),
                            f.pct(value, signed=True), f.day(when),
                            t("vs. los mismos 28 días de un año antes", "vs the same 28 days a year earlier"),
-                           t("experimental y nominal; puede revisarse significativamente",
-                             "experimental and nominal; may be revised significantly"),
+                           t("experimental y nominal. Puede revisarse significativamente",
+                             "experimental and nominal. It may be revised significantly"),
                            d.released(f, "ivdcm", when)))
     return rows
 
@@ -684,8 +684,8 @@ def labor_rows(d: Data, f: F) -> list[Row]:
               "Formal jobs: unemployment-insurance contributors, 12-month change"),
             f.pct(change, signed=True), f.period(when, "MONTHLY"),
             t(f"{f.num(level / 1e6, 2)} millones de personas", f"{f.num(level / 1e6, 2)} million people"),
-            t("Superintendencia de Pensiones; asalariados privados con contrato",
-              "Superintendencia de Pensiones; private employees with a contract"),
+            t("Superintendencia de Pensiones. Asalariados privados con contrato",
+              "Superintendencia de Pensiones. Private employees with a contract"),
             d.sp_seen(f, when)))
     from chilelatido.site.labor_panels import informality_row
 
@@ -730,8 +730,8 @@ def price_rows(d: Data, f: F) -> list[Row]:
         rows.append(Row(t("Compensación inflacionaria a 2 años (swaps)", "2-year inflation compensation (swaps)"),
                         f.pct(value, 2), f.day(when),
                         f"{f.bp((value - metrics.value_days_ago(comp, 30)) * 100)} {t('en un mes', 'in a month')}",
-                        t("swap en pesos menos swap en UF; incluye premios y el rezago de la UF",
-                          "peso minus UF swap; includes premia and the UF lag"),
+                        t("swap en pesos menos swap en UF. Incluye premios y el rezago de la UF",
+                          "peso minus UF swap. It includes premia and the UF lag"),
                         t("a diario", "daily")))
     return rows
 
@@ -940,8 +940,8 @@ def survey_expectation(d: Data | None, release: str, f: F) -> str:
         if not _ok(value):
             return ""
         other = nonmining.get(survey, float("nan")) if nonmining is not None else float("nan")
-        extra_es = f"; no minero {f.pct(other, 1, signed=True)}" if _ok(other) else ""
-        extra_en = f"; non-mining {f.pct(other, 1, signed=True)}" if _ok(other) else ""
+        extra_es = f", no minero {f.pct(other, 1, signed=True)}" if _ok(other) else ""
+        extra_en = f", non-mining {f.pct(other, 1, signed=True)}" if _ok(other) else ""
         survey_es, survey_en = f.lang.months[survey.month - 1], f.lang.months[survey.month - 1]
         return t(f"EEE de {survey_es}: {f.pct(value, 1, signed=True)} en 12 meses{extra_es}",
                  f"{survey_en} EEE: {f.pct(value, 1, signed=True)} over 12 months{extra_en}")
