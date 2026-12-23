@@ -387,10 +387,74 @@ def groups_section(d: Data, f: F) -> Section | None:
             t("Encuesta Nacional de Empleo del INE (categoría en la ocupación), trimestres móviles sin desestacionalizar.",
               "INE's employment survey (status in employment), unadjusted moving quarters."),
         ))
+    ages_panel, ages_table = unemployment_by_age(d, f)
+    if ages_panel is not None:
+        panels.insert(1 if panels else 0, ages_panel)
     if not panels:
         return None
-    return Section("grupos", t("Por sexo y categoría", "By sex and category"), t(
-        "Cómo se reparte el cambio del mercado laboral.", "How the change in the labor market is shared out."), panels)
+    return Section("grupos", t("Por sexo, edad y categoría", "By sex, age and category"), t(
+        "Cómo se reparte el cambio del mercado laboral.", "How the change in the labor market is shared out."), panels,
+        bars=[ages_table] if ages_table is not None else [])
+
+
+AGE_LABELS = {"15-24": ("15 a 24 años", "15 to 24"), "25-34": ("25 a 34 años", "25 to 34"), "35-44": ("35 a 44 años", "35 to 44"),
+              "45-54": ("45 a 54 años", "45 to 54"), "55-64": ("55 a 64 años", "55 to 64"), "65-Más": ("65 años y más", "65 and over")}
+
+
+def age_unemployment(d: Data) -> pd.DataFrame | None:
+    """Unemployment rate by age group (labor force minus employed, over the labor force), %, by month."""
+    table = d.ene("ages")
+    if table is None:
+        return None
+    frame = table.reset_index().pivot_table(index="month", columns="age", values=["labor_force", "employed"])
+    rates = (frame["labor_force"] - frame["employed"]) / frame["labor_force"] * 100
+    prime = [a for a in PRIME_AGES if a in rates]
+    if len(prime) == len(PRIME_AGES):
+        force = frame["labor_force"][prime].sum(axis=1)
+        rates["25-54"] = (force - frame["employed"][prime].sum(axis=1)) / force * 100
+    return rates.sort_index()
+
+
+def unemployment_by_age(d: Data, f: F):
+    """(panel, bar table) for unemployment by age group from the ENE's age table, or (None, None)."""
+    from chilelatido.site.sections import bar_table
+
+    t = f.t
+    rates = age_unemployment(d)
+    if rates is None or "15-24" not in rates or len(rates) < 13:
+        return None, None
+    when = rates.index[-1]
+    before = when - pd.DateOffset(years=1)
+    rq = f.rolling_quarter(when)
+    young, young_then = float(rates.loc[when, "15-24"]), float(rates["15-24"].get(before, float("nan")))
+    prime_now = float(rates.loc[when, "25-54"]) if "25-54" in rates else float("nan")
+    items = []
+    for age, (es, en) in AGE_LABELS.items():
+        if age not in rates:
+            continue
+        now, then = float(rates.loc[when, age]), float(rates[age].get(before, float("nan")))
+        items.append((t(es, en), now, f"{f.pp(now - then)} {t('en un año', 'in a year')}", age == "15-24"))
+    table = bar_table(f, t(f"Tasa de desocupación por edad, {rq}, %", f"Unemployment rate by age, {rq}, %"), items, signed=False,
+                      fmt=lambda v: f.pct(v), head=[t("Edad", "Age"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
+                      note=t("Cuadro por tramo etario de la ENE del INE, trimestres móviles sin desestacionalizar. En azul, los jóvenes.",
+                             "Age-group table of INE's ENE, unadjusted moving quarters. In blue, young people."))
+    lines = [(t("15 a 24 años", "15 to 24"), rates["15-24"], 1)]
+    if "25-54" in rates:
+        lines.append((t("25 a 54 años", "25 to 54"), rates["25-54"], 2))
+    panel = Panel(
+        t("Desocupación por edad", "Unemployment by age"),
+        t(f"En {rq}, la tasa de desocupación de los jóvenes de 15 a 24 años fue {f.pct(young, 1)} ({f.pp(young - young_then)} "
+          f"en un año), frente a {f.pct(prime_now, 1)} entre las personas de 25 a 54 años.",
+          f"In {rq}, the unemployment rate of young people aged 15 to 24 was {f.pct(young, 1)} ({f.pp(young - young_then)} over "
+          f"the year), against {f.pct(prime_now, 1)} among people aged 25 to 54."),
+        [chart(f, "chart-unemployment-age", t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
+               lines, since="2018-01-01")],
+        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE: desocupados (fuerza de trabajo menos "
+          "ocupados) sobre la fuerza de trabajo de cada tramo. Compárense trimestres iguales de años distintos.",
+          "ChileLatido's calculation from the age-group table of INE's ENE: unemployed (labor force minus employed) over each "
+          "group's labor force. Compare the same quarters of different years."),
+    )
+    return panel, table
 
 
 PRIME_AGES = ["25-34", "35-44", "45-54"]

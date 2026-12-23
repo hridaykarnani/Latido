@@ -161,3 +161,24 @@ def test_prime_age_rate_uses_the_three_middle_groups(tmp_path):
     panel = prime_age_panel(d, F(ES))
     assert panel.reading.startswith("En ago–oct 2026, 75,0% de las personas de 25 a 54 años tenía empleo (−3,0 pp en un año; "
                                     "−5,0 pp frente al mismo trimestre de 2019).")
+
+
+def test_unemployment_by_age_reads_the_young_and_prime_age(tmp_path):
+    from chilelatido.site.labor_panels import unemployment_by_age
+
+    ine = tmp_path / "ine"
+    ine.mkdir()
+    months = pd.date_range("2024-01-01", "2026-10-01", freq="MS")
+    rows = []
+    for month in months:  # synthetic: youth unemployment 20% then 25% in the last year; 8% for everyone else
+        young = 0.25 if month > pd.Timestamp("2025-10-01") else 0.20
+        for age in ["15-24", "25-34", "35-44", "45-54", "55-64", "65-Más"]:
+            rate = young if age == "15-24" else 0.08
+            rows.append({"month": month.strftime("%Y-%m-%d"), "age": age, "population": 2000.0,
+                         "labor_force": 1000.0, "employed": 1000.0 * (1 - rate)})
+    pd.DataFrame(rows).to_csv(ine / "ene_ages.csv", index=False)
+    (tmp_path / "series").mkdir()
+    panel, table = unemployment_by_age(Data(tmp_path / "series"), F(ES))
+    assert panel.reading == ("En ago–oct 2026, la tasa de desocupación de los jóvenes de 15 a 24 años fue 25,0% (+5,0 pp en un "
+                             "año), frente a 8,0% entre las personas de 25 a 54 años.")
+    assert table.rows[0].label == "15 a 24 años" and table.rows[0].highlight and len(table.rows) == 6
