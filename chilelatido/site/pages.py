@@ -94,6 +94,17 @@ class Version:
     extra: dict = field(default_factory=dict)
 
 
+def page_charts(vs: list[Version]):
+    """Every chart on a page, in both languages (home questions and section panels)."""
+    for v in vs:
+        page = v.page
+        panels = list(getattr(page, "questions", []) or [])
+        for section in getattr(page, "sections", []) or []:
+            panels += list(section.panels)
+        for panel in panels:
+            yield from panel.charts
+
+
 def href(prefix: str, slug: str, lang: str, anchor: str = "") -> str:
     """A link from a page at depth ``prefix`` to ``slug``, keeping the language in the query string."""
     path = f"{prefix}{slug}/" if slug else (prefix or "./")
@@ -113,6 +124,7 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "nav_label": f.t("Secciones", "Sections"),
         "on_this_page": f.t("En esta página", "On this page"),
         "headline": f.t("Cifras principales", "Headline numbers"),
+        "download_csv": f.t("Descargar los datos (CSV)", "Download the data (CSV)"),
         "coming_up": f.t("Próximas publicaciones", "Coming up"),
         "just_out": f.t("Recién publicado", "Just out"),
         "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
@@ -277,6 +289,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "ChileLatido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "
               "not those of the institutions that publish the data."),
+            t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con la misma "
+              "ventana que muestra el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
+              "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de ChileLatido. Los "
+              "cierres diarios del IPSA leídos de Yahoo Finance no se ofrecen para descarga.",
+              "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the window the "
+              "chart shows. When reusing them, cite the original source given in the chart's note (for example the Banco "
+              "Central de Chile or INE) and say that the transformations are ChileLatido's. The IPSA's daily closes read from "
+              "Yahoo Finance are not offered for download."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
             t("Un proceso automático consulta las fuentes dos veces al día (alrededor de las 09:15 y las 21:15 en Santiago) y "
@@ -504,6 +524,10 @@ def build(
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "index.html"
         path.write_text(html, encoding="utf-8")
+        for chart in page_charts(vs):
+            if chart.csv:
+                (folder / "datos").mkdir(exist_ok=True)
+                (folder / "datos" / f"{chart.id}.csv").write_text(chart.csv, encoding="utf-8")
         return path
 
     home = write("", "index.html.j2", versions("", lambda code, f: Home(

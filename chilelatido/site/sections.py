@@ -1131,7 +1131,8 @@ def stocks_section(d: Data, f: F) -> Section | None:
         return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
             t("IPSA", "IPSA"), reading,
             [chart(f, "chart-ipsa", title, [("IPSA", daily, 1)],
-                   since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0)],
+                   since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0,
+                   download=d.ipsa_source() != "yahoo")],  # Yahoo's closes may be shown, not passed on
             note,
         )])
     if monthly is None:

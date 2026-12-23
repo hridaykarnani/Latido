@@ -60,6 +60,7 @@ class Chart:
     spec: dict
     table_head: list[str]
     table_rows: list[list[str]]
+    csv: str = ""  # the plotted data for download ("" when there is none or it may not be published)
 
     @property
     def spec_json(self) -> Markup:
@@ -104,11 +105,13 @@ def chart(
     frequency: str = "MONTHLY",
     fmt=None,
     signed: bool = False,
+    download: bool = True,
 ) -> Chart:
     """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars or dots.
 
     ``unit`` follows each value ("%", " pp" or nothing); ``signed`` puts a plus on positive values in the
-    tooltip and labels (never on the axis).
+    tooltip and labels (never on the axis). ``download`` offers the plotted data as a CSV file; turn it off for
+    data that may be shown but not redistributed (licensed market data).
     """
     series_spec, frames = [], {}
     for item in lines:
@@ -125,4 +128,15 @@ def chart(
         parts["refs"] = refs
     fmt = fmt or ((lambda v: f.pct(v, decimals, signed)) if unit == "%" else (lambda v: f.num(v, decimals, signed)))
     head, body = table(f, frames, frequency, rows, fmt)
-    return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body)
+    return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body, csv_text(f, frames) if download else "")
+
+
+def csv_text(f: F, frames: dict[str, pd.Series | None]) -> str:
+    """The plotted window of every series, one column each, dates in ISO format (a dot for decimals)."""
+    present = {k: v for k, v in frames.items() if v is not None and not v.dropna().empty}
+    if not present:
+        return ""
+    joined = pd.concat(present, axis=1, sort=True).sort_index()
+    joined.index = pd.DatetimeIndex(joined.index).strftime("%Y-%m-%d")
+    joined.index.name = f.t("fecha", "date")
+    return joined.round(6).to_csv(lineterminator="\n")

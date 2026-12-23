@@ -15,6 +15,7 @@
       </tbody>
     </table>
   </details>
+  {% if c.csv %}<p class="chart-download"><a href="datos/{{ c.id }}.csv" download>{{ v.s.download_csv }}</a></p>{% endif %}
 </figure>
 {% endmacro %}
 

@@ -199,6 +199,8 @@ main { padding-top: 20px; }
 
 .chart-table { margin-top: 6px; font-size: 12.5px; }
 .chart-table summary { color: var(--text-secondary); cursor: pointer; }
+.chart-download { margin: 4px 0 0; font-size: 12.5px; }
+.chart-download a { color: var(--text-secondary); }
 .chart-table table { border-collapse: collapse; margin-top: 6px; width: 100%; }
 .chart-table th, .chart-table td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--grid); font-weight: 400; }
 .num { font-variant-numeric: tabular-nums; text-align: right !important; }

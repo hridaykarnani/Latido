@@ -196,3 +196,25 @@ def test_build_with_the_committed_data(tmp_path):
         assert 'lang="es"' in page and 'lang="en"' in page
         for spec in re.findall(r'<script type="application/json" class="chart-spec">(.*?)</script>', page, re.S):
             json.loads(spec)
+
+
+def test_charts_offer_their_data_as_csv(tmp_path):
+    root = tmp_path / "series"
+    write_series("cpi_yoy", synthetic_monthly("2017-01-01", [3.0] * 110 + [4.8]), root)
+    site.build(root, tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
+    home = (tmp_path / "out" / "index.html").read_text()
+    links = re.findall(r'<a href="datos/([^"]+\.csv)" download>', home)
+    assert "es-chart-inflation.csv" in links and "en-chart-inflation.csv" in links
+    text = (tmp_path / "out" / "datos" / "es-chart-inflation.csv").read_text().splitlines()
+    assert text[0].startswith("fecha,") and text[-1].endswith(",4.8")
+    english = (tmp_path / "out" / "datos" / "en-chart-inflation.csv").read_text().splitlines()
+    assert english[0].startswith("date,")
+
+
+def test_licensed_ipsa_closes_are_not_offered_for_download(tmp_path):
+    from chilelatido.site.charts import chart
+    from chilelatido.site.fmt import EN, F as Fmt
+
+    s = pd.Series([1.0, 2.0], index=pd.to_datetime(["2026-12-21", "2026-12-22"]))
+    assert chart(Fmt(EN), "x", "t", [("IPSA", s, 1)], since="2026-01-01", download=False).csv == ""
+    assert chart(Fmt(EN), "x", "t", [("IPSA", s, 1)], since="2026-01-01").csv.startswith("date,IPSA")
