@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank."
         type: choice
         options:
           - pull
@@ -29,6 +29,7 @@ on:
           - ene
           - flows
           - cen
+          - bcrp
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -83,7 +84,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -222,6 +223,20 @@ jobs:
           echo "::${level} title=IPSA fund (CMF)::$(sed 's/%/%25/g' cmf.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # EMBIG sovereign spreads (Chile and peers) from BCRPData: once a day, with the morning pull.
+      - name: Update the EMBIG spreads (BCRP)
+        if: always() && (env.TASK == 'bcrp' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_bcrp.py > bcrp.txt 2>&1
+          status=$?
+          set -e
+          cat bcrp.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=EMBIG spreads (BCRP)::$(sed 's/%/%25/g' bcrp.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Pull INE's CPI microdata
         if: always() && (env.TASK == 'ine' || github.event.schedule == '43 6 * * 0')
         continue-on-error: true
@@ -277,7 +292,7 @@ jobs:
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
           CEN_SIP_KEY: ${{ secrets.CEN_SIP_KEY || secrets.CEN_API_KEY || secrets.CNE_API_KEY || secrets.CEN_KEY || secrets.CNE_KEY || secrets.CNE_API || secrets.CEN_API || secrets.COORDINADOR_API_KEY }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt bcrp.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -305,11 +320,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then
