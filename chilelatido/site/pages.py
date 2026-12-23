@@ -1,0 +1,330 @@
+"""Render the site: the home page, five section pages, the calendar and the methods, each in Spanish and English."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
+
+from chilelatido.calendar import MONTHS as MONTHS_ES
+from chilelatido.site.data import ROOT, Data
+from chilelatido.site.fmt import EN, ES, F
+from chilelatido.site.home import Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, tables, tiles, upcoming
+from chilelatido.site.sections import Page, section_pages
+
+SITE_DIR = ROOT / "site"
+REPO = "https://github.com/hridaykarnani/Latido"
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December"]
+
+# The menu: page slug, Spanish label, English label.
+NAV = [
+    ("", "Inicio", "Home"),
+    ("actividad", "Actividad", "Activity"),
+    ("empleo", "Empleo", "Jobs"),
+    ("inflacion", "Inflación", "Inflation"),
+    ("mercados", "Mercados", "Markets"),
+    ("internacional", "Internacional", "International"),
+    ("calendario", "Calendario", "Calendar"),
+    ("metodos", "Métodos", "Methods"),
+]
+
+
+@dataclass
+class NavItem:
+    href: str
+    label: str
+    active: bool
+
+
+@dataclass
+class Home:
+    tiles: list[Tile]
+    upcoming: list[Upcoming]
+    questions: list[Panel]
+    tables: list[Table]
+
+
+@dataclass
+class CalendarMonth:
+    label: str
+    items: list[Upcoming]
+
+
+@dataclass
+class CalendarPage:
+    title: str
+    intro: str
+    months: list[CalendarMonth]
+    note: str
+
+
+@dataclass
+class Topic:
+    id: str
+    title: str
+    paragraphs: list[str]
+
+
+@dataclass
+class MethodsPage:
+    title: str
+    intro: str
+    topics: list[Topic]
+
+
+@dataclass
+class Version:
+    lang: str
+    s: dict
+    nav: list[NavItem]
+    anchor: str  # prefix of in-page ids: "" in Spanish, "en-" in English
+    home: str  # link to the home page in this language
+    page: object = None
+    extra: dict = field(default_factory=dict)
+
+
+def href(prefix: str, slug: str, lang: str, anchor: str = "") -> str:
+    """A link from a page at depth ``prefix`` to ``slug``, keeping the language in the query string."""
+    path = f"{prefix}{slug}/" if slug else (prefix or "./")
+    return path + ("?lang=en" if lang == "en" else "") + anchor
+
+
+def nav(prefix: str, current: str, lang: str) -> list[NavItem]:
+    return [NavItem(href(prefix, slug, lang), es if lang == "es" else en, slug == current) for slug, es, en in NAV]
+
+
+def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
+    stamp = lambda x: f"{f.day(pd.Timestamp(x.date()))}, {x:%H:%M} UTC"  # noqa: E731
+    return {
+        "tagline": f.t("El pulso de la economía chilena", "A running read on the Chilean economy"),
+        "as_of": f.t(f"Datos al {stamp(as_of)}", f"Data as of {stamp(as_of)}") if as_of else "",
+        "as_of_short": f.t(f"Datos al {f.day(pd.Timestamp(as_of.date()))}", f"Data as of {f.day(pd.Timestamp(as_of.date()))}") if as_of else "",
+        "nav_label": f.t("Secciones", "Sections"),
+        "on_this_page": f.t("En esta página", "On this page"),
+        "headline": f.t("Cifras principales", "Headline numbers"),
+        "coming_up": f.t("Próximas publicaciones", "Coming up"),
+        "coming_note": f.t("Del calendario estadístico del Banco Central y la agenda del INE; hora de Santiago cuando la fuente la informa.",
+                           "From the Banco Central's statistical calendar and INE's agenda; times are Santiago time where the source gives them."),
+        "full_calendar": f.t("Calendario completo", "Full calendar"),
+        "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
+        "latest": f.t("Últimos datos", "Latest readings"),
+        "data_table": f.t("Tabla de datos", "Data table"),
+        "th": [f.t("Indicador", "Indicator"), f.t("Último", "Latest"), f.t("Período", "Period"), f.t("Cambio", "Change"),
+               f.t("Publicado", "Released")],
+        "released_note": f.t(
+            "Publicado: fecha de publicación según los calendarios del Banco Central y del INE o, si no figura en ellos, el día en "
+            "que la cifra llegó a la base de datos del Banco Central. Las series de mercado se publican a diario.",
+            "Released: the release date in the Banco Central's and INE's calendars or, where they do not list it, the day the "
+            "figure reached the Banco Central's database. Market series are published daily."),
+        "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores; la tabla de datos debajo los lista.",
+                          "Use the left and right arrow keys to read values; the data table below lists them."),
+        "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica) e "
+                             "Instituto Nacional de Estadísticas. Las transformaciones son de ChileLatido.",
+                             "Sources: Banco Central de Chile (its statistical database, including INE series it republishes) and "
+                             "Instituto Nacional de Estadísticas. Transformations are ChileLatido's own."),
+        "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE. Las tasas en UF son reales. Las estadísticas "
+                            "experimentales del Banco Central pueden revisarse significativamente.",
+                            "Seasonally adjusted series are the Banco Central's and INE's own. Yields in UF are real. Experimental Banco "
+                            "Central statistics may be revised significantly."),
+        "footer_claude": f.t("Claude, el modelo de IA de Anthropic, construye y mantiene este sitio con poca supervisión humana.",
+                             "Claude, Anthropic's AI model, builds and maintains this site with little human supervision."),
+        "code": f.t("Código", "Code"),
+        "built": f.t(f"Página generada el {stamp(now)}", f"Page built {stamp(now)}"),
+        "key_release": f.t("Principal", "Key"),
+    }
+
+
+# ---------------------------------------------------------------- calendar and methods
+
+
+def calendar_page(calendar_path: Path, today, f: F, days: int = 60) -> CalendarPage:
+    items = upcoming(calendar_path, today, f, days=days, limit=None, key_only=False)
+    months: list[CalendarMonth] = []
+    for item in items:
+        when = pd.Timestamp(item.date)
+        label = f"{(MONTHS_ES if f.es else MONTHS_EN)[when.month - 1].capitalize()} {when.year}"
+        if not months or months[-1].label != label:
+            months.append(CalendarMonth(label, []))
+        months[-1].items.append(item)
+    return CalendarPage(
+        f.t("Calendario", "Calendar"),
+        f.t(f"Publicaciones de los próximos {days} días. En negrita, las que mueven las cifras de este sitio.",
+            f"Releases in the next {days} days. In bold, the ones that move the numbers on this site."),
+        months,
+        f.t("Banco Central: calendario estadístico (sin horas). INE: calendario anual y agenda del mes, en hora de Santiago. "
+            "Los nombres de las publicaciones quedan en castellano.",
+            "Banco Central: statistical calendar (no times). INE: yearly calendar and the month's agenda, in Santiago time. "
+            "Release names stay in Spanish."),
+    )
+
+
+def methods_page(f: F) -> MethodsPage:
+    t = f.t
+    topics = [
+        Topic("fuentes", t("Fuentes", "Sources"), [
+            t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
+              "con su API. La BDE también publica series del INE, como el IPC y la Encuesta Nacional de Empleo, y datos de "
+              "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE.",
+              "Almost every series comes from the Banco Central de Chile's statistical database (BDE), read through its API. "
+              "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
+              "The CPI microdata and the yearly release calendar come straight from INE's website."),
+            t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
+              "ChileLatido, no de las instituciones que publican los datos.",
+              "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "
+              "not those of the institutions that publish the data."),
+        ]),
+        Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
+            t("Un proceso automático consulta las fuentes dos veces al día (alrededor de las 09:15 y las 21:15 en Santiago) y "
+              "vuelve a generar el sitio cuando hay datos nuevos. Cada respuesta se guarda tal como llegó antes de "
+              "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
+              "An automated job queries the sources twice a day (around 09:15 and 21:15 in Santiago) and rebuilds the site "
+              "when there is new data. Every response is stored as it arrived before it is transformed, so first prints and "
+              "their revisions can be scored later."),
+        ]),
+        Topic("medidas", t("Cómo se calcula", "How it is computed"), [
+            t("Variación en 12 meses: frente al mismo período del año anterior. Ritmo anualizado de 3 meses: la variación de "
+              "tres meses de una serie desestacionalizada, elevada a un año ((x/x₋₃)⁴ − 1). Las series desestacionalizadas son "
+              "las del Banco Central y del INE; ChileLatido no desestacionaliza por su cuenta.",
+              "12-month change: against the same period a year earlier. 3-month annualized pace: the three-month change of a "
+              "seasonally adjusted series, compounded to a year ((x/x₋₃)⁴ − 1). Seasonally adjusted series are the Banco "
+              "Central's and INE's; ChileLatido does not adjust series itself."),
+            t("Trayectoria de la TPM implícita en swaps: tasas promedio entre plazos sucesivos de los swaps promedio cámara "
+              "(90 y 180 días, 1 y 2 años), con interés simple. Incluyen premios por plazo, así que son una guía, no un pronóstico.",
+              "Swap-implied policy path: average rates between successive tenors of the overnight index swaps (90 and 180 "
+              "days, 1 and 2 years), with simple interest. They include term premia, so they are a guide, not a forecast."),
+            t("Compensación inflacionaria: tasa en pesos menos tasa en UF del mismo plazo (swaps a 2 años, bonos a 10). Incluye "
+              "premios y el rezago de la UF frente al IPC.",
+              "Inflation compensation: the peso yield minus the UF yield of the same maturity (2-year swaps, 10-year bonds). "
+              "It includes premia and the UF's lag behind the CPI."),
+            t("Salarios reales: el índice de remuneraciones del INE dividido por su IPC, en variación de 12 meses. Ventas "
+              "minoristas (IVDCM): promedio de 28 días frente a los mismos 28 días 52 semanas antes, para comparar los mismos "
+              "días de la semana.",
+              "Real wages: INE's wage index divided by its CPI, as a 12-month change. Retail sales (IVDCM): the 28-day average "
+              "against the same 28 days 52 weeks earlier, so the same weekdays are compared."),
+        ]),
+        Topic("sorpresas", t("Sorpresas", "Surprises"), [
+            t("IPC: la variación mensual que publica el INE menos la mediana de la última Encuesta de Operadores Financieros "
+              "del mismo mes, que pregunta por ese mes. Imacec: la variación en 12 meses menos la mediana de la Encuesta de "
+              "Expectativas Económicas del mes siguiente, que pregunta por el mes anterior.",
+              "CPI: INE's monthly change minus the median of the last traders' survey (EOF) of the same month, which asks "
+              "about that month. IMACEC: the 12-month change minus the median of the following month's economists' survey "
+              "(EEE), which asks about the month before."),
+        ]),
+        Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
+            t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "
+              "es comparable cuando se levantó en dos meses seguidos, con precio en ambos, sin reemplazo no comparable y con la "
+              "misma cantidad y unidad. Cada mes se cuenta la proporción de cotizaciones comparables que subió, bajó o cambió, "
+              "y la mediana del cambio absoluto entre las que cambiaron. No se pondera por la canasta.",
+              "INE publishes, with a lag, the prices it collects for the CPI: one row per outlet, variety and month. A quote is "
+              "comparable when it was collected in two consecutive months, with a price in both, no non-comparable replacement, "
+              "and the same quantity and unit. Each month counts the share of comparable quotes that rose, fell or changed, "
+              "and the median absolute change among those that changed. It is not weighted by the basket."),
+        ]),
+        Topic("ipc", t("Dos historias del IPC", "Two CPI histories"), [
+            t("El INE y el Banco Central empalman de forma distinta las canastas anteriores del IPC. Cada gráfico indica cuál usa: "
+              "la serie empalmada del INE para el IPC total y el SAE, y el empalme de la canasta 2023 del Banco Central para el "
+              "IPC sin volátiles.",
+              "INE and the Banco Central splice earlier CPI baskets differently. Each chart says which it uses: INE's spliced "
+              "series for headline CPI and SAE, and the Banco Central's 2023-basket splice for CPI excluding volatile items."),
+        ]),
+        Topic("encuestas", t("Encuestas y fechas", "Surveys and dates"), [
+            t("Las encuestas de expectativas se fechan por su ronda: cada número se compara con la ronda anterior y se indica "
+              "cuándo se levantó. Las tasas de la ENE son trimestres móviles fechados por su último mes.",
+              "Expectation surveys are dated by round: each number is compared with the previous round and the survey date is "
+              "given. ENE rates are rolling quarters dated by their last month."),
+            t("La columna Publicado de las tablas toma la fecha de los calendarios del Banco Central y del INE, según el período "
+              "de referencia de cada cifra. Si la publicación no figura en ellos, usa el día en que la cifra apareció por "
+              "primera vez en la base de datos del Banco Central.",
+              "The Released column of the tables takes the date from the Banco Central's and INE's calendars, matched by each "
+              "figure's reference period. Where a release is not listed there, it uses the day the figure first appeared in "
+              "the Banco Central's database."),
+        ]),
+        Topic("autoria", t("Quién lo hace", "Who makes it"), [
+            t("ChileLatido sigue el modelo de Econvitals, de Jason Furman. Claude, el modelo de IA de Anthropic, escribe el "
+              "código, revisa los datos y redacta los textos con poca supervisión humana. Los errores pueden ocurrir: ante "
+              "cualquier duda, la fuente oficial manda.",
+              "ChileLatido follows the model of Jason Furman's Econvitals. Claude, Anthropic's AI model, writes the code, checks "
+              "the data and drafts the text with little human supervision. Mistakes can happen: when in doubt, the official "
+              "source wins."),
+            t(f"El código es abierto: {REPO}.", f"The code is open: {REPO}."),
+        ]),
+    ]
+    return MethodsPage(t("Métodos", "Methods"), t("De dónde vienen los datos y cómo se calcula cada medida.",
+                                                    "Where the data come from and how each measure is computed."), topics)
+
+
+# ---------------------------------------------------------------- render
+
+
+def _env() -> Environment:
+    env = Environment(
+        loader=FileSystemLoader(SITE_DIR / "templates"),
+        autoescape=select_autoescape(["html", "j2"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.globals["href"] = href
+    return env
+
+
+def build(
+    series_root: str | Path,
+    out_dir: str | Path,
+    *,
+    now: datetime | None = None,
+    calendar_path: str | Path | None = None,
+) -> Path:
+    """Render every page under ``out_dir``: index.html and <slug>/index.html, each with both languages."""
+    now = now or datetime.now(timezone.utc)
+    calendar_path = Path(calendar_path) if calendar_path is not None else ROOT / "registry" / "calendar.csv"
+    d = Data(series_root, calendar_path)
+    as_of = datetime.fromisoformat(d.as_of()) if d.as_of() else None
+    env = _env()
+    assets = {
+        "css": Markup((SITE_DIR / "static" / "style.css").read_text(encoding="utf-8")),
+        "js": Markup((SITE_DIR / "static" / "charts.js").read_text(encoding="utf-8")),
+    }
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    fs = {"es": F(ES, today=now.date()), "en": F(EN, today=now.date())}
+    sections = {code: section_pages(d, f) for code, f in fs.items()}
+
+    def versions(slug: str, page_for) -> list[Version]:
+        prefix = "../" if slug else ""
+        return [Version(code, strings(f, as_of, now), nav(prefix, slug, code), "" if code == "es" else "en-",
+                        href(prefix, "", code), page_for(code, f)) for code, f in fs.items()]
+
+    def write(slug: str, template: str, vs: list[Version], title: str, description: str) -> Path:
+        html = env.get_template(template).render(versions=vs, title=title, description=description,
+                                                 prefix="../" if slug else "", **assets)
+        folder = out / slug if slug else out
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "index.html"
+        path.write_text(html, encoding="utf-8")
+        return path
+
+    home = write("", "index.html.j2", versions("", lambda code, f: Home(
+        tiles(d, f), upcoming(calendar_path, now.date(), f),
+        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f))),
+        "ChileLatido: el pulso de la economía chilena",
+        "La economía chilena de un vistazo: actividad, empleo, inflación y el Banco Central, con datos oficiales "
+        "actualizados cada día. In Spanish and English.")
+
+    for i, page in enumerate(sections["es"]):
+        write(page.slug, "section.html.j2", versions(page.slug, lambda code, f, i=i: sections[code][i]),
+              f"{page.title} · ChileLatido", page.intro)
+    write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f)),
+          "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
+    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f)),
+          "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    return home
+
+
+__all__ = ["build", "calendar_page", "methods_page", "nav", "href", "Page"]

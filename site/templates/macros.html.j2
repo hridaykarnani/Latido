@@ -1,0 +1,86 @@
+{% macro figure(c, v) %}
+<figure class="chart">
+  <figcaption>{{ c.title }}</figcaption>
+  <div class="chart-legend"></div>
+  <div class="chart-body" id="{{ c.id }}" tabindex="0" role="img" aria-label="{{ c.title }}. {{ v.s.chart_hint }}"></div>
+  <script type="application/json" class="chart-spec">{{ c.spec_json }}</script>
+  <details class="chart-table">
+    <summary>{{ v.s.data_table }}</summary>
+    <table>
+      <thead><tr>{% for h in c.table_head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in c.table_rows %}
+        <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num">{{ cell }}</td>{% endif %}{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</figure>
+{% endmacro %}
+
+{% macro panel(p, v, prefix, heading="h3") %}
+<article class="q-card">
+  <{{ heading }}>{{ p.title }}</{{ heading }}>
+  {% if p.reading %}<p class="reading">{{ p.reading }}</p>{% endif %}
+  {% for c in p.charts %}{{ figure(c, v) }}{% endfor %}
+  {% if p.footnote %}<p class="footnote">{{ p.footnote }}</p>{% endif %}
+  {% if p.link %}<p class="more"><a href="{{ href(prefix, p.link[0], v.lang, ('#' ~ v.anchor ~ p.link[1]) if p.link[1] else '') }}">{{ p.link[2] }} →</a></p>{% endif %}
+</article>
+{% endmacro %}
+
+{% macro readings(t, v) %}
+<div class="t-card">
+  <h3>{{ t.title }}</h3>
+  <table class="readings">
+    <thead><tr><th scope="col">{{ v.s.th[0] }}</th><th scope="col" class="num">{{ v.s.th[1] }}</th><th scope="col">{{ v.s.th[2] }}</th><th scope="col">{{ v.s.th[3] }}</th><th scope="col">{{ v.s.th[4] }}</th></tr></thead>
+    <tbody>
+    {% for r in t.rows %}
+      <tr>
+        <th scope="row">{{ r.label }}{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</th>
+        <td class="num">{{ r.value }}</td>
+        <td>{{ r.period }}</td>
+        <td>{{ r.change }}</td>
+        <td class="released" data-label="{{ v.s.th[4] }}:">{{ r.released }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro grid(g) %}
+<div class="t-card grid-card">
+  <h3>{{ g.title }}</h3>
+  <div class="scroll-x">
+  <table class="grid">
+    <thead><tr>{% for h in g.head %}<th scope="col"{% if not loop.first %} class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in g.rows %}
+      <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num">{{ cell }}</td>{% endif %}{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if g.note %}<p class="footnote">{{ g.note }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro bars(b) %}
+<div class="t-card bar-card">
+  <h3>{{ b.title }}</h3>
+  <table class="bars">
+    <thead><tr><th scope="col">{{ b.head[0] }}</th><th scope="col" class="num">{{ b.head[1] }}</th><th scope="col" class="bar-col"><span class="visually-hidden">{{ b.head[1] }}</span></th><th scope="col">{{ b.head[2] }}</th></tr></thead>
+    <tbody>
+    {% for r in b.rows %}
+      <tr{% if r.highlight %} class="highlight"{% endif %}>
+        <th scope="row">{{ r.label }}</th>
+        <td class="num">{{ r.value }}</td>
+        <td class="bar-col" aria-hidden="true"><span class="track"><span class="zero" style="left: {{ b.zero }}%"></span><span class="bar{% if r.negative %} neg{% endif %}" style="left: {{ r.left }}%; width: {{ r.width }}%"></span></span></td>
+        <td class="period">{{ r.period }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if b.note %}<p class="footnote">{{ b.note }}</p>{% endif %}
+</div>
+{% endmacro %}

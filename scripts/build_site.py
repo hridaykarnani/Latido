@@ -1,7 +1,9 @@
-"""Build the ChileLatido front page from data/series into one self-contained HTML file.
+"""Build the ChileLatido site from data/series, data/ine and registry/calendar.csv.
 
 Usage:  python scripts/build_site.py [--out _site] [--series-dir data/series]
-No network access: it reads only the tidy files that the bde workflow commits.
+Writes index.html and one folder per section (actividad/, empleo/, inflacion/, mercados/,
+internacional/, calendario/, metodos/), each page self-contained and in both languages.
+No network access: it reads only the files that the bde workflow commits.
 """
 
 from __future__ import annotations

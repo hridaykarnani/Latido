@@ -1,0 +1,20 @@
+{% extends "base.html.j2" %}
+{% block content scoped %}
+{% set p = v.page %}
+<header class="page-head">
+  <h1>{{ p.title }}</h1>
+  <p class="lede">{{ p.intro }}</p>
+</header>
+
+{% for month in p.months %}
+<section class="page-section cal-month" aria-labelledby="{{ v.anchor }}cal-{{ loop.index }}">
+  <h2 id="{{ v.anchor }}cal-{{ loop.index }}">{{ month.label }}</h2>
+  <ul class="up-list cal-list">
+  {% for u in month.items %}
+    <li{% if u.key %} class="key"{% endif %}><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name" lang="es">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+<p class="footnote">{{ p.note }}</p>
+{% endblock %}

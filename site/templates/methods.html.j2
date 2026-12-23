@@ -1,0 +1,21 @@
+{% extends "base.html.j2" %}
+{% block content scoped %}
+{% set p = v.page %}
+<header class="page-head">
+  <h1>{{ p.title }}</h1>
+  <p class="lede">{{ p.intro }}</p>
+  <nav class="subnav" aria-label="{{ v.s.on_this_page }}">
+    <ul>
+    {% for topic in p.topics %}<li><a href="#{{ v.anchor }}{{ topic.id }}">{{ topic.title }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+</header>
+<div class="prose">
+{% for topic in p.topics %}
+<section id="{{ v.anchor }}{{ topic.id }}" aria-labelledby="{{ v.anchor }}h-{{ topic.id }}">
+  <h2 id="{{ v.anchor }}h-{{ topic.id }}">{{ topic.title }}</h2>
+  {% for para in topic.paragraphs %}<p>{{ para }}</p>{% endfor %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

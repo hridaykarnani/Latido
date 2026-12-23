@@ -1,0 +1,128 @@
+"""Chart specs for site/static/charts.js, their data tables, and tile sparklines."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+import pandas as pd
+from markupsafe import Markup
+
+from chilelatido.site.fmt import F
+
+
+def sparkline(series: pd.Series | None, points: int = 24) -> Markup:
+    """A static trend line for a stat tile: history in the de-emphasis ink, last point accented."""
+    if series is None:
+        return Markup("")
+    values = series.dropna().tail(points)
+    if len(values) < 2:
+        return Markup("")
+    w, h, pad = 120.0, 32.0, 4.0
+    lo, hi = float(values.min()), float(values.max())
+    span = hi - lo or 1.0
+    xs = [pad + i * (w - 2 * pad) / (len(values) - 1) for i in range(len(values))]
+    ys = [h - pad - (v - lo) / span * (h - 2 * pad) for v in values]
+    path = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y) in enumerate(zip(xs, ys)))
+    return Markup(
+        f'<svg class="spark" viewBox="0 0 {w:.0f} {h:.0f}" aria-hidden="true" focusable="false">'
+        f'<path d="{path}" class="spark-line"/>'
+        f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="3" class="spark-dot"/></svg>'
+    )
+
+
+def points(series: pd.Series | None, since: str) -> list[list]:
+    if series is None:
+        return []
+    s = series.dropna()
+    s = s[s.index >= pd.Timestamp(since)]
+    return [[t.strftime("%Y-%m-%d"), round(float(v), 4)] for t, v in s.items()]
+
+
+def steps(series: pd.Series | None, since: str) -> list[list]:
+    """A step series reduced to its change points, plus the first and last days."""
+    if series is None:
+        return []
+    s = series.dropna()
+    s = s[s.index >= pd.Timestamp(since)]
+    if s.empty:
+        return []
+    keep = s[(s.diff().fillna(1) != 0)]
+    keep = pd.concat([keep, s.iloc[[-1]]])
+    keep = keep[~keep.index.duplicated()]
+    return [[t.strftime("%Y-%m-%d"), round(float(v), 4)] for t, v in keep.items()]
+
+
+@dataclass
+class Chart:
+    id: str
+    title: str
+    spec: dict
+    table_head: list[str]
+    table_rows: list[list[str]]
+
+    @property
+    def spec_json(self) -> Markup:
+        # Safe inside <script type="application/json">: escape the characters that could close it.
+        text = json.dumps(self.spec, ensure_ascii=False, separators=(",", ":"))
+        return Markup(text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+def table(f: F, frames: dict[str, pd.Series | None], frequency: str, rows: int, fmt) -> tuple[list[str], list[list[str]]]:
+    """Most recent rows first; daily series show month-end values."""
+    present = {k: v for k, v in frames.items() if v is not None and not v.dropna().empty}
+    head = [f.t("Período", "Period")]
+    if not present:
+        return head, []
+    joined = pd.concat(present, axis=1).sort_index()
+    label_freq = frequency
+    if frequency == "DAILY":
+        joined = joined.groupby(joined.index.to_period("M")).last()
+        joined.index = joined.index.to_timestamp()
+        label_freq = "MONTHLY"
+    joined = joined.tail(rows).iloc[::-1]
+    body = [[f.period(t, label_freq), *[fmt(v) for v in row]] for t, row in zip(joined.index, joined.to_numpy())]
+    return head + list(present.keys()), body
+
+
+def spec(f: F, **parts) -> dict:
+    return {"lang": f.lang.code, **parts}
+
+
+def chart(
+    f: F,
+    cid: str,
+    title: str,
+    lines: list[tuple],
+    *,
+    since: str,
+    unit: str = "%",
+    decimals: int = 1,
+    xfmt: str = "month",
+    refs: list[dict] | None = None,
+    rows: int = 24,
+    frequency: str = "MONTHLY",
+    fmt=None,
+    signed: bool = False,
+) -> Chart:
+    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars or dots.
+
+    ``unit`` follows each value ("%", " pp" or nothing); ``signed`` puts a plus on positive values in the
+    tooltip and labels (never on the axis).
+    """
+    series_spec, frames = [], {}
+    for item in lines:
+        name, data, slot = item[:3]
+        kind = item[3] if len(item) > 3 else "line"
+        pts = steps(data, since) if kind == "step" else points(data, since)
+        series_spec.append({"name": name, "slot": slot, "kind": kind, "points": pts})
+        frames[name] = data[data.index >= pd.Timestamp(since)] if data is not None else None
+    y = {"unit": unit, "decimals": decimals}
+    if signed:
+        y["signed"] = True
+    parts = {"y": y, "xfmt": xfmt, "series": series_spec}
+    if refs:
+        parts["refs"] = refs
+    fmt = fmt or ((lambda v: f.pct(v, decimals, signed)) if unit == "%" else (lambda v: f.num(v, decimals, signed)))
+    head, body = table(f, frames, frequency, rows, fmt)
+    return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body)

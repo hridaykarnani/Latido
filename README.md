@@ -1,80 +1,32 @@
 # ChileLatido
 
-A running read on the Chilean economy, modeled on Jason Furman's Econvitals. The plan is in `docs/plan.md`; instructions for Claude Code are in `CLAUDE.md`.
+**ChileLatido** is a running read on the Chilean economy (*el pulso de la economía chilena*), modeled on Jason Furman's [Econvitals](https://econvitals.org). It follows activity, jobs, inflation, the Banco Central, markets and how Chile compares with its neighbors, in Spanish and English.
 
-## How it runs
+**Site:** https://hridaykarnani.github.io/Latido/
 
-1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE twice a day (09:17 and 21:17 in Santiago in summer), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
-2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
-3. **Publish.** When data change, the `site` workflow rebuilds the front page (`scripts/build_site.py`) and publishes it with GitHub Pages. The page is in Spanish by default, with a button for English (`#en` links straight to it).
-4. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar and INE's agenda. On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`.
+## Built mostly by Claude
 
-The front page shows a curated set: twelve tiles, the four questions and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
+Claude, Anthropic's AI model, does most of the work on this project with little human supervision: it writes the code, pulls and checks the data, designs the charts and drafts the text on the site. A person sets the direction and looks over the results from time to time. Mistakes are possible; when in doubt, the official source wins.
 
-## One-time setup on GitHub
+## Public data only
 
-1. **Token.** Settings > Secrets and variables > Actions > New repository secret, named `BCCHAPI_TOKEN`.
-2. **Private archive.**
-   - Create a private repository named `latido-vintages`, with a README so it is not empty.
-   - Create a fine-grained personal access token (Settings > Developer settings > Personal access tokens > Fine-grained tokens) with access to that repository only and Contents set to Read and write.
-   - Save it in this repository as the secret `VINTAGES_TOKEN`. To use another name for the archive, set the repository variable `VINTAGES_REPO` to `owner/name`.
-3. **Pages.** Settings > Pages > Build and deployment > Source: GitHub Actions. The site appears at `https://<owner>.github.io/Latido/`.
+Every number on the site comes from public sources:
 
-## Running things by hand
+- **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
+- **Instituto Nacional de Estadísticas (INE)**: the CPI price microdata and the yearly release calendar.
 
-- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
-- Actions > site > Run workflow: rebuild and publish the page.
-- Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
+The transformations (growth rates, averages, comparisons, surprises) are ChileLatido's own, not those of the institutions that publish the data.
 
-## On your computer
+## What it shows
 
-1. Install (Python 3.11 or later):
+- **Home:** twelve headline numbers, upcoming releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
+- **Sections:** Activity, Jobs, Inflation, Markets, International, Calendar and Methods.
+- **House measures:** how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages.
 
-   ```bash
-   python -m venv .venv && source .venv/bin/activate
-   pip install -e ".[dev]"
-   ```
+## How it works
 
-2. Put your BDE API Key Token in the environment, never in code or chat:
+GitHub Actions pull the data twice a day, store each raw response before transforming it, and rebuild the site on GitHub Pages. The code is Python with offline tests. Its layout follows Econvitals' replication repository: shared data readers, then the measures built on them.
 
-   ```bash
-   export BCCHAPI_TOKEN="paste-token-here"   # add this line to ~/.zshrc to keep it
-   ```
+## En español
 
-   Or copy `.env.example` to `.env` (git ignores it), paste the token there, and run `set -a; source .env; set +a`.
-
-3. Useful commands:
-
-   ```bash
-   python scripts/smoke_test.py                       # check the token
-   python scripts/pull_registry.py                    # update data/series and the local archive
-   python scripts/build_site.py --out _site           # build the page into _site/index.html
-   python scripts/find_series.py imacec "no minero"   # search the catalog
-   python scripts/add_series.py KEY CODE --indicator "Name" --block activity   # add a registry row
-   pytest -q                                          # offline tests
-   ```
-
-## Token facts
-
-- Free. Enable the API once in the BDE, then copy the token from Mi Cuenta > Apikey Token.
-- Valid one year from when you enabled the API. "Renovar Token" renews it; "Extender fecha expiración" extends it. When it expires, update the `BCCHAPI_TOKEN` secret.
-- Limit: 5 distinct series per second per account, no daily cap.
-- Reuse of the data is allowed with credit to the Banco Central de Chile, stating that transformations are yours.
-
-## Layout
-
-```text
-chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
-                    tidy.py (data/series files), metrics.py (growth rates, labels), site.py (front page),
-                    calendar.py (release calendar), ine.py (INE listings, CPI microdata), web.py (official pages)
-scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
-                    pull_ine_cpi, build_site, inspect_source, gh_notice, check_no_secrets
-site/               templates/index.html.j2, static/style.css, static/charts.js
-registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv
-data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
-data/ine/           cpi_price_changes.csv and the source record of the microdata it came from
-data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
-.github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
-tests/              offline tests and synthetic fixtures
-docs/plan.md        the plan
-```
+ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile y del INE, en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.

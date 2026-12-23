@@ -1,8 +1,8 @@
-/* ChileLatido charts. Each figure carries a JSON spec; this draws it as SVG at the
-   container's width. Kinds: line, step (policy rate), dots (survey medians) and segments
-   (swap-implied path). One y-axis, a legend for two or more series, end labels, dashed
-   reference lines, and a crosshair with a tooltip on hover and on keyboard focus.
-   Names are inserted with textContent only. */
+/* ChileLatido charts and language. Each figure carries a JSON spec; this draws it as SVG at the
+   container's width. Kinds: line, step (policy rates), bars (rounded at the data end, square at
+   zero), dots (survey medians) and segments (swap-implied path). One y-axis, a legend for two or
+   more series, end labels, dashed reference lines, and a crosshair with a tooltip on hover and on
+   keyboard focus. Names are inserted with textContent only. */
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
@@ -10,6 +10,7 @@
     en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
   };
+  var QUARTERS_ES = ["1er", "2º", "3er", "4º"];
   var LOCALES = { en: "en-US", es: "es-CL" };
   var DAY = 86400000;
   var HEIGHT = 220;
@@ -29,15 +30,21 @@
     var d = new Date(t);
     var month = (MONTHS[lang] || MONTHS.en)[d.getUTCMonth()];
     if (kind === "month") return month + " " + d.getUTCFullYear();
+    if (kind === "quarter") {
+      var q = Math.floor(d.getUTCMonth() / 3);
+      return lang === "es" ? QUARTERS_ES[q] + " trim. " + d.getUTCFullYear() : "Q" + (q + 1) + " " + d.getUTCFullYear();
+    }
     return lang === "es" ? d.getUTCDate() + " " + month + " " + d.getUTCFullYear()
                          : month + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
   }
-  function fmtVal(v, y, lang) {
+  // Values: the locale's separators, a true minus, and a plus on positive values where the chart asks for it.
+  function fmtVal(v, y, lang, axis) {
     if (v === null || v === undefined || isNaN(v)) return "\u2013";
     var text = Math.abs(v).toLocaleString(LOCALES[lang] || "en-US",
       { minimumFractionDigits: y.decimals, maximumFractionDigits: y.decimals });
     var zero = !/[1-9]/.test(text);
-    return (v < 0 && !zero ? "\u2212" : "") + text + (y.unit || "");
+    var sign = zero ? "" : v < 0 ? "\u2212" : (y.signed && !axis ? "+" : "");
+    return sign + text + (y.unit || "");
   }
   function niceTicks(lo, hi, count) {
     var span = hi - lo;
@@ -50,6 +57,10 @@
       ticks.push(Math.round(v / step) * step);
     }
     return ticks;
+  }
+  function niceDecimals(ticks) {
+    var step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1;
+    return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
   }
 
   function normalize(spec) {
@@ -84,6 +95,19 @@
     return gap <= tol ? best : null;
   }
 
+  // A bar from the zero line to its value: square at zero, rounded (up to 4px) at the data end.
+  function barPath(x, w, yZero, yValue) {
+    var h = Math.abs(yValue - yZero);
+    var r = Math.min(4, w / 2, h);
+    var x0 = x - w / 2, x1 = x + w / 2;
+    if (yValue <= yZero) { // positive: rounded on top
+      return "M" + x0 + "," + yZero + "V" + (yValue + r) + "Q" + x0 + "," + yValue + " " + (x0 + r) + "," + yValue +
+             "H" + (x1 - r) + "Q" + x1 + "," + yValue + " " + x1 + "," + (yValue + r) + "V" + yZero + "Z";
+    }
+    return "M" + x0 + "," + yZero + "V" + (yValue - r) + "Q" + x0 + "," + yValue + " " + (x0 + r) + "," + yValue +
+           "H" + (x1 - r) + "Q" + x1 + "," + yValue + " " + x1 + "," + (yValue - r) + "V" + yZero + "Z";
+  }
+
   function draw(figure) {
     var body = figure.querySelector(".chart-body");
     var legend = figure.querySelector(".chart-legend");
@@ -98,6 +122,7 @@
     var refs = spec.refs || [];
     var width = Math.max(body.clientWidth, 260);
     var plotW = width - M.left - M.right, plotH = HEIGHT - M.top - M.bottom;
+    var hasBars = series.some(function (s) { return s.kind === "bars"; });
 
     // Domains.
     var times = [], values = [];
@@ -108,7 +133,20 @@
       });
     });
     refs.forEach(function (r) { values.push(r.value); });
+    if (hasBars) values.push(0);
     var x0 = Math.min.apply(null, times), x1 = Math.max.apply(null, times);
+    var spacing = 0;
+    if (hasBars) {
+      var barTimes = [];
+      series.forEach(function (s) { if (s.kind === "bars") s.pts.forEach(function (p) { barTimes.push(p.t); }); });
+      barTimes.sort(function (a, b) { return a - b; });
+      var gaps = [];
+      for (var g = 1; g < barTimes.length; g++) if (barTimes[g] > barTimes[g - 1]) gaps.push(barTimes[g] - barTimes[g - 1]);
+      gaps.sort(function (a, b) { return a - b; });
+      spacing = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 30 * DAY;
+      x0 -= spacing / 2;
+      x1 += spacing / 2;
+    }
     var ticksY = niceTicks(Math.min.apply(null, values), Math.max.apply(null, values), 4);
     var y0 = ticksY[0], y1 = ticksY[ticksY.length - 1];
     function X(t) { return M.left + (t - x0) / (x1 - x0 || 1) * plotW; }
@@ -117,10 +155,11 @@
     var svg = el("svg", { viewBox: "0 0 " + width + " " + HEIGHT, height: HEIGHT, "aria-hidden": "true" }, body);
 
     // Grid and y labels.
+    var axisY = { unit: y.unit, decimals: niceDecimals(ticksY) };
     ticksY.forEach(function (v) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(v), y2: Y(v), "class": v === 0 ? "base-line" : "grid-line" }, svg);
       var label = el("text", { x: M.left - 8, y: Y(v) + 4, "text-anchor": "end" }, svg);
-      label.textContent = fmtVal(v, { unit: y.unit, decimals: niceDecimals(ticksY) }, lang);
+      label.textContent = fmtVal(v, axisY, lang, true).replace(/\s+pp$/, "");
     });
     if (y0 > 0 || y1 < 0) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: M.top + plotH, y2: M.top + plotH, "class": "base-line" }, svg);
@@ -142,13 +181,25 @@
     refs.forEach(function (r) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(r.value), y2: Y(r.value), "class": "ref-line" }, svg);
       var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
-      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang);
+      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true);
     });
 
-    // Series.
+    // Series: bars first, so lines sit on top of them.
     var ends = [];
-    series.forEach(function (s) {
+    var ordered = series.filter(function (s) { return s.kind === "bars"; })
+      .concat(series.filter(function (s) { return s.kind !== "bars"; }));
+    ordered.forEach(function (s) {
       var d = "";
+      if (s.kind === "bars") {
+        var w = Math.max(1.5, Math.min(28, spacing / (x1 - x0) * plotW * 0.7));
+        s.pts.forEach(function (p) {
+          if (p.v === null || isNaN(p.v)) return;
+          el("path", { d: barPath(X(p.t), w, Y(0), Y(p.v)), "class": "bar-mark fill-" + s.slot }, svg);
+        });
+        var lastBar = s.pts[s.pts.length - 1];
+        ends.push({ x: X(lastBar.t) + w / 2, y: Y(lastBar.v), v: lastBar.v, slot: s.slot, force: true, bar: true });
+        return;
+      }
       if (s.kind === "line") {
         s.pts.forEach(function (p, i) { d += (i ? "L" : "M") + X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1); });
       } else if (s.kind === "step") {
@@ -178,11 +229,11 @@
     ends.sort(function (a, b) { return a.slot - b.slot; });
     var placed = [];
     ends.forEach(function (e) {
-      if (e.x < M.left + plotW - 2) return; // ends before the right edge: the tooltip carries it
+      if (!e.force && e.x < M.left + plotW - 2) return; // ends before the right edge: the tooltip carries it
       for (var i = 0; i < placed.length; i++) if (Math.abs(placed[i] - e.y) < 13) return;
       placed.push(e.y);
-      el("circle", { cx: e.x, cy: e.y, r: 4, "class": "dot-mark fill-" + e.slot }, svg);
-      var tl = el("text", { x: e.x + 8, y: e.y + 4, "class": "end-label" }, svg);
+      if (!e.bar) el("circle", { cx: e.x, cy: e.y, r: 4, "class": "dot-mark fill-" + e.slot }, svg);
+      var tl = el("text", { x: e.x + (e.bar ? 4 : 8), y: e.y + 4, "class": "end-label" }, svg);
       tl.textContent = fmtVal(e.v, y, lang);
     });
 
@@ -192,7 +243,7 @@
         var item = document.createElement("span");
         item.className = "legend-item";
         var key = document.createElement("span");
-        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : "");
+        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" ? " bar" : "");
         var name = document.createElement("span");
         name.textContent = s.name;
         item.appendChild(key);
@@ -216,7 +267,7 @@
       }
     });
     stops = stops.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    var tol = spec.xfmt === "month" ? 20 * DAY : 45 * DAY;
+    var tol = spec.xfmt === "month" ? 20 * DAY : spec.xfmt === "quarter" ? 50 * DAY : 45 * DAY;
     var cross = el("line", { y1: M.top, y2: M.top + plotH, "class": "crosshair", visibility: "hidden" }, svg);
     var hit = el("rect", { x: M.left, y: M.top, width: plotW, height: plotH, fill: "transparent" }, svg);
     var tip = document.createElement("div");
@@ -244,7 +295,7 @@
         var row = document.createElement("div");
         row.className = "tt-row";
         var key = document.createElement("span");
-        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : "");
+        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" ? " bar" : "");
         var strong = document.createElement("strong");
         strong.textContent = fmtVal(v, y, lang);
         var name = document.createElement("span");
@@ -287,21 +338,19 @@
     };
   }
 
-  function niceDecimals(ticks) {
-    var step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1;
-    return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
-  }
+  function showCurrentNavSoon() { setTimeout(function () { if (typeof showCurrentNav === "function") showCurrentNav(); }, 0); }
 
   function drawAll() {
-    var figures = document.querySelectorAll("figure.chart");
+    var figures = document.querySelectorAll(".lang-version:not([hidden]) figure.chart");
     for (var i = 0; i < figures.length; i++) {
       try { draw(figures[i]); } catch (err) { /* leave the data table as the fallback */ }
     }
   }
 
-  // Language: Spanish by default; #en or #es in the address, or the reader's last choice.
+  // Language: Spanish by default; ?lang=en (or the older #en) in the address, or the reader's last choice.
+  // Links in the English version carry ?lang=en, so the choice follows the reader from page to page.
   var KEY = "chilelatido-lang";
-  var toggle = document.getElementById("lang-toggle");
+  function current() { return document.documentElement.lang === "en" ? "en" : "es"; }
   function setLang(code, remember) {
     var versions = document.querySelectorAll(".lang-version");
     var found = false;
@@ -312,26 +361,41 @@
     }
     if (!found) return;
     document.documentElement.lang = code;
-    if (toggle) {
-      toggle.textContent = toggle.getAttribute("data-label-" + code);
-      toggle.setAttribute("lang", code === "es" ? "en" : "es");
-    }
+    if (remember) showCurrentNavSoon();
     if (remember) {
       try { localStorage.setItem(KEY, code); } catch (err) { /* storage may be off */ }
-      try { history.replaceState(null, "", code === "en" ? "#en" : location.pathname + location.search); } catch (err) { /* ignore */ }
+      try {
+        var hash = location.hash === "#en" || location.hash === "#es" ? "" : swapAnchor(location.hash, code);
+        history.replaceState(null, "", location.pathname + (code === "en" ? "?lang=en" : "") + hash);
+      } catch (err) { /* ignore */ }
     }
     drawAll();
   }
+  // In-page ids are plain in Spanish and start with "en-" in English.
+  function swapAnchor(hash, code) {
+    if (!hash || hash.length < 2) return "";
+    var id = decodeURIComponent(hash.slice(1)).replace(/^en-/, "");
+    return "#" + (code === "en" ? "en-" + id : id);
+  }
+  function followAnchor() {
+    var hash = swapAnchor(location.hash, current());
+    if (!hash) return;
+    var target = document.getElementById(hash.slice(1));
+    if (target && target.offsetParent !== null) target.scrollIntoView();
+  }
   function initialLang() {
+    var match = /[?&]lang=(en|es)\b/.exec(location.search);
+    if (match) return match[1];
     var hash = (location.hash || "").replace("#", "");
     if (hash === "en" || hash === "es") return hash;
     try { var saved = localStorage.getItem(KEY); if (saved === "en" || saved === "es") return saved; } catch (err) { /* ignore */ }
     return "es";
   }
-  if (toggle) {
-    toggle.hidden = false;
-    toggle.addEventListener("click", function () {
-      setLang(document.documentElement.lang === "es" ? "en" : "es", true);
+  var toggles = document.querySelectorAll(".lang-toggle");
+  for (var b = 0; b < toggles.length; b++) {
+    toggles[b].hidden = false;
+    toggles[b].addEventListener("click", function () {
+      setLang(this.getAttribute("data-lang") || (current() === "es" ? "en" : "es"), true);
     });
   }
   window.addEventListener("hashchange", function () {
@@ -347,7 +411,20 @@
     clearTimeout(timer);
     timer = setTimeout(drawAll, 120);
   }
-  setLang(initialLang(), false);
+  // On narrow screens the menu scrolls sideways: bring the current page's item into view.
+  function showCurrentNav() {
+    var links = document.querySelectorAll(".lang-version:not([hidden]) .site-nav a[aria-current]");
+    for (var i = 0; i < links.length; i++) {
+      var list = links[i].closest("ul");
+      if (list && links[i].offsetLeft + links[i].offsetWidth > list.clientWidth - 24) {
+        list.scrollLeft = links[i].offsetLeft - 12;
+      }
+    }
+  }
+  var start = initialLang();
+  setLang(start, false);
+  showCurrentNav();
+  if (start === "en" && location.hash && location.hash !== "#en") followAnchor();
   lastWidth = document.documentElement.clientWidth;
   window.addEventListener("resize", onResize);
 })();

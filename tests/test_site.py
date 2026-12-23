@@ -1,4 +1,4 @@
-"""Offline tests for the front page build. The synthetic series are made up for the tests."""
+"""Offline tests for the site build. The synthetic series and calendar rows are made up for the tests."""
 
 import json
 import re
@@ -12,14 +12,39 @@ from chilelatido.tidy import write_meta, write_series
 NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
 
 
+PAGES = ["actividad", "empleo", "inflacion", "mercados", "internacional", "calendario", "metodos"]
+
+
 def test_page_builds_with_no_data(tmp_path):
-    path = site.build(tmp_path / "series", tmp_path / "out", now=NOW)
+    path = site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
     page = path.read_text()
     assert page.count('class="tile"') == 24  # twelve per language
     assert page.count('class="q-card"') == 8
     assert '<div class="lang-version" lang="es">' in page
     assert '<div class="lang-version" lang="en" hidden>' in page
     assert not re.search(r"\bnan\b", page, re.IGNORECASE)
+    for slug in PAGES:
+        sub = (tmp_path / "out" / slug / "index.html").read_text()
+        assert '<div class="lang-version" lang="en" hidden>' in sub
+        assert not re.search(r"\bnan\b", sub, re.IGNORECASE), slug
+
+
+def test_menu_links_every_page_in_both_languages(tmp_path):
+    site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
+    home = (tmp_path / "out" / "index.html").read_text()
+    spanish, english = home.split('<div class="lang-version" lang="en" hidden>')
+    assert '<a href="./" aria-current="page">Inicio</a>' in spanish
+    assert '<a href="inflacion/">Inflación</a>' in spanish and '<a href="metodos/">Métodos</a>' in spanish
+    assert '<a href="./?lang=en" aria-current="page">Home</a>' in english
+    assert '<a href="inflacion/?lang=en">Inflation</a>' in english
+    page = (tmp_path / "out" / "inflacion" / "index.html").read_text()
+    spanish, english = page.split('<div class="lang-version" lang="en" hidden>')
+    assert '<a href="../">Inicio</a>' in spanish and '<a href="../inflacion/" aria-current="page">Inflación</a>' in spanish
+    assert '<a href="../mercados/?lang=en">Markets</a>' in english
+    # In-page sections: plain ids in Spanish, "en-" in English, each listed in the page's sub-menu.
+    assert 'id="sorpresas"' not in spanish or '<a href="#sorpresas">' in spanish
+    assert '<a href="#subyacente">IPC y subyacente</a>' in spanish and 'id="subyacente"' in spanish
+    assert '<a href="#en-subyacente">CPI and core</a>' in english and 'id="en-subyacente"' in english
 
 
 def synthetic_monthly(start, values):
@@ -77,3 +102,50 @@ def test_spanish_formats():
     assert f.updown(1.5) == "un alza de 1,5 puntos"
     en = site.F(site.EN)
     assert en.num(1010.87, 2) == "1,010.87" and en.updown(-0.3) == "down 0.3 points"
+
+
+def test_readings_say_when_each_figure_was_released(tmp_path):
+    root = tmp_path / "series"
+    write_series("cpi_yoy", synthetic_monthly("2025-01-01", [4.0] * 22 + [4.8]), root)
+    write_series("cpi_var", synthetic_monthly("2025-01-01", [0.3] * 22 + [0.6]), root)
+    write_series("eof_cpi", pd.Series([0.4, 0.5], index=pd.to_datetime(["2026-11-11", "2026-12-10"])), root)
+    tpm_idx = pd.date_range("2026-12-01", "2026-12-23", freq="D")
+    write_series("tpm", pd.Series([4.5] * 15 + [4.75] * 8, index=tpm_idx), root)
+    meta = pd.DataFrame({"key": ["cpi_yoy", "cpi_var", "eof_cpi", "tpm"],
+                         "frequency": ["MONTHLY", "MONTHLY", "DAILY", "DAILY"]})
+    meta = meta.assign(**{c: "" for c in ["code", "title_es", "title_en", "first_date", "last_date", "n_obs", "raw_sha256",
+                                          "changed_at", "last_seen"]})
+    write_meta(meta.set_index("key"), root)
+    cal = tmp_path / "calendar.csv"
+    pd.DataFrame([
+        {"date": "2026-12-07", "time": "08:00", "source": "INE", "category": "", "url": "",
+         "release": "Índice de Precios al Consumidor (IPC), período noviembre 2026"},
+        {"date": "2026-11-11", "time": "", "source": "BCCh", "category": "", "url": "",
+         "release": "Encuesta de Operadores Financieros (EOF) pre RPM noviembre"},
+    ]).to_csv(cal, index=False)
+    site.build(root, tmp_path / "out", now=NOW, calendar_path=cal)
+    home = (tmp_path / "out" / "index.html").read_text()
+    spanish, english = home.split('<div class="lang-version" lang="en" hidden>')
+    assert '<th scope="col">Publicado</th>' in spanish and '<th scope="col">Released</th>' in english
+    assert re.search(r'IPC, variación en 12 meses.*?<td class="released" data-label="Publicado:">7 dic</td>', spanish, re.S)
+    assert re.search(r'CPI, 12-month change.*?<td class="released" data-label="Released:">Dec 7</td>', english, re.S)
+    assert re.search(r'Policy rate \(TPM\)</th>.*?<td class="released" data-label="Released:">daily</td>', english, re.S)
+    # The CPI surprise: November's 0.6% against the 0.4% traders expected on November 11, as bars.
+    inflation = (tmp_path / "out" / "inflacion" / "index.html").read_text()
+    assert "una sorpresa de +0,2 pp" in inflation and "a +0.2 pp surprise" in inflation
+    specs = [json.loads(x) for x in re.findall(r'<script type="application/json" class="chart-spec">(.*?)</script>', inflation, re.S)]
+    bars = [s for s in specs if any(series["kind"] == "bars" for series in s["series"])]
+    assert bars and bars[0]["y"]["signed"] is True
+
+
+def test_bar_tables_put_zero_where_the_values_cross_it():
+    from chilelatido.site.sections import bar_table
+
+    table = bar_table(site.F(site.EN), "t", [("Chile", -1.0, "Q3 2026", True), ("Peru", 3.0, "Q3 2026", False),
+                                             ("Brazil", float("nan"), "", False)])
+    assert [r.label for r in table.rows] == ["Peru", "Chile", "Brazil"]  # largest first, missing last
+    assert table.zero == 25.0
+    peru, chile, brazil = table.rows
+    assert (peru.left, peru.width, peru.negative) == (25.0, 75.0, False)
+    assert (chile.left, chile.width, chile.negative, chile.highlight) == (0.0, 25.0, True, True)
+    assert brazil.value == "–" and brazil.width == 0

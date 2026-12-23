@@ -1,0 +1,40 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as m %}
+{% block content scoped %}
+{% set p = v.page %}
+<header class="page-head">
+  <h1>{{ p.title }}</h1>
+  <p class="lede">{{ p.intro }}</p>
+  {% if p.sections|length > 1 %}
+  <nav class="subnav" aria-label="{{ v.s.on_this_page }}">
+    <ul>
+    {% for s in p.sections %}<li><a href="#{{ v.anchor }}{{ s.id }}">{{ s.title }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</header>
+
+{% for s in p.sections %}
+<section class="page-section" id="{{ v.anchor }}{{ s.id }}" aria-labelledby="{{ v.anchor }}h-{{ s.id }}">
+  <h2 id="{{ v.anchor }}h-{{ s.id }}">{{ s.title }}</h2>
+  {% if s.intro %}<p class="section-intro">{{ s.intro }}</p>{% endif %}
+  {% if s.panels %}
+  <div class="q-grid">
+  {% for panel in s.panels %}{{ m.panel(panel, v, prefix) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if s.grids or s.bars %}
+  <div class="t-grid">
+  {% for b in s.bars %}{{ m.bars(b) }}{% endfor %}
+  {% for g in s.grids %}{{ m.grid(g) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if s.tables %}
+  <div class="t-grid single">
+  {% for t in s.tables %}{{ m.readings(t, v) }}{% endfor %}
+  </div>
+  <p class="footnote">{{ v.s.released_note }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

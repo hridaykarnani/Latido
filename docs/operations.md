@@ -1,0 +1,82 @@
+# Operations
+
+How ChileLatido runs and how to maintain it. The plan is in `docs/plan.md`; instructions for Claude Code are in `CLAUDE.md`.
+
+## How it runs
+
+1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE twice a day (09:17 and 21:17 in Santiago in summer), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
+2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
+3. **Publish.** When data change, the `site` workflow rebuilds the site (`scripts/build_site.py`) and publishes it with GitHub Pages: the home page and seven section pages, each in Spanish by default with a button for English (`?lang=en` links straight to it).
+4. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar, INE's yearly calendar (a PDF) and INE's agenda page. On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`.
+
+The site shows a curated set: twelve tiles, the four questions, section pages and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
+
+## One-time setup on GitHub
+
+1. **Token.** Settings > Secrets and variables > Actions > New repository secret, named `BCCHAPI_TOKEN`.
+2. **Private archive.**
+   - Create a private repository named `latido-vintages`, with a README so it is not empty.
+   - Create a fine-grained personal access token (Settings > Developer settings > Personal access tokens > Fine-grained tokens) with access to that repository only and Contents set to Read and write.
+   - Save it in this repository as the secret `VINTAGES_TOKEN`. To use another name for the archive, set the repository variable `VINTAGES_REPO` to `owner/name`.
+3. **Pages.** Settings > Pages > Build and deployment > Source: GitHub Actions. The site appears at `https://<owner>.github.io/Latido/`.
+
+## Running things by hand
+
+- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
+- Actions > site > Run workflow: rebuild and publish the site.
+- Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
+
+## On your computer
+
+1. Install (Python 3.11 or later):
+
+   ```bash
+   python -m venv .venv && source .venv/bin/activate
+   pip install -e ".[dev]"
+   ```
+
+2. Put your BDE API Key Token in the environment, never in code or chat:
+
+   ```bash
+   export BCCHAPI_TOKEN="paste-token-here"   # add this line to ~/.zshrc to keep it
+   ```
+
+   Or copy `.env.example` to `.env` (git ignores it), paste the token there, and run `set -a; source .env; set +a`.
+
+3. Useful commands:
+
+   ```bash
+   python scripts/smoke_test.py                       # check the token
+   python scripts/pull_registry.py                    # update data/series and the local archive
+   python scripts/build_site.py --out _site           # build the site into _site/
+   python scripts/find_series.py imacec "no minero"   # search the catalog
+   python scripts/add_series.py KEY CODE --indicator "Name" --block activity   # add a registry row
+   pytest -q                                          # offline tests
+   ```
+
+## Token facts
+
+- Free. Enable the API once in the BDE, then copy the token from Mi Cuenta > Apikey Token.
+- Valid one year from when you enabled the API. "Renovar Token" renews it; "Extender fecha expiración" extends it. When it expires, update the `BCCHAPI_TOKEN` secret.
+- Limit: 5 distinct series per second per account, no daily cap.
+- Reuse of the data is allowed with credit to the Banco Central de Chile, stating that transformations are yours.
+
+## Layout
+
+```text
+chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
+                    tidy.py (data/series files), metrics.py (growth rates, labels), calendar.py (release
+                    calendars), releases.py (release dates), surprises.py (forecast surprises),
+                    ine.py (INE listings, CPI microdata), web.py (official pages)
+chilelatido/site/   fmt.py (languages and formats), data.py, charts.py, home.py, sections.py, pages.py
+scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
+                    pull_ine_cpi, build_site, inspect_source, gh_notice, check_no_secrets
+site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js
+registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv
+data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
+data/ine/           cpi_price_changes.csv and the source record of the microdata it came from
+data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
+.github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
+tests/              offline tests and synthetic fixtures
+docs/plan.md        the plan
+```

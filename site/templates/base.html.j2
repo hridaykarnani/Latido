@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="claude:search" content="A dashboard of the Chilean economy in Spanish and English, updated from official Banco Central and INE data: headline numbers, upcoming releases, questions on inflation, jobs, activity and monetary policy answered with charts, section pages with a top menu, and tables with release dates. White cards with line and bar charts, like Jason Furman's Econvitals.">
+<meta name="description" content="{{ description }}">
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<div class="viz-root page">
+{% for v in versions %}
+<div class="lang-version" lang="{{ v.lang }}"{% if not loop.first %} hidden{% endif %}>
+<header class="site-header">
+  <div class="topbar">
+    <a class="name" href="{{ v.home }}">ChileLatido</a>
+    {% if v.s.as_of_short %}<span class="asof-top">{{ v.s.as_of_short }}</span>{% endif %}
+    <button type="button" class="lang-toggle" hidden lang="{{ 'en' if v.lang == 'es' else 'es' }}" data-lang="{{ 'en' if v.lang == 'es' else 'es' }}">{{ 'English' if v.lang == 'es' else 'Español' }}</button>
+  </div>
+  <nav class="site-nav" aria-label="{{ v.s.nav_label }}">
+    <ul>
+    {% for n in v.nav %}
+      <li><a href="{{ n.href }}"{% if n.active %} aria-current="page"{% endif %}>{{ n.label }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+</header>
+
+<main>
+{% block content scoped %}{% endblock %}
+</main>
+
+<footer>
+  <p>{{ v.s.footer_source }}</p>
+  <p>{{ v.s.footer_notes }}</p>
+  <p>{{ v.s.footer_claude }}</p>
+  <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a> · {% if v.s.as_of %}{{ v.s.as_of }} · {% endif %}{{ v.s.built }}</p>
+</footer>
+</div>
+{% endfor %}
+</div>
+<script>
+{{ js }}
+</script>
+</body>
+</html>

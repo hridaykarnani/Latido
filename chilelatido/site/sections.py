@@ -1,0 +1,645 @@
+"""Section pages: Actividad, Empleo, Inflación, Mercados and Internacional.
+
+Each page is a list of sections (the menu's sub-items), and each section holds panels
+(a reading, charts and a footnote), small grids, bar tables and readings tables.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import pandas as pd
+
+from chilelatido import metrics
+from chilelatido.site.charts import Chart, chart
+from chilelatido.site.data import Data
+from chilelatido.site.fmt import DASH, F, _ok, last
+from chilelatido.site.home import (
+    POLICY_NOTE,
+    PRICE_SETTING_NOTE,
+    Panel,
+    Table,
+    breakeven_2y,
+    cpi_surprise_sentence,
+    cpi_surprise_table,
+    imacec_surprise_sentence,
+    imacec_surprise_table,
+    _row_growth,
+    _row_level,
+    activity_rows,
+    labor_rows,
+    market_rows,
+    policy_chart,
+    policy_reading,
+    price_rows,
+    price_setting,
+    price_setting_chart,
+    retail_yoy,
+)
+
+
+@dataclass
+class Grid:
+    """A small table: first column is a label, the rest are numbers."""
+
+    title: str
+    head: list[str]
+    rows: list[list[str]]
+    note: str = ""
+
+
+@dataclass
+class BarRow:
+    label: str
+    value: str
+    period: str
+    left: float  # percent of the track
+    width: float
+    negative: bool
+    highlight: bool
+
+
+@dataclass
+class BarTable:
+    title: str
+    head: list[str]
+    rows: list[BarRow]
+    zero: float  # where the zero line sits, percent of the track
+    note: str = ""
+
+
+@dataclass
+class Section:
+    id: str
+    title: str
+    intro: str = ""
+    panels: list[Panel] = field(default_factory=list)
+    grids: list[Grid] = field(default_factory=list)
+    bars: list[BarTable] = field(default_factory=list)
+    tables: list[Table] = field(default_factory=list)
+
+
+@dataclass
+class Page:
+    slug: str
+    title: str
+    intro: str
+    sections: list[Section]
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def moved(f: F, value: float, decimals: int = 1, plural: bool = False) -> str:
+    """'subió 0,4%' / 'rose 0.4%', 'cayó 1,2%' / 'fell 1.2%', or 'no varió' / 'was unchanged'."""
+    if not _ok(value):
+        return DASH
+    size = f.pct(abs(value), decimals)
+    if size.strip("0.,%") == "":
+        return f.t("no variaron" if plural else "no varió", "were unchanged" if plural else "was unchanged")
+    up, down = ("subieron", "cayeron") if plural else ("subió", "cayó")
+    return f.t(f"{up if value > 0 else down} {size}", f"{'rose' if value > 0 else 'fell'} {size}")
+
+
+def bigger_smaller(f: F, value: float) -> str:
+    """'1,0% mayor' / '1.0% higher'."""
+    if not _ok(value):
+        return DASH
+    size = f.pct(abs(value))
+    return f.t(f"{size} {'mayor' if value >= 0 else 'menor'}", f"{size} {'higher' if value >= 0 else 'lower'}")
+
+
+def bar_table(f: F, title: str, items: list[tuple[str, float, str, bool]], *, signed: bool = True,
+              note: str = "") -> BarTable:
+    """Horizontal bars from zero for a cross-section, largest first."""
+    present = [i for i in items if _ok(i[1])]
+    present.sort(key=lambda i: i[1], reverse=True)
+    values = [i[1] for i in present] or [0.0]
+    lo, hi = min(0.0, min(values)), max(0.0, max(values))
+    span = (hi - lo) or 1.0
+    zero = (0 - lo) / span * 100
+    rows = []
+    for label, value, period, highlight in present + [i for i in items if not _ok(i[1])]:
+        if not _ok(value):
+            rows.append(BarRow(label, DASH, period, zero, 0.0, False, highlight))
+            continue
+        left = (min(value, 0.0) - lo) / span * 100
+        rows.append(BarRow(label, f.pct(value, 1, signed), period, round(left, 2), round(abs(value) / span * 100, 2),
+                           value < 0, highlight))
+    head = [f.t("Economía", "Economy"), f.t("Último", "Latest"), f.t("Período", "Period")]
+    return BarTable(title, head, rows, round(zero, 2), note)
+
+
+def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, months: int = 6) -> Grid:
+    head = [f.t("Mes", "Month"), f.t("Efectivo", "Actual"), f.t("Esperado", "Expected"), f.t("Sorpresa", "Surprise")]
+    if with_survey:
+        head.insert(3, f.t("Encuesta", "Survey"))
+    rows = []
+    for when, row in table.tail(months).iloc[::-1].iterrows():
+        cells = [f.period(when, "MONTHLY"), f.pct(row["actual"], signed=True), f.pct(row["expected"], signed=True)]
+        if with_survey:
+            cells.append(f.short_day(row["survey"]))
+        cells.append(f.pp(row["surprise"]))
+        rows.append(cells)
+    return Grid(title, head, rows)
+
+
+# ---------------------------------------------------------------- Actividad
+
+
+def activity_page(d: Data, f: F) -> Page:
+    t = f.t
+    nm_sa, tot_sa, mining_sa = d("imacec_nonmining_sa"), d("imacec_sa"), d("imacec_mining_sa")
+    sections = []
+
+    # IMACEC
+    m1 = metrics.pct_change(nm_sa, 1) if nm_sa is not None else None
+    m3 = metrics.annualized(nm_sa, 3, "MONTHLY") if nm_sa is not None else None
+    when, v1 = last(m1)
+    _, v3 = last(m3)
+    _, nm_yoy = last(metrics.yoy(d("imacec_nonmining"), "MONTHLY") if d("imacec_nonmining") is not None else None)
+    reading = t(
+        f"En {f.period(when, 'MONTHLY')}, el Imacec no minero desestacionalizado {moved(f, v1)} respecto del mes anterior; "
+        f"en los últimos tres meses creció a un ritmo anualizado de {f.pct(v3, signed=True)}. Frente a un año antes, la serie "
+        f"original no minera fue {bigger_smaller(f, nm_yoy)}.",
+        f"In {f.period(when, 'MONTHLY')}, seasonally adjusted non-mining IMACEC {moved(f, v1)} from the month before; over "
+        f"the last three months it grew at a {f.pct(v3, signed=True)} annualized pace. Against a year earlier, the original "
+        f"non-mining series was {bigger_smaller(f, nm_yoy)}.",
+    )
+    levels = chart(f, "chart-imacec-levels", t("Imacec desestacionalizado, índice 2018 = 100", "IMACEC, seasonally adjusted, index 2018 = 100"),
+                   [(t("No minero", "Non-mining"), nm_sa, 1), (t("Total", "Total"), tot_sa, 2), (t("Minero", "Mining"), mining_sa, 3)],
+                   since="2019-01-01", unit="")
+
+    def growth_row(name, sa, original):
+        if sa is None:
+            return [name, DASH, DASH, DASH]
+        one = last(metrics.pct_change(sa, 1))[1]
+        three = last(metrics.annualized(sa, 3, "MONTHLY"))[1]
+        year = last(metrics.yoy(original if original is not None else sa, "MONTHLY"))[1]
+        return [name, f.pct(one, signed=True), f.pct(three, signed=True), f.pct(year, signed=True)]
+
+    growth = Grid(
+        t(f"Ritmo de crecimiento a {f.period(when, 'MONTHLY')}, %", f"Pace of growth to {f.period(when, 'MONTHLY')}, %"),
+        [t("Serie", "Series"), t("1 mes, desest.", "1 month, s.a."), t("3 meses anualizado, desest.", "3 months annualized, s.a."),
+         t("12 meses", "12 months")],
+        [growth_row(t("Imacec no minero", "Non-mining IMACEC"), nm_sa, d("imacec_nonmining")),
+         growth_row(t("Imacec total", "Total IMACEC"), tot_sa, d("imacec")),
+         growth_row(t("Imacec minero", "Mining IMACEC"), mining_sa, None)],
+        t("12 meses: series originales, salvo la minera (desestacionalizada).",
+          "12 months: original series, except mining (seasonally adjusted)."),
+    )
+    imacec_panels = [Panel(t("Imacec", "IMACEC"), reading, [levels],
+                           t("El Imacec se revisa cuando llegan las cuentas nacionales trimestrales.",
+                             "IMACEC is revised when quarterly national accounts arrive."))]
+    surprises = imacec_surprise_table(d)
+    grids = [growth]
+    if surprises is not None and not surprises.empty:
+        bars = chart(f, "chart-imacec-surprise", t("Imacec: efectivo menos lo esperado por la EEE, pp", "IMACEC: actual minus the EEE median, pp"),
+                     [(t("Sorpresa", "Surprise"), surprises["surprise"], 1, "bars")], since="2023-01-01",
+                     unit=" pp", decimals=1, signed=True, fmt=lambda x: f.pp(x), rows=24)
+        imacec_panels.append(Panel(
+            t("Sorpresas del Imacec", "IMACEC surprises"),
+            t("Variación en 12 meses del Imacec frente a la mediana de la Encuesta de Expectativas Económicas, que "
+              "pregunta por el mes anterior.", "The IMACEC's 12-month change against the median of the economists' "
+              "survey (EEE), which asks about the month before.") + imacec_surprise_sentence(d, f),
+            [bars],
+            t("Positivo: la actividad superó lo esperado.", "Positive: activity beat expectations."),
+        ))
+        grids.append(surprise_grid(f, surprises, t("Últimos meses", "Recent months"), with_survey=False))
+    sections.append(Section("imacec", "Imacec", t(
+        "El indicador mensual de actividad del Banco Central. La minería se muestra aparte porque oscila con el clima, "
+        "las mantenciones y las leyes del mineral.",
+        "The Banco Central's monthly activity indicator. Mining is shown apart because it swings with weather, "
+        "maintenance and ore grades."), imacec_panels, grids))
+
+    # GDP
+    gdp_sa, gdp_q, nm_gdp = d("gdp_sa"), d("gdp_q"), d("gdp_nonmining_sa")
+    q_ann = metrics.annualized(gdp_sa, 1, "QUARTERLY") if gdp_sa is not None else None
+    gdp_yoy = metrics.yoy(gdp_q, "QUARTERLY") if gdp_q is not None else None
+    nm_ann = metrics.annualized(nm_gdp, 1, "QUARTERLY") if nm_gdp is not None else None
+    q_when, q_v = last(q_ann)
+    _, y_v = last(gdp_yoy)
+    _, nm_v = last(nm_ann)
+    gdp_chart = chart(f, "chart-gdp", t("PIB, %", "GDP, %"),
+                      [(t("Trimestre anualizado, desest.", "Quarter annualized, s.a."), q_ann, 1, "bars"),
+                       (t("Variación en 12 meses", "12-month change"), gdp_yoy, 2)],
+                      since="2022-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))
+    sections.append(Section("pib", t("PIB", "GDP"), t(
+        "Las cuentas nacionales trimestrales; el Imacec las anticipa mes a mes.",
+        "Quarterly national accounts; the IMACEC previews them month by month."), [Panel(
+        t("PIB trimestral", "Quarterly GDP"),
+        t(f"En el {f.period(q_when, 'QUARTERLY')}, el PIB desestacionalizado varió {f.pct(q_v, signed=True)} a tasa anualizada "
+          f"(no minero: {f.pct(nm_v, signed=True)}) y {f.pct(y_v, signed=True)} en 12 meses.",
+          f"In {f.period(q_when, 'QUARTERLY')}, seasonally adjusted GDP changed {f.pct(q_v, signed=True)} at an annualized rate "
+          f"(non-mining: {f.pct(nm_v, signed=True)}) and {f.pct(y_v, signed=True)} over 12 months."),
+        [gdp_chart],
+        t("Barras: variación trimestral desestacionalizada, anualizada. Línea: serie original frente al mismo trimestre del año anterior.",
+          "Bars: seasonally adjusted quarterly change, annualized. Line: original series against the same quarter a year earlier."),
+    )]))
+
+    # Consumption and retail
+    retail = retail_yoy(d)
+    ipec = d("ipec")
+    panels = []
+    if retail is not None:
+        r_when, r_v = last(retail)
+        panels.append(Panel(
+            t("Ventas diarias del comercio minorista", "Daily retail sales"),
+            t(f"Las ventas minoristas de los 28 días al {f.day(r_when)} fueron {f.pct(r_v, signed=True)} respecto de los mismos "
+              f"28 días de un año antes, en pesos corrientes.",
+              f"Retail sales in the 28 days to {f.day(r_when)} were {f.pct(r_v, signed=True)} against the same 28 days a year "
+              f"earlier, in current pesos."),
+            [chart(f, "chart-retail", t("IVDCM, promedio de 28 días, variación en 12 meses, %", "IVDCM, 28-day average, 12-month change, %"),
+                   [(t("Ventas minoristas", "Retail sales"), retail, 1)], since="2024-01-01", xfmt="day", frequency="DAILY",
+                   fmt=lambda x: f.pct(x, signed=True))],
+            t("Estadística experimental del Banco Central basada en boletas electrónicas; nominal, puede revisarse significativamente.",
+              "An experimental Banco Central statistic from electronic receipts; nominal, and it may be revised significantly."),
+        ))
+    if ipec is not None:
+        i_when, i_v = last(ipec)
+        panels.append(Panel(
+            t("Percepción de los consumidores", "Consumer perceptions"),
+            t(f"El Índice de Percepción de la Economía (IPEC) de GfK Adimark marcó {f.num(i_v)} puntos en {f.period(i_when, 'MONTHLY')}.",
+              f"GfK Adimark's consumer perceptions index (IPEC) stood at {f.num(i_v)} points in {f.period(i_when, 'MONTHLY')}."),
+            [chart(f, "chart-ipec", t("IPEC, puntos", "IPEC, points"), [("IPEC", ipec, 1)], since="2018-01-01", unit="")],
+            t("Publicado por GfK Adimark; la BDE del Banco Central lo reproduce.", "Published by GfK Adimark; the Banco Central's BDE republishes it."),
+        ))
+    sections.append(Section("consumo", t("Consumo", "Consumption"), t(
+        "Señales de alta frecuencia del gasto de los hogares.", "High-frequency signals of household spending."), panels))
+
+    # Housing
+    ipv = d("ipv")
+    if ipv is not None:
+        ipv_yoy = metrics.yoy(ipv, "QUARTERLY")
+        h_when, h_v = last(ipv_yoy)
+        sections.append(Section("vivienda", t("Vivienda", "Housing"), "", [Panel(
+            t("Precios de vivienda", "House prices"),
+            t(f"El índice de precios de vivienda del Banco Central varió {f.pct(h_v, signed=True)} en 12 meses en el "
+              f"{f.period(h_when, 'QUARTERLY')}.",
+              f"The Banco Central's house price index changed {f.pct(h_v, signed=True)} over 12 months in "
+              f"{f.period(h_when, 'QUARTERLY')}."),
+            [chart(f, "chart-ipv", t("IPV, variación en 12 meses, %", "IPV, 12-month change, %"),
+                   [(t("Precios de vivienda (IPV)", "House prices (IPV)"), ipv_yoy, 1)], since="2012-01-01",
+                   xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
+            t("Casas y departamentos, nacional; nominal. Se publica unos cuatro meses después de cada trimestre.",
+              "Houses and apartments, nationwide; nominal. Published about four months after each quarter."),
+        )]))
+
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Actividad", "Activity"), activity_rows(d, f))]))
+    return Page("actividad", t("Actividad", "Activity"), t(
+        "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
+        "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
+
+
+# ---------------------------------------------------------------- Empleo
+
+
+def real_wages(d: Data) -> tuple[pd.Series | None, pd.Series | None]:
+    """Nominal and real 12-month wage growth (IR deflated by INE's CPI index), %."""
+    wages, cpi = d("wages_ir"), d("cpi_index")
+    if wages is None or cpi is None:
+        return None, None
+    both = pd.concat([wages, cpi], axis=1, join="inner").dropna()
+    w, p = both.iloc[:, 0], both.iloc[:, 1]
+    nominal = (w / w.shift(12) - 1) * 100
+    real = ((w / w.shift(12)) / (p / p.shift(12)) - 1) * 100
+    return nominal.dropna(), real.dropna()
+
+
+def jobs_page(d: Data, f: F) -> Page:
+    t = f.t
+    u, u_nsa, ads = d("unemployment"), d("unemployment_nsa"), d("iali")
+    sections = []
+    u_when, u_v = last(u)
+    _, nsa_v = last(u_nsa)
+    year_ago = u.iloc[-13] if u is not None and len(u) > 12 else float("nan")
+    sections.append(Section("desocupacion", t("Desocupación", "Unemployment"), t(
+        "La Encuesta Nacional de Empleo (ENE) del INE: trimestres móviles fechados por su último mes.",
+        "INE's National Employment Survey (ENE): rolling quarters dated by their last month."), [Panel(
+        t("Tasa de desocupación", "Unemployment rate"),
+        t(f"La tasa de desocupación desestacionalizada fue {f.pct(u_v)} en {f.rolling_quarter(u_when)}, {f.updown(u_v - year_ago)} "
+          f"respecto de un año antes. La tasa sin desestacionalizar, la que destaca el INE, fue {f.pct(nsa_v)}.",
+          f"The seasonally adjusted unemployment rate was {f.pct(u_v)} in {f.rolling_quarter(u_when)}, {f.updown(u_v - year_ago)} "
+          f"from a year earlier. The unadjusted rate, the one INE headlines, was {f.pct(nsa_v)}."),
+        [chart(f, "chart-unemployment-both", t("Tasa de desocupación, %", "Unemployment rate, %"),
+               [(t("Desestacionalizada", "Seasonally adjusted"), u, 1), (t("Sin desestacionalizar", "Unadjusted"), u_nsa, 2)],
+               since="2018-01-01")],
+        t("Desestacionalización del INE.", "INE's own seasonal adjustment."),
+    )]))
+
+    if ads is not None:
+        ads_yoy = metrics.yoy(ads, "MONTHLY")
+        a_when, a_v = last(ads_yoy)
+        sections.append(Section("avisos", t("Avisos laborales", "Job ads"), "", [Panel(
+            t("Avisos laborales en internet", "Internet job ads"),
+            t(f"En {f.period(a_when, 'MONTHLY')}, el índice de avisos laborales en internet (IALI) estaba "
+              f"{f.pct(abs(a_v))} {'por encima' if a_v >= 0 else 'por debajo'} de su nivel de un año antes.",
+              f"In {f.period(a_when, 'MONTHLY')}, the internet job-ads index (IALI) was {f.pct(abs(a_v))} "
+              f"{'above' if a_v >= 0 else 'below'} its level a year earlier."),
+            [chart(f, "chart-jobads-yoy", t("IALI, variación en 12 meses, %", "IALI, 12-month change, %"),
+                   [(t("Avisos laborales (IALI)", "Job ads (IALI)"), ads_yoy, 1)], since="2019-01-01",
+                   fmt=lambda x: f.pct(x, signed=True))],
+            t("Estadística experimental del Banco Central.", "An experimental Banco Central statistic."),
+        )]))
+
+    nominal, real = real_wages(d)
+    if nominal is not None:
+        w_when, w_v = last(nominal)
+        _, r_v = last(real)
+        sections.append(Section("salarios", t("Salarios", "Wages"), "", [Panel(
+            t("Remuneraciones nominales y reales", "Nominal and real wages"),
+            t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}; descontada "
+              f"la inflación, {moved(f, r_v, plural=True)}.",
+              f"Nominal wages rose {f.pct(w_v)} in the 12 months to {f.period(w_when, 'MONTHLY')}; after inflation they "
+              f"{moved(f, r_v, plural=True)}."),
+            [chart(f, "chart-wages", t("Remuneraciones, variación en 12 meses, %", "Wages, 12-month change, %"),
+                   [(t("Nominales", "Nominal"), nominal, 1), (t("Reales", "Real"), real, 2)], since="2019-01-01",
+                   fmt=lambda x: f.pct(x, signed=True))],
+            t("Índice de remuneraciones (IR) del INE, serie empalmada base 2023; reales: deflactadas por el IPC del INE.",
+              "INE's wage index (IR), spliced 2023 base; real: deflated by INE's CPI."),
+        )]))
+
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), labor_rows(d, f))]))
+    return Page("empleo", t("Empleo", "Jobs"), t(
+        "¿Cuán débil está el mercado laboral? Desocupación, avisos de trabajo y salarios.",
+        "How weak is the labor market? Unemployment, job ads and wages."), sections)
+
+
+# ---------------------------------------------------------------- Inflación
+
+
+def inflation_page(d: Data, f: F) -> Page:
+    t = f.t
+    cpi, core, sae_index = d("cpi_yoy"), d("cpi_core_sv_yoy"), d("cpi_sae")
+    sae = metrics.yoy(sae_index, "MONTHLY") if sae_index is not None else None
+    sections = []
+    c_when, c_v = last(cpi)
+    _, core_v = last(core)
+    _, sae_v = last(sae)
+
+    def measure(name, monthly, yearly):
+        m = last(monthly)[1] if monthly is not None else float("nan")
+        clean = yearly.dropna() if yearly is not None else pd.Series(dtype=float)
+        y = clean.iloc[-1] if len(clean) else float("nan")
+        y_ago = clean.iloc[-13] if len(clean) > 12 else float("nan")
+        return [name, f.pct(m, signed=True), f.pct(y), f.pct(y_ago)]
+
+    grid = Grid(
+        t(f"Medidas de inflación, {f.period(c_when, 'MONTHLY')}, %", f"Inflation measures, {f.period(c_when, 'MONTHLY')}, %"),
+        [t("Medida", "Measure"), t("Mensual", "Month"), t("12 meses", "12 months"), t("12 meses, un año antes", "12 months, a year earlier")],
+        [measure(t("IPC", "CPI"), d("cpi_var"), cpi),
+         measure(t("IPC sin alimentos ni energía (SAE)", "CPI excluding food and energy (SAE)"),
+                 metrics.pct_change(sae_index, 1) if sae_index is not None else None, sae),
+         measure(t("IPC sin volátiles", "CPI excluding volatile items"),
+                 metrics.pct_change(d("cpi_core_sv"), 1) if d("cpi_core_sv") is not None else None, core)],
+        t("IPC y SAE: series empalmadas del INE. Sin volátiles: empalme de la canasta 2023 del Banco Central. "
+          "Variaciones mensuales sin desestacionalizar.",
+          "CPI and SAE: INE's spliced series. Excluding volatile items: the Banco Central's 2023-basket splice. "
+          "Monthly changes are not seasonally adjusted."),
+    )
+    sections.append(Section("subyacente", t("IPC y subyacente", "CPI and core"), t(
+        "La meta del Banco Central es 3% en 12 meses, en un horizonte de dos años.",
+        "The Banco Central targets 3% over 12 months, on a two-year horizon."), [Panel(
+        t("Inflación total y subyacente", "Headline and core inflation"),
+        t(f"El IPC subió {f.pct(c_v)} en los 12 meses a {f.period(c_when, 'MONTHLY')}. Sin alimentos ni energía, "
+          f"{f.pct(sae_v)}; sin volátiles, {f.pct(core_v)}.",
+          f"The CPI rose {f.pct(c_v)} in the 12 months to {f.period(c_when, 'MONTHLY')}. Excluding food and energy, "
+          f"{f.pct(sae_v)}; excluding volatile items, {f.pct(core_v)}."),
+        [chart(f, "chart-inflation-core", t("Variación en 12 meses, %", "12-month change, %"),
+               [(t("IPC", "CPI"), cpi, 1), (t("Sin volátiles", "Excl. volatile"), core, 2), (t("SAE", "Excl. food and energy"), sae, 3)],
+               since="2018-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
+        t("Cada serie usa su propia historia: el INE y el Banco Central empalman distinto las canastas anteriores.",
+          "Each series uses its own history: INE and the Banco Central splice earlier baskets differently."),
+    )], [grid]))
+
+    frame = price_setting(d)
+    if frame is not None:
+        lastrow = frame.iloc[-1]
+        month = f.period(frame.index[-1], "MONTHLY")
+        size = chart(f, "chart-price-size", t("Tamaño típico de un cambio de precio, % (mediana, en valor absoluto)",
+                                             "Typical size of a price change, % (median, absolute)"),
+                     [(t("Mediana del cambio", "Median change"), frame["median_abs_change_pct"], 1)], since="2024-01-01", rows=36)
+        recent = Grid(t("Últimos meses", "Recent months"),
+                      [t("Mes", "Month"), t("Cotizaciones", "Quotes"), t("Cambiaron", "Changed"), t("Subieron", "Rose"),
+                       t("Bajaron", "Fell"), t("Mediana del cambio", "Median change")],
+                      [[f.period(when, "MONTHLY"), f.num(row["quotes"], 0), f.pct(row["share_changed"]), f.pct(row["share_up"]),
+                        f.pct(row["share_down"]), f.pct(row["median_abs_change_pct"])]
+                       for when, row in frame.tail(6).iloc[::-1].iterrows()])
+        sections.append(Section("precios", t("Cambios de precios", "Price changes"), t(
+            "Una medida propia con los microdatos del IPC que publica el INE: cuántos precios cambian cada mes y cuánto.",
+            "A house measure from INE's CPI microdata: how many prices change each month, and by how much."), [Panel(
+            t("Cuántos precios cambian", "How many prices change"),
+            t(f"En {month}, {f.pct(lastrow['share_changed'])} de las cotizaciones comparables cambió de precio respecto del mes "
+              f"anterior: {f.pct(lastrow['share_up'])} subió y {f.pct(lastrow['share_down'])} bajó. Entre las que cambiaron, "
+              f"el cambio típico fue de {f.pct(lastrow['median_abs_change_pct'])}.",
+              f"In {month}, {f.pct(lastrow['share_changed'])} of comparable quotes changed price from the month before: "
+              f"{f.pct(lastrow['share_up'])} rose and {f.pct(lastrow['share_down'])} fell. Among those that changed, the "
+              f"typical change was {f.pct(lastrow['median_abs_change_pct'])}."),
+            [price_setting_chart(d, f, "chart-price-setting-page"), size],
+            t(*PRICE_SETTING_NOTE) + t(f" Los microdatos llegan hasta {month}; el INE los publica con rezago.",
+                                       f" The microdata run to {month}; INE publishes them with a lag."),
+        )], [recent]))
+
+    surprises = cpi_surprise_table(d)
+    if surprises is not None and not surprises.empty:
+        sections.append(Section("sorpresas", t("Sorpresas", "Surprises"), t(
+            "Cada mes, la Encuesta de Operadores Financieros (EOF) pregunta por la variación del IPC de ese mes. La sorpresa "
+            "es la cifra del INE menos la mediana de la última encuesta antes de su publicación.",
+            "Each month, the traders' survey (EOF) asks about that month's CPI change. The surprise is INE's figure minus "
+            "the median of the last survey before it came out."), [Panel(
+            t("IPC: efectivo frente a lo esperado", "CPI: actual against expected"),
+            cpi_surprise_sentence(d, f).strip(),
+            [chart(f, "chart-cpi-surprise", t("IPC mensual: efectivo menos lo esperado, pp", "Monthly CPI: actual minus expected, pp"),
+                   [(t("Sorpresa", "Surprise"), surprises["surprise"], 1, "bars")], since="2023-01-01", unit=" pp",
+                   decimals=1, signed=True, fmt=lambda x: f.pp(x))],
+            t("Positivo: la inflación del mes superó lo esperado.", "Positive: the month's inflation beat expectations."),
+        )], [surprise_grid(f, surprises, t("Últimos meses", "Recent months"), with_survey=True)]))
+
+    e11, e23 = d("eee_infl_11m"), d("eee_infl_23m")
+    b2 = breakeven_2y(d)
+    b10 = None
+    if d("bcp_10y") is not None and d("bcu_10y") is not None:
+        both = pd.concat([d("bcp_10y"), d("bcu_10y")], axis=1, join="inner").dropna()
+        b10 = both.iloc[:, 0] - both.iloc[:, 1]
+    e_when, e23_v = last(e23)
+    _, e11_v = last(e11)
+    _, b2_v = last(b2)
+    _, b10_v = last(b10)
+    sections.append(Section("expectativas", t("Expectativas", "Expectations"), "", [
+        Panel(t("Encuesta de economistas", "Economists' survey"),
+              t(f"En la encuesta de {f.period(e_when, 'MONTHLY')}, los economistas esperan una inflación de {f.pct(e11_v)} a 11 "
+                f"meses y {f.pct(e23_v)} a 23 meses.",
+                f"In the {f.period(e_when, 'MONTHLY')} survey, economists expect inflation of {f.pct(e11_v)} 11 months ahead "
+                f"and {f.pct(e23_v)} 23 months ahead."),
+              [chart(f, "chart-eee", t("Inflación esperada, %", "Expected inflation, %"),
+                     [(t("A 11 meses", "11 months ahead"), e11, 1), (t("A 23 meses", "23 months ahead"), e23, 2)],
+                     since="2019-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
+              t("Mediana de la Encuesta de Expectativas Económicas (EEE) del Banco Central, fechada por el mes de la encuesta.",
+                "Median of the Banco Central's economists' survey (EEE), dated by survey month.")),
+        Panel(t("Compensación inflacionaria", "Inflation compensation"),
+              t(f"Los mercados compensan una inflación de {f.pct(b2_v, 2)} a 2 años (swaps) y {f.pct(b10_v, 2)} a 10 años (bonos).",
+                f"Markets price inflation compensation of {f.pct(b2_v, 2)} over 2 years (swaps) and {f.pct(b10_v, 2)} over 10 "
+                f"years (bonds)."),
+              [chart(f, "chart-breakevens", t("Tasa en pesos menos tasa en UF, %", "Peso yield minus UF yield, %"),
+                     [(t("2 años, swaps", "2 years, swaps"), b2, 1), (t("10 años, bonos", "10 years, bonds"), b10, 2)],
+                     since="2023-01-01", xfmt="day", frequency="DAILY", decimals=2,
+                     refs=[{"name": t("Meta", "Target"), "value": 3}])],
+              t("Incluye premios por plazo y liquidez, y el rezago de la UF frente al IPC: no es una expectativa pura.",
+                "Includes term and liquidity premia and the UF's lag behind the CPI: not a pure expectation.")),
+    ]))
+
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Precios y expectativas", "Prices and expectations"), price_rows(d, f))]))
+    return Page("inflacion", t("Inflación", "Inflation"), t(
+        "¿Vuelve la inflación al 3%? Medidas subyacentes, cuántos precios cambian, las sorpresas y lo que esperan los mercados.",
+        "Is inflation returning to 3%? Core measures, how many prices change, surprises and what markets expect."), sections)
+
+
+# ---------------------------------------------------------------- Mercados
+
+
+def markets_page(d: Data, f: F) -> Page:
+    t = f.t
+    sections = []
+    path_chart, facts = policy_chart(d, f, "chart-policy-path")
+    tpm = d("tpm")
+    history = chart(f, "chart-tpm-history", t("TPM, %", "Policy rate, %"), [(t("TPM", "Policy rate (TPM)"), tpm, 1, "step")],
+                    since="2015-01-01", xfmt="day", frequency="DAILY", decimals=2, rows=24)
+    sections.append(Section("tpm", t("Banco Central", "Banco Central"), "", [
+        Panel(t("Trayectoria esperada de la TPM", "The priced path of the policy rate"), policy_reading(d, f, facts),
+              [path_chart], t(*POLICY_NOTE)),
+        Panel(t("La TPM desde 2015", "The policy rate since 2015"), "", [history],
+              t("Tasa vigente cada día.", "The rate in force each day.")),
+    ]))
+
+    b2, b10, u10 = d("bcp_2y"), d("bcp_10y"), d("bcu_10y")
+    when, v10 = last(b10)
+    _, v2 = last(b2)
+    _, vu = last(u10)
+    sections.append(Section("tasas", t("Tasas", "Yields"), t(
+        "Bonos del Banco Central y de la Tesorería en el mercado secundario. Las tasas en UF son reales.",
+        "Banco Central and Treasury bonds in the secondary market. Yields in UF are real."), [Panel(
+        t("Curva de rendimientos", "The yield curve"),
+        t(f"Al {f.day(when)}, la tasa nominal a 10 años era {f.pct(v10, 2)}, la de 2 años {f.pct(v2, 2)} y la real a 10 años "
+          f"(UF) {f.pct(vu, 2)}.",
+          f"On {f.day(when)}, the 10-year nominal yield was {f.pct(v10, 2)}, the 2-year {f.pct(v2, 2)} and the 10-year real "
+          f"(UF) yield {f.pct(vu, 2)}."),
+        [chart(f, "chart-yields", t("Tasas de bonos, %", "Bond yields, %"),
+               [(t("10 años, pesos", "10 years, pesos"), b10, 1), (t("2 años, pesos", "2 years, pesos"), b2, 2),
+                (t("10 años, UF (real)", "10 years, UF (real)"), u10, 3)],
+               since="2023-01-01", xfmt="day", frequency="DAILY", decimals=2)],
+        t("BCP/BTP en pesos y BCU/BTU en UF, promedio diario de transacciones.", "BCP/BTP in pesos and BCU/BTU in UF, daily average of trades."),
+    )]))
+
+    usd, cu = d("usd_observed"), d("copper_lme")
+    u_when, u_v = last(usd)
+    _, c_v = last(cu)
+    sections.append(Section("peso", t("Peso y cobre", "Peso and copper"), "", [
+        Panel(t("Dólar observado", "Observed dollar"),
+              t(f"El dólar observado fue ${f.num(u_v, 2)} el {f.day(u_when)}.", f"The observed dollar was ${f.num(u_v, 2)} on {f.day(u_when)}."),
+              [chart(f, "chart-usd", t("Pesos por dólar", "Pesos per dollar"), [(t("Dólar observado", "Observed dollar"), usd, 1)],
+                     since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0, fmt=lambda x: f.num(x, 2))],
+              t("Un alza es una depreciación del peso.", "A rise is a weaker peso.")),
+        Panel(t("Cobre", "Copper"),
+              t(f"El cobre se transó a US${f.num(c_v, 2)} la libra en la Bolsa de Metales de Londres.",
+                f"Copper traded at US${f.num(c_v, 2)} a pound on the London Metal Exchange."),
+              [chart(f, "chart-copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), [(t("Cobre", "Copper"), cu, 1)],
+                     since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=2)],
+              t("Cobre refinado, precio contado.", "Refined copper, cash price.")),
+    ]))
+
+    ipsa = d("ipsa")
+    if ipsa is not None:
+        i_when, i_v = last(ipsa)
+        sections.append(Section("acciones", t("Acciones", "Stocks"), "", [Panel(
+            t("IPSA", "IPSA"),
+            t(f"El IPSA cerró {f.period(i_when, 'MONTHLY')} en {f.num(i_v, 0)} puntos.",
+              f"The IPSA ended {f.period(i_when, 'MONTHLY')} at {f.num(i_v, 0)} points."),
+            [chart(f, "chart-ipsa", t("IPSA, puntos", "IPSA, points"), [("IPSA", ipsa, 1)], since="2015-01-01", unit="", decimals=0)],
+            t("Promedio mensual publicado por el Banco Central; la serie diaria requiere un proveedor de datos de mercado.",
+              "Monthly figures published by the Banco Central; the daily series needs a market-data vendor."),
+        )]))
+
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
+    return Page("mercados", t("Mercados", "Markets"), t(
+        "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
+        "el cobre y las acciones.",
+        "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper and stocks."), sections)
+
+
+# ---------------------------------------------------------------- Internacional
+
+ECONOMIES = [  # key suffix, Spanish, English
+    ("chl", "Chile", "Chile"),
+    ("per", "Perú", "Peru"),
+    ("col", "Colombia", "Colombia"),
+    ("mex", "México", "Mexico"),
+    ("bra", "Brasil", "Brazil"),
+    ("usa", "Estados Unidos", "United States"),
+    ("eur", "Zona euro", "Euro area"),
+    ("chn", "China", "China"),
+]
+PACIFIC = ["chl", "per", "col", "mex"]  # the Pacific Alliance, charted over time
+
+
+def international_page(d: Data, f: F) -> Page:
+    t = f.t
+    sections = []
+    names = {k: t(es, en) for k, es, en in ECONOMIES}
+
+    def latest(key):
+        s = d(key)
+        when, value = last(s)
+        return value, (f.period(when, d.freq(key) or "MONTHLY") if when is not None else DASH)
+
+    gdp_items, cpi_items = [], []
+    for code, _, _ in ECONOMIES:
+        g, g_period = latest(f"intl_gdp_{code}")
+        gdp_items.append((names[code], g, g_period, code == "chl"))
+        c, c_period = latest("cpi_yoy" if code == "chl" else f"intl_cpi_{code}")
+        cpi_items.append((names[code], c, c_period, code == "chl"))
+
+    gdp_lines = [(names[c], d(f"intl_gdp_{c}"), i + 1) for i, c in enumerate(PACIFIC)]
+    sections.append(Section("crecimiento", t("Crecimiento", "Growth"), t(
+        "Variación del PIB frente al mismo trimestre del año anterior.", "GDP change against the same quarter a year earlier."),
+        [Panel(t("Chile y la Alianza del Pacífico", "Chile and the Pacific Alliance"), "",
+               [chart(f, "chart-intl-gdp", t("PIB, variación en 12 meses, %", "GDP, 12-month change, %"), gdp_lines,
+                      since="2022-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
+               t("Datos de cada país recopilados por el Banco Central de Chile.", "Each country's data as compiled by the Banco Central de Chile."))],
+        bars=[bar_table(f, t("Último dato", "Latest reading"), gdp_items)]))
+
+    cpi_lines = [(names[c], d("cpi_yoy" if c == "chl" else f"intl_cpi_{c}"), i + 1) for i, c in enumerate(PACIFIC)]
+    sections.append(Section("inflacion", t("Inflación", "Inflation"), t(
+        "Variación del IPC en 12 meses. Las metas difieren: 3% en Chile, Colombia y México; 2% en Perú, Estados Unidos y la zona euro.",
+        "CPI change over 12 months. Targets differ: 3% in Chile, Colombia and Mexico; 2% in Peru, the United States and the euro area."),
+        [Panel(t("Chile y la Alianza del Pacífico", "Chile and the Pacific Alliance"), "",
+               [chart(f, "chart-intl-cpi", t("IPC, variación en 12 meses, %", "CPI, 12-month change, %"), cpi_lines,
+                      since="2021-01-01")],
+               t("Chile: IPC del INE. Resto: datos de cada país recopilados por el Banco Central de Chile.",
+                 "Chile: INE's CPI. Others: each country's data as compiled by the Banco Central de Chile."))],
+        bars=[bar_table(f, t("Último dato", "Latest reading"), cpi_items, signed=False)]))
+
+    tpm, fed = d("tpm"), d("us_policy_rate")
+    if tpm is not None and fed is not None:
+        when, tv = last(tpm)
+        _, fv = last(fed)
+        gap = (tv - fv) * 100
+        sections.append(Section("tasas", t("Tasas de política", "Policy rates"), "", [Panel(
+            t("La TPM y la Reserva Federal", "The TPM and the Federal Reserve"),
+            t(f"La TPM ({f.pct(tv, 2)}) está {f.num(abs(gap), 0)} pb {'por encima' if gap >= 0 else 'por debajo'} del límite superior "
+              f"del rango de la Reserva Federal ({f.pct(fv, 2)}).",
+              f"The TPM ({f.pct(tv, 2)}) is {f.num(abs(gap), 0)} bp {'above' if gap >= 0 else 'below'} the top of the Federal "
+              f"Reserve's range ({f.pct(fv, 2)})."),
+            [chart(f, "chart-tpm-fed", t("Tasas de política monetaria, %", "Policy rates, %"),
+                   [(t("TPM (Chile)", "TPM (Chile)"), tpm, 1, "step"), (t("Fed, límite superior", "Fed, upper bound"), fed, 2, "step")],
+                   since="2019-01-01", xfmt="day", frequency="DAILY", decimals=2)],
+            t("Una brecha menor reduce el atractivo de los activos en pesos y puede presionar el tipo de cambio.",
+              "A narrower gap makes peso assets less attractive and can weigh on the exchange rate."),
+        )]))
+
+    return Page("internacional", t("Internacional", "International"), t(
+        "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación y tasas.",
+        "Chile against its neighbors and the large economies: growth, inflation and rates."), sections)
+
+
+def section_pages(d: Data, f: F) -> list[Page]:
+    return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), international_page(d, f)]
