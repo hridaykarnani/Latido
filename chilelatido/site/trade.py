@@ -234,7 +234,7 @@ def trade_page(d: Data, f: F) -> Page:
               f"{'deficit' if value < 0 else 'surplus'} of {f.pct(abs(value))} of GDP."),
             [chart(f, "chart-current-account", t("Cuenta corriente, % del PIB, últimos 12 meses", "Current account, % of GDP, last 12 months"),
                    [(t("Cuenta corriente", "Current account"), ca_gdp, 1)], since="2008-01-01", xfmt="quarter",
-                   frequency="QUARTERLY", refs=[{"name": "0", "value": 0}], fmt=lambda v: f.pct(v, signed=True))],
+                   frequency="QUARTERLY", refs=[{"name": "", "value": 0}], fmt=lambda v: f.pct(v, signed=True))],
             t("Balanza de pagos del Banco Central. Un déficit significa que el país gasta e invierte más de lo que ahorra y lo "
               "financia con el exterior.",
               "The Banco Central's balance of payments. A deficit means the country spends and invests more than it saves and "

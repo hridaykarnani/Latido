@@ -180,6 +180,7 @@
     // Reference lines: under the data, named with their number.
     refs.forEach(function (r) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(r.value), y2: Y(r.value), "class": "ref-line" }, svg);
+      if (!r.name) return;  // an unnamed line (such as zero) needs no label: the axis gives its value
       var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
       rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true);
     });

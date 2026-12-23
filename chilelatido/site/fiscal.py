@@ -198,6 +198,7 @@ def credit_section(d: Data, f: F) -> Section | None:
              ("TPM", d("tpm").resample("MS").mean() if d("tpm") is not None else None, 4)]
     _, consumer_rate = last(d("rate_consumer"))
     _, housing_rate = last(d("rate_housing"))
+    extra = [p for p in (lending_survey_panel(d, f), delinquency_panel(d, f)) if p is not None]
     return Section("credito", t("Crédito bancario", "Bank credit"), t(
         "Colocaciones de los bancos y tasas de los créditos nuevos, según el Banco Central.",
         "Bank loans and the rates on new loans, from the Banco Central."), [
@@ -225,4 +226,90 @@ def credit_section(d: Data, f: F) -> Section | None:
                 "nominales en pesos.",
                 "Weighted averages of the month's operations, nationwide. The housing rate is real (UF); the others are nominal "
                 "in pesos.")),
-    ])
+    ] + extra)
+
+
+SURVEY_GROUPS = [("consumer", "consumo", "consumer loans"), ("mortgage", "vivienda", "mortgages"),
+                 ("sme", "pymes", "small and medium firms"), ("large", "grandes empresas", "large firms")]
+
+
+def lending_survey_panel(d: Data, f: F) -> Panel | None:
+    """The Banco Central's bank lending survey: approval standards and demand, net percentages of banks."""
+    t = f.t
+    standards = {g: d(f"bls_standards_{g}") for g, _, _ in SURVEY_GROUPS}
+    demand = {g: d(f"bls_demand_{g}") for g, _, _ in SURVEY_GROUPS}
+    if any(s is None for s in standards.values()):
+        return None
+    when = max(s.index[-1] for s in standards.values())
+
+    def word(value, kind, lang):
+        if not _ok(value) or abs(value) < 0.5:
+            return "sin cambios" if lang == "es" else "unchanged"
+        if kind == "standards":
+            return ("más flexibles" if value > 0 else "más restrictivos") if lang == "es" else ("easier" if value > 0 else "tighter")
+        return ("más fuerte" if value > 0 else "más débil") if lang == "es" else ("stronger" if value > 0 else "weaker")
+
+    def part(group, es, en, lang):
+        s = standards[group].get(when, float("nan"))
+        name = es if lang == "es" else en
+        return f"{name} {word(s, 'standards', lang)} ({f.num(s, 0, signed=True)})"
+
+    std_es = ", ".join(part(g, es, en, "es") for g, es, en in SURVEY_GROUPS)
+    std_en = ", ".join(part(g, es, en, "en") for g, es, en in SURVEY_GROUPS)
+    dem = demand.get("consumer")
+    d_v = dem.get(when, float("nan")) if dem is not None else float("nan")
+    m = demand.get("mortgage")
+    m_v = m.get(when, float("nan")) if m is not None else float("nan")
+    quarter = f.period(when, "QUARTERLY")
+    return Panel(
+        t("Encuesta de crédito bancario", "Bank lending survey"),
+        t(f"En la encuesta del {quarter}, los bancos reportaron estándares de aprobación de créditos así: {std_es}. Percibieron "
+          f"una demanda {word(d_v, 'demand', 'es')} por créditos de consumo ({f.num(d_v, 0, signed=True)}) y "
+          f"{word(m_v, 'demand', 'es')} por créditos de vivienda ({f.num(m_v, 0, signed=True)}).",
+          f"In the {quarter} survey, banks reported approval standards as follows: {std_en}. They saw {word(d_v, 'demand', 'en')} "
+          f"demand for consumer loans ({f.num(d_v, 0, signed=True)}) and {word(m_v, 'demand', 'en')} demand for mortgages "
+          f"({f.num(m_v, 0, signed=True)})."),
+        [chart(f, "chart-lending-standards", t("Estándares de aprobación, % neto de bancos (positivo: más flexibles)",
+                                               "Approval standards, net % of banks (positive: easier)"),
+               [(t(es.capitalize(), en.capitalize()), standards[g], i + 1) for i, (g, es, en) in enumerate(SURVEY_GROUPS)],
+               since="2015-01-01", xfmt="quarter", frequency="QUARTERLY", unit="", decimals=0, rows=12, signed=True,
+               refs=[{"name": "", "value": 0}])],
+        t("Encuesta de Crédito Bancario del Banco Central, trimestral: el porcentaje de bancos que reporta estándares más "
+          "flexibles menos el que los reporta más restrictivos frente al trimestre anterior (en la demanda, más fuerte menos "
+          "más débil).",
+          "The Banco Central's quarterly bank lending survey: the share of banks reporting easier standards minus the share "
+          "reporting tighter ones than in the previous quarter (for demand, stronger minus weaker)."),
+    )
+
+
+def delinquency_panel(d: Data, f: F) -> Panel | None:
+    """People with debts 90 days or more overdue (CMF, via the BDE), men and women added."""
+    t = f.t
+    men, women = d("delinquent_debtors_men"), d("delinquent_debtors_women")
+    if men is None or women is None:
+        return None
+    people = (men + women).dropna()
+    amount = (d("delinquent_amount_men") + d("delinquent_amount_women")).dropna() if d("delinquent_amount_men") is not None else None
+    if len(people) < 13:
+        return None
+    when, value = people.index[-1], float(people.iloc[-1])
+    before = people.get(when - pd.DateOffset(months=12), float("nan"))
+    a_now = float(amount.get(when, float("nan"))) if amount is not None else float("nan")
+    a_before = float(amount.get(when - pd.DateOffset(months=12), float("nan"))) if amount is not None else float("nan")
+    change = (value / before - 1) * 100 if _ok(before) else float("nan")
+    a_change = (a_now / a_before - 1) * 100 if _ok(a_before) else float("nan")
+    return Panel(
+        t("Deudas impagas", "Unpaid debts"),
+        t(f"En {f.period(when, 'MONTHLY')}, {f.num(value / 1000, 0)} mil personas tenían créditos impagos por 90 días o más "
+          f"({f.pct(change, 1, signed=True)} en 12 meses), por un total de {f.num(a_now / 1000, 0)} mil millones de pesos "
+          f"({f.pct(a_change, 1, signed=True)} nominal).",
+          f"In {f.period(when, 'MONTHLY')}, {f.num(value / 1000, 0)} thousand people had loans 90 days or more overdue "
+          f"({f.pct(change, 1, signed=True)} over 12 months), for a total of CLP {f.num(a_now / 1000, 0)} billion "
+          f"({f.pct(a_change, 1, signed=True)} nominal)."),
+        [chart(f, "chart-delinquent-people", t("Personas con créditos impagos por 90 días o más, miles",
+                                               "People with loans 90 days or more overdue, thousands"),
+               [(t("Personas", "People"), people / 1000, 1)], since="2016-01-01", unit="", decimals=0)],
+        t("Comisión para el Mercado Financiero, en la base de datos del Banco Central; personas naturales, hombres y mujeres "
+          "sumados.",
+          "Comisión para el Mercado Financiero, in the Banco Central's database; individuals, men and women added."),
+    )
