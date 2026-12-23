@@ -406,6 +406,19 @@ def q_labor(d: Data, f: F) -> Panel:
             f" In {f.period(j_when, 'MONTHLY')}, {f.num(j_level / 1e6, 2)} million employees paid into the unemployment "
             f"insurance, {f.pct(abs(j_change))} {'more' if j_change >= 0 else 'fewer'} than a year earlier.",
         )
+    from chilelatido.site.labor_panels import latest_quarter, year_ago as ene_year_ago
+
+    under = d.ene("underutilization")
+    s_when, s_row = latest_quarter(under, "su4")
+    if s_when is not None:
+        reading += f.t(
+            f" Sumando a quienes trabajan menos horas de las que quieren y a la fuerza de trabajo potencial, la subutilización "
+            f"llegó a {f.pct(s_row['su4'])} en {f.rolling_quarter(s_when)} ({f.pp(s_row['su4'] - ene_year_ago(under, 'su4', s_when))} "
+            f"en un año).",
+            f" Adding people who work fewer hours than they want and the potential labor force, underutilization reached "
+            f"{f.pct(s_row['su4'])} in {f.rolling_quarter(s_when)} ({f.pp(s_row['su4'] - ene_year_ago(under, 'su4', s_when))} "
+            f"over the year).",
+        )
     return Panel(
         f.t("¿Qué tan profundo es el deterioro del empleo?", "How deep is the labor slump?"),
         reading,
