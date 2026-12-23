@@ -128,7 +128,7 @@ jobs:
           INSPECT_FIND: ${{ inputs.find }}
         run: |
           set +e
-          python scripts/inspect_source.py > inspect.txt 2>&1
+          python scripts/inspect_source.py --max-chars 40000 > inspect.txt 2>&1
           status=$?
           set -e
           cat inspect.txt
@@ -143,6 +143,20 @@ jobs:
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: python scripts/check_no_secrets.py data/vintages data/series registry smoke.txt catalog.txt pull.txt inspect.txt
+
+      # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
+      # (one commit, replaced on every inspect run), using the checkout's credentials.
+      - name: Save the inspect output to its branch
+        if: always() && env.TASK == 'inspect' && steps.secret_check.outcome == 'success'
+        run: |
+          header="$(git config --get http.https://github.com/.extraheader)"
+          mkdir -p "$RUNNER_TEMP/inspect" && cp inspect.txt "$RUNNER_TEMP/inspect/"
+          cd "$RUNNER_TEMP/inspect"
+          git init -q -b inspect-output
+          git add inspect.txt
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Inspect output from run ${GITHUB_RUN_ID}"
+          git -c http.https://github.com/.extraheader="$header" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" inspect-output
 
       - name: Keep the raw responses (90 days)
         if: always() && steps.secret_check.outcome == 'success'
