@@ -139,6 +139,8 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "only_site": f.t("Ver solo las que usa este sitio", "Show only those this site uses"),
         "show_all": f.t("Ver todas", "Show all"),
         "full_calendar": f.t("Calendario completo", "Full calendar"),
+        "subscribe": f.t("Suscribirse a las publicaciones que actualizan el sitio (.ics, para Google, Apple u Outlook)",
+                         "Subscribe to the releases that update the site (.ics, for Google, Apple or Outlook)"),
         "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
         "latest": f.t("Últimos datos", "Latest readings"),
         "data_table": f.t("Tabla de datos", "Data table"),
@@ -578,6 +580,9 @@ def build(
               f"{page.title} · ChileLatido", page.intro)
     write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f)),
           "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
+    from chilelatido.site.ics import calendar_ics
+
+    (out / "calendario" / "chilelatido.ics").write_text(calendar_ics(calendar_path, now.date(), now=now), encoding="utf-8")
     write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d, checks)),
           "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
     (out / ".nojekyll").write_text("", encoding="utf-8")

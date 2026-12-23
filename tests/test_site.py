@@ -235,3 +235,21 @@ def test_every_release_the_site_uses_links_to_a_page(tmp_path):
     home = (tmp_path / "out" / "index.html").read_text()
     assert '<a href="actividad/">IMACEC - noviembre 2026</a>' in home
     assert '<a href="actividad/?lang=en">IMACEC - noviembre 2026</a>' in home
+
+
+def test_calendar_ics_lists_the_sites_releases(tmp_path):
+    from chilelatido.site.ics import calendar_ics
+
+    cal = tmp_path / "calendar.csv"
+    pd.DataFrame([  # synthetic rows
+        {"date": "2026-12-28", "time": "", "source": "BCCh", "category": "", "url": "", "release": "IMACEC - noviembre 2026"},
+        {"date": "2026-12-30", "time": "09:00", "source": "INE", "category": "", "url": "",
+         "release": "Boletín Empleo Nacional, trimestre septiembre-noviembre 2026, con un nombre largo que obliga a plegar la línea"},
+        {"date": "2026-12-29", "time": "", "source": "INE", "category": "", "url": "", "release": "Encuesta de turismo"},
+    ]).to_csv(cal, index=False)
+    text = calendar_ics(cal, pd.Timestamp("2026-12-23").date(), now=NOW)
+    assert text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n")
+    assert text.count("BEGIN:VEVENT") == 2 and "turismo" not in text
+    assert "DTSTART;VALUE=DATE:20261228" in text and "DTSTART;TZID=America/Santiago:20261230T090000" in text
+    assert all(len(line.encode("utf-8")) <= 75 for line in text.split("\r\n"))
+    assert "URL:https://hridaykarnani.github.io/Latido/actividad/" in text
