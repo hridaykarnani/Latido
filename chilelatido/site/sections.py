@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from chilelatido import metrics
-from chilelatido.site.charts import Chart, chart
+from chilelatido.site.charts import chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import (
@@ -25,8 +25,6 @@ from chilelatido.site.home import (
     cpi_surprise_table,
     imacec_surprise_sentence,
     imacec_surprise_table,
-    _row_growth,
-    _row_level,
     activity_rows,
     labor_rows,
     market_rows,

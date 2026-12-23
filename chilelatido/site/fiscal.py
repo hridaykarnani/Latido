@@ -72,7 +72,7 @@ def fiscal_page(d: Data, f: F) -> Page:
     gdp4 = gdp_four_quarters(d)
     if revenue is not None and spending is not None:
         balance = (revenue - spending).dropna()
-        balance12, revenue12, spending12 = rolling12(balance), rolling12(revenue), rolling12(spending)
+        balance12, revenue12 = rolling12(balance), rolling12(revenue)
         when, value = last(balance12)
         ratio = share_of_gdp(balance12, gdp4)
         r_when, r_value = last(ratio)

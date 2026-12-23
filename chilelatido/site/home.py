@@ -10,7 +10,7 @@ from markupsafe import Markup
 
 from chilelatido import metrics
 from chilelatido.calendar import _fold, read_calendar
-from chilelatido.site.charts import Chart, chart, sparkline, spec, steps, table
+from chilelatido.site.charts import Chart, chart, sparkline, spec, steps
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, EN, F, _ok, last
 from chilelatido.surprises import cpi_surprises, imacec_surprises

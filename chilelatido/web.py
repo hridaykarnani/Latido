@@ -219,7 +219,7 @@ def summarize_excel(data: bytes, rows: int = 60) -> list[str]:
             if cells:
                 out.append(f"  {i:>3} | " + " | ".join(cells))
         if frame.shape[0] > rows:
-            out.append(f"  ... last rows:")
+            out.append("  ... last rows:")
             for i, row in frame.tail(5).iterrows():
                 cells = ["" if pd.isna(v) else str(v)[:40] for v in row.tolist()]
                 out.append(f"  {i:>3} | " + " | ".join(cells).rstrip(" |"))

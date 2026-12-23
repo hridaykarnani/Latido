@@ -223,7 +223,7 @@ def trade_page(d: Data, f: F) -> Page:
               "Cochilco, republished by the Banco Central. Output and exports in tonnes of fine copper."),
         )] + [p for p in (lithium_panel(d, f),) if p is not None]))
 
-    ca, ca_gdp, tot = d("current_account"), d("current_account_gdp"), d("terms_of_trade")
+    ca_gdp, tot = d("current_account_gdp"), d("terms_of_trade")
     if ca_gdp is not None:
         when, value = last(ca_gdp)
         panels = [Panel(
