@@ -27,7 +27,7 @@ import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
 from chilelatido.globalmarkets import (  # noqa: E402
-    BITCOIN_START, FRED_IDS, FRED_URL, SOURCES, VIX_URL, candle_windows, coinbase_url, completed_days, parse_candles,
+    BITCOIN_START, FRED_IDS, FRED_URL, PUBLIC, SOURCES, VIX_URL, candle_windows, coinbase_url, completed_days, parse_candles,
     parse_fred, parse_vix, utc_today,
 )
 from chilelatido.markets import merge_closes, read_closes, read_meta, write_closes  # noqa: E402
@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
                  ("S&P 500 (FRED)", lambda: pull_sp500(session, root)),
                  ("Bitcoin (Coinbase)", lambda: pull_bitcoin(session, root, args.pause))]
     if args.public or both:
-        jobs += [(f"{FRED_IDS[k]} (FRED)", lambda k=k: pull_fred_public(session, root, k)) for k in ("us_10y", "usd_broad")]
+        jobs += [(f"{FRED_IDS[k]} (FRED)", lambda k=k: pull_fred_public(session, root, k)) for k in PUBLIC]
     done = 0
     for name, job in jobs:
         try:

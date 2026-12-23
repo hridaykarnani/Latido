@@ -3,11 +3,12 @@
 - VIX: Cboe's daily history (cdn.cboe.com, VIX_History.csv: DATE as MM/DD/YYYY, OPEN, HIGH, LOW, CLOSE), since 1990.
 - S&P 500: the St. Louis Fed's FRED copy (series SP500), which S&P Dow Jones Indices licenses to it for ten years.
 - Bitcoin: Coinbase Exchange's public daily candles for BTC-USD (each closes at 24:00 UTC), in pages of 300 days.
-- The US 10-year Treasury yield (DGS10, from the Federal Reserve's H.15) and the Fed's nominal broad dollar index
-  (DTWEXBGS, H.10), from FRED.
+- The US 10-year and 2-year Treasury yields (DGS10 and DGS2, from the Federal Reserve's H.15) and the Fed's nominal
+  broad dollar index (DTWEXBGS, H.10), from FRED. The 2-year yield feeds the peso attribution (Chile's 2-year swap rate
+  minus it).
 
 The VIX, the S&P 500 and bitcoin are market data their owners license: like the IPSA's closes they are shown on the
-site but neither committed nor offered for download (data/licensed/, kept in the site workflow's cache). The two
+site but neither committed nor offered for download (data/licensed/, kept in the site workflow's cache). The three
 Federal Reserve series are public domain and committed under data/fred/.
 """
 
@@ -43,8 +44,10 @@ SOURCES = {
     "bitcoin": Source("bitcoin_daily", "Coinbase", True, 1, 10_000_000),
     "us_10y": Source("dgs10", "FRED (Federal Reserve, H.15)", False, -2, 25),
     "usd_broad": Source("dtwexbgs", "FRED (Federal Reserve, H.10)", False, 50, 250),
+    "us_2y": Source("dgs2", "FRED (Federal Reserve, H.15)", False, -2, 25),
 }
-FRED_IDS = {"sp500": "SP500", "us_10y": "DGS10", "usd_broad": "DTWEXBGS"}
+FRED_IDS = {"sp500": "SP500", "us_10y": "DGS10", "usd_broad": "DTWEXBGS", "us_2y": "DGS2"}
+PUBLIC = ("us_10y", "usd_broad", "us_2y")  # the Federal Reserve's public-domain series, committed under data/fred/
 
 
 def _checked(series: pd.Series, source: Source) -> pd.Series:
