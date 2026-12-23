@@ -427,6 +427,17 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "SU1 = (DO + ID) / (FT + ID); SU2 adds TPI to the numerator; SU3 = (DO + ID + FTP) / (FT + ID + FTP); SU4 adds TPI "
               "and FTP. The informal employment rate divides informal employment by all employment. A check rebuilds the rates "
               "from the levels and compares the table's unemployment rate with the one the BDE publishes for the same quarter."),
+            t("El empleo por sector suma ocupados formales e informales según la rama de la empresa que les paga (cuadro de "
+              "informalidad por rama del INE, desde julio–septiembre de 2017). La productividad aparente divide el PIB "
+              "trimestral a precios encadenados por las horas efectivas trabajadas a la semana (ocupados que declararon horas "
+              "por su promedio de horas efectivas, incluidos los ausentes) o por los ocupados, en el trimestre calendario; no "
+              "se ajusta por la composición del empleo, que explica el salto de 2020 y 2021, cuando se perdieron sobre todo "
+              "empleos de baja productividad.",
+              "Employment by sector adds formal and informal workers by the sector of the firm that pays them (INE's "
+              "informality-by-sector table, from July–September 2017). Apparent productivity divides quarterly GDP at chained "
+              "prices by effective weekly hours worked (people who reported hours times their average effective hours, absent "
+              "workers included) or by the number employed, in the calendar quarter; it is not adjusted for the composition of "
+              "employment, which explains the jump in 2020 and 2021, when mostly low-productivity jobs were lost."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "

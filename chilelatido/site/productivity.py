@@ -59,7 +59,7 @@ def productivity_section(d: Data, f: F) -> Section | None:
     row = frame.iloc[-1]
     quarter = f.period(when, "QUARTERLY")
     reading = t(
-        f"En el {quarter}, el PIB por hora trabajada fue {f.pct(row['per_hour_yoy'], 1, signed=True)} respecto del mismo "
+        f"En el {quarter}, el PIB por hora trabajada varió {f.pct(row['per_hour_yoy'], 1, signed=True)} respecto del mismo "
         f"trimestre de un año antes: el PIB varió {f.pct(row['gdp_yoy'], 1, signed=True)} y las horas trabajadas "
         f"{f.pct(row['hours_yoy'], 1, signed=True)}. Por persona ocupada, la variación fue {f.pct(row['per_worker_yoy'], 1, signed=True)}.",
         f"In {quarter}, GDP per hour worked changed {f.pct(row['per_hour_yoy'], 1, signed=True)} from the same quarter a year "
@@ -74,7 +74,7 @@ def productivity_section(d: Data, f: F) -> Section | None:
                [(t("Por hora trabajada", "Per hour worked"), index_2019(four["per_hour"]), 1),
                 (t("Por persona ocupada", "Per person employed"), index_2019(four["per_worker"]), 2)],
                since="2013-01-01", xfmt="quarter", frequency="QUARTERLY", unit="", decimals=1, rows=12,
-               refs=[{"name": "100", "value": 100}]),
+               refs=[{"name": "2019", "value": 100}]),
          chart(f, "chart-productivity-yoy", t("Variación frente al mismo trimestre del año anterior, %",
                                               "Change from the same quarter a year earlier, %"),
                [(t("PIB por hora", "GDP per hour"), frame["per_hour_yoy"], 1, "bars")], since="2022-01-01", xfmt="quarter",
@@ -132,11 +132,13 @@ def sectors_jobs_section(d: Data, f: F) -> Section | None:
     total = frame.loc["total"] if "total" in frame.index else None
     lead_es = lead_en = ""
     if total is not None:
-        lead_es = (f"En {period}, el empleo varió {f.num(total['change'], 0, signed=True)} mil personas en 12 meses (formal "
-                   f"{f.num(total['formal_change'], 0, signed=True)} mil, informal {f.num(total['informal_change'], 0, signed=True)} mil). ")
-        lead_en = (f"In {period}, employment changed by {f.num(total['change'], 0, signed=True)} thousand over 12 months (formal "
-                   f"{f.num(total['formal_change'], 0, signed=True)} thousand, informal {f.num(total['informal_change'], 0, signed=True)} "
-                   f"thousand). ")
+        from chilelatido.site.labor_panels import changed_by
+
+        moved_es, moved_en = changed_by(f, float(total["change"]))
+        lead_es = (f"En {period}, el empleo {moved_es} en 12 meses (formal {f.num(total['formal_change'], 0, signed=True)} mil, "
+                   f"informal {f.num(total['informal_change'], 0, signed=True)} mil). ")
+        lead_en = (f"In {period}, employment {moved_en} over 12 months (formal {f.num(total['formal_change'], 0, signed=True)} "
+                   f"thousand, informal {f.num(total['informal_change'], 0, signed=True)} thousand). ")
     gain_es = f"Los sectores que más sumaron fueron {named(gainers, 'es')}" if gainers else "Ningún sector sumó empleos"
     gain_en = f"The sectors that added the most were {named(gainers, 'en')}" if gainers else "No sector added jobs"
     loss_es = f"; los que más restaron, {named(losers, 'es')}." if losers else "."
