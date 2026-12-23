@@ -226,6 +226,12 @@ intl_policy_eur,"Policy rate, Euro area",international,BDE,F019.TPM.TIN.20.D,,"c
 intl_policy_chn,"Policy rate, China",international,BDE,F019.TPM.TIN.CHN.D,,"catalog: Tasa de interés externa, política monetaria China; daily; BCCh international table"
 tcm,Multilateral exchange rate index,markets,BDE,F073.TCM.IND.199502.D,tipo de cambio multilateral,catalog: Tipo de cambio nominal multilateral - TCM
 rer,Real exchange rate index (TCR),markets,BDE,F073.TCR.IND.199101.M,,catalog: Índice de tipo de cambio real - TCR (promedio 1986=100); 1986 = 100; a rise is a real depreciation of the peso
+fx_brl,"Brazilian real per US dollar, daily",markets,BDE,F072.BRL.USD.N.O.D,,catalog: Real brasileño por dólar de EEUU
+fx_mxn,"Mexican peso per US dollar, daily",markets,BDE,F072.MXN.USD.N.O.D,,catalog: Peso mexicano por dólar de EEUU
+fx_cop,"Colombian peso per US dollar, daily",markets,BDE,F072.COP.USD.N.O.D,,catalog: Peso colombiano por dólar de EEUU
+fx_pen,"Peruvian sol per US dollar, daily",markets,BDE,F072.PEN.USD.N.O.D,,catalog: Nuevo sol peruano por dólar de EEUU
+fx_eur,"Euro per US dollar, daily",markets,BDE,F072.EUR.USD.N.O.D,,catalog: Euro por dólar de EEUU
+fx_cny,"Chinese yuan per US dollar, daily",markets,BDE,F072.CNY.USD.N.O.D,,catalog: Yuan por dólar de EEUU
 stress_local,Local financial stress index (BCCh),markets,BDE,F029.ISL.IND.TOT.D,,catalog: Índice de Stress Local; daily; Banco Central de Chile's local stress index
 stress_fx,Local financial stress index: exchange rate component,markets,BDE,F029.ISLTC.IND.DES.D,,catalog: Índice de Stress Local: Tipo de cambio
 stress_sovereign,Local financial stress index: sovereign rate component,markets,BDE,F029.ISLTS.IND.DES.D,,catalog: Índice de Stress Local: Tasa soberana
