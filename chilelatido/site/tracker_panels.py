@@ -374,7 +374,7 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
                              "last four quarters against the four before, and the latest quarter against the same one a year "
                              f"earlier.{share_note_en} In blue, the Metropolitan Region."))
     lines = [(t("Suma de las regiones", "Sum of the regions"), total, 1)]
-    for i, code in enumerate(["13", "02", "08", "05"]):
+    for i, code in enumerate(["13", "02", "08"]):
         growth = four_quarter_growth(d(f"gdp_r{code}"))
         if not growth.empty:
             lines.append((names[code], growth, i + 2))
