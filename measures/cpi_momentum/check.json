@@ -1,0 +1,11 @@
+{
+  "title_es": "Ritmo de la inflación en los últimos tres meses",
+  "title_en": "Inflation's pace over the last three months",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_pace_3m_core_sv",
+    "cpi_pace_3m_services_sv",
+    "cpi_pace_3m_goods_sv"
+  ]
+}

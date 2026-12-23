@@ -355,6 +355,8 @@ POLICY_NOTE = (
 
 
 def q_inflation(d: Data, f: F) -> Panel:
+    from chilelatido.site.momentum import pace_sentence
+
     cpi, core = d("cpi_yoy"), d("cpi_core_sv_yoy")
     t_cpi, v_cpi = last(cpi)
     _, v_core = last(core)
@@ -366,7 +368,7 @@ def q_inflation(d: Data, f: F) -> Panel:
         f"Consumer prices rose {f.pct(v_cpi)} in the 12 months to {f.period(t_cpi, 'MONTHLY')}; core inflation, which "
         f"leaves out volatile prices, was {f.pct(v_core)}. Economists in the Banco Central's survey "
         f"({f.period(t_e, 'MONTHLY')}) expect {f.pct(v_e)} two years out. The target is 3%.",
-    ) + cpi_surprise_sentence(d, f)
+    ) + pace_sentence(d, f) + cpi_surprise_sentence(d, f)
     charts = [chart(f, "chart-inflation", f.t("Variación en 12 meses, %", "12-month change, %"),
                     [(f.t("IPC", "CPI"), cpi, 1), (f.t("IPC sin volátiles", "Core (sin volátiles)"), core, 2)],
                     since="2018-01-01", refs=[{"name": f.t("Meta", "Target"), "value": 3}])]

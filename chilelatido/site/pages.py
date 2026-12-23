@@ -642,6 +642,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "their basket shares. A division's contribution to the 12-month change is its weight times the change in its "
               f"index, divided by the headline index a year earlier. The contributions add up to the CPI's 12-month change{check_en}."),
         ]),
+        Topic("ritmo", t("Ritmo reciente de la inflación", "Inflation's recent pace"), [
+            t("Ni el INE ni el Banco Central publican un IPC desestacionalizado en la BDE, así que el sitio lo ajusta: STL "
+              "(descomposición estacional por LOESS, como la implementa statsmodels) sobre el logaritmo de cada índice desde "
+              "2005, con período 12, un suavizador estacional de 23 meses, para que el patrón cambie lento cuando cambia la "
+              "canasta, y el ajuste robusto, que deja los saltos aislados fuera del patrón. El ritmo compara los últimos tres "
+              "meses ajustados con los tres anteriores, a tasa anual. Las variaciones en 12 meses del índice ajustado quedan "
+              "a unas centésimas de las publicadas, la prueba de que el ajuste solo mueve meses dentro del año. Como todo "
+              "ajuste estacional, los últimos meses se revisan con cada dato nuevo.",
+              "Neither INE nor the Banco Central publishes a seasonally adjusted CPI in the BDE, so the site adjusts it: STL "
+              "(seasonal-trend decomposition by LOESS, as statsmodels implements it) on the log of each index since 2005, "
+              "with period 12, a 23-month seasonal smoother, so the pattern changes slowly as the basket changes, and the "
+              "robust fit, which keeps isolated jumps out of the pattern. The pace compares the last three adjusted months "
+              "with the three before, at an annual rate. The adjusted index's 12-month changes stay within a few "
+              "hundredths of the published ones, the check that the adjustment only moves months within the year. Like any "
+              "seasonal adjustment, the latest months are revised with each new reading."),
+        ]),
         Topic("compuestos", t("Indicadores compuestos", "Composite indicators"), [
             t("Como los de Econvitals: cada serie se lee como un puntaje frente a su propia historia desde enero de 2013 (o "
               "toda su historia, si es más corta): el dato menos la mediana, dividido por 1,4826 veces la desviación absoluta "

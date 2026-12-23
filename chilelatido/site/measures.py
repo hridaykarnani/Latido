@@ -40,6 +40,12 @@ def site_measures(d: Data) -> dict[str, dict]:
     for n, _, _, contribution in rows:
         out[f"cpi_contribution_div{n:02d}"] = _entry(month, contribution)
     out["cpi_headline_from_divisions"] = _last(headline_from_divisions(d))
+    from chilelatido.site.momentum import paces
+
+    for key, pace in paces(d).items():
+        name = {"cpi_core_sv": "core_sv", "cpi_services_sv_index": "services_sv", "cpi_goods_sv_index": "goods_sv"}.get(key)
+        if name:
+            out[f"cpi_pace_3m_{name}"] = _last(pace)
     from chilelatido.site.composite import composite
 
     for theme, name in (("activity", "composite_activity"), ("inflation", "composite_inflation")):
