@@ -695,7 +695,19 @@ def tables(d: Data, f: F) -> list[Table]:
         Table(f.t("Mercado laboral", "Labor"), labor_rows(d, f)),
         Table(f.t("Precios y expectativas", "Prices and expectations"), price_rows(d, f)),
         Table(f.t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f)),
-    ]
+    ] + external_and_fiscal_table(d, f)
+
+
+def external_and_fiscal_table(d: Data, f: F) -> list[Table]:
+    """A short table with the headline rows of the Comercio and Fiscal pages."""
+    from chilelatido.site.fiscal import fiscal_rows
+    from chilelatido.site.trade import trade_rows
+
+    trade = [r for r in trade_rows(d, f) if r.label.startswith(("Exportaciones de bienes", "Goods exports",
+                                                                "Exportaciones de cobre", "Copper exports",
+                                                                "Cuenta corriente", "Current account"))]
+    rows = trade + fiscal_rows(d, f)[:1]
+    return [Table(f.t("Comercio y cuentas fiscales", "Trade and public finances"), rows)] if rows else []
 
 
 # ---------------------------------------------------------------- calendar
