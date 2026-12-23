@@ -249,29 +249,36 @@ def house_price_panel(d: Data, f: F) -> Panel | None:
 
 
 def home_sales_panel(d: Data, f: F) -> Panel | None:
-    """Home sales recorded by the tax service (SII), as the Banco Central publishes them, quarterly."""
+    """Home sales recorded by the tax service (SII), as the Banco Central publishes them: a quarterly index whose 2008
+    average is 100 (not a count of sales)."""
     t = f.t
     sales = d("home_sales")
     if sales is None or len(sales) < 9:
         return None
-    yearly = sales.rolling(4, min_periods=4).sum().dropna()
+    average = sales.rolling(4, min_periods=4).mean().dropna()
     change = (sales / sales.shift(4) - 1) * 100
     when, value = sales.index[-1], float(sales.iloc[-1])
     c = float(change.iloc[-1])
+    yearly = (float(average.iloc[-1]) / float(average.iloc[-5]) - 1) * 100 if len(average) > 4 else float("nan")
     return Panel(
         t("Compraventas de viviendas", "Home sales"),
-        t(f"En el {f.period(when, 'QUARTERLY')} se registraron {f.num(value, 0)} compraventas de viviendas, "
-          f"{f.pct(c, 1, signed=True)} respecto del mismo trimestre de un año antes; en los últimos cuatro trimestres, "
-          f"{f.num(float(yearly.iloc[-1]), 0)}.",
-          f"In {f.period(when, 'QUARTERLY')}, {f.num(value, 0)} home sales were recorded, {f.pct(c, 1, signed=True)} against "
-          f"the same quarter a year earlier; {f.num(float(yearly.iloc[-1]), 0)} over the last four quarters."),
-        [chart(f, "chart-home-sales", t("Compraventas, suma de cuatro trimestres", "Sales, sum of four quarters"),
-               [(t("Compraventas de viviendas", "Home sales"), yearly, 1)], since="2012-01-01", xfmt="quarter",
-               frequency="QUARTERLY", unit="", decimals=0, rows=12)],
-        t("Operaciones de compraventa de casas y departamentos, nuevos y usados, registradas por el Servicio de Impuestos "
-          "Internos; las compila el Banco Central. Se publican con varios meses de rezago.",
-          "Purchases of houses and apartments, new and used, recorded by the tax service (SII) and compiled by the Banco "
-          "Central. They come out several months after each quarter."),
+        t(f"En el {f.period(when, 'QUARTERLY')}, el índice de compraventas de viviendas registradas por el SII fue "
+          f"{f.num(value, 1)} (2008 = 100), {f.pct(c, 1, signed=True)} respecto del mismo trimestre de un año antes. En los "
+          f"últimos cuatro trimestres, las compraventas variaron {f.pct(yearly, 1, signed=True)} frente a los cuatro "
+          f"anteriores.",
+          f"In {f.period(when, 'QUARTERLY')}, the index of home sales recorded by the tax service (SII) stood at "
+          f"{f.num(value, 1)} (2008 = 100), {f.pct(c, 1, signed=True)} against the same quarter a year earlier. Over the "
+          f"last four quarters, sales changed {f.pct(yearly, 1, signed=True)} from the four before."),
+        [chart(f, "chart-home-sales", t("Índice de compraventas, promedio de cuatro trimestres (2008 = 100)",
+                                        "Home sales index, four-quarter average (2008 = 100)"),
+               [(t("Compraventas de viviendas", "Home sales"), average, 1)], since="2012-01-01", xfmt="quarter",
+               frequency="QUARTERLY", unit="", decimals=1, rows=12)],
+        t("Indicador de ventas efectivas de viviendas del Banco Central: compraventas de casas y departamentos, nuevos y "
+          "usados, registradas por el Servicio de Impuestos Internos, como índice (promedio de 2008 = 100). Se publica con "
+          "varios meses de rezago.",
+          "The Banco Central's indicator of effective home sales: purchases of houses and apartments, new and used, "
+          "recorded by the tax service (SII), as an index (2008 average = 100). It comes out several months after each "
+          "quarter."),
     )
 
 
