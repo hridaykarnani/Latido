@@ -632,7 +632,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "ChileLatido follows the model of Jason Furman's Econvitals. Claude, Anthropic's AI model, writes the code, checks "
               "the data and drafts the text with little human supervision. Mistakes can happen: when in doubt, the official "
               "source wins."),
-            t(f"El código es abierto: {REPO}.", f"The code is open: {REPO}."),
+            t(f"El código es abierto: {REPO}. Todas las series que usa el sitio, salvo los cierres del IPSA con licencia, "
+              f"están en la carpeta data/ del repositorio (data/series tiene un CSV por serie, con fecha y valor, y "
+              f"data/series/_meta.csv sus códigos y títulos), y cada medida propia se puede rehacer con la carpeta measures/.",
+              f"The code is open: {REPO}. Every series the site uses, except the licensed IPSA closes, is in the repository's "
+              f"data/ folder (data/series has one CSV per series, with date and value, and data/series/_meta.csv their codes "
+              f"and titles), and each house measure can be rebuilt with the measures/ folder."),
         ]),
     ]
     verification = verification_topic(f, checks)
