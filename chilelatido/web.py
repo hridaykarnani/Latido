@@ -1,0 +1,146 @@
+"""Fetch public pages and files from the project's official sources, archive them, summarize them.
+
+Only the hosts in OFFICIAL_HOSTS are fetched (CLAUDE.md, "Hosts this project reads").
+Every response is saved raw to the vintage store (source "web") before anything reads it.
+The summaries help write parsers from a session that cannot reach these hosts itself:
+the bde workflow's inspect task prints them as annotations.
+"""
+
+from __future__ import annotations
+
+import io
+import re
+import zipfile
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+import requests
+
+from chilelatido.vintage import VintageStore
+
+OFFICIAL_HOSTS = {
+    "si3.bcentral.cl",
+    "www.bcentral.cl",
+    "www.ine.gob.cl",
+    "stat.ine.cl",
+    "www.spensiones.cl",
+    "www.dipres.gob.cl",
+    "www.cmfchile.cl",
+    "www.coordinador.cl",
+}
+USER_AGENT = "ChileLatido/0.1 (+https://github.com/hridaykarnani/Latido)"
+SOURCE = "web"
+_SAFE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def check_url(url: str) -> str:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in OFFICIAL_HOSTS:
+        raise ValueError(f"not an official https source for this project: {url}")
+    return url
+
+
+def archive_key(url: str) -> str:
+    parts = urlsplit(url)
+    path = parts.path.strip("/") + (("?" + parts.query) if parts.query else "")
+    return _SAFE.sub("_", f"{parts.hostname}/{path}").strip("_")[:180] or parts.hostname
+
+
+@dataclass
+class Fetched:
+    url: str
+    status: int
+    content_type: str
+    content: bytes
+
+
+def fetch(url: str, store: VintageStore, session: requests.Session | None = None, timeout: int = 90) -> Fetched:
+    """GET an official URL and archive the raw bytes before returning them."""
+    check_url(url)
+    session = session or requests.Session()
+    response = session.get(url, timeout=timeout, headers={"User-Agent": USER_AGENT})
+    fetched = Fetched(url, response.status_code, response.headers.get("Content-Type", ""), response.content)
+    store.save_bytes(
+        SOURCE,
+        archive_key(url),
+        fetched.content,
+        meta={"url": url, "final_url": response.url, "status": fetched.status, "content_type": fetched.content_type},
+    )
+    return fetched
+
+
+def _decode(data: bytes) -> str:
+    for encoding in ("utf-8", "cp1252", "latin-1"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1", errors="replace")
+
+
+def summarize_html(text: str, max_chars: int, find: list[str]) -> list[str]:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(text, "html.parser")
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    out = [f"title: {soup.title.get_text(strip=True) if soup.title else ''}"]
+    for select in soup.find_all("select")[:6]:
+        options = [f"{o.get('value', '')}={o.get_text(strip=True)}" for o in select.find_all("option")[:15]]
+        out.append(f"select name={select.get('name')} id={select.get('id')}: {', '.join(options)}")
+    links = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"]
+        if re.search(r"\.(zip|xlsx?|csv|pdf|ics)(\?|$)|year=|anio=|ano=|p_p_id", href, re.I):
+            links.append(f"{a.get_text(' ', strip=True)[:60]} -> {href[:200]}")
+    if links:
+        out.append("links:")
+        out += [f"  {link}" for link in links[:40]]
+    for needle in find:
+        node = soup.find(string=re.compile(rf"^\s*{re.escape(needle)}\s*$", re.I))
+        if node is None:
+            node = soup.find(string=re.compile(re.escape(needle), re.I))
+        if node is None:
+            out.append(f"find {needle!r}: not found")
+            continue
+        element = node.parent
+        trail = []
+        for ancestor in [element, *list(element.parents)[:5]]:
+            if getattr(ancestor, "name", None) in (None, "[document]"):
+                break
+            classes = ".".join(ancestor.get("class", []))
+            trail.append(f"{ancestor.name}{'.' + classes if classes else ''}")
+        container = element.parent.parent if element.parent is not None and element.parent.parent is not None else element
+        snippet = re.sub(r"\s+", " ", str(container))[:2500]
+        out.append(f"find {needle!r}: path {' < '.join(trail)}")
+        out.append(f"  html: {snippet}")
+    lines = [re.sub(r"[ \t\xa0]+", " ", line).strip() for line in soup.get_text("\n").splitlines()]
+    visible = "\n".join(line for line in lines if line)
+    out.append(f"text ({len(visible)} chars, first {max_chars}):")
+    out.append(visible[:max_chars])
+    return out
+
+
+def summarize_zip(data: bytes) -> list[str]:
+    out = []
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for info in archive.infolist()[:30]:
+            out.append(f"member {info.filename} ({info.file_size:,} bytes)")
+            if info.filename.lower().endswith((".csv", ".txt")):
+                with archive.open(info) as handle:
+                    head = _decode(handle.read(4000)).splitlines()[:6]
+                out += [f"  | {line[:400]}" for line in head]
+    return out
+
+
+def summarize(fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None) -> str:
+    kind = fetched.content_type.lower()
+    out = [f"== {fetched.url}", f"status {fetched.status}, {fetched.content_type or 'no content type'}, {len(fetched.content):,} bytes"]
+    data = fetched.content
+    if data[:2] == b"PK":
+        out += summarize_zip(data)
+    elif "html" in kind or data.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):
+        out += summarize_html(_decode(data), max_chars, find or [])
+    elif "csv" in kind or "text/plain" in kind:
+        out += [f"  | {line[:400]}" for line in _decode(data[:8000]).splitlines()[:10]]
+    return "\n".join(out)

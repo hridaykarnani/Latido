@@ -5,12 +5,14 @@ as it was known on a given day. Chile has no public archive of past data vintage
 ALFRED equivalent), so this archive is the only record of first prints and revisions.
 Files are never overwritten or deleted.
 
-Layout: <root>/<source>/<key>/<YYYYMMDDTHHMMSSffffffZ>.json.gz
+Layout: <root>/<source>/<key>/<YYYYMMDDTHHMMSSffffffZ>.json.gz for API responses, and
+<stamp>.raw.gz with <stamp>.meta.json beside it for raw pages and files.
 """
 
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -57,6 +59,31 @@ class VintageStore:
         }
         with gzip.open(path, "wt", encoding="utf-8") as handle:
             json.dump(record, handle, ensure_ascii=False)
+        return path
+
+    def save_bytes(self, source: str, key: str, content: bytes, *, meta: dict | None = None) -> Path:
+        """Write a raw page or file (gzip) with a JSON record beside it: <stamp>.raw.gz, <stamp>.meta.json."""
+        retrieved = self._clock()
+        directory = self._dir(source, key)
+        directory.mkdir(parents=True, exist_ok=True)
+        stamp = retrieved.strftime(_STAMP)
+        name = stamp
+        counter = 1
+        while (directory / f"{name}.raw.gz").exists():
+            name = f"{stamp}_{counter:03d}"
+            counter += 1
+        path = directory / f"{name}.raw.gz"
+        with gzip.open(path, "wb") as handle:
+            handle.write(content)
+        record = {
+            "source": source,
+            "key": key,
+            "retrieved_at": retrieved.isoformat(),
+            "bytes": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "meta": meta or {},
+        }
+        (directory / f"{name}.meta.json").write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
         return path
 
     def paths(self, source: str, key: str) -> list[Path]:

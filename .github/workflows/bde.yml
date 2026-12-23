@@ -15,17 +15,26 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "smoke: check the token. catalog: rebuild registry/bde_catalog.csv. pull: update every registry series."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them."
         type: choice
         options:
           - pull
           - smoke
           - catalog
+          - inspect
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
         type: boolean
         default: false
+      urls:
+        description: "inspect only: space-separated https URLs on the project's official hosts"
+        type: string
+        default: ""
+      find:
+        description: "inspect only: texts to locate in the HTML, separated by |"
+        type: string
+        default: ""
   schedule:
     - cron: "17 12 * * *" # 09:17 in Santiago in summer: after the 08:00 CPI and 08:30 IMACEC releases
     - cron: "17 0 * * *" # 21:17 in Santiago in summer: end-of-day rates, FX and policy decisions
@@ -66,6 +75,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
+        if: env.TASK != 'inspect'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -111,13 +121,28 @@ jobs:
           { echo '### Pull'; echo '```'; cat pull.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      - name: Inspect official sources
+        if: env.TASK == 'inspect'
+        env:
+          INSPECT_URLS: ${{ inputs.urls }}
+          INSPECT_FIND: ${{ inputs.find }}
+        run: |
+          set +e
+          python scripts/inspect_source.py > inspect.txt 2>&1
+          status=$?
+          set -e
+          cat inspect.txt
+          python scripts/gh_notice.py "Inspect" inspect.txt
+          { echo '### Inspect'; echo '```'; head -c 60000 inspect.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
       # GitHub hides secrets in logs, not in artifacts or commits, so check before publishing.
       - name: Check that no output contains the token
         id: secret_check
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series registry smoke.txt catalog.txt pull.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series registry smoke.txt catalog.txt pull.txt inspect.txt
 
       - name: Keep the raw responses (90 days)
         if: always() && steps.secret_check.outcome == 'success'

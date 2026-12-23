@@ -9,6 +9,7 @@ description = "A running read on the Chilean economy: data pipeline and house me
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "beautifulsoup4>=4.12",
     "jinja2>=3.1",
     "pandas>=2.2",
     "requests>=2.31",
