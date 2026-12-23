@@ -333,6 +333,57 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "of the weight, leaving out 10% at each end. We also report how much of the basket rose more than 3% over 12 "
               "months, the Banco Central's target."),
         ]),
+        Topic("seguimiento", t("Seguimiento del PIB", "GDP tracker"), [
+            t("El Imacec desestacionalizado del Banco Central es la mejor guía mensual del PIB. Su promedio trimestral, con los "
+              "meses aún no publicados fijados en el último nivel conocido (un arrastre, no un pronóstico), da la variación del "
+              "trimestre anualizada y en 12 meses. La página compara esa cifra con el PIB oficial de los trimestres ya "
+              "publicados.",
+              "The Banco Central's seasonally adjusted IMACEC is the best monthly guide to GDP. Its quarterly average, with "
+              "the months not yet published held at the latest level (a carry-over, not a forecast), gives the quarter's change "
+              "at an annual rate and over 12 months. The page compares that number with official GDP for quarters already out."),
+            t("Por sector: las contribuciones al crecimiento en 12 meses del Imacec que publica el Banco Central (minería, "
+              "industria, resto de bienes, comercio, servicios e impuestos), que suman la variación total.",
+              "By sector: the Banco Central's contributions to the IMACEC's 12-month growth (mining, manufacturing, other goods, "
+              "commerce, services and taxes), which add up to the total change."),
+        ]),
+        Topic("comercio-metodo", t("Comercio internacional", "Trade"), [
+            t("Exportaciones FOB e importaciones CIF (con fletes y seguros) en dólares, del Banco Central. Para la balanza se "
+              "usan las importaciones FOB, como en la cifra oficial. Los flujos mensuales son muy variables, así que se muestran "
+              "sumas de 12 meses y variaciones de tres meses frente a los mismos tres de un año antes. Las cifras semanales "
+              "dividen cada mes en períodos que terminan los días 7, 15, 23 y el último del mes, y suman el dato mensual. El "
+              "cobre en toneladas viene de Cochilco, vía el Banco Central.",
+              "FOB exports and CIF imports (freight and insurance included) in dollars, from the Banco Central. The balance uses "
+              "FOB imports, as the official figure does. Monthly flows are volatile, so the page shows 12-month sums and the "
+              "last three months against the same three a year earlier. Weekly figures split each month into periods ending on "
+              "the 7th, 15th, 23rd and the last day, and add up to the monthly number. Copper tonnage comes from Cochilco, via "
+              "the Banco Central."),
+        ]),
+        Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
+            t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "
+              "el Banco Central. El balance en 12 meses como % del PIB usa el PIB nominal de los cuatro trimestres más recientes "
+              "disponibles, y coincide con el que informa la Dipres (−1,5% del PIB en octubre de 2026). Las variaciones reales "
+              "deflactan las sumas de 12 meses con el IPC promedio del mismo período.",
+              "Revenue and spending of the total central government, accrual basis, from the budget office (Dipres) as the "
+              "Banco Central publishes them. The 12-month balance as % of GDP uses nominal GDP over the latest four quarters "
+              "available, and matches the one Dipres reports (−1.5% of GDP in October 2026). Real changes deflate the 12-month "
+              "sums by the average CPI of the same period."),
+            t("Crédito: saldos de colocaciones de los bancos por tipo de deudor, deflactados por el IPC, y tasas promedio de los "
+              "créditos nuevos del mes (la de vivienda es real, en UF).",
+              "Credit: banks' loan stocks by type of borrower, deflated by the CPI, and the average rates on the month's new loans "
+              "(the housing rate is real, in UF)."),
+        ]),
+        Topic("trabajo-metodo", t("Holgura laboral, regiones y vivienda", "Labor slack, regions and housing"), [
+            t("Avisos por desocupado: el índice de avisos laborales de internet (promedio de 3 meses) dividido por los "
+              "desocupados desestacionalizados (ocupados por la tasa de desocupación, ambos del INE), con 2019 = 100; una "
+              "versión chilena de la razón entre vacantes y desocupados. Las tasas de desocupación regionales son trimestres "
+              "móviles sin desestacionalizar, con más error muestral que la nacional. La vivienda frente a salarios divide el "
+              "índice de precios de vivienda del Banco Central por el índice de remuneraciones del INE.",
+              "Job ads per unemployed: the internet job-ads index (3-month average) over the seasonally adjusted number of "
+              "unemployed (employed times the unemployment rate, both from INE), 2019 = 100; a Chilean version of the "
+              "vacancies-to-unemployed ratio. Regional unemployment rates are unadjusted rolling quarters with more sampling "
+              "error than the national one. Homes against wages divides the Banco Central's house price index by INE's wage "
+              "index."),
+        ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "
               "es comparable cuando se levantó en dos meses seguidos, con precio en ambos, sin reemplazo no comparable y con la "
