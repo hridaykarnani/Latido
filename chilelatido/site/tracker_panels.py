@@ -45,41 +45,7 @@ def sectors_section(d: Data, f: F) -> Section | None:
                history, since="2023-01-01", unit=" pp", decimals=1, fmt=lambda v: f.pp(v))],
         t("El gráfico muestra cuatro de los seis componentes; la tabla, todos.",
           "The chart shows four of the six components; the table, all of them."),
-    )], bars=[table] + ([informal_table] if informal_table is not None else []))
-
-
-def informality_by_region(d: Data, f: F):
-    """(bar table, sentence) for the informal employment rate by region, or (None, "")."""
-    from chilelatido.ine import ENE_REGION_SHEETS
-
-    t = f.t
-    frame = d.ene("informality_regions")
-    if frame is None:
-        return None, ""
-    when = frame.index.max()
-    now = frame.loc[[when]].set_index("region")["informality_rate"]
-    before_when = when - pd.DateOffset(months=12)
-    before = frame.loc[[before_when]].set_index("region")["informality_rate"] if before_when in frame.index else pd.Series(dtype=float)
-    items = []
-    for code, (key, name) in zip(ENE_REGION_SHEETS, REGIONS):
-        value = float(now.get(code, float("nan")))
-        change = value - float(before.get(code, float("nan")))
-        items.append((name, value, f"{f.pp(change)} {t('en un año', 'in a year')}", code == "RM"))
-    valid = [(name, v) for name, v, *_ in items if _ok(v)]
-    if len(valid) < 10:
-        return None, ""
-    hi, lo = max(valid, key=lambda x: x[1]), min(valid, key=lambda x: x[1])
-    period = f.rolling_quarter(when)
-    table = bar_table(f, t(f"Tasa de ocupación informal por región, {period}, %", f"Informal employment rate by region, {period}, %"),
-                      items, signed=False, fmt=lambda v: f.pct(v),
-                      head=[t("Región", "Region"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
-                      note=t("Ocupados informales sobre el total de ocupados de cada región (ENE del INE, trimestres móviles). En azul, "
-                             "la Región Metropolitana.",
-                             "Informal over all employed in each region (INE's ENE, rolling quarters). In blue, the Metropolitan "
-                             "Region."))
-    text = t(f" La informalidad fue más alta en {hi[0]} ({f.pct(hi[1])}) y más baja en {lo[0]} ({f.pct(lo[1])}).",
-             f" Informality was highest in {hi[0]} ({f.pct(hi[1])}) and lowest in {lo[0]} ({f.pct(lo[1])}).")
-    return table, text
+    )], bars=[table])
 
 
 def tracker_section(d: Data, f: F) -> Section | None:
