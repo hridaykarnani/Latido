@@ -569,13 +569,13 @@ def flows_section(d: Data, f: F) -> Section | None:
         t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
           f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}); " + (
-              "las tasas están ajustadas a los márgenes, para que reproduzcan la ocupación y la desocupación publicadas de "
-              "ambos trimestres." if adjusted else
+              "las tasas están ajustadas a los márgenes, para que reproduzcan las tasas de ocupación y de desocupación "
+              "publicadas de ambos trimestres." if adjusted else
               "las tasas no corrigen esa pérdida de muestra, así que sus cambios dicen más que sus niveles."),
           f"ChileLatido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
           f"three months apart, weighted with the first one's factor. {f.pct(latest['matched_share'], 0)} of people aged 15 "
           f"and over were found again ({found_en}); " + (
-              "the rates are margin-adjusted, so that they reproduce the published employment and unemployment of both "
+              "the rates are margin-adjusted, so that they reproduce the published employment and unemployment rates of both "
               "quarters." if adjusted else
               "the rates are not corrected for that loss of sample, so their changes say more than their levels.")),
     )

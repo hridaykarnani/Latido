@@ -651,8 +651,8 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               + ("Para corregir esa pérdida de muestra, la tabla de flujos se ajusta a los márgenes: se escala, por ajuste "
                  "proporcional iterativo, hasta que sus filas sumen los ocupados, desocupados e inactivos del primer trimestre "
                  "y sus columnas reproduzcan la composición del segundo, ambos según las muestras completas. Los flujos "
-                 "ajustados reproducen así la ocupación y la desocupación publicadas; las tasas sin ajustar quedan en los "
-                 "datos del repositorio." if flows_adjusted else "Las tasas no corrigen esa pérdida de muestra."),
+                 "ajustados reproducen así las tasas de ocupación y de desocupación publicadas; las tasas sin ajustar quedan "
+                 "en los datos del repositorio." if flows_adjusted else "Las tasas no corrigen esa pérdida de muestra."),
               "Labor market flows: with the ENE databases INE publishes, the same people (identifier idrph) are followed across "
               "two moving quarters three months apart (dwellings stay six quarters in the sample). Each rate is the weight, with "
               "the first quarter's factor, of those in one state (employed, unemployed or out of the labor force) who were in "
@@ -661,7 +661,7 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               + ("To correct for that loss of sample, the table of flows is margin-adjusted: it is scaled, by iterative "
                  "proportional fitting, until its rows add up to the first quarter's employed, unemployed and inactive and its "
                  "columns reproduce the second quarter's mix, both from the full samples. The adjusted flows thus reproduce "
-                 "published employment and unemployment; the unadjusted rates stay in the repository's data."
+                 "the published employment and unemployment rates; the unadjusted rates stay in the repository's data."
                  if flows_adjusted else "The rates are not corrected for that loss of sample.")),
             t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
               "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
