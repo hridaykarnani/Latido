@@ -177,4 +177,12 @@ def capital_rows(d: Data, f: F) -> list[Row]:
                         f.pct(value, 1, signed=True), f.period(when, "QUARTERLY"),
                         f"{f.pp(value - year_ago)} {t('en un año', 'over a year')}" if _ok(year_ago) else "",
                         t("balanza de pagos", "balance of payments"), d.released(f, "niip_gdp", when)))
+    debt = d("external_debt_gdp")
+    when, value = last(debt)
+    if when is not None:
+        year_ago = debt.get(when - pd.DateOffset(years=1), float("nan"))
+        rows.append(Row(t("Deuda externa bruta, % del PIB", "Gross external debt, % of GDP"), f.pct(value, 1),
+                        f.period(when, "QUARTERLY"),
+                        f"{f.pp(value - year_ago)} {t('en un año', 'over a year')}" if _ok(year_ago) else "",
+                        t("balanza de pagos", "balance of payments"), d.released(f, "external_debt_gdp", when)))
     return rows
