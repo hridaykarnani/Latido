@@ -152,7 +152,7 @@ def regions_section(d: Data, f: F) -> Section | None:
     nat = float(national.get(when, float("nan"))) if national is not None else float("nan")
     valid = [(name, v) for name, v, *_ in items if _ok(v)]
     hi, lo = max(valid, key=lambda x: x[1]), min(valid, key=lambda x: x[1])
-    rising = sum(1 for c in changes.values() if _ok(c) and c > 0)
+    rising = sum(1 for c in changes.values() if _ok(c) and c >= 0.05)  # what shows as a rise at one decimal
     table = bar_table(f, t(f"Tasa de desocupación por región, {period}, %", f"Unemployment rate by region, {period}, %"),
                       items, signed=False, fmt=lambda v: f.pct(v),
                       head=[t("Región", "Region"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
