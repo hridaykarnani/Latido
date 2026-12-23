@@ -29,9 +29,9 @@ A running read on the Chilean economy, modeled on Jason Furman's Econvitals (eco
 6. **Labels.** Say which CPI history a chart uses: INE's official variations or the BCCh's 2023-basket splice. Show non-mining activity first. Use the BCCh's and INE's own seasonally adjusted series where they exist. Label UF-indexed yields as real.
 7. **Blocked hosts.** If a request is blocked in a cloud session, report the host to the user. Do not try other hosts.
 8. **Curated front page.** The site shows a chosen set (twelve tiles, the four questions, short tables), never the whole registry or catalog. Add a series to the page only when it answers one of the questions or belongs in a table.
-11. **Both languages.** Every text on the page goes through `F.t(es, en)` and every number through `F` (Spanish: decimal comma, thousands point, "23 dic 2026", "pb"). Spanish is the default; never ship a string in one language only. Release names from the calendars stay in Spanish.
 9. **Surveys.** EOF series are dated by survey round: compare with the previous round, and remember that the EOF CPI expectation refers to the survey's own month. Say which survey a number comes from and when it was taken.
 10. **Check before showing.** Before a series goes on the page, compare its latest value with the published figure. `labor_cost` (F049.CMH.IND.HIST.Z.M) looks like 12-month changes rather than index levels, so it stays off the page until checked.
+11. **Both languages.** Every text on the page goes through `F.t(es, en)` and every number through `F` (Spanish: decimal comma, thousands point, "23 dic 2026", "pb"). Spanish is the default; never ship a string in one language only. Release names from the calendars stay in Spanish.
 
 ## Commands
 
