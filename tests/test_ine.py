@@ -53,3 +53,15 @@ def test_price_changes_counts_comparable_quotes_only():
     assert feb["median_change_pct"] == pytest.approx(-10.0)
     assert mar["quotes"] == 1 and mar["share_up"] == 100.0  # quote 2 had a replacement
     assert "2024-01-01" not in summary.index
+
+
+def test_price_changes_by_division():
+    from chilelatido.ine import DIVISIONS, division_number
+
+    long = read_cpi_microdata(synthetic_zip())
+    long["DIVISION"] = long["DIVISION"].map(division_number)
+    table = price_changes(long, by="DIVISION")
+    assert {"month", "division", "example", "quotes", "share_changed"} <= set(table.columns)
+    assert table["quotes"].sum() == price_changes(long)["quotes"].sum()
+    assert division_number("01") == 1.0 and division_number("x") != division_number("x")  # NaN
+    assert DIVISIONS[7] == ("Transporte", "Transport") and len(DIVISIONS) == 13

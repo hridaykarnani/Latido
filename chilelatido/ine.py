@@ -131,12 +131,39 @@ def read_cpi_microdata(zipped: bytes) -> pd.DataFrame:
     return long
 
 
-def price_changes(long: pd.DataFrame) -> pd.DataFrame:
+# CPI divisions of the 2023 basket, numbered as in the BDE's division series
+# (F074.IPC.IND.DIV<n>0000.2023.C.M); names are the catalog's titles.
+DIVISIONS = {
+    1: ("Alimentos y bebidas no alcohólicas", "Food and non-alcoholic beverages"),
+    2: ("Bebidas alcohólicas y tabaco", "Alcoholic beverages and tobacco"),
+    3: ("Vestuario y calzado", "Clothing and footwear"),
+    4: ("Vivienda y servicios básicos", "Housing and utilities"),
+    5: ("Equipamiento y mantención del hogar", "Household equipment and maintenance"),
+    6: ("Salud", "Health"),
+    7: ("Transporte", "Transport"),
+    8: ("Información y comunicación", "Information and communication"),
+    9: ("Recreación, deportes y cultura", "Recreation, sport and culture"),
+    10: ("Educación", "Education"),
+    11: ("Restaurantes y alojamiento", "Restaurants and accommodation"),
+    12: ("Seguros y servicios financieros", "Insurance and financial services"),
+    13: ("Bienes y servicios diversos", "Miscellaneous goods and services"),
+}
+
+
+def division_number(value) -> float:
+    """The microdata's DIVISION code as a number (it may come as "01", 1 or "1.0")."""
+    number = pd.to_numeric(pd.Series([value]), errors="coerce").iloc[0]
+    return float(number) if pd.notna(number) else np.nan
+
+
+def price_changes(long: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
     """Monthly share of comparable price quotes that changed, rose or fell, and the size of changes.
 
     A quote is comparable when the outlet and variety were collected in both months, both
     prices are positive, quantity and unit did not change, and no non-comparable
     replacement price was recorded this month. Unweighted: every quote counts once.
+    With ``by`` (an id column such as "DIVISION"), one row per group and month, with the
+    group's code in a lower-case column and its most common product name in ``example``.
     """
     data = long.sort_values(QUOTE + ["month"]).reset_index(drop=True)
     previous = data.groupby(QUOTE, sort=False)[["price", "collected", "quantity", "unit", "month"]].shift(1)
@@ -149,11 +176,17 @@ def price_changes(long: pd.DataFrame) -> pd.DataFrame:
     )
     pairs = data[comparable].assign(prev=previous.loc[comparable, "price"])
     pairs["change"] = (pairs["price"] / pairs["prev"] - 1) * 100
+    keys = [by, "month"] if by else ["month"]
     rows = []
-    for month, group in pairs.groupby("month"):
+    for key, group in pairs.groupby(keys, sort=True):
+        key = key if isinstance(key, tuple) else (key,)
         moved = group[group["change"].abs() > 1e-9]
-        rows.append({
-            "month": month.strftime("%Y-%m-%d"),
+        row = {"month": key[-1].strftime("%Y-%m-%d")}
+        if by:
+            row[by.lower()] = key[0]
+            names = group["Glosa_Producto"].dropna() if "Glosa_Producto" in group else pd.Series(dtype=str)
+            row["example"] = names.mode().iloc[0] if len(names) else ""
+        row.update({
             "quotes": len(group),
             "share_changed": round(len(moved) / len(group) * 100, 2),
             "share_up": round((moved["change"] > 0).sum() / len(group) * 100, 2),
@@ -161,4 +194,5 @@ def price_changes(long: pd.DataFrame) -> pd.DataFrame:
             "median_change_pct": round(float(moved["change"].median()), 2) if len(moved) else np.nan,
             "median_abs_change_pct": round(float(moved["change"].abs().median()), 2) if len(moved) else np.nan,
         })
+        rows.append(row)
     return pd.DataFrame(rows)

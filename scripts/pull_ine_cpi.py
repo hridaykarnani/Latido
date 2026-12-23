@@ -1,4 +1,4 @@
-"""Download INE's CPI price microdata, archive it, and update data/ine/cpi_price_changes.csv.
+"""Download INE's CPI price microdata, archive it, and update data/ine/cpi_price_changes*.csv.
 
 Usage:  python scripts/pull_ine_cpi.py
 Runs in the bde workflow (task ine, and on Sundays). The zip is archived raw under
@@ -20,11 +20,12 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.ine import microdata_url, price_changes, read_cpi_microdata  # noqa: E402
+from chilelatido.ine import division_number, microdata_url, price_changes, read_cpi_microdata  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine" / "cpi_price_changes.csv"
+OUT_DIVISIONS = ROOT / "data" / "ine" / "cpi_price_changes_by_division.csv"
 STATE = ROOT / "data" / "ine" / "cpi_microdata_source.json"  # which file the output came from
 
 
@@ -38,7 +39,7 @@ def main() -> int:
         return 1
     digest = hashlib.sha256(response.content).hexdigest()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    if state.get("sha256") == digest and OUT.exists():
+    if state.get("sha256") == digest and OUT.exists() and OUT_DIVISIONS.exists():
         print(f"Unchanged since {state.get('retrieved_at', '?')} ({len(response.content):,} bytes); nothing to do.")
         return 0
     store.save_bytes("web", "ine_cpi_microdata", response.content, meta={"url": url, "status": response.status_code})
@@ -49,6 +50,9 @@ def main() -> int:
     summary = price_changes(long)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(OUT, index=False)
+    long["DIVISION"] = long["DIVISION"].map(division_number)
+    by_division = price_changes(long, by="DIVISION")
+    by_division.to_csv(OUT_DIVISIONS, index=False)
     STATE.write_text(json.dumps({
         "url": url, "sha256": digest, "bytes": len(response.content),
         "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -56,6 +60,9 @@ def main() -> int:
     }, indent=1) + "\n")
     print(f"Wrote {len(summary)} months to {OUT.relative_to(ROOT)}; latest:")
     print(summary.tail(6).to_string(index=False))
+    latest = by_division[by_division["month"] == by_division["month"].max()]
+    print(f"By division, {latest['month'].iloc[0] if len(latest) else '?'}:")
+    print(latest[["division", "example", "quotes", "share_changed", "median_abs_change_pct"]].to_string(index=False))
     return 0
 
 
