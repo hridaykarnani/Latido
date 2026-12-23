@@ -104,6 +104,7 @@ RULES.update({key: CPI for key in [
 ]})
 RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utilities", "ppi_agriculture"]})
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
+RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
 RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_agro", "exports_industrial",
                                      "imports_total", "imports_fob", "imports_consumer", "imports_intermediate", "imports_energy",
