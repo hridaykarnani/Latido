@@ -3,7 +3,8 @@
     "url": "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/series-vigentes/complementarios.xlsx?sfvrsn=513dfbba_205",
     "sha256": "14ce9f85043440d0c57d16e715d18ee6c045f9202f1e4ca6b0a083cf468050a4",
     "bytes": 1147838,
-    "retrieved_at": "2026-12-23T03:53:12+00:00",
+    "format": 2,
+    "retrieved_at": "2026-12-23T03:56:38+00:00",
     "first_month": "2010-03-01",
     "last_month": "2026-10-01",
     "rows": 200
@@ -12,7 +13,8 @@
     "url": "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/proyecciones_censo_2017/informalidad_tasas.xlsx?sfvrsn=cbf364e1_225",
     "sha256": "3b14ab3fbfa79de7062604698cff335953ba17d8ee004bb159b632e873c6c5c6",
     "bytes": 442453,
-    "retrieved_at": "2026-12-23T03:53:14+00:00",
+    "format": 2,
+    "retrieved_at": "2026-12-23T03:56:40+00:00",
     "first_month": "2017-09-01",
     "last_month": "2026-10-01",
     "rows": 110
