@@ -451,7 +451,19 @@ def jobs_page(d: Data, f: F) -> Page:
               "INE's wage index (IR), spliced 2023 base; real: deflated by INE's CPI."),
         )]))
 
-    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), labor_rows(d, f))]))
+    from chilelatido.site.labor_panels import informality_section, underutilization_row, underutilization_section
+
+    page_rows = labor_rows(d, f)
+    su4 = underutilization_row(d, f)
+    if su4 is not None:
+        page_rows.insert(2, su4)
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), page_rows)]))
+    ids = [sec.id for sec in sections]
+    at = ids.index("desocupacion") + 1 if "desocupacion" in ids else 0
+    for extra in (underutilization_section(d, f), informality_section(d, f)):
+        if extra is not None:
+            sections.insert(at, extra)
+            at += 1
     from chilelatido.site.tracker_panels import regions_section, tightness_panel
 
     regions = regions_section(d, f)

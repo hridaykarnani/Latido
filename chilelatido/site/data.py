@@ -44,6 +44,16 @@ class Data:
         path = self.root.parent / "ine" / f"{name}.csv"
         return pd.read_csv(path) if path.exists() else None
 
+    def ene(self, name: str) -> pd.DataFrame | None:
+        """One of INE's ENE tables (data/ine/ene_<name>.csv: underutilization, informality), indexed by the
+        last month of each moving quarter, or None."""
+        key = f"_ene_{name}"
+        if key not in self._cache:
+            path = self.root.parent / "ine" / f"ene_{name}.csv"
+            frame = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index() if path.exists() else None
+            self._cache[key] = frame if frame is not None and not frame.empty else None
+        return self._cache[key]
+
     def ipsa_daily(self) -> pd.Series | None:
         """The IPSA day by day: Yahoo Finance's closes when the build could read them (data/licensed/,
         not committed), else the estimate from the CMF's index-fund values scaled to the Banco

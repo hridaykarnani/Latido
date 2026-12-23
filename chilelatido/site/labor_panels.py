@@ -1,0 +1,176 @@
+"""Sections from INE's ENE tables on the Empleo page: broad underutilization (SU1 to SU4) and informality.
+
+Both tables are unadjusted moving quarters dated by their last month (data/ine/ene_*.csv, written by
+scripts/pull_ine_ene.py), so every change here is against the same quarter a year earlier.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from chilelatido.site.charts import chart
+from chilelatido.site.data import Data
+from chilelatido.site.fmt import DASH, F, _ok
+from chilelatido.site.home import Panel, Row
+from chilelatido.site.sections import Section
+
+UNDERUTILIZATION_LINES = [
+    ("unemployment_rate", "Desocupación", "Unemployment"),
+    ("su2", "SU2: más tiempo parcial involuntario", "SU2: plus involuntary part-time"),
+    ("su3", "SU3: más fuerza de trabajo potencial", "SU3: plus potential labor force"),
+    ("su4", "SU4: subutilización total", "SU4: total underutilization"),
+]
+
+
+def year_ago(frame: pd.DataFrame, column: str, when) -> float:
+    return float(frame[column].get(when - pd.DateOffset(months=12), float("nan")))
+
+
+def latest_quarter(frame: pd.DataFrame | None, column: str):
+    """(month, row) of the last quarter with a value in ``column`` and one a year earlier, or (None, None)."""
+    if frame is None or column not in frame:
+        return None, None
+    rows = frame[frame[column].notna()]
+    if len(rows) < 13:
+        return None, None
+    return rows.index[-1], rows.iloc[-1]
+
+
+def thousands(f: F, value: float) -> str:
+    """'+85 mil' / '+85 thousand'."""
+    return f"{f.num(value, 0, signed=True)} {f.t('mil', 'thousand')}"
+
+
+def changed_by(f: F, value: float) -> tuple[str, str]:
+    """('aumentó en 85 mil personas', 'rose by 85 thousand') or the fall or no change."""
+    if not _ok(value):
+        return DASH, DASH
+    size = f.num(abs(value), 0)
+    if size.strip("0.,") == "":
+        return "no cambió", "was unchanged"
+    if value > 0:
+        return f"aumentó en {size} mil personas", f"rose by {size} thousand"
+    return f"disminuyó en {size} mil personas", f"fell by {size} thousand"
+
+
+def underutilization_section(d: Data, f: F) -> Section | None:
+    t = f.t
+    table = d.ene("underutilization")
+    when, row = latest_quarter(table, "su4")
+    if when is None:
+        return None
+    rq = f.rolling_quarter(when)
+    u_change = row["unemployment_rate"] - year_ago(table, "unemployment_rate", when)
+    su4_change = row["su4"] - year_ago(table, "su4", when)
+    rates = Panel(
+        t("Desocupación y subutilización", "Unemployment and underutilization"),
+        t(f"En {rq}, la tasa de desocupación fue {f.pct(row['unemployment_rate'])} ({f.pp(u_change)} en un año). Si se suma "
+          f"a quienes trabajan a tiempo parcial y quieren más horas, la tasa llega a {f.pct(row['su2'])} (SU2); si se suma la "
+          f"fuerza de trabajo potencial, personas que quieren trabajar pero no buscaron empleo o no podían empezar, llega a "
+          f"{f.pct(row['su3'])} (SU3). Con ambas, la subutilización total fue {f.pct(row['su4'])} (SU4), {f.pp(su4_change)} "
+          f"en un año.",
+          f"In {rq}, the unemployment rate was {f.pct(row['unemployment_rate'])} ({f.pp(u_change)} over the year). Adding "
+          f"people who work part-time and want more hours, the rate reaches {f.pct(row['su2'])} (SU2); adding the potential "
+          f"labor force, people who want work but did not search or could not start, it reaches {f.pct(row['su3'])} (SU3). "
+          f"With both, total underutilization was {f.pct(row['su4'])} (SU4), {f.pp(su4_change)} over the year."),
+        [chart(f, "chart-underutilization", t("% de la fuerza de trabajo (SU3 y SU4: de la fuerza de trabajo ampliada), sin desestacionalizar",
+                                              "% of the labor force (SU3 and SU4: of the extended labor force), unadjusted"),
+               [(t(es, en), table[key], i + 1) for i, (key, es, en) in enumerate(UNDERUTILIZATION_LINES)], since="2018-01-01")],
+        t("Indicadores complementarios del INE (resolución de la OIT de 2013). Todos suman a los iniciadores disponibles, que "
+          "empezarán a trabajar pronto. SU2 agrega a los ocupados a tiempo parcial involuntario; SU3, a la fuerza de trabajo "
+          "potencial y se mide sobre la fuerza de trabajo ampliada (fuerza de trabajo, iniciadores y fuerza potencial); SU4 "
+          "agrega a ambos grupos. Compárense trimestres iguales de años distintos.",
+          "INE's complementary indicators (the ILO's 2013 resolution). All of them add available starters, who will start a job "
+          "soon. SU2 adds involuntary part-time workers; SU3 adds the potential labor force and is measured over the extended "
+          "labor force (labor force, starters and potential labor force); SU4 adds both groups. Compare the same quarters of "
+          "different years."),
+    )
+    groups = [("unemployed", "Desocupados", "Unemployed"),
+              ("involuntary_part_time", "Tiempo parcial involuntario", "Involuntary part-time"),
+              ("potential_labor_force", "Fuerza de trabajo potencial", "Potential labor force")]
+    moves = {key: row[key] - year_ago(table, key, when) for key, _, _ in groups}
+    es_moves = ", ".join(f"{es.lower()} {thousands(f, moves[key])}" for key, es, _ in groups)
+    en_moves = ", ".join(f"{en.lower()} {thousands(f, moves[key])}" for key, _, en in groups)
+    people = Panel(
+        t("Cuántas personas", "How many people"),
+        t(f"En {rq} había {f.num(row['unemployed'], 0)} mil personas desocupadas, {f.num(row['involuntary_part_time'], 0)} mil "
+          f"ocupadas a tiempo parcial que querían trabajar más horas y {f.num(row['potential_labor_force'], 0)} mil en la fuerza "
+          f"de trabajo potencial. En un año: {es_moves}.",
+          f"In {rq} there were {f.num(row['unemployed'], 0)} thousand unemployed, {f.num(row['involuntary_part_time'], 0)} "
+          f"thousand part-time workers who wanted more hours and {f.num(row['potential_labor_force'], 0)} thousand in the "
+          f"potential labor force. Over the year: {en_moves}."),
+        [chart(f, "chart-underutilization-people", t("Miles de personas, sin desestacionalizar", "Thousands of people, unadjusted"),
+               [(t(es, en), table[key], i + 1) for i, (key, es, en) in enumerate(groups)], since="2018-01-01", unit="",
+               decimals=0)],
+        t("Encuesta Nacional de Empleo del INE, cuadro de indicadores complementarios.",
+          "INE's National Employment Survey, table of complementary indicators."),
+    )
+    return Section("subutilizacion", t("Subutilización", "Underutilization"), t(
+        "La tasa de desocupación deja fuera a quienes trabajan menos horas de las que quieren y a quienes dejaron de buscar.",
+        "The unemployment rate leaves out people who work fewer hours than they want and people who stopped looking."),
+        [rates, people])
+
+
+def informality_section(d: Data, f: F) -> Section | None:
+    t = f.t
+    table = d.ene("informality")
+    when, row = latest_quarter(table, "informality_rate")
+    if when is None:
+        return None
+    rq = f.rolling_quarter(when)
+    change = row["informality_rate"] - year_ago(table, "informality_rate", when)
+    formal_es, formal_en = changed_by(f, row["formal"] - year_ago(table, "formal", when))
+    informal_es, informal_en = changed_by(f, row["informal"] - year_ago(table, "informal", when))
+    yearly = {key: table[key] - table[key].shift(freq=pd.DateOffset(months=12)) for key in ("formal", "informal")}
+    rates = Panel(
+        t("Tasa de ocupación informal", "Informal employment rate"),
+        t(f"En {rq}, {f.pct(row['informality_rate'])} de las personas ocupadas tenía un empleo informal ({f.pp(change)} en un "
+          f"año): {f.pct(row['informality_rate_women'])} de las mujeres y {f.pct(row['informality_rate_men'])} de los hombres. "
+          f"En 12 meses, el empleo formal {formal_es} y el informal {informal_es}.",
+          f"In {rq}, {f.pct(row['informality_rate'])} of employed people had an informal job ({f.pp(change)} over the year): "
+          f"{f.pct(row['informality_rate_women'])} of women and {f.pct(row['informality_rate_men'])} of men. Over 12 months, "
+          f"formal employment {formal_en} and informal employment {informal_en}."),
+        [chart(f, "chart-informality", t("% de los ocupados, sin desestacionalizar", "% of the employed, unadjusted"),
+               [(t("Total", "Total"), table["informality_rate"], 1), (t("Mujeres", "Women"), table["informality_rate_women"], 2),
+                (t("Hombres", "Men"), table["informality_rate_men"], 3)], since="2018-01-01"),
+         chart(f, "chart-informality-change", t("Ocupados, variación en 12 meses, miles de personas",
+                                                "Employed, 12-month change, thousands of people"),
+               [(t("Formales", "Formal"), yearly["formal"], 1), (t("Informales", "Informal"), yearly["informal"], 2)],
+               since="2023-01-01", unit="", decimals=0, signed=True)],
+        t("Según el INE, tiene un empleo informal quien trabaja como asalariado o en servicio doméstico sin cotizaciones de salud "
+          "y pensión por ese empleo, quien trabaja por cuenta propia o es empleador en un negocio del sector informal (sin "
+          "registro en el SII) y todo familiar no remunerado. Serie desde julio–septiembre de 2017; compárense trimestres "
+          "iguales de años distintos.",
+          "INE counts as informal anyone who works as an employee or in domestic service without health and pension "
+          "contributions from that job, anyone self-employed or an employer in a business of the informal sector (not "
+          "registered with the tax service, SII) and every unpaid family worker. Series from July–September 2017; compare the "
+          "same quarters of different years."),
+    )
+    return Section("informalidad", t("Informalidad", "Informality"), t(
+        "Cuántos empleos no tienen protección social ni registro.", "How many jobs have no social protection or registration."),
+        [rates])
+
+
+def informality_row(d: Data, f: F) -> Row | None:
+    t = f.t
+    table = d.ene("informality")
+    when, row = latest_quarter(table, "informality_rate")
+    if when is None:
+        return None
+    change = row["informality_rate"] - year_ago(table, "informality_rate", when)
+    return Row(t("Tasa de ocupación informal", "Informal employment rate"), f.pct(row["informality_rate"]), f.rolling_quarter(when),
+               f"{f.pp(change)} {t('en un año', 'in a year')}", t("INE, ocupados informales sobre el total", "INE, informal over all employed"),
+               d.released(f, "unemployment_nsa", when))
+
+
+def underutilization_row(d: Data, f: F) -> Row | None:
+    t = f.t
+    table = d.ene("underutilization")
+    when, row = latest_quarter(table, "su4")
+    if when is None:
+        return None
+    change = row["su4"] - year_ago(table, "su4", when)
+    return Row(t("Subutilización total (SU4)", "Total underutilization (SU4)"), f.pct(row["su4"]), f.rolling_quarter(when),
+               f"{f.pp(change)} {t('en un año', 'in a year')}",
+               t("INE; suma tiempo parcial involuntario y fuerza potencial", "INE; adds involuntary part-time and potential labor force"),
+               d.released(f, "unemployment_nsa", when))

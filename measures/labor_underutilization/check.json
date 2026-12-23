@@ -1,0 +1,11 @@
+{
+  "title_es": "Subutilización e informalidad",
+  "title_en": "Underutilization and informality",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "su3",
+    "su4",
+    "informality_rate"
+  ]
+}

@@ -89,6 +89,13 @@ def site_measures(d: Data) -> dict[str, dict]:
     out["exports_4w_change"] = _entry(when, change)
     out["loans_real_yoy"] = _last(real_yoy(d("loans_total"), d("cpi_index")))
 
+    under, informal = d.ene("underutilization"), d.ene("informality")
+    if under is not None:
+        out["su3"] = _last(under["su3"])
+        out["su4"] = _last(under["su4"])
+    if informal is not None:
+        out["informality_rate"] = _last(informal["informality_rate"])
+
     daily = d.ipsa_daily()
     if daily is not None and len(daily) > 1:
         when, value = daily.index[-1], float(daily.iloc[-1])

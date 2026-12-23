@@ -1,0 +1,62 @@
+"""Offline tests for the ENE sections on the Empleo page. The ENE tables here are synthetic."""
+
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+from chilelatido import site
+from chilelatido.site.data import Data
+from chilelatido.site.fmt import EN, ES, F
+from chilelatido.site.labor_panels import changed_by, informality_row, underutilization_section
+
+NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+
+
+def write_tables(data_dir):
+    months = pd.date_range("2025-06-01", "2026-10-01", freq="MS")
+    n = len(months)
+    ft = np.linspace(9800, 10000, n)
+    do = np.linspace(880, 860, n)
+    ids, tpi, ftp = np.full(n, 30.0), np.linspace(700, 720, n), np.linspace(900, 950, n)
+    fta = ft + ids + ftp
+    under = pd.DataFrame({
+        "month": months.strftime("%Y-%m-%d"), "labor_force": ft, "employed": ft - do, "unemployed": do,
+        "available_starters": ids, "involuntary_part_time": tpi, "employed_searching": 100.0,
+        "potential_labor_force": ftp, "extended_labor_force": fta, "unemployment_rate": do / ft * 100,
+        "labor_pressure_rate": 15.0, "su1": (do + ids) / (ft + ids) * 100, "su2": (do + ids + tpi) / (ft + ids) * 100,
+        "su3": (do + ids + ftp) / fta * 100, "su4": (do + ids + tpi + ftp) / fta * 100})
+    formal, informal = np.linspace(6400, 6450, n), np.linspace(2500, 2480, n)
+    inf = pd.DataFrame({
+        "month": months.strftime("%Y-%m-%d"), "formal": formal, "informal": informal, "formal_men": formal * 0.55,
+        "informal_men": informal * 0.5, "formal_women": formal * 0.45, "informal_women": informal * 0.5,
+        "informality_rate": informal / (formal + informal) * 100, "informality_rate_men": 25.0, "informality_rate_women": 30.0})
+    (data_dir / "ine").mkdir(parents=True, exist_ok=True)
+    under.to_csv(data_dir / "ine" / "ene_underutilization.csv", index=False)
+    inf.to_csv(data_dir / "ine" / "ene_informality.csv", index=False)
+    return under, inf
+
+
+def test_sections_and_rows(tmp_path):
+    under, inf = write_tables(tmp_path)
+    d = Data(tmp_path / "series")
+    f = F(ES)
+    section = underutilization_section(d, f)
+    assert section is not None and section.id == "subutilizacion"
+    text = section.panels[0].reading
+    assert "ago–oct 2026" in text and f"{under['su4'].iloc[-1]:.1f}".replace(".", ",") + "%" in text
+    row = informality_row(d, F(EN))
+    assert row.value == f"{inf['informality_rate'].iloc[-1]:.1f}%" and row.period == "Aug–Oct 2026"
+    assert changed_by(F(EN), 12.4) == ("aumentó en 12 mil personas", "rose by 12 thousand")
+    assert changed_by(F(ES), -0.2)[0] == "no cambió"
+
+
+def test_empleo_page_shows_the_new_sections_in_both_languages(tmp_path):
+    write_tables(tmp_path)
+    site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
+    page = (tmp_path / "out" / "empleo" / "index.html").read_text()
+    for text in ("Subutilización", "Underutilization", "Informalidad", "Informality", "Tasa de ocupación informal",
+                 "Informal employment rate", 'id="subutilizacion"', 'id="en-informalidad"'):
+        assert text in page, text
+    home = (tmp_path / "out" / "index.html").read_text()
+    assert "Tasa de ocupación informal" in home and "Subutilización total (SU4)" not in home

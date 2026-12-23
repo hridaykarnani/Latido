@@ -617,6 +617,12 @@ def labor_rows(d: Data, f: F) -> list[Row]:
             t("Superintendencia de Pensiones; asalariados privados con contrato",
               "Superintendencia de Pensiones; private employees with a contract"),
             d.sp_seen(f, when)))
+    from chilelatido.site.labor_panels import informality_row
+
+    informal = informality_row(d, f)
+    if informal is not None:
+        at = next((i + 1 for i, r in enumerate(rows) if r.label.startswith(t("Empleo formal", "Formal jobs"))), len(rows))
+        rows.insert(at, informal)
     return rows
 
 

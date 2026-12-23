@@ -39,6 +39,7 @@ from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine"
 STATE = OUT / "ene_source.json"
+FORMAT = 2  # bump to rewrite the CSVs from unchanged workbooks (2: full precision)
 TABLES = {
     "underutilization": (UNDERUTILIZATION_COLUMNS, OUT / "ene_underutilization.csv"),
     "informality": (INFORMALITY_COLUMNS, OUT / "ene_informality.csv"),
@@ -82,7 +83,7 @@ def main() -> int:
             continue
         digest = hashlib.sha256(response.content).hexdigest()
         previous = state.get(key, {})
-        if previous.get("sha256") == digest and path.exists():
+        if previous.get("sha256") == digest and previous.get("format") == FORMAT and path.exists():
             print(f"{key}: unchanged since {previous.get('retrieved_at', '?')} (latest {previous.get('last_month', '?')}).")
             continue
         store.save_bytes("web", f"ine_ene_{key}", response.content, meta={"url": url, "status": response.status_code})
@@ -100,10 +101,10 @@ def main() -> int:
             continue
         out = frame.copy()
         out["month"] = out["month"].dt.strftime("%Y-%m-%d")
-        out.round(4).to_csv(path, index=False)
+        out.round(8).to_csv(path, index=False)
         latest = frame.iloc[-1]
         state[key] = {
-            "url": url, "sha256": digest, "bytes": len(response.content),
+            "url": url, "sha256": digest, "bytes": len(response.content), "format": FORMAT,
             "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "first_month": frame["month"].iloc[0].strftime("%Y-%m-%d"),
             "last_month": latest["month"].strftime("%Y-%m-%d"), "rows": len(frame),
