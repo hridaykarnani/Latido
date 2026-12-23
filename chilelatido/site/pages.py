@@ -529,6 +529,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "adjusted, so the last four quarters are compared with the four before. Each region's share is its GDP at "
               "current prices in the latest published year over the sum of the sixteen regions; that sum leaves out taxes on "
               "products and what is not assigned to a region."),
+            t("Demanda: el ritmo trimestral anualizado usa los volúmenes desestacionalizados del Banco Central; la comparación "
+              "con un año antes usa las series originales, como las informa el Banco Central. Crecimiento esperado: la "
+              "mediana de la Encuesta de Expectativas Económicas para cada año, por mes de encuesta; el crecimiento efectivo "
+              "de un año compara sus cuatro trimestres con los cuatro del año anterior (serie original).",
+              "Demand: the annualized quarterly pace uses the Banco Central's seasonally adjusted volumes; the comparison with "
+              "a year earlier uses the original series, as the Banco Central reports it. Expected growth: the Economic "
+              "Expectations Survey's median for each year, by survey month; a year's actual growth compares its four quarters "
+              "with the previous year's four (original series)."),
+            t("Hogares: el ingreso disponible bruto de los hogares e instituciones sin fines de lucro (cuentas nacionales por "
+              "sector institucional) se divide en cada trimestre por el deflactor del consumo privado y se comparan los "
+              "últimos cuatro trimestres con los cuatro anteriores. La tasa de ahorro y la deuda como porcentaje del ingreso "
+              "disponible son las del Banco Central.",
+              "Households: the gross disposable income of households and non-profit institutions serving them (national "
+              "accounts by institutional sector) is divided each quarter by the private consumption deflator, and the last "
+              "four quarters are compared with the four before. The saving rate and debt as a share of disposable income are "
+              "the Banco Central's."),
             t("Tasas ajustadas por edad: la tasa de participación (u ocupación) de cada tramo de edad de la ENE (15–24, 25–34, "
               "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019, como "
               "hace Econvitals con su ajuste por edad. La diferencia con la tasa observada mide el efecto de la composición "

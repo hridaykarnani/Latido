@@ -333,6 +333,12 @@ def activity_page(d: Data, f: F) -> Page:
         ids = [sec.id for sec in sections]
         anchor = "seguimiento" if "seguimiento" in ids else "pib"
         sections.insert(ids.index(anchor) + 1 if anchor in ids else len(sections), demand)
+    from chilelatido.site.households import households_section
+
+    homes = households_section(d, f)
+    if homes is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("demanda") + 1 if "demanda" in ids else len(sections), homes)
     from chilelatido.site.tracker_panels import regional_gdp_section
 
     regional = regional_gdp_section(d, f)

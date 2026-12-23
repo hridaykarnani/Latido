@@ -1,0 +1,9 @@
+{
+  "title_es": "Ingreso disponible real de los hogares",
+  "title_en": "Households' real disposable income",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "household_real_income_4q"
+  ]
+}

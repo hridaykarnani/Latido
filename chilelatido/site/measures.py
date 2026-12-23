@@ -113,6 +113,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     for key, (when, value) in productivity_value(d).items():
         out[key] = _entry(when, value)
 
+    from chilelatido.site.households import real_income_growth
+
+    out["household_real_income_4q"] = _last(real_income_growth(d("hh_disposable_income"), d("consumption_deflator")))
     from chilelatido.site.tracker_panels import GDP_REGIONS, four_quarter_growth
 
     for code, _ in GDP_REGIONS:

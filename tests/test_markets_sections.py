@@ -137,3 +137,27 @@ def test_growth_expectations_name_the_survey_and_compare_with_the_outcome(tmp_pa
         "de 1,9% para 2026 y 2,4% para 2027. En enero esperaba 2,2% para 2026. Para 2025, la encuesta de diciembre esperaba "
         "2,4%; según las cuentas nacionales, el PIB creció 2,0%.")
     assert panel.charts[0].table_head[1:] == ["2025", "2026", "2027"]
+
+
+def test_households_section_deflates_income_and_splits_debt(tmp_path):
+    from chilelatido.site.households import households_section, real_income_growth
+
+    root = tmp_path / "series"
+    income = quarterly([100.0] * 4 + [110.0] * 4 + [121.0])  # synthetic: nominal income +10% a year
+    deflator = quarterly([100.0] * 4 + [105.0] * 4 + [110.25])  # synthetic: prices +5% a year
+    growth = real_income_growth(income, deflator)
+    assert abs(growth.iloc[-1] - (110.0 / 105.0 * 100 - 100)) < 1e-9 and growth.index[-1] == pd.Timestamp("2026-01-01")
+    write_series("hh_disposable_income", income, root)
+    write_series("consumption_deflator", deflator, root)
+    write_series("hh_saving_rate", quarterly([9.0] * 5 + [8.5] * 4), root)
+    write_series("hh_debt_income", quarterly([70.0] * 5 + [72.0] * 4), root)
+    write_series("hh_debt_mortgage_income", quarterly([40.0] * 9), root)
+    write_series("hh_debt_consumer_income", quarterly([15.0] * 9), root)
+    write_series("hh_debt_nonbank_income", quarterly([17.0] * 9), root)
+    section = households_section(Data(root), F(ES))
+    income_panel, debt_panel = section.panels
+    assert "el ingreso disponible de los hogares creció 4,8% descontada la inflación" in income_panel.reading
+    assert "Ahorraron 8,5% de ese ingreso (−0,5 pp en un año)." in income_panel.reading
+    assert debt_panel.reading == ("En el 1er trim. 2026, la deuda de los hogares equivalía a 72,0% de su ingreso disponible "
+                                  "anual, frente a 70,0% un año antes (hipotecaria bancaria 40,0%, consumo bancario 15,0%, "
+                                  "no bancaria 17,0%).")
