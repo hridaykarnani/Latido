@@ -48,6 +48,7 @@ TRADE = Rule("comercio exterior -")
 TRADE_WEEKLY = Rule("comercio exterior semanal", "after", 1)
 BALANCE_OF_PAYMENTS = Rule("balanza de pagos")
 MONEY_AND_CREDIT = Rule("estadisticas monetarias y financieras")
+BANK_LENDING_SURVEY = Rule("encuesta de credito bancario")
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -114,6 +115,8 @@ RULES.update({key: TRADE_WEEKLY for key in ["exports_weekly", "exports_copper_we
 RULES.update({key: BALANCE_OF_PAYMENTS for key in ["current_account", "current_account_gdp"]})
 RULES.update({key: MONEY_AND_CREDIT for key in ["loans_total", "loans_business", "loans_consumer", "loans_housing",
                                                 "rate_commercial", "rate_consumer", "rate_housing"]})
+RULES.update({f"bls_{kind}_{group}": BANK_LENDING_SURVEY for kind in ("standards", "demand")
+              for group in ("consumer", "mortgage", "large", "sme")})
 
 # Published every business day: the observation date is the release.
 DAILY = {
