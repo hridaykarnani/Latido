@@ -1,0 +1,17 @@
+{
+  "reports": {
+    "2026-09": {
+      "first": "2025-10",
+      "last": "2026-09",
+      "read": "2026-12-23",
+      "sha256": "c97e0e4f4c649874357eefb72a01aedd68f63206b60c79581ece331bbd6e3a85",
+      "url": "https://dt.gob.cl/portal/1629/articles-130072_archivo_01.pdf"
+    }
+  },
+  "unusable": {
+    "2022-09": "https://dt.gob.cl/portal/1629/articles-122757_archivo_01.pdf",
+    "2023-09": "https://dt.gob.cl/portal/1629/articles-125138_archivo_01.pdf",
+    "2024-09": "https://dt.gob.cl/portal/1629/articles-126992_archivo_01.pdf",
+    "2025-09": "https://dt.gob.cl/portal/1629/articles-128552_archivo_01.pdf"
+  }
+}
