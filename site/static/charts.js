@@ -464,6 +464,7 @@
       });
       refs.forEach(function (r) { if (r.name) refLine(r); });
     }
+    var dotLabels = [];  // value labels under (or over) survey dots, kept apart
     var ordered = series.filter(function (s) { return s.kind === "bars"; })
       .concat(series.filter(function (s) { return s.kind !== "bars" && s.kind !== "stack"; }));
     ordered.forEach(function (s) {
@@ -515,8 +516,18 @@
       if (s.kind === "dots") {
         s.pts.forEach(function (p) {
           el("circle", { cx: X(p.t), cy: Y(p.v), r: 4.5, "class": "dot-mark fill-" + s.slot }, svg);
-          var dl = el("text", { x: X(p.t), y: Y(p.v) + 18, "text-anchor": "middle", "class": "end-label" }, svg);
-          dl.textContent = fmtVal(p.v, y, lang);
+          // Each value goes under its dot, or over it when another dot's label is already there; with no room, the
+          // value is left to the tooltip and the table.
+          var x = X(p.t), spots = [Y(p.v) + 18, Y(p.v) - 10];
+          for (var k = 0; k < spots.length; k++) {
+            var free = dotLabels.every(function (b) { return Math.abs(b.x - x) > 34 || Math.abs(b.y - spots[k]) > 13; });
+            if (free) {
+              dotLabels.push({ x: x, y: spots[k] });
+              var dl = el("text", { x: x, y: spots[k], "text-anchor": "middle", "class": "end-label" }, svg);
+              dl.textContent = fmtVal(p.v, y, lang);
+              break;
+            }
+          }
         });
       } else {
         var lastPt = s.pts[s.pts.length - 1];

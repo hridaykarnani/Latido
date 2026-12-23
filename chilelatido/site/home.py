@@ -277,6 +277,17 @@ def policy_chart(d: Data, f: F, cid: str = "chart-policy", since: str = "2024-01
             eof_points.append([(t12 + pd.DateOffset(months=24)).strftime("%Y-%m-%d"), v24])
         series.append({"name": f.t(f"Mediana EOF ({f.day(t12)})", f"Traders' median (EOF, {f.day(t12)})"),
                        "slot": 2, "kind": "dots", "points": eof_points})
+    # The economists' survey (EEE): the median policy rate 11 and 23 months after the survey month.
+    eee11, eee23 = d("eee_tpm_11m"), d("eee_tpm_23m")
+    e_when, e11 = last(eee11)
+    _, e23 = last(eee23)
+    if e_when is not None and _ok(e11):
+        eee_points = [[(e_when + pd.DateOffset(months=11)).strftime("%Y-%m-%d"), e11]]
+        if _ok(e23):
+            eee_points.append([(e_when + pd.DateOffset(months=23)).strftime("%Y-%m-%d"), e23])
+        series.append({"name": f.t(f"Mediana EEE ({f.period(e_when, 'MONTHLY')})",
+                                   f"Economists' median (EEE, {f.period(e_when, 'MONTHLY')})"),
+                       "slot": 4, "kind": "dots", "points": eee_points})
     tenors = {0.25: "spc_90d", 0.5: "spc_180d", 1.0: "spc_360d", 2.0: "spc_2y"}
     swaps = {t: d(k) for t, k in tenors.items()}
     avg_next_year = float("nan")
@@ -300,6 +311,9 @@ def policy_chart(d: Data, f: F, cid: str = "chart-policy", since: str = "2024-01
     if t12 is not None:
         rows += [[f.t("Mediana EOF, 12 meses", "Traders' median, 12 months"), f.pct(v12, 2)],
                  [f.t("Mediana EOF, 24 meses", "Traders' median, 24 months"), f.pct(v24, 2)]]
+    if e_when is not None and _ok(e11):
+        rows += [[f.t("Mediana EEE, 11 meses", "Economists' median, 11 months"), f.pct(e11, 2)],
+                 [f.t("Mediana EEE, 23 meses", "Economists' median, 23 months"), f.pct(e23, 2)]]
     rows += swap_rows
     c = Chart(f"{f.lang.code}-{cid}", f.t("TPM y trayectoria esperada, %", "Policy rate and the priced path, %"),
               spec(f, y={"unit": "%", "decimals": 2}, xfmt="day", series=series),

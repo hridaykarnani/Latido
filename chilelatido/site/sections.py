@@ -1158,6 +1158,11 @@ def markets_page(d: Data, f: F) -> Page:
     if credit is not None:
         sections.append(credit)
 
+    from chilelatido.site.surveys import surveys_section
+
+    surveys = surveys_section(d, f)
+    if surveys is not None:
+        sections.append(surveys)
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
     return Page("mercados", t("Mercados", "Markets"), t(
         "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
