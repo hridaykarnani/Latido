@@ -5,6 +5,7 @@
   "tolerance": 1e-06,
   "measures": [
     "participation_age_adjusted",
-    "employment_age_adjusted"
+    "employment_age_adjusted",
+    "prime_age_employment_rate"
   ]
 }

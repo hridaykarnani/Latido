@@ -581,8 +581,11 @@ def jobs_page(d: Data, f: F) -> Page:
         at = ids.index("sectores") + 1 if "sectores" in ids else (ids.index("datos") if "datos" in ids else len(sections))
         sections.insert(at, groups)
 
-    # Participation beside its age-adjusted version, the unemployment rate beside its rise from the low.
-    for extra, at in ((age_adjusted_panel(d, f), 1), (unemployment_rise_panel(d, f), None)):
+    # Participation beside its age-adjusted version, the unemployment rate beside its rise from the low, then the
+    # prime-age employment rate.
+    from chilelatido.site.labor_panels import prime_age_panel
+
+    for extra, at in ((age_adjusted_panel(d, f), 1), (unemployment_rise_panel(d, f), None), (prime_age_panel(d, f), None)):
         if extra is None:
             continue
         for sec in sections:

@@ -391,3 +391,56 @@ def groups_section(d: Data, f: F) -> Section | None:
         return None
     return Section("grupos", t("Por sexo y categoría", "By sex and category"), t(
         "Cómo se reparte el cambio del mercado laboral.", "How the change in the labor market is shared out."), panels)
+
+
+PRIME_AGES = ["25-34", "35-44", "45-54"]
+
+
+def prime_age_rate(d: Data) -> pd.Series:
+    """Employed over the population aged 25 to 54 (INE's ENE table by age group, unadjusted moving quarters), %."""
+    table = d.ene("ages")
+    if table is None:
+        return pd.Series(dtype=float)
+    prime = table[table["age"].isin(PRIME_AGES)]
+    sums = prime.groupby(level=0)[["employed", "population"]].sum(min_count=1)
+    counts = prime.groupby(level=0)["age"].nunique()
+    sums = sums[counts == len(PRIME_AGES)]
+    return (sums["employed"] / sums["population"] * 100).dropna()
+
+
+def prime_age_panel(d: Data, f: F) -> Panel | None:
+    """Econvitals' favorite labor gauge: the employment rate of people aged 25 to 54, little affected by aging or
+    schooling."""
+    t = f.t
+    rate = prime_age_rate(d)
+    if len(rate) < 25:
+        return None
+    when, value = rate.index[-1], float(rate.iloc[-1])
+    rq = f.rolling_quarter(when)
+    year_before = rate.get(when - pd.DateOffset(years=1))
+    same_2019 = rate.get(pd.Timestamp(year=2019, month=when.month, day=1))
+    parts_es, parts_en = [], []
+    if year_before is not None:
+        parts_es.append(f"{f.pp(value - year_before)} en un año")
+        parts_en.append(f"{f.pp(value - year_before)} over the year")
+    if same_2019 is not None:
+        parts_es.append(f"{f.pp(value - same_2019)} frente al mismo trimestre de 2019")
+        parts_en.append(f"{f.pp(value - same_2019)} against the same quarter of 2019")
+    detail_es = f" ({'; '.join(parts_es)})" if parts_es else ""
+    detail_en = f" ({'; '.join(parts_en)})" if parts_en else ""
+    return Panel(
+        t("Empleo de 25 a 54 años", "Prime-age employment"),
+        t(f"En {rq}, {f.pct(value, 1)} de las personas de 25 a 54 años tenía empleo{detail_es}. A esas edades la tasa casi no "
+          f"depende del envejecimiento ni de los estudios, así que refleja mejor la fortaleza del mercado laboral.",
+          f"In {rq}, {f.pct(value, 1)} of people aged 25 to 54 had a job{detail_en}. At those ages the rate hardly depends on "
+          f"aging or schooling, so it better reflects the strength of the labor market."),
+        [chart(f, "chart-prime-age", t("Ocupados de 25 a 54 años, % de la población de esa edad, sin desestacionalizar",
+                                       "Employed aged 25 to 54, % of the population of that age, unadjusted"),
+               [(t("De 25 a 54 años", "Aged 25 to 54"), rate, 1)], since="2010-01-01",
+               refs=[{"name": t("Promedio 2019", "2019 average"), "value": round(float(rate[rate.index.year == 2019].mean()), 1)}]
+               if (rate.index.year == 2019).any() else None)],
+        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE (tramos 25–34, 35–44 y 45–54), como la "
+          "tasa de empleo de 25 a 54 años que sigue Econvitals. Compárense trimestres iguales de años distintos.",
+          "ChileLatido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54), like the "
+          "prime-age employment rate Econvitals follows. Compare the same quarters of different years."),
+    )

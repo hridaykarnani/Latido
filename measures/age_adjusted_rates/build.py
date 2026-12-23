@@ -41,6 +41,9 @@ def build(root: Path) -> dict:
     for key, level in (("participation_age_adjusted", "labor_force"), ("employment_age_adjusted", "employed")):
         rate = (t[level] / population).mul(weights, axis=1).sum(axis=1, min_count=len(weights)) * 100
         out[key] = latest(rate)
+    prime = ["25-34", "35-44", "45-54"]  # Econvitals' prime-age employment rate: employed over population aged 25 to 54
+    out["prime_age_employment_rate"] = latest(t["employed"][prime].sum(axis=1, min_count=3)
+                                              / population[prime].sum(axis=1, min_count=3) * 100)
     return out
 
 

@@ -138,3 +138,26 @@ def test_groups_section_splits_employment_and_unemployment(tmp_path):
                                 "el de trabajadores por cuenta propia disminuyó en 20 mil personas. Sumando empleadores, servicio "
                                 "doméstico y familiares no remunerados, la ocupación aumentó en 65 mil personas.")
     assert len(CATEGORIES) == 5
+
+
+def test_prime_age_rate_uses_the_three_middle_groups(tmp_path):
+    from chilelatido.site.labor_panels import prime_age_panel, prime_age_rate
+
+    ine = tmp_path / "ine"
+    ine.mkdir()
+    months = pd.date_range("2019-01-01", "2026-10-01", freq="MS")
+    rows = []
+    for month in months:  # synthetic: 80% employed in 2019, 75% in the last year
+        rate = 0.80 if month.year == 2019 else (0.75 if month > pd.Timestamp("2025-10-01") else 0.78)
+        for age in ["15-24", "25-34", "35-44", "45-54", "55-64", "65-Más"]:
+            share = rate if age in ("25-34", "35-44", "45-54") else 0.4
+            rows.append({"month": month.strftime("%Y-%m-%d"), "age": age, "population": 1000.0,
+                         "labor_force": 1000.0 * share + 50, "employed": 1000.0 * share})
+    pd.DataFrame(rows).to_csv(ine / "ene_ages.csv", index=False)
+    (tmp_path / "series").mkdir()
+    d = Data(tmp_path / "series")
+    rate = prime_age_rate(d)
+    assert rate.iloc[-1] == 75.0 and rate[pd.Timestamp("2019-06-01")] == 80.0
+    panel = prime_age_panel(d, F(ES))
+    assert panel.reading.startswith("En ago–oct 2026, 75,0% de las personas de 25 a 54 años tenía empleo (−3,0 pp en un año; "
+                                    "−5,0 pp frente al mismo trimestre de 2019).")
