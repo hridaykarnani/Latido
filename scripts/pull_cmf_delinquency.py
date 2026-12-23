@@ -5,7 +5,8 @@ Usage:  python scripts/pull_cmf_delinquency.py [--seconds 240]
 Runs with the morning pull and task cmf. Reads the CMF's listing, then every workbook not read yet (or replaced: a new
 address), newest first, within the time budget, so a first run that stops early carries on at the next one. Each
 workbook is archived under data/vintages/web/ before it is read and dated by its own title. Workbooks that do not read
-(older layouts) are recorded in data/cmf/delinquency_source.json as unusable and not tried again. Exit codes: 0
+(older layouts) are recorded in data/cmf/delinquency_source.json as unusable and not tried again, until
+chilelatido.banks.FORMAT changes, which reads them all again. Exit codes: 0
 updated or unchanged, 1 the listing could not be read (the file is left as it was).
 """
 
@@ -24,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.banks import COLUMNS, LISTING, read_workbook, workbook_links  # noqa: E402
+from chilelatido.banks import COLUMNS, FORMAT, LISTING, read_workbook, workbook_links  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
 
@@ -52,8 +53,12 @@ def main() -> int:
         print("CMF listing: no workbook found; file left as it was.")
         return 1
     print(f"CMF listing: {len(links)} workbooks, {min(links):%Y-%m} to {max(links):%Y-%m}.")
-    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"workbooks": {}, "unusable": {}}
-    table = pd.read_csv(OUT, parse_dates=["month"]).set_index("month") if OUT.exists() else pd.DataFrame(columns=COLUMNS)
+    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    fresh = state.get("format") != FORMAT  # the reader changed: read every workbook again
+    if fresh:
+        state = {"format": FORMAT, "workbooks": {}, "unusable": {}}
+    table = (pd.read_csv(OUT, parse_dates=["month"]).set_index("month") if OUT.exists() and not fresh
+             else pd.DataFrame(columns=COLUMNS))
     rows, read, failed = {}, 0, 0
     for month in sorted(links, reverse=True):
         key, url = month.strftime("%Y-%m"), links[month]
@@ -84,7 +89,7 @@ def main() -> int:
         state["workbooks"][key] = {"url": url, "sha256": hashlib.sha256(got.content).hexdigest(),
                                    "month": f"{when:%Y-%m}"}
         read += 1
-    if not rows and not state["unusable"]:
+    if not rows and not fresh and not state["unusable"]:
         print("No new workbook.")
         return 0
     if rows:

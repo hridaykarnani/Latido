@@ -66,3 +66,18 @@ def test_listing_links_resolve_against_the_base_href():
         pd.Timestamp("2026-10-01"): "https://www.cmfchile.cl/portal/estadisticas/626/articles-115278_recurso_1.xlsx"
                                     "?ts=1796041214",
     }
+
+
+def test_an_older_layout_without_the_persons_sub_columns_is_refused():
+    book = openpyxl.load_workbook(io.BytesIO(workbook()))
+    sheet = book.active
+    for row in sheet.iter_rows():
+        for cell in row:
+            if cell.value in ("Comerciales", "Personas", "Consumo", "Vivienda", "Total"):
+                cell.value = None
+    sheet["F9"] = "Personas, Consumo y Vivienda"  # one header where the older files had them together
+    sheet["E9"] = "Comerciales"
+    out = io.BytesIO()
+    book.save(out)
+    with pytest.raises(ValueError):
+        banks.read_workbook(out.getvalue())

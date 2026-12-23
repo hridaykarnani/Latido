@@ -27,6 +27,7 @@ WORKBOOK = re.compile(r"articles-\d+_recurso_1\.xlsx(?:\?ts=\d+)?")
 LABEL = re.compile(r"Descargar\s+([A-Za-záéíóúÁÉÍÓÚ]+)\s+(\d{4})")
 TITLE = re.compile(r"AL MES DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)\s+DE\s+(\d{4})", re.IGNORECASE)
 COLUMNS = ["total", "commercial", "persons", "consumer", "housing"]
+FORMAT = 2  # bump when the reader changes: every workbook is read again
 
 
 def _month(name: str, year: str) -> pd.Timestamp | None:
@@ -78,6 +79,8 @@ def read_workbook(data: bytes) -> tuple[pd.Timestamp, dict]:
     share_block = column("Cartera con morosidad de 90 días o más")  # the first block is in %, the second in MM$
     cols = {"total": column("Colocaciones", share_block), "commercial": column("Comerciales"),
             "persons": column("Personas"), "consumer": column("Consumo"), "housing": column("Vivienda")}
+    if len(set(cols.values())) != len(cols):  # an older layout whose headers match more than one way
+        raise ValueError(f"columns not told apart: {cols}")
     system = next((row for row in rows if any(_fold(str(c)) == "sistema bancario" for c in row)), None)
     if system is None:
         raise ValueError("no row for the banking system")

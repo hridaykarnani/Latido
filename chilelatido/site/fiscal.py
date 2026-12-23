@@ -268,7 +268,7 @@ def credit_section(d: Data, f: F) -> Section | None:
              ("TPM", d("tpm").resample("MS").mean() if d("tpm") is not None else None, 4)]
     _, consumer_rate = last(d("rate_consumer"))
     _, housing_rate = last(d("rate_housing"))
-    extra = [p for p in (lending_survey_panel(d, f), delinquency_panel(d, f)) if p is not None]
+    extra = [p for p in (lending_survey_panel(d, f), bank_delinquency_panel(d, f), delinquency_panel(d, f)) if p is not None]
     return Section("credito", t("Crédito bancario", "Bank credit"), t(
         "Colocaciones de los bancos y tasas de los créditos nuevos, según el Banco Central.",
         "Bank loans and the rates on new loans, from the Banco Central."), [
@@ -349,6 +349,51 @@ def lending_survey_panel(d: Data, f: F) -> Panel | None:
           "más débil).",
           "The Banco Central's quarterly bank lending survey: the share of banks reporting easier standards minus the share "
           "reporting tighter ones than in the previous quarter (for demand, stronger minus weaker)."),
+    )
+
+
+def bank_delinquency(d: Data) -> pd.DataFrame | None:
+    """The banking system's loans 90 days or more overdue, % of each portfolio (data/cmf/delinquency.csv, from the CMF's
+    monthly workbooks: chilelatido.banks)."""
+    path = d.root.parent / "cmf" / "delinquency.csv"
+    if not path.exists():
+        return None
+    frame = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index()
+    return frame if len(frame) else None
+
+
+def bank_delinquency_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    frame = bank_delinquency(d)
+    if frame is None:
+        return None
+    frame = frame.reindex(pd.date_range(frame.index.min(), frame.index.max(), freq="MS"))
+    when = frame["total"].dropna().index[-1]
+    row = frame.loc[when]
+    year_ago = frame["total"].get(when - pd.DateOffset(months=12), float("nan"))
+    reading = t(
+        f"En {f.period(when, 'MONTHLY')}, el {f.pct(row['total'], 2)} de las colocaciones de la banca tenía cuotas impagas "
+        f"por 90 días o más"
+        + (f", frente a {f.pct(year_ago, 2)} un año antes" if _ok(year_ago) else "")
+        + f". En consumo, {f.pct(row['consumer'], 2)}. En vivienda, {f.pct(row['housing'], 2)}. En los créditos "
+        f"comerciales, {f.pct(row['commercial'], 2)}.",
+        f"In {f.period(when, 'MONTHLY')}, {f.pct(row['total'], 2)} of banks' loans were 90 days or more overdue"
+        + (f", against {f.pct(year_ago, 2)} a year earlier" if _ok(year_ago) else "")
+        + f". Consumer loans: {f.pct(row['consumer'], 2)}. Housing: {f.pct(row['housing'], 2)}. Commercial: "
+        f"{f.pct(row['commercial'], 2)}.")
+    return Panel(
+        t("Morosidad de la banca", "Bank loans overdue"), reading,
+        [chart(f, "chart-bank-delinquency", t("Colocaciones con morosidad de 90 días o más, % de cada cartera",
+                                              "Loans 90 days or more overdue, % of each portfolio"),
+               [(t("Total", "Total"), frame["total"], 1), (t("Consumo", "Consumer"), frame["consumer"], 2),
+                (t("Vivienda", "Housing"), frame["housing"], 3), (t("Comerciales", "Commercial"), frame["commercial"], 4)],
+               since=f"{frame.index[0].year}-01-01", decimals=2)],
+        t("Comisión para el Mercado Financiero, indicador de morosidad de 90 días o más del sistema bancario (balances "
+          "individuales, operaciones en Chile): el monto total de los créditos con alguna cuota impaga por 90 días o más, "
+          "como porcentaje de cada cartera.",
+          "Comisión para el Mercado Financiero, the banking system's 90-day delinquency indicator (individual balance "
+          "sheets, operations in Chile): the whole amount of loans with an installment 90 days or more overdue, as a "
+          "share of each portfolio."),
     )
 
 
