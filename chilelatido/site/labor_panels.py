@@ -261,3 +261,66 @@ def age_adjusted_panel(d: Data, f: F) -> Panel | None:
           "over): each group's rate, weighted by its average share of the population aged 15 and over in 2019. People aged "
           "65 and over participate far less than those aged 25 to 54, and their share of the population is growing."),
     )
+
+
+SAHM_THRESHOLD = 0.5  # percentage points, from Claudia Sahm's rule for the United States
+
+
+def rise_from_low(rate: pd.Series | None) -> pd.Series:
+    """The unemployment rate minus its lowest value in the previous 12 months, in points.
+
+    The ENE's rates are moving quarters, already three-month averages, so the published seasonally adjusted
+    rate is used as it is (the Sahm rule averages three monthly rates first)."""
+    if rate is None or len(rate) < 13:
+        return pd.Series(dtype=float)
+    rate = rate.sort_index().asfreq("MS")
+    return (rate - rate.rolling(12, min_periods=12).min().shift(1)).dropna()
+
+
+def unemployment_rise_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    rate = d("unemployment")
+    rise = rise_from_low(rate)
+    if len(rise) < 13:
+        return None
+    when, value = rise.index[-1], float(rise.iloc[-1])
+    rq = f.rolling_quarter(when)
+    window = rate.sort_index().loc[when - pd.DateOffset(months=12):when - pd.DateOffset(months=1)]
+    low_when = window.idxmin()
+    higher = rise[(rise >= value) & (rise.index < when)]
+    since_es = since_en = ""
+    if value > 0 and not higher.empty:
+        since_es = f" Es el alza más grande desde {f.rolling_quarter(higher.index[-1])}."
+        since_en = f" It is the largest rise since {f.rolling_quarter(higher.index[-1])}."
+    past = rise[(rise.index.year < when.year) & (rise.index.year > rise.index[0].year)]
+    yearly = past.groupby(past.index.year).max()
+    reached = int((yearly >= SAHM_THRESHOLD).sum())
+    history_es = history_en = ""
+    if len(yearly) >= 5:
+        history_es = (f" En Chile, con la tasa publicada, el indicador alcanzó ese umbral en algún momento de {reached} de los "
+                      f"{len(yearly)} años entre {yearly.index[0]} y {yearly.index[-1]}.")
+        history_en = (f" In Chile, with the published rate, the indicator reached that threshold at some point in {reached} of "
+                      f"the {len(yearly)} years from {yearly.index[0]} to {yearly.index[-1]}.")
+    above = value >= SAHM_THRESHOLD
+    return Panel(
+        t("Alza de la desocupación desde su mínimo", "Rise in unemployment from its low"),
+        t(f"La tasa de desocupación desestacionalizada de {rq} ({f.pct(float(rate[when]), 1)}) está {f.num(value, 1)} puntos "
+          f"{'sobre' if value >= 0 else 'bajo'} su mínimo de los 12 meses anteriores ({f.pct(float(rate[low_when]), 1)}, "
+          f"{f.rolling_quarter(low_when)}).{since_es} En Estados Unidos, la regla de Sahm asocia alzas de 0,5 puntos o más con "
+          f"el comienzo de las recesiones; el indicador está {'por sobre' if above else 'por debajo de'} ese umbral.{history_es}",
+          f"The seasonally adjusted unemployment rate for {rq} ({f.pct(float(rate[when]), 1)}) is {f.num(value, 1)} points "
+          f"{'above' if value >= 0 else 'below'} its low of the previous 12 months ({f.pct(float(rate[low_when]), 1)}, "
+          f"{f.rolling_quarter(low_when)}).{since_en} In the United States, the Sahm rule links rises of 0.5 points or more "
+          f"with the start of recessions; the indicator is {'above' if above else 'below'} that threshold.{history_en}"),
+        [chart(f, "chart-unemployment-rise", t("Desocupación desestacionalizada menos su mínimo de 12 meses, puntos",
+                                               "Seasonally adjusted unemployment minus its 12-month low, points"),
+               [(t("Alza desde el mínimo", "Rise from the low"), rise, 1)], since="2011-01-01", unit=" pp", rows=24,
+               refs=[{"name": t("Umbral de Sahm", "Sahm threshold"), "value": SAHM_THRESHOLD}],
+               fmt=lambda x: f.pp(x))],
+        t("Cálculo de ChileLatido con la tasa desestacionalizada del INE (trimestres móviles). La regla de Sahm promedia "
+          "tres tasas mensuales; la ENE ya promedia tres meses, así que se usa la tasa publicada. El umbral se calibró con "
+          "datos de Estados Unidos.",
+          "ChileLatido's calculation with INE's seasonally adjusted rate (moving quarters). The Sahm rule averages three "
+          "monthly rates; the ENE already averages three months, so the published rate is used. The threshold was "
+          "calibrated on US data."),
+    )

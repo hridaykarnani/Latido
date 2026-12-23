@@ -1,0 +1,9 @@
+{
+  "title_es": "Alza de la desocupación desde su mínimo",
+  "title_en": "Rise in unemployment from its low",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "unemployment_rise_from_low"
+  ]
+}

@@ -96,3 +96,23 @@ def test_productivity_and_sector_jobs(tmp_path):
     reading = jobs.panels[0].reading
     assert "health and social work (+12 thousand)" in reading and "retail and wholesale trade (−12 thousand)" in reading
     assert len(jobs.bars[0].rows) == 21
+
+
+def test_rise_from_low_uses_the_previous_twelve_months(tmp_path):
+    from chilelatido.site.labor_panels import rise_from_low, unemployment_rise_panel
+    from chilelatido.tidy import write_series
+
+    months = pd.date_range("2018-01-01", "2026-10-01", freq="MS")
+    rate = pd.Series(8.0, index=months)  # synthetic: flat at 8%, a bump in 2020, then up to 9.5% in 2026
+    rate[(months >= "2020-04-01") & (months <= "2020-12-01")] = 10.0
+    rate[months >= "2026-07-01"] = [8.5, 9.0, 9.2, 9.5]
+    rise = rise_from_low(rate)
+    assert rise.index[0] == pd.Timestamp("2019-01-01") and rise[pd.Timestamp("2026-10-01")] == 1.5
+    assert rise[pd.Timestamp("2021-01-01")] == 0.0  # December 2020's 10% is not the low; 8% in Jan 2020 is
+    root = tmp_path / "series"
+    write_series("unemployment", rate, root)
+    panel = unemployment_rise_panel(Data(root), F(ES))
+    assert "de ago–oct 2026 (9,5%) está 1,5 puntos sobre su mínimo de los 12 meses anteriores (8,0%" in panel.reading
+    assert "Es el alza más grande desde ene–mar 2020" not in panel.reading
+    assert "Es el alza más grande desde " in panel.reading and "por sobre ese umbral" in panel.reading
+    assert "en algún momento de 1 de los 6 años entre 2020 y 2025" in panel.reading

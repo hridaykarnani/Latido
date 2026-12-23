@@ -537,6 +537,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "55–64, 65 and over) weighted by its average share of the population aged 15 and over in 2019, as Econvitals "
               "does with its age adjustment. The gap with the actual rate measures the effect of the age mix; a check "
               "confirms that the six groups reproduce the national rate."),
+            t("Alza de la desocupación desde su mínimo: la tasa desestacionalizada del INE menos su valor más bajo de los 12 "
+              "meses anteriores, en puntos. Sigue la idea de la regla de Sahm, que en Estados Unidos compara el promedio de "
+              "tres meses de la tasa mensual con su mínimo del último año; como la ENE ya promedia tres meses (trimestres "
+              "móviles), se usa la tasa publicada. El umbral de 0,5 puntos se calibró con datos de Estados Unidos y en Chile "
+              "se ha alcanzado con más frecuencia, así que se muestra como referencia, no como pronóstico.",
+              "Rise in unemployment from its low: INE's seasonally adjusted rate minus its lowest value in the previous 12 "
+              "months, in points. It follows the idea of the Sahm rule, which in the United States compares the three-month "
+              "average of the monthly rate with its low of the past year; since the ENE already averages three months "
+              "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
+              "reached more often in Chile, so it is shown as a reference, not a forecast."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "

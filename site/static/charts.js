@@ -177,12 +177,10 @@
       xl.textContent = String(yr);
     }
 
-    // Reference lines: under the data, named with their number.
+    // Reference lines: under the data, named with their number (the names are drawn after the series, so the
+    // data never covers them).
     refs.forEach(function (r) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(r.value), y2: Y(r.value), "class": "ref-line" }, svg);
-      if (!r.name) return;  // an unnamed line (such as zero) needs no label: the axis gives its value
-      var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
-      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true);
     });
 
     // Series: bars first, so lines sit on top of them.
@@ -224,6 +222,12 @@
         var lx = s.kind === "segments" ? X(lastPt.t1) : X(lastPt.t);
         ends.push({ x: lx, y: Y(lastPt.v), v: lastPt.v, slot: s.slot });
       }
+    });
+
+    refs.forEach(function (r) {
+      if (!r.name) return;  // an unnamed line (such as zero) needs no label: the axis gives its value
+      var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
+      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true);
     });
 
     // End labels: the latest value, skipped when it would collide with a higher-priority one.

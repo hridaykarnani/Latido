@@ -105,6 +105,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     if aged is not None and not aged.empty:
         out["participation_age_adjusted"] = _last(aged["participation_adjusted"])
         out["employment_age_adjusted"] = _last(aged["employment_adjusted"])
+    from chilelatido.site.labor_panels import rise_from_low
+
+    out["unemployment_rise_from_low"] = _last(rise_from_low(d("unemployment")))
     from chilelatido.site.productivity import productivity_value
 
     for key, (when, value) in productivity_value(d).items():
