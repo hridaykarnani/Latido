@@ -829,6 +829,26 @@ class Recent:
     period: str
     page: str
     date: str = ""
+    expect: str = ""  # the survey median for the same figure, when a Banco Central survey asked (recent_expectation)
+
+
+def recent_expectation(d: Data, f: F, label: str) -> str:
+    """For the IMACEC's 12-month change and the CPI's monthly change, what the survey that asked about the latest
+    figure expected (chilelatido.surprises), or "" when that survey is missing."""
+    t = f.t
+    if label == t("Imacec, variación en 12 meses", "IMACEC, 12-month change"):
+        table, series, survey = imacec_surprise_table(d), d("imacec"), "EEE"
+    elif label == t("IPC, variación mensual", "CPI, monthly change"):
+        table, series, survey = cpi_surprise_table(d), d("cpi_var"), "EOF"
+    else:
+        return ""
+    if table is None or table.empty or series is None or series.dropna().empty:
+        return ""
+    latest = series.dropna().index[-1]
+    if table.index[-1].to_period("M") != latest.to_period("M"):
+        return ""  # the survey for the latest figure is missing
+    expected = f.pct(float(table["expected"].iloc[-1]), 1, signed=True)
+    return t(f"esperado {expected} ({survey})", f"expected {expected} ({survey})")
 
 
 def recent_releases(d: Data, f: F, today, days: int = 21, limit: int = 8) -> list[Recent]:
@@ -861,7 +881,8 @@ def recent_releases(d: Data, f: F, today, days: int = 21, limit: int = 8) -> lis
     for when, page, row in kept[:limit]:
         weekday, month = f.lang.days[when.weekday()], f.lang.months[when.month - 1]
         label = f"{weekday} {when.day} {month}" if f.es else f"{weekday} {month} {when.day}"
-        out.append(Recent(label, row.label, row.value, row.period, page, when.strftime("%Y-%m-%d")))
+        out.append(Recent(label, row.label, row.value, row.period, page, when.strftime("%Y-%m-%d"),
+                          recent_expectation(d, f, row.label)))
     return out
 
 

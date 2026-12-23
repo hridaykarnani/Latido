@@ -38,7 +38,7 @@
   <h2 id="{{ v.anchor }}h-rec">{{ v.s.just_out }}</h2>
   <ul class="up-list">
   {% for r in h.recent %}
-    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a></span><span class="up-source"><strong class="rec-value">{{ r.value }}</strong> · {{ r.period }}</span></li>
+    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a></span><span class="up-source"><strong class="rec-value">{{ r.value }}</strong> · {{ r.period }}{% if r.expect %} · {{ r.expect }}{% endif %}</span></li>
   {% endfor %}
   </ul>
   <p class="footnote">{{ v.s.just_out_note }}</p>

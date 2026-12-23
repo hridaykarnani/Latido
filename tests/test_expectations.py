@@ -38,3 +38,18 @@ def test_other_releases_have_no_expectation(tmp_path):
     d = Data(tmp_path)
     assert survey_expectation(d, "Empleo Nacional, período septiembre – noviembre 2026", F(ES)) == ""
     assert survey_expectation(None, "IMACEC - noviembre 2026", F(ES)) == ""
+
+
+def test_a_released_cpi_shows_what_the_traders_expected(tmp_path):
+    from chilelatido.site.home import recent_expectation
+
+    months = pd.date_range("2026-01-01", "2026-11-01", freq="MS")
+    write_series("cpi_var", pd.Series(0.6, index=months), tmp_path)
+    write_series("eof_cpi", pd.Series([0.3, 0.4], index=pd.to_datetime(["2026-10-09", "2026-11-11"])), tmp_path)
+    d = Data(tmp_path)
+    assert recent_expectation(d, F(ES), "IPC, variación mensual") == "esperado +0,4% (EOF)"
+    assert recent_expectation(d, F(EN), "CPI, monthly change") == "expected +0.4% (EOF)"
+    assert recent_expectation(d, F(ES), "IPC, variación en 12 meses") == ""
+    # Without a survey for the latest month, nothing is shown.
+    write_series("eof_cpi", pd.Series([0.3], index=pd.to_datetime(["2026-10-09"])), tmp_path)
+    assert recent_expectation(Data(tmp_path), F(ES), "IPC, variación mensual") == ""
