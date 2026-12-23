@@ -241,7 +241,6 @@ def activity_page(d: Data, f: F) -> Page:
 
     # Consumption and retail
     retail = retail_yoy(d)
-    ipec = d("ipec")
     panels = []
     if retail is not None:
         r_when, r_v = last(retail)
@@ -257,17 +256,14 @@ def activity_page(d: Data, f: F) -> Page:
             t("Estadística experimental del Banco Central basada en boletas electrónicas; nominal, puede revisarse significativamente.",
               "An experimental Banco Central statistic from electronic receipts; nominal, and it may be revised significantly."),
         ))
-    if ipec is not None:
-        i_when, i_v = last(ipec)
-        panels.append(Panel(
-            t("Percepción de los consumidores", "Consumer perceptions"),
-            t(f"El Índice de Percepción de la Economía (IPEC) de GfK Adimark marcó {f.num(i_v)} puntos en {f.period(i_when, 'MONTHLY')}.",
-              f"GfK Adimark's consumer perceptions index (IPEC) stood at {f.num(i_v)} points in {f.period(i_when, 'MONTHLY')}."),
-            [chart(f, "chart-ipec", t("IPEC, puntos", "IPEC, points"), [("IPEC", ipec, 1)], since="2018-01-01", unit="")],
-            t("Publicado por GfK Adimark; la BDE del Banco Central lo reproduce.", "Published by GfK Adimark; the Banco Central's BDE republishes it."),
-        ))
-    sections.append(Section("consumo", t("Consumo", "Consumption"), t(
-        "Señales de alta frecuencia del gasto de los hogares.", "High-frequency signals of household spending."), panels))
+    if panels:
+        sections.append(Section("consumo", t("Consumo", "Consumption"), t(
+            "Señales de alta frecuencia del gasto de los hogares.", "High-frequency signals of household spending."), panels))
+    from chilelatido.site.sentiment import confidence_section
+
+    confidence = confidence_section(d, f)
+    if confidence is not None:
+        sections.append(confidence)
 
     # Housing
     ipv = d("ipv")
@@ -821,6 +817,11 @@ def inflation_page(d: Data, f: F) -> Page:
               t("Incluye premios por plazo y liquidez, y el rezago de la UF frente al IPC: no es una expectativa pura.",
                 "Includes term and liquidity premia and the UF's lag behind the CPI: not a pure expectation.")),
     ]))
+    from chilelatido.site.sentiment import firms_inflation_panel
+
+    firms = firms_inflation_panel(d, f)
+    if firms is not None:
+        sections[-1].panels.insert(1, firms)
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Precios y expectativas", "Prices and expectations"), price_rows(d, f))]))
     return Page("inflacion", t("Inflación", "Inflation"), t(
