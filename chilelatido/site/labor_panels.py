@@ -601,3 +601,42 @@ def flows_section(d: Data, f: F) -> Section | None:
     return Section("flujos", t("Flujos", "Flows"), t(
         "Quiénes pierden y quiénes encuentran empleo, siguiendo a las mismas personas de un trimestre a otro.",
         "Who loses and who finds a job, following the same people from one quarter to the next."), [panel])
+
+
+def claims_panel(d: Data, f: F) -> Panel | None:
+    """Accepted claims for unemployment-insurance benefits (Superintendencia de Pensiones), monthly: Chile's closest
+    thing to initial jobless claims."""
+    t = f.t
+    claims = d.sp_claims()
+    if claims is None or len(claims) < 27:
+        return None
+    claims = claims.asfreq("MS")
+    when = claims.dropna().index[-1]
+    value = float(claims[when])
+    year_ago = claims.get(when - pd.DateOffset(years=1), float("nan"))
+    change = (value / year_ago - 1) * 100 if _ok(year_ago) and year_ago else float("nan")
+    three = claims.rolling(3, min_periods=3).sum()
+    three_change = (three / three.shift(12) - 1) * 100
+    twelve = claims.rolling(12, min_periods=12).sum()
+    month = f.period(when, "MONTHLY")
+    c3 = three_change.get(when, float("nan"))
+    return Panel(
+        t("Solicitudes del seguro de cesantía", "Unemployment-insurance claims"),
+        t(f"En {month} se aceptaron {f.num(value, 0)} solicitudes de pago del seguro de cesantía, "
+          f"{f.pct(change, 1, signed=True)} respecto del mismo mes de un año antes. En los últimos tres meses, la variación "
+          f"fue {f.pct(c3, 1, signed=True)} frente a los mismos meses del año anterior.",
+          f"In {month}, {f.num(value, 0)} claims for unemployment-insurance benefits were accepted, "
+          f"{f.pct(change, 1, signed=True)} from the same month a year earlier. Over the last three months, the change was "
+          f"{f.pct(c3, 1, signed=True)} against the same months a year before."),
+        [chart(f, "chart-claims", t("Solicitudes aceptadas, suma de 12 meses, miles", "Accepted claims, 12-month sum, thousands"),
+               [(t("Solicitudes aceptadas", "Accepted claims"), twelve.dropna() / 1000, 1)], since="2015-01-01", unit="",
+               decimals=0, rows=12)],
+        t("Superintendencia de Pensiones: solicitudes de pago de una prestación por cesantía aceptadas en el mes, todos los "
+          "tipos de contrato, con cargo a la cuenta individual o al Fondo de Cesantía Solidario. Entre septiembre de 2020 y "
+          "octubre de 2021 rigieron reglas transitorias (Ley 21.263) que flexibilizaron el acceso. Es la cifra más cercana "
+          "a las solicitudes iniciales de subsidio por desempleo de Estados Unidos.",
+          "Superintendencia de Pensiones: claims for unemployment-insurance benefits accepted in the month, all contract "
+          "types, paid from individual accounts or the Solidarity Unemployment Fund. Between September 2020 and October "
+          "2021 temporary rules (Law 21,263) eased access. It is the closest Chilean figure to US initial jobless claims."),
+    )
+

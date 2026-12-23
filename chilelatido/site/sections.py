@@ -488,6 +488,7 @@ def jobs_page(d: Data, f: F) -> Page:
                    f"{f.pct(p_v, signed=True)}.",
                    f" By contract ({f.period(i_when, 'MONTHLY')}): permanent {f.pct(i_v, signed=True)}, fixed-term "
                    f"{f.pct(p_v, signed=True)}.") if i_when is not None else ""
+        from chilelatido.site.labor_panels import claims_panel  # labor_panels imports this module
         sections.append(Section("formal", t("Empleo formal", "Formal jobs"), t(
             "Registros administrativos: los asalariados privados con contrato que cotizan en el seguro de cesantía. No "
             "incluyen al sector público ni a los independientes.",
@@ -506,7 +507,7 @@ def jobs_page(d: Data, f: F) -> Page:
               "contrato, no el total.",
               "Superintendencia de Pensiones, by month of accrual. Recent months can be revised as late contributions are "
               "credited. From October 2020 (Law 21,269) the split by contract type changed, not the total."),
-        )]))
+        )] + [p for p in [claims_panel(d, f)] if p is not None]))
 
     if ads is not None:
         ads_yoy = metrics.yoy(ads, "MONTHLY")

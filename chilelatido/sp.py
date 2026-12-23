@@ -24,6 +24,9 @@ import pandas as pd
 BASE = "https://www.spensiones.cl/inf_estadistica/series_sc/"
 TOTAL_URL = BASE + "total_cotizantes_por_mes.xls"
 BY_CONTRACT_URL = BASE + "cotizantes.xls"
+# Accepted claims for unemployment-insurance benefits ("Solicitudes de pago de una prestación por cesantía aceptadas
+# en el mes", Beneficiarios menu). The older solicitudes_aceptadas_por_mes.xls stopped in August 2020.
+CLAIMS_URL = BASE + "solicitudes1.xlsx"
 
 # In cotizantes.xls, the column holding each group's total, and a word its header must contain.
 CONTRACT_COLUMNS = {
@@ -79,3 +82,25 @@ def combine(total: pd.Series, by_contract: pd.DataFrame) -> pd.DataFrame:
     out = by_contract.drop(columns="total").join(total.rename("total"), how="outer")
     out.index.name = "month"
     return out[["total", "indefinido", "plazo_fijo", "casa_particular"]]
+
+
+def read_claims(data: bytes) -> pd.Series:
+    """Accepted claims per month, all contract types and both sexes: the "Total" column of the first sheet of
+    solicitudes1.xlsx, whose header row starts with "Mes"."""
+    frame = _sheet(data)
+    title = " ".join(str(v) for v in frame.iloc[:2].to_numpy().ravel() if pd.notna(v)).lower()
+    if "solicitudes" not in title:
+        raise ValueError("solicitudes1.xlsx: the title does not mention solicitudes")
+    header = next((i for i in range(min(10, len(frame))) if str(frame.iloc[i, 0]).strip().lower() == "mes"), None)
+    if header is None:
+        raise ValueError("solicitudes1.xlsx: no header row starting with 'Mes'")
+    totals = [j for j, v in enumerate(frame.iloc[header]) if isinstance(v, str) and v.strip().lower() == "total"]
+    if len(totals) != 1:
+        raise ValueError(f"solicitudes1.xlsx: expected one 'Total' column, found {len(totals)}")
+    months = _months(frame)
+    values = pd.to_numeric(frame.iloc[:, totals[0]], errors="coerce")
+    keep = months.notna() & values.notna()
+    keep.iloc[: header + 1] = False
+    series = pd.Series(values[keep].to_numpy(), index=months[keep].dt.to_period("M").dt.to_timestamp(), name="claims")
+    return series[~series.index.duplicated(keep="last")].sort_index()
+

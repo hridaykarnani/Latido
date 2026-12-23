@@ -95,6 +95,14 @@ class Data:
         frame = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index()
         return frame if not frame.empty else None
 
+    def sp_claims(self) -> pd.Series | None:
+        """Accepted unemployment-insurance claims per month (data/sp/claims.csv)."""
+        path = self.root.parent / "sp" / "claims.csv"
+        if not path.exists():
+            return None
+        frame = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index()
+        return frame["claims"] if not frame.empty else None
+
     def sp_seen(self, f: F, when) -> str:
         """When the latest SP month first appeared in a pull (Santiago date), or a dash."""
         import json

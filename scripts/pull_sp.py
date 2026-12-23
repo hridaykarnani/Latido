@@ -1,7 +1,9 @@
 """Update data/sp/contributors.csv from the Superintendencia de Pensiones' spreadsheets.
 
 Usage:  python scripts/pull_sp.py
-Runs in the bde workflow (the morning pull and task sp). Both spreadsheets are archived raw
+Runs in the bde workflow (the morning pull and task sp). It also updates data/sp/claims.csv, the accepted claims for
+unemployment-insurance benefits (solicitudes1.xlsx), on its own: a failure there leaves the contributors alone.
+Both contributors spreadsheets are archived raw
 under data/vintages/web/ before they are read. The output has one row per month of accrual:
 total contributors to the unemployment insurance and, where available, by contract type.
 data/sp/source.json records the files' digests and when the latest month first appeared.
@@ -21,17 +23,53 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.sp import BY_CONTRACT_URL, TOTAL_URL, combine, read_by_contract, read_total  # noqa: E402
+from chilelatido.sp import (BY_CONTRACT_URL, CLAIMS_URL, TOTAL_URL, combine, read_by_contract,  # noqa: E402
+                            read_claims, read_total)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import fetch  # noqa: E402
 
 OUT = ROOT / "data" / "sp" / "contributors.csv"
 STATE = ROOT / "data" / "sp" / "source.json"
+CLAIMS_OUT = ROOT / "data" / "sp" / "claims.csv"
+CLAIMS_STATE = ROOT / "data" / "sp" / "claims_source.json"
+
+
+def update_claims(store: VintageStore, session: requests.Session) -> None:
+    """Accepted unemployment-insurance claims (data/sp/claims.csv); a failure here is reported and leaves the
+    contributors alone."""
+    got = fetch(CLAIMS_URL, store, session, timeout=120)
+    if got.status != 200 or len(got.content) < 1000:
+        print(f"Claims: download failed, status {got.status}, {len(got.content):,} bytes")
+        return
+    digest = hashlib.sha256(got.content).hexdigest()
+    state = json.loads(CLAIMS_STATE.read_text()) if CLAIMS_STATE.exists() else {}
+    if state.get("sha256") == digest and CLAIMS_OUT.exists():
+        print(f"Claims unchanged since {state.get('retrieved_at', '?')}.")
+        return
+    try:
+        claims = read_claims(got.content)
+    except ValueError as exc:
+        print(f"Claims: layout check failed: {exc}")
+        return
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    last_month = f"{claims.index.max():%Y-%m}"
+    seen = state.get("last_month_seen_at", "") if state.get("last_month") == last_month else (now if state else "")
+    CLAIMS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    claims.rename_axis("month").reset_index().assign(month=lambda t: t["month"].dt.strftime("%Y-%m-%d")).to_csv(
+        CLAIMS_OUT, index=False)
+    CLAIMS_STATE.write_text(json.dumps({"url": CLAIMS_URL, "sha256": digest, "retrieved_at": now,
+                                        "first_month": f"{claims.index.min():%Y-%m}", "last_month": last_month,
+                                        "last_month_seen_at": seen}, indent=1) + "\n")
+    recent = claims.tail(4).to_frame()
+    recent["12m_change_%"] = (claims / claims.shift(12) - 1).mul(100).round(2).tail(4)
+    print(f"Claims: wrote {len(claims)} months to {CLAIMS_OUT.relative_to(ROOT)}; latest:")
+    print(recent.to_string())
 
 
 def main() -> int:
     store = VintageStore(ROOT / "data" / "vintages")
     session = requests.Session()
+    update_claims(store, session)
     files = {}
     for url in (TOTAL_URL, BY_CONTRACT_URL):
         got = fetch(url, store, session, timeout=120)
