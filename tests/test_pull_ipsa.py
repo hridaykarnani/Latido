@@ -29,11 +29,15 @@ class FakeSession:
 
     def get(self, url, **kwargs):
         self.calls.append(url)
-        for day, value in self.closes.items():
+        days = sorted(self.closes)
+        for i, day in enumerate(days):
             if bulletin_url(day) == url:
+                value = self.closes[day]
+                change = (value / self.closes[days[i - 1]] - 1) * 100 if i else 0.1  # consistent with the day before
                 text = f"{WEEKDAYS[day.weekday()]} {day.day:02d} DE {MONTHS[day.month]} DE {day.year}"
                 number = f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-                return FakeResponse(200, bulletin(text, f"MSCI IPSA {number} 0,10 0,20 0,30 0,40"))
+                printed = f"{change:.2f}".replace(".", ",")
+                return FakeResponse(200, bulletin(text, f"MSCI IPSA {number} {printed} 0,20 0,30 0,40"))
         return FakeResponse(404, b"File Not Found")
 
 
@@ -85,3 +89,26 @@ def test_a_file_from_an_earlier_source_is_replaced(tmp_path, monkeypatch):
     module, _ = load(tmp_path, monkeypatch, {date(2026, 12, 10): 10681.96}, today=date(2026, 12, 10))
     assert module.main(["--out", str(out), "--start", "2026-12-10"]) == 0
     assert list(read_closes(out)) == [10681.96]
+
+
+def test_a_provisional_close_is_corrected_and_the_printed_one_kept(tmp_path, monkeypatch):
+    closes = {date(2026, 9, 11): 11220.60, date(2026, 9, 14): 11342.39, date(2026, 9, 15): 11322.60}
+    module, session = load(tmp_path, monkeypatch, closes, today=date(2026, 9, 15))
+    # The 14th's bulletin printed a provisional close; the 15th's change is against the official one.
+    session.closes = dict(closes)
+    real_get = session.get
+
+    def provisional(url, **kwargs):
+        response = real_get(url, **kwargs)
+        if url == bulletin_url(date(2026, 9, 14)):
+            text = "LUNES 14 DE SEPTIEMBRE DE 2026"
+            response = FakeResponse(200, bulletin(text, "MSCI IPSA 11.272,10 0,46 0,46 -0,38 7,54"))
+        return response
+
+    session.get = provisional
+    out = tmp_path / "ipsa_daily.csv"
+    assert module.main(["--out", str(out), "--start", "2026-09-11"]) == 0
+    assert read_closes(out)[pd.Timestamp("2026-09-14")] == 11341.88
+    assert read_closes(out, column="printed")[pd.Timestamp("2026-09-14")] == 11272.10
+    meta = json.loads(out.with_suffix(".json").read_text())
+    assert meta["corrected"] == {"2026-09-14": {"printed": 11272.1, "close": 11341.88}}

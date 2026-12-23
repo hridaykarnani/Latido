@@ -7,8 +7,9 @@ Mercado", as a PDF at ``BULLETIN`` (ibdDDMMYY.pdf). Its first page is dated in i
 1,13 ..." under S&P Dow Jones Indices before. Bulletins are at this address from at least December 2020; a day without
 trading has no bulletin (HTTP 404).
 
-findic.cl, which the site read before, gives the same closes to the cent (November 23, 2026: 10,449.62 in both); its
-documentation names the Banco Central as its source until August 31, 2026 and no source after.
+findic.cl, which the site read before, gives the same closes to the cent (November 23, 2026: 10,449.62 in both), and
+the official close where a bulletin printed a provisional one (see ``reconcile``); its documentation names the Banco
+Central as its source until August 31, 2026 and no source after.
 """
 
 from __future__ import annotations
@@ -110,3 +111,30 @@ def change_gaps(closes, changes, skipped: set | None = None, tolerance: float = 
         if reported is not None and abs(implied - reported) > tolerance:
             out[after] = (round(float(implied), 3), float(reported))
     return out
+
+
+def reconcile(closes, changes, tolerance: float = 0.0001):
+    """Correct closes that the next bulletin shows were provisional. Now and then a bulletin prints the IPSA before its
+    official close (September 14, 2026: 11,272.10 against an official 11,342.39); the next day's bulletin prints its
+    change against the official close. Where a day's printed change does not match the close of the weekday before it
+    (by more than ``tolerance``, 0.01%, while the two-decimal change is good to about 0.005%), that close is replaced
+    by the one the change implies, which is within about 0.005% of the official close. The implied close comes from
+    the next day's printed close and change, which belong together even when that close is itself provisional (its
+    change is against the official close before it). Days apart by more than a weekday are left alone: a missing
+    bulletin may be a holiday or a trading day. Returns the closes and {day: (printed, corrected)}."""
+    import pandas as pd
+
+    fixed = closes.copy().astype(float)
+    corrected = {}
+    dates = list(fixed.index)
+    for before, after in zip(dates, dates[1:]):
+        if len(pd.bdate_range(before, after)) != 2:
+            continue
+        change = changes.get(after) if changes is not None else None
+        if change is None or change != change:
+            continue
+        implied = float(closes[after]) / (1 + float(change) / 100)
+        if abs(implied / float(closes[before]) - 1) > tolerance:
+            corrected[before] = (float(closes[before]), round(implied, 2))
+            fixed[before] = round(implied, 2)
+    return fixed, corrected

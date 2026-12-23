@@ -57,11 +57,15 @@ def merge_closes(old: pd.Series | None, new: pd.Series) -> pd.Series:
     return merged
 
 
-def write_closes(series: pd.Series, path: str | Path, meta: dict, changes: pd.Series | None = None) -> None:
-    """The closes (and, when given, each day's change as the source reported it, in percent) with a JSON beside them."""
+def write_closes(series: pd.Series, path: str | Path, meta: dict, changes: pd.Series | None = None,
+                 printed: pd.Series | None = None) -> None:
+    """The closes with a JSON beside them; when given, the closes as the source printed them (before corrections) and
+    each day's change as it printed it, in percent."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     frame = series.rename("close").rename_axis("date").to_frame()
+    if printed is not None:
+        frame["printed"] = printed.reindex(frame.index)
     if changes is not None:
         frame["change"] = changes.reindex(frame.index)
     frame.to_csv(path, date_format="%Y-%m-%d")

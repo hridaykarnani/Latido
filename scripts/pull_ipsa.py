@@ -4,8 +4,9 @@ Usage:  python scripts/pull_ipsa.py [--out data/licensed/ipsa_daily.csv] [--star
 Runs in the site workflow before the build. The exchange (Bolsa de Santiago, part of nuam) publishes after each
 trading day a bulletin with the IPSA's official close (chilelatido.bolsa). The script reads the bulletins of the
 weekdays from --start to today that the file lacks, newest first, for at most --seconds, so a missing or old file
-fills in over a few runs while each run stays short; a weekday older than three days without a bulletin is a holiday
-and is not asked for again. Each close is checked against the daily change printed beside it. The PDFs (about 400 KB
+fills in over a few runs while each run stays short; a weekday older than three days without a bulletin is not asked
+for again. Now and then a bulletin prints a provisional close; the next day's printed change reveals it, and the close
+it implies replaces it (chilelatido.bolsa.reconcile; the file keeps the printed one in column "printed"). The PDFs (about 400 KB
 a day) are not archived: their address, size and SHA-256 go in the JSON beside the closes, as for INE's ENE databases.
 The file is kept between runs in the workflow's cache and never committed: index data are licensed.
 Prints the latest closes and the monthly averages against the Banco Central's monthly IPSA (data/series/ipsa.csv).
@@ -28,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.bolsa import SOURCE, bulletin_url, change_gaps, parse_bulletin  # noqa: E402
+from chilelatido.bolsa import SOURCE, bulletin_url, change_gaps, parse_bulletin, reconcile  # noqa: E402
 from chilelatido.markets import largest_moves, merge_closes, read_closes, read_meta, write_closes  # noqa: E402
 from chilelatido.tidy import read_series  # noqa: E402
 from chilelatido.web import USER_AGENT, check_url  # noqa: E402
@@ -79,7 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     out = Path(args.out)
     meta = read_meta(out) if read_meta(out).get("source") == SOURCE else {}
-    cached = read_closes(out) if meta else None  # a file from an earlier source is replaced, not merged
+    # The closes as printed (before corrections); a file from an earlier source is replaced, not merged.
+    cached = None
+    if meta:
+        cached = read_closes(out, column="printed")
+        cached = cached if cached is not None else read_closes(out)
     cached_changes = read_closes(out, column="change") if meta else None
     no_bulletin = {date.fromisoformat(d) for d in meta.get("no_bulletin", [])}
     files = dict(meta.get("files", {}))
@@ -119,6 +124,8 @@ def main(argv: list[str] | None = None) -> int:
               + ("; ".join(problems[:5]) or "none found"))
         return 1
     all_changes = merge_closes(cached_changes, pd.Series(changes, dtype="float64").sort_index()) if changes else cached_changes
+    printed = daily
+    daily, corrected = reconcile(printed, all_changes)
     write_closes(daily, out, {
         "source": SOURCE, "url": bulletin_url(daily.index[-1].date()),
         "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -127,13 +134,17 @@ def main(argv: list[str] | None = None) -> int:
         "note": "Licensed index data (MSCI since September 1, 2026; S&P Dow Jones Indices before): the official closes "
                 "in the Bolsa de Santiago's daily bulletins; shown on the site, not redistributed.",
         "no_bulletin": sorted(d.isoformat() for d in no_bulletin),
+        "corrected": {f"{d:%Y-%m-%d}": {"printed": a, "close": b} for d, (a, b) in sorted(corrected.items())},
         "files": dict(sorted(files.items())),
-    }, all_changes)
+    }, all_changes, printed)
     print(f"IPSA ({SOURCE}): {len(fresh)} new closes from {asked} bulletins asked; {len(daily):,} closes from "
           f"{daily.index[0]:%Y-%m-%d} to {daily.index[-1]:%Y-%m-%d}; latest {daily.iloc[-1]:,.2f}"
           + (f"; {left} days still to read" if left else "; complete"))
     for problem in problems[:10]:
         print(f"::warning title=IPSA bulletin::{problem}")
+    if corrected:
+        print(f"{len(corrected)} provisional closes corrected from the next day's printed change: " + ", ".join(
+            f"{d:%Y-%m-%d} {a:,.2f} to {b:,.2f}" for d, (a, b) in list(corrected.items())[-5:]))
     gaps = change_gaps(daily, all_changes if all_changes is not None else pd.Series(dtype=float),
                        {d for d in no_bulletin})
     if gaps:

@@ -117,3 +117,19 @@ def test_site_ignores_closes_from_an_earlier_source(tmp_path):
     spanish, markets = build(tmp_path, "findic.cl")
     assert "findic" not in spanish and "findic" not in markets
     assert '<span class="tile-source">Bolsa de Santiago</span>' not in spanish
+
+
+def test_reconcile_corrects_a_provisional_close_from_the_next_days_change():
+    from chilelatido.bolsa import reconcile
+
+    # Synthetic, after September 2026: the 14th printed 11,272.10, but the 15th's change (−0,17%) is against 11,342.
+    days = pd.to_datetime(["2026-09-11", "2026-09-14", "2026-09-15", "2026-09-16"])
+    closes = pd.Series([11220.60, 11272.10, 11322.60, 11235.60], index=days)
+    changes = pd.Series([0.20, 0.46, -0.17, -0.77], index=days)
+    fixed, corrected = reconcile(closes, changes)
+    assert list(corrected) == [pd.Timestamp("2026-09-14")]
+    assert corrected[pd.Timestamp("2026-09-14")] == (11272.10, 11341.88)
+    assert fixed[pd.Timestamp("2026-09-14")] == 11341.88 and fixed[pd.Timestamp("2026-09-15")] == 11322.60
+    # A gap (a holiday or a day without a bulletin) is left alone.
+    gap = closes.drop(pd.Timestamp("2026-09-14"))
+    assert reconcile(gap, changes)[1] == {}
