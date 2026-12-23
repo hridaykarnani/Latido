@@ -303,6 +303,14 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
                        f"(leídos el {read_on(ene.get('retrieved_at', ''))}).",
                        f"INE, employment survey tables: through the {quarter} quarter "
                        f"(read on {read_on(ene.get('retrieved_at', ''))})."))
+    flows_path = root / "ine" / "ene_flows.csv"
+    if flows_path.exists():
+        flows = pd.read_csv(flows_path)
+        if not flows.empty:
+            quarter = f.rolling_quarter(pd.Timestamp(flows["month"].max()))
+            read = read_on(_source(root / "ine" / "ene_flows_source.json").get("retrieved_at", ""))
+            items.append(t(f"INE, bases de datos de la ENE (flujos): hasta el trimestre {quarter} (leídas el {read}).",
+                           f"INE, employment survey databases (flows): through the {quarter} quarter (read on {read})."))
     sp = _source(root / "sp" / "source.json")
     if sp.get("last_month"):
         month = f.period(pd.Timestamp(sp["last_month"] + "-01"), "MONTHLY")
