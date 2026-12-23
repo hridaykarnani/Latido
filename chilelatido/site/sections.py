@@ -1117,9 +1117,58 @@ def international_page(d: Data, f: F) -> Page:
               "A narrower gap makes peso assets less attractive and can weigh on the exchange rate."),
         )]))
 
+    peers = peer_rates_panel(d, f, names)
+    if peers is not None:
+        panel, table = peers
+        for sec in sections:
+            if sec.id == "tasas":
+                sec.panels.insert(0, panel)
+                sec.bars.append(table)
+                break
     return Page("internacional", t("Internacional", "International"), t(
         "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación y tasas.",
         "Chile against its neighbors and the large economies: growth, inflation and rates."), sections)
+
+
+def peer_rates_panel(d: Data, f: F, names: dict):
+    """Policy rates of Chile and its neighbors over time, and every economy's policy rate minus its latest 12-month
+    inflation (an ex post real rate), as (panel, bar table), or None."""
+    t = f.t
+    # China is left out: the rate the BDE carries for it is the old one-year benchmark, no longer the policy tool.
+    policy = {"chl": d("tpm"), "usa": d("us_policy_rate"), **{c: d(f"intl_policy_{c}") for c in ("per", "col", "mex", "bra", "eur")}}
+    if sum(s is not None for s in policy.values()) < 5:
+        return None
+    items = []
+    for code, _, _ in ECONOMIES:
+        if code not in policy:
+            continue
+        rate, cpi = policy.get(code), d("cpi_yoy" if code == "chl" else f"intl_cpi_{code}")
+        if rate is None or cpi is None or rate.dropna().empty or cpi.dropna().empty:
+            items.append((names[code], float("nan"), "", code == "chl"))
+            continue
+        r_v, c_when, c_v = float(rate.dropna().iloc[-1]), cpi.dropna().index[-1], float(cpi.dropna().iloc[-1])
+        items.append((names[code], r_v - c_v, t(f"{f.pct(r_v, 2)} menos {f.pct(c_v)} ({f.short_period(c_when, 'MONTHLY')})",
+                                                f"{f.pct(r_v, 2)} minus {f.pct(c_v)} ({f.short_period(c_when, 'MONTHLY')})"),
+                      code == "chl"))
+    table = bar_table(f, t("Tasa de política menos la inflación en 12 meses, puntos", "Policy rate minus 12-month inflation, points"),
+                      items, signed=True, fmt=lambda v: f.num(v, 1, signed=True),
+                      head=[t("Economía", "Economy"), t("Real ex post", "Real, ex post"), t("Cálculo", "Calculation")],
+                      note=t("La tasa de política vigente menos la inflación en 12 meses más reciente de cada país: una tasa real "
+                             "mirando hacia atrás. En azul, Chile.",
+                             "The policy rate in force minus each country's latest 12-month inflation: a backward-looking real "
+                             "rate. In blue, Chile."))
+    lines = [(names[c], policy[c], i + 1, "step") for i, c in enumerate(PACIFIC) if policy.get(c) is not None]
+    latest = {c: float(policy[c].dropna().iloc[-1]) for c in PACIFIC if policy.get(c) is not None and not policy[c].dropna().empty}
+    text_es = ", ".join(f"{names[c]} {f.pct(v, 2)}" for c, v in latest.items())
+    panel = Panel(
+        t("Las tasas de la región", "Rates in the region"),
+        t(f"Tasas de política vigentes: {text_es}.", f"Policy rates in force: {text_es}."),
+        [chart(f, "chart-peer-policy", t("Tasas de política monetaria, %", "Policy rates, %"), lines, since="2021-01-01",
+               xfmt="day", frequency="DAILY", decimals=2)],
+        t("Tasas de cada banco central recopiladas por el Banco Central de Chile.",
+          "Each central bank's rate as compiled by the Banco Central de Chile."),
+    )
+    return panel, table
 
 
 def section_pages(d: Data, f: F) -> list[Page]:
