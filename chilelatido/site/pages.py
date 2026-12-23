@@ -657,6 +657,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "with the three before, at an annual rate. The adjusted index's 12-month changes stay within a few "
               "hundredths of the published ones, the check that the adjustment only moves months within the year. Like any "
               "seasonal adjustment, the latest months are revised with each new reading."),
+            t("Inflación de fondo, como la medida «ecuménica» de Econvitals: la mediana de nueve lecturas, tres medidas (el "
+              "IPC y el IPC sin alimentos ni energía del INE, y el IPC sin volátiles del Banco Central) en tres horizontes "
+              "(los últimos 3 y 6 meses, desestacionalizados y anualizados, y los últimos 12). Antes, cada medida se corrige "
+              "por su diferencia promedio con el IPC en 2010–2019, para que todas estimen la tendencia del IPC.",
+              "Underlying inflation, like Econvitals' \"ecumenical\" measure: the median of nine readings, three measures "
+              "(INE's CPI and CPI excluding food and energy, and the Banco Central's CPI excluding volatile items) at three "
+              "horizons (the last 3 and 6 months, seasonally adjusted and annualized, and the last 12). First, each measure "
+              "is corrected by its average gap to the CPI in 2010-2019, so that all estimate the CPI's trend."),
         ]),
         Topic("costos", t("Costo laboral unitario de tendencia", "Trend unit labor costs"), [
             t("Como el de Econvitals: el crecimiento de los salarios menos el de la productividad de tendencia. Salarios: el "

@@ -889,6 +889,7 @@ def division_price_changes(d: Data, f: F) -> Grid | None:
 
 def inflation_page(d: Data, f: F) -> Page:
     from chilelatido.site.momentum import momentum_panel
+    from chilelatido.site.underlying import underlying_panel
 
     t = f.t
     cpi, core, sae_index = d("cpi_yoy"), d("cpi_core_sv_yoy"), d("cpi_sae")
@@ -931,7 +932,7 @@ def inflation_page(d: Data, f: F) -> Page:
                since="2018-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
         t("Cada serie usa su propia historia: el INE y el Banco Central empalman distinto las canastas anteriores.",
           "Each series uses its own history: INE and the Banco Central splice earlier baskets differently."),
-    )] + [p for p in [momentum_panel(d, f)] if p is not None] + trend_panels(d, f, cpi), [grid]))
+    )] + [p for p in [momentum_panel(d, f), underlying_panel(d, f)] if p is not None] + trend_panels(d, f, cpi), [grid]))
 
     components = components_section(d, f)
     if components is not None:

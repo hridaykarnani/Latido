@@ -1,0 +1,10 @@
+{
+  "title_es": "Inflación de fondo: mediana de nueve lecturas",
+  "title_en": "Underlying inflation: the median of nine readings",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "underlying_median",
+    "underlying_median_year_ago"
+  ]
+}
