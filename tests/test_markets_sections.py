@@ -79,3 +79,26 @@ def test_peer_policy_rates_leave_china_out(tmp_path):
     table = rates.bars[0]
     labels = [r.label for r in table.rows]
     assert "China" not in labels and labels[0] == "Brasil" and len(labels) == 7
+
+
+def test_regional_gdp_compares_four_quarters_with_the_four_before(tmp_path):
+    from chilelatido.site.tracker_panels import GDP_REGIONS, four_quarter_growth, regional_gdp_section
+
+    root = tmp_path / "series"
+    for i, (code, _) in enumerate(GDP_REGIONS):
+        growth = 1 + (0.10 if code == "02" else -0.05 if code == "11" else 0.02)  # synthetic: Antofagasta +10%, Aysén −5%
+        base = [100.0, 110.0, 105.0, 120.0]
+        write_series(f"gdp_r{code}", quarterly(base + [v * growth for v in base] + [base[0] * growth * growth]), root)
+        year = pd.Series([400.0 if code == "13" else 40.0], index=pd.DatetimeIndex(["2025-01-01"]))
+        write_series(f"gdp_nom_r{code}", year, root)
+    write_series("gdp_regionalized", quarterly([100.0, 110.0, 105.0, 120.0, 102.0, 112.2, 107.1, 122.4, 104.04]), root)
+    s = four_quarter_growth(quarterly([100.0, 110.0, 105.0, 120.0, 110.0, 121.0, 115.5, 132.0]))
+    assert abs(s.iloc[-1] - 10.0) < 1e-9 and len(s) == 1
+    section = regional_gdp_section(Data(root), F(ES))
+    reading = section.panels[0].reading
+    assert "creció más en Antofagasta (+10,0%)" in reading and "y menos en Aysén (−5,0%)" in reading
+    assert "La suma de las regiones creció 2,0%." in reading
+    assert "La Región Metropolitana, que pesa 40% del PIB regional, creció 2,0%." in reading  # 400 of 1,000 at current prices
+    rows = {row.label: row for row in section.bars[0].rows}
+    assert rows["Antofagasta"].value == "+10,0%" and rows["Metropolitana"].highlight
+    assert rows["Metropolitana"].period == "+2,0% · 40,0%"

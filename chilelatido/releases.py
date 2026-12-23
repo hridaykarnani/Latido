@@ -49,6 +49,7 @@ TRADE_WEEKLY = Rule("comercio exterior semanal", "after", 1)
 BALANCE_OF_PAYMENTS = Rule("balanza de pagos")
 MONEY_AND_CREDIT = Rule("estadisticas monetarias y financieras")
 BANK_LENDING_SURVEY = Rule("encuesta de credito bancario")
+REGIONAL_ACCOUNTS = Rule("pib regional trimestral")
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -111,6 +112,8 @@ RULES.update({key: WAGES for key in ["labor_cost_icl"] + [f"wages_{s}" for s in 
     "finance")]})
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
 RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
+RULES.update({f"gdp_r{n:02d}": REGIONAL_ACCOUNTS for n in range(1, 17)})
+RULES["gdp_regionalized"] = REGIONAL_ACCOUNTS
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
 RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_lithium", "exports_agro",
                                      "exports_industrial",

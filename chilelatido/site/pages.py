@@ -521,6 +521,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "prices by effective weekly hours worked (people who reported hours times their average effective hours, absent "
               "workers included) or by the number employed, in the calendar quarter; it is not adjusted for the composition of "
               "employment, which explains the jump in 2020 and 2021, when mostly low-productivity jobs were lost."),
+            t("PIB por región: el PIB regional trimestral del Banco Central (volumen encadenado, referencia 2018) no está "
+              "desestacionalizado, así que se comparan los últimos cuatro trimestres con los cuatro anteriores. El peso de "
+              "cada región es su PIB a precios corrientes del último año publicado sobre la suma de las dieciséis regiones; "
+              "esa suma excluye los impuestos sobre los productos y lo que no se asigna a una región.",
+              "GDP by region: the Banco Central's quarterly regional GDP (chained volume, 2018 reference) is not seasonally "
+              "adjusted, so the last four quarters are compared with the four before. Each region's share is its GDP at "
+              "current prices in the latest published year over the sum of the sixteen regions; that sum leaves out taxes on "
+              "products and what is not assigned to a region."),
             t("Tasas ajustadas por edad: la tasa de participación (u ocupación) de cada tramo de edad de la ENE (15–24, 25–34, "
               "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019, como "
               "hace Econvitals con su ajuste por edad. La diferencia con la tasa observada mide el efecto de la composición "

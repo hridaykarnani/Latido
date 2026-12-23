@@ -110,6 +110,12 @@ def site_measures(d: Data) -> dict[str, dict]:
     for key, (when, value) in productivity_value(d).items():
         out[key] = _entry(when, value)
 
+    from chilelatido.site.tracker_panels import GDP_REGIONS, four_quarter_growth
+
+    for code, _ in GDP_REGIONS:
+        out[f"gdp_region_{code}_4q"] = _last(four_quarter_growth(d(f"gdp_r{code}")))
+    out["gdp_regions_total_4q"] = _last(four_quarter_growth(d("gdp_regionalized")))
+
     daily = d.ipsa_daily()
     if daily is not None and len(daily) > 1:
         when, value = daily.index[-1], float(daily.iloc[-1])

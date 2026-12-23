@@ -273,3 +273,128 @@ def home_sales_panel(d: Data, f: F) -> Panel | None:
           "Purchases of houses and apartments, new and used, recorded by the tax service (SII) and compiled by the Banco "
           "Central. They come out several months after each quarter."),
     )
+
+
+GDP_REGIONS = [  # Banco Central region code, name (north to south)
+    ("15", "Arica y Parinacota"), ("01", "Tarapacá"), ("02", "Antofagasta"), ("03", "Atacama"), ("04", "Coquimbo"),
+    ("05", "Valparaíso"), ("13", "Metropolitana"), ("06", "O'Higgins"), ("07", "Maule"), ("16", "Ñuble"),
+    ("08", "Biobío"), ("09", "La Araucanía"), ("14", "Los Ríos"), ("10", "Los Lagos"), ("11", "Aysén"), ("12", "Magallanes"),
+]
+
+
+def four_quarter_growth(s: pd.Series | None) -> pd.Series:
+    """Growth of the last four quarters against the four before, %, for an unadjusted quarterly volume."""
+    if s is None or len(s) < 8:
+        return pd.Series(dtype=float)
+    s = s.sort_index().asfreq("QS")
+    summed = s.rolling(4).sum()
+    return (summed / summed.shift(4) * 100 - 100).dropna()
+
+
+def regional_shares(d: Data) -> tuple[int | None, dict[str, float]]:
+    """(year, {region code: % of the regions' GDP at current prices}) for the latest year all regions have."""
+    nominal = {code: d(f"gdp_nom_r{code}") for code, _ in GDP_REGIONS}
+    if any(s is None or s.empty for s in nominal.values()):
+        return None, {}
+    year = min(s.index.max() for s in nominal.values())
+    values = {code: float(s[year]) for code, s in nominal.items() if year in s.index}
+    total = sum(values.values())
+    if len(values) < len(GDP_REGIONS) or total <= 0:
+        return None, {}
+    return year.year, {code: v / total * 100 for code, v in values.items()}
+
+
+def regional_gdp(d: Data):
+    """(latest quarter, {code: (four-quarter growth, 12-month change of the quarter)}) or (None, {})."""
+    volumes = {code: d(f"gdp_r{code}") for code, _ in GDP_REGIONS}
+    present = {code: s.sort_index() for code, s in volumes.items() if s is not None and len(s) >= 8}
+    if len(present) < 12:
+        return None, {}
+    when = max(s.index[-1] for s in present.values())
+    rows = {}
+    for code, s in present.items():
+        growth = four_quarter_growth(s)
+        before = s.get(when - pd.DateOffset(months=12))
+        if when in growth.index and before is not None and before > 0:
+            rows[code] = (float(growth[when]), float(s[when] / before * 100 - 100))
+    return when, rows
+
+
+def regional_gdp_section(d: Data, f: F) -> Section | None:
+    """GDP growth by region (the Banco Central's quarterly regional accounts, unadjusted chained volumes)."""
+    t = f.t
+    when, rows = regional_gdp(d)
+    if when is None or len(rows) < 12:
+        return None
+    quarter = f.period(when, "QUARTERLY")
+    year, shares = regional_shares(d)
+    names = dict(GDP_REGIONS)
+    items = []
+    for code, name in GDP_REGIONS:
+        if code not in rows:
+            items.append((name, float("nan"), "", code == "13"))
+            continue
+        four, yoy = rows[code]
+        share = f" · {f.pct(shares[code], 1)}" if code in shares else ""
+        items.append((name, four, f"{f.pct(yoy, 1, True)}{share}", code == "13"))
+    ranked = sorted(rows.items(), key=lambda kv: kv[1][0])
+    low, high = ranked[0], ranked[-1]
+    second = ranked[-2]
+    total = four_quarter_growth(d("gdp_regionalized"))
+    total_text_es = total_text_en = ""
+
+    def moved(value: float) -> tuple[str, str]:
+        if round(value, 1) == 0:
+            return "no varió", "was unchanged"
+        size = f.pct(abs(value), 1)
+        return (f"creció {size}", f"grew {size}") if value > 0 else (f"cayó {size}", f"fell {size}")
+
+    if when in total.index:
+        es, en = moved(float(total[when]))
+        total_text_es = f" La suma de las regiones {es}."
+        total_text_en = f" The sum of the regions {en}."
+    rm = rows.get("13")
+    rm_es = rm_en = ""
+    if rm is not None:
+        weight_es = f", que pesa {f.pct(shares['13'], 0)} del PIB regional," if "13" in shares else ""
+        weight_en = f", {f.pct(shares['13'], 0)} of regional GDP," if "13" in shares else ""
+        es, en = moved(rm[0])
+        rm_es = f" La Región Metropolitana{weight_es} {es}."
+        rm_en = f" The Metropolitan Region{weight_en} {en}."
+    head = [t("Región", "Region"), t("Cuatro trimestres", "Four quarters"),
+            t("Último trimestre · peso", "Latest quarter · share")]
+    share_note_es = (f" Peso: PIB a precios corrientes de {year} sobre la suma de las regiones." if year else "")
+    share_note_en = (f" Share: {year} GDP at current prices over the sum of the regions." if year else "")
+    table = bar_table(f, t(f"PIB por región, cuatro trimestres hasta el {quarter}, %",
+                           f"GDP by region, four quarters to {quarter}, %"), items, head=head,
+                      note=t("Banco Central de Chile, PIB regional trimestral (volumen encadenado, referencia 2018, sin "
+                             "desestacionalizar): los últimos cuatro trimestres frente a los cuatro anteriores, y el último "
+                             f"trimestre frente al mismo de un año antes.{share_note_es} En azul, la Región Metropolitana.",
+                             "Banco Central de Chile, quarterly regional GDP (chained volume, 2018 reference, unadjusted): the "
+                             "last four quarters against the four before, and the latest quarter against the same one a year "
+                             f"earlier.{share_note_en} In blue, the Metropolitan Region."))
+    lines = [(t("Suma de las regiones", "Sum of the regions"), total, 1)]
+    for i, code in enumerate(["13", "02", "08", "05"]):
+        growth = four_quarter_growth(d(f"gdp_r{code}"))
+        if not growth.empty:
+            lines.append((names[code], growth, i + 2))
+    reading = t(
+        f"En los cuatro trimestres hasta el {quarter}, el PIB creció más en {names[high[0]]} ({f.pct(high[1][0], 1, True)}) y "
+        f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), y menos en {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
+        + total_text_es + rm_es,
+        f"In the four quarters to {quarter}, GDP grew most in {names[high[0]]} ({f.pct(high[1][0], 1, True)}) and "
+        f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), and least in {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
+        + total_text_en + rm_en)
+    return Section("regiones", t("Regiones", "Regions"), t(
+        "El crecimiento no es igual en todo el país: el norte depende de la minería.",
+        "Growth is not the same across the country: the north depends on mining."), [Panel(
+        t("PIB por región", "GDP by region"), reading,
+        [chart(f, "chart-gdp-regions", t("PIB, últimos cuatro trimestres frente a los cuatro anteriores, %",
+                                         "GDP, last four quarters against the four before, %"),
+               lines, since="2015-01-01", xfmt="quarter", frequency="QUARTERLY", rows=8,
+               fmt=lambda x: f.pct(x, 1, True))],
+        t("El Banco Central publica el PIB regional unos tres meses después de cada trimestre. La suma de las regiones "
+          "excluye los impuestos sobre los productos y lo que no se asigna a una región.",
+          "The Banco Central publishes regional GDP about three months after each quarter. The sum of the regions leaves "
+          "out taxes on products and what is not assigned to a region."),
+    )], bars=[table])

@@ -782,6 +782,7 @@ RELEASE_PAGES = {
     "avisos laborales de internet": "empleo", "operadores financieros": "mercados",
     "estadisticas monetarias y financieras": "mercados", "encuesta de credito bancario": "mercados",
     "comercio exterior semanal": "comercio", "comercio exterior -": "comercio", "balanza de pagos": "comercio",
+    "pib regional trimestral": "actividad",
 }
 
 

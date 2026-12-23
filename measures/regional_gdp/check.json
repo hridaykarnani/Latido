@@ -1,0 +1,25 @@
+{
+  "title_es": "PIB por región",
+  "title_en": "GDP by region",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "gdp_region_01_4q",
+    "gdp_region_02_4q",
+    "gdp_region_03_4q",
+    "gdp_region_04_4q",
+    "gdp_region_05_4q",
+    "gdp_region_06_4q",
+    "gdp_region_07_4q",
+    "gdp_region_08_4q",
+    "gdp_region_09_4q",
+    "gdp_region_10_4q",
+    "gdp_region_11_4q",
+    "gdp_region_12_4q",
+    "gdp_region_13_4q",
+    "gdp_region_14_4q",
+    "gdp_region_15_4q",
+    "gdp_region_16_4q",
+    "gdp_regions_total_4q"
+  ]
+}

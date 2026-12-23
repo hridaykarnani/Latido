@@ -320,6 +320,12 @@ def activity_page(d: Data, f: F) -> Page:
         ids = [sec.id for sec in sections]
         at = ids.index("sectores") + 1 if "sectores" in ids else (ids.index("datos") if "datos" in ids else len(sections))
         sections.insert(at, productive)
+    from chilelatido.site.tracker_panels import regional_gdp_section
+
+    regional = regional_gdp_section(d, f)
+    if regional is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("datos") if "datos" in ids else len(sections), regional)
     return Page("actividad", t("Actividad", "Activity"), t(
         "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
         "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
