@@ -223,13 +223,15 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
                           "Use the left and right arrow keys to read values. The data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, Bolsa de Santiago (IPSA), Banco Central de Reserva del Perú (EMBIG), Cboe (VIX), "
+                             "el Mercado Financiero, Bolsa de Santiago (IPSA), Banco Central de Reserva del Perú (EMBIG), Fondo "
+                             "Monetario Internacional (Perspectivas de la economía mundial), Cboe (VIX), "
                              "FRED del Banco de la Reserva Federal de St. Louis y Coinbase (bitcoin). Las transformaciones son "
                              "de Latido.",
                              "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, the Santiago exchange (IPSA), Banco Central de Reserva del Perú (EMBIG), Cboe "
-                             "(VIX), the St. Louis Fed's FRED and Coinbase (bitcoin). Transformations are Latido's own."),
+                             "el Mercado Financiero, the Santiago exchange (IPSA), Banco Central de Reserva del Perú (EMBIG), the "
+                             "International Monetary Fund (World Economic Outlook), Cboe (VIX), the St. Louis Fed's FRED and "
+                             "Coinbase (bitcoin). Transformations are Latido's own."),
         "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
                             "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
@@ -464,6 +466,16 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         if series is not None and not series.empty:
             day = f.day(series.index[-1].date())
             items.append(t(f"{es}: hasta el {day}.", f"{en}: through {day}."))
+    weo = _source(root / "imf" / "source.json")
+    if weo.get("edition"):
+        from chilelatido.imf import edition_name
+
+        first = weo.get("first_projection")
+        span = t(f", proyecciones desde {first}", f", projections from {first}") if first else ""
+        items.append(t(f"FMI, Perspectivas de la economía mundial: edición de {edition_name(True, weo['edition'])}{span} "
+                       f"(leída el {read_on(weo.get('updated', ''))}).",
+                       f"IMF, World Economic Outlook: {weo['edition']} edition{span} (read on "
+                       f"{read_on(weo.get('updated', ''))})."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -598,6 +610,24 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "repository nor offered for download. The Banco Central dates copper and gold by the business day they "
               "apply in its table of indicators, usually the one after the market's, and the site shows no price dated "
               "after today in Santiago."),
+            t("Comparar países usa las Perspectivas de la economía mundial (World Economic Outlook) del Fondo Monetario "
+              "Internacional, que se publican en abril y octubre, leídas de su API DataMapper cada mañana. Son datos "
+              "anuales: crecimiento del PIB real, inflación promedio del año, desempleo, balance fiscal y deuda bruta del "
+              "gobierno general en % del PIB, cuenta corriente en % del PIB y PIB per cápita en dólares a paridad de poder "
+              "de compra. Desde el primer año que el FMI proyecta, la línea va punteada y las tablas marcan el año como "
+              "proyección. Los grupos de países (el mundo, las economías avanzadas, las emergentes y en desarrollo, "
+              "América Latina y el Caribe y la zona euro) son los del FMI. Las cifras del FMI pueden diferir de las "
+              "oficiales de cada país, como las del Banco Central o el INE en el resto del sitio. El FMI permite publicar "
+              "sus datos estadísticos citándolo como fuente.",
+              "Compare countries uses the International Monetary Fund's World Economic Outlook, published in April and "
+              "October, read from its DataMapper API every morning. The data are annual: real GDP growth, average "
+              "inflation over the year, unemployment, the general government's fiscal balance and gross debt as % of "
+              "GDP, the current account as % of GDP and GDP per capita in purchasing-power-parity dollars. From the first "
+              "year the IMF projects, the line is dashed and the tables mark the year as a projection. Country groups "
+              "(the world, advanced economies, emerging and developing economies, Latin America and the Caribbean and "
+              "the euro area) are the IMF's. The IMF's figures may differ from each country's official ones, such as the "
+              "Banco Central's or INE's elsewhere on the site. The IMF allows its statistical data to be published with "
+              "the IMF cited as the source."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "Latido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are Latido's, "

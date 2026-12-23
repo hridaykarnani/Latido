@@ -154,12 +154,13 @@ def compare_section(d: Data, f: F) -> Section | None:
                         f"America and the Caribbean and {f.pct(wld, 1)} for the world.")
     dashed = t(f" Desde {first}, estimaciones y proyecciones del FMI (línea punteada).",
                f" From {first}, IMF estimates and projections (dashed line).") if first else ""
-    footnote = t("FMI, Perspectivas de la economía mundial (World Economic Outlook)"
-                 + (f", edición de {edition_name(True, edition)}" if edition else "") + ", por medio de su API DataMapper. "
+    footnote = t("Fuente: Fondo Monetario Internacional, Perspectivas de la economía mundial (World Economic Outlook)"
+                 + (f", edición de {edition_name(True, edition)}" if edition else "") + ", www.imf.org/external/datamapper. "
                  "Datos anuales. Los grupos de países son los del FMI. Algunas economías no tienen todas las series."
                  + dashed,
-                 "IMF, World Economic Outlook" + (f", {edition} edition" if edition else "") + ", through its DataMapper "
-                 "API. Annual data. Country groups are the IMF's. Some economies lack some series." + dashed)
+                 "Source: International Monetary Fund, World Economic Outlook" + (f", {edition} edition" if edition else "")
+                 + ", www.imf.org/external/datamapper. Annual data. Country groups are the IMF's. Some economies lack "
+                 "some series." + dashed)
     return Section("comparar", t("Comparar países", "Compare countries"), t(
         "Chile frente a las economías que elija, con los datos anuales y las proyecciones del FMI.",
         "Chile against the economies you choose, with the IMF's annual data and projections."), [Panel(
