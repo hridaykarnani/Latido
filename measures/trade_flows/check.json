@@ -1,0 +1,10 @@
+{
+  "title_es": "Balanza comercial y flujos semanales",
+  "title_en": "Trade balance and weekly flows",
+  "page": "comercio",
+  "tolerance": 1e-06,
+  "measures": [
+    "trade_balance_12m",
+    "exports_4w_change"
+  ]
+}

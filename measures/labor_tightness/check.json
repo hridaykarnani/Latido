@@ -1,0 +1,9 @@
+{
+  "title_es": "Avisos por desocupado",
+  "title_en": "Job ads per unemployed person",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "job_ads_per_unemployed"
+  ]
+}

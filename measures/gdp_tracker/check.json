@@ -1,0 +1,10 @@
+{
+  "title_es": "Seguimiento del PIB con el Imacec",
+  "title_en": "GDP tracker from the IMACEC",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "gdp_tracker_qoq",
+    "gdp_tracker_yoy"
+  ]
+}

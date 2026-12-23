@@ -1,0 +1,9 @@
+{
+  "title_es": "Balance fiscal, % del PIB",
+  "title_en": "Fiscal balance, % of GDP",
+  "page": "fiscal",
+  "tolerance": 1e-06,
+  "measures": [
+    "fiscal_balance_gdp"
+  ]
+}

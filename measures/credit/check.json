@@ -1,0 +1,9 @@
+{
+  "title_es": "Crédito bancario real",
+  "title_en": "Real bank credit",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "loans_real_yoy"
+  ]
+}

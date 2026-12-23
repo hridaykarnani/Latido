@@ -70,6 +70,25 @@ def site_measures(d: Data) -> dict[str, dict]:
                             ("skew", "cpi_trend_skew"), ("average", "cpi_trend_average")):
             out[key] = _entry(when, trend[column].iloc[-1])
 
+    from chilelatido.site.fiscal import gdp_four_quarters, real_yoy, share_of_gdp
+    from chilelatido.site.trackers import gdp_tracker, job_ads_per_unemployed
+    from chilelatido.site.trade import monthly, rolling12, weekly_change
+
+    track = gdp_tracker(d)
+    if track:
+        out["gdp_tracker_qoq"] = _entry(track["quarter"], track["qoq_annualized"])
+        out["gdp_tracker_yoy"] = _entry(track["quarter"], track["yoy"])
+    out["job_ads_per_unemployed"] = _last(job_ads_per_unemployed(d))
+    revenue, spending = monthly(d, "fiscal_revenue"), monthly(d, "fiscal_spending")
+    if revenue is not None and spending is not None:
+        out["fiscal_balance_gdp"] = _last(share_of_gdp(rolling12((revenue - spending).dropna()), gdp_four_quarters(d)))
+    exports, imports = monthly(d, "exports_total"), monthly(d, "imports_fob")
+    if exports is not None and imports is not None:
+        out["trade_balance_12m"] = _last((rolling12(exports) - rolling12(imports)).dropna())
+    when, _, change = weekly_change(d("exports_weekly"))
+    out["exports_4w_change"] = _entry(when, change)
+    out["loans_real_yoy"] = _last(real_yoy(d("loans_total"), d("cpi_index")))
+
     daily = d.ipsa_daily()
     if daily is not None and len(daily) > 1:
         when, value = daily.index[-1], float(daily.iloc[-1])
