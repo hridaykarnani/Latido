@@ -638,6 +638,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "average of the monthly rate with its low of the past year; since the ENE already averages three months "
               "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
               "reached more often in Chile, so it is shown as a reference, not a forecast."),
+            t("Gatillo de los giros adicionales: Chile tiene su propia regla en la ley del seguro de cesantía (artículo 25 de "
+              "la Ley 19.728). Cuando la tasa de desocupación nacional del INE (trimestre móvil, sin desestacionalizar) supera "
+              "en un punto su promedio de los cuatro años anteriores, quienes cobran del Fondo de Cesantía Solidario reciben "
+              "dos pagos adicionales. El sitio muestra el cálculo que publica la Superintendencia de Pensiones, con cada "
+              "trimestre fechado por su último mes.",
+              "The extra-payments trigger: Chile has its own rule in the unemployment-insurance law (article 25 of Law "
+              "19,728). When INE's national unemployment rate (moving quarter, not seasonally adjusted) exceeds its average "
+              "of the previous four years by one point, people paid from the Fondo de Cesantía Solidario get two extra "
+              "payments. The site shows the calculation the Superintendencia de Pensiones publishes, with each quarter "
+              "dated by its last month."),
             t("Compraventas con factura electrónica: el indicador experimental del Banco Central (CVAE) con las facturas "
               "electrónicas del SII, en pesos corrientes, por actividad del vendedor y comparado con el mismo mes del año "
               "anterior. No se deflacta: las ventas entre empresas siguen a los precios del productor más que al IPC.",
