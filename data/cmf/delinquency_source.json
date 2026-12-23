@@ -1,0 +1,368 @@
+{
+  "unusable": {
+    "2016-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43609_recurso_1.xlsx?ts=1608670906",
+    "2016-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43610_recurso_1.xlsx?ts=1608670910",
+    "2016-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43611_recurso_1.xlsx?ts=1608670913",
+    "2016-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43612_recurso_1.xlsx?ts=1608670917",
+    "2016-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43613_recurso_1.xlsx?ts=1608670920",
+    "2016-06": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43614_recurso_1.xlsx?ts=1608670924",
+    "2016-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43615_recurso_1.xlsx?ts=1608670928",
+    "2016-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43616_recurso_1.xlsx?ts=1608670931",
+    "2016-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43617_recurso_1.xlsx?ts=1608670935",
+    "2016-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43618_recurso_1.xlsx?ts=1608670938",
+    "2016-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43619_recurso_1.xlsx?ts=1608670942",
+    "2016-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43620_recurso_1.xlsx?ts=1608670946",
+    "2017-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43621_recurso_1.xlsx?ts=1608670949",
+    "2017-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43622_recurso_1.xlsx?ts=1608670953",
+    "2017-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43623_recurso_1.xlsx?ts=1608670956",
+    "2017-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43624_recurso_1.xlsx?ts=1608670960",
+    "2017-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43625_recurso_1.xlsx?ts=1608670964",
+    "2017-06": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43626_recurso_1.xlsx?ts=1608670967",
+    "2017-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43627_recurso_1.xlsx?ts=1608670971",
+    "2017-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43628_recurso_1.xlsx?ts=1608670974",
+    "2017-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43629_recurso_1.xlsx?ts=1608670978",
+    "2017-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43630_recurso_1.xlsx?ts=1608670981",
+    "2017-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43631_recurso_1.xlsx?ts=1608670985",
+    "2017-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43632_recurso_1.xlsx?ts=1608670989",
+    "2018-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43633_recurso_1.xlsx?ts=1608670992",
+    "2018-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43634_recurso_1.xlsx?ts=1608670996",
+    "2018-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43635_recurso_1.xlsx?ts=1608670999",
+    "2018-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43636_recurso_1.xlsx?ts=1608671003",
+    "2018-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43637_recurso_1.xlsx?ts=1608671006",
+    "2018-06": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43638_recurso_1.xlsx?ts=1608671010",
+    "2018-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43639_recurso_1.xlsx?ts=1608671014",
+    "2018-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43640_recurso_1.xlsx?ts=1608671017",
+    "2018-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43641_recurso_1.xlsx?ts=1608671021",
+    "2018-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43642_recurso_1.xlsx?ts=1608671024",
+    "2018-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43643_recurso_1.xlsx?ts=1608671028",
+    "2018-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43644_recurso_1.xlsx?ts=1608671031",
+    "2019-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43645_recurso_1.xlsx?ts=1608671035",
+    "2019-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43646_recurso_1.xlsx?ts=1608671039",
+    "2019-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-43647_recurso_1.xlsx?ts=1608671042",
+    "2019-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27123_recurso_1.xlsx?ts=1563998615",
+    "2019-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27131_recurso_1.xlsx?ts=1563998468",
+    "2019-06": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27180_recurso_1.xlsx?ts=1564506465",
+    "2019-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27331_recurso_1.xlsx?ts=1567021163",
+    "2019-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27572_recurso_1.xlsx?ts=1569538112",
+    "2019-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27764_recurso_1.xlsx?ts=1572356595",
+    "2019-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-27932_recurso_1.xlsx?ts=1574882692",
+    "2019-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-28069_recurso_1.xlsx?ts=1577709952",
+    "2019-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-28197_recurso_1.xlsx?ts=1580396852",
+    "2020-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-28325_recurso_1.xlsx?ts=1582816254",
+    "2020-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-28496_recurso_1.xlsx?ts=1585570019",
+    "2020-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-28702_recurso_1.xlsx?ts=1588100873",
+    "2020-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-29002_recurso_1.xlsx?ts=1590608496",
+    "2020-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-29241_recurso_1.xlsx?ts=1593183895",
+    "2020-06": "https://www.cmfchile.cl/portal/estadisticas/626/articles-29444_recurso_1.xlsx?ts=1596050395",
+    "2020-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-29648_recurso_1.xlsx?ts=1598542332",
+    "2020-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-29893_recurso_1.xlsx?ts=1601323571",
+    "2020-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-30204_recurso_1.xlsx?ts=1603911298",
+    "2020-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-38763_recurso_1.xlsx?ts=1606419700",
+    "2020-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-46731_recurso_1.xlsx?ts=1609255143",
+    "2020-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-46895_recurso_1.xlsx?ts=1614091027",
+    "2021-01": "https://www.cmfchile.cl/portal/estadisticas/626/articles-47114_recurso_1.xlsx?ts=1614180057",
+    "2021-02": "https://www.cmfchile.cl/portal/estadisticas/626/articles-47318_recurso_1.xlsx?ts=1617045619",
+    "2021-03": "https://www.cmfchile.cl/portal/estadisticas/626/articles-47538_recurso_1.xlsx?ts=1619648362",
+    "2021-04": "https://www.cmfchile.cl/portal/estadisticas/626/articles-47690_recurso_1.xlsx?ts=1622206486",
+    "2021-05": "https://www.cmfchile.cl/portal/estadisticas/626/articles-47860_recurso_1.xlsx?ts=1624976935",
+    "2021-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49293_recurso_1.xlsx?ts=1630087237",
+    "2021-08": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49548_recurso_1.xlsx?ts=1632856467",
+    "2021-09": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49678_recurso_1.xlsx?ts=1635361930",
+    "2021-10": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49863_recurso_1.xlsx?ts=1637956134",
+    "2021-11": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49994_recurso_1.xlsx?ts=1640791038",
+    "2021-12": "https://www.cmfchile.cl/portal/estadisticas/626/articles-50164_recurso_1.xlsx?ts=1643307239",
+    "2023-07": "https://www.cmfchile.cl/portal/estadisticas/626/articles-72947_recurso_1.xlsx?ts=1693434220"
+  },
+  "workbooks": {
+    "2021-06": {
+      "month": "2021-06",
+      "sha256": "d24411d700476de93d6bc8e2d2ae73cdb14455436c29db9c4a4d6a22317beefe",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-49114_recurso_1.xlsx?ts=1627504871"
+    },
+    "2022-01": {
+      "month": "2022-01",
+      "sha256": "695c697987a0b2dc8d4d2162044a3aea30120370afa503e7993656a0badf4310",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-50289_recurso_1.xlsx?ts=1674069365"
+    },
+    "2022-02": {
+      "month": "2022-02",
+      "sha256": "cfab4ae73f0b7dc14608fd927e584a892bac5709f47bd2dd3bcccfd1ef78b5bf",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-50477_recurso_1.xlsx?ts=1674069387"
+    },
+    "2022-03": {
+      "month": "2022-03",
+      "sha256": "01a794abed51ad64ceacf7f98c25b91fe581b456562c6bfe69e53eb3f7a6d10a",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-50900_recurso_1.xlsx?ts=1674069413"
+    },
+    "2022-04": {
+      "month": "2022-04",
+      "sha256": "b704c3d9c5612cc0019dd1b13553d39c41cf6a530b36811c733d227ce885607a",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-51105_recurso_1.xlsx?ts=1674069447"
+    },
+    "2022-05": {
+      "month": "2022-05",
+      "sha256": "4641e899d26f8367bde54bdff732444ec6c82265d6a9bce5b6045a30c836812b",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-51381_recurso_1.xlsx?ts=1674069471"
+    },
+    "2022-06": {
+      "month": "2022-06",
+      "sha256": "d5f2a03761e79af1f82313f284484092f2955f21127ba149e1082f92246a53fc",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-51910_recurso_1.xlsx?ts=1674069521"
+    },
+    "2022-07": {
+      "month": "2022-07",
+      "sha256": "53b21bad09018fb6c250d69e7f4e9dcec923e63a32d6148513d993a577be8e37",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-52708_recurso_1.xlsx?ts=1674069542"
+    },
+    "2022-08": {
+      "month": "2022-08",
+      "sha256": "bdf7c11604cad17ab1141677b636917b388f0e9f991232c098523968e14032e6",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-53537_recurso_1.xlsx?ts=1674069564"
+    },
+    "2022-09": {
+      "month": "2022-09",
+      "sha256": "dd032ee228999682b39f2f8e9fbdb6a4f8ff1f2f4f0b0e2642177318779d0826",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-54311_recurso_1.xlsx?ts=1674069586"
+    },
+    "2022-10": {
+      "month": "2022-10",
+      "sha256": "5b0680a2eb5a1c164d07479e5fdab2b03372040a5611cbc93d7c4e57daa50af3",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-55407_recurso_1.xlsx?ts=1674069628"
+    },
+    "2022-11": {
+      "month": "2022-11",
+      "sha256": "4c68bd1b6ac5cfd345ed27b3fc5c5cb2a26e551c1605b388875ab1b0db96d685",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-59682_recurso_1.xlsx?ts=1674069651"
+    },
+    "2022-12": {
+      "month": "2022-12",
+      "sha256": "6bd5017c945371e10bcf1b58b33d2273e18bd836e1173c2c0823a27fdfc02863",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-60719_recurso_1.xlsx?ts=1675111228"
+    },
+    "2023-01": {
+      "month": "2023-01",
+      "sha256": "228acdde415a7a512c60aa4d8e66a6576aebaab2aa5a9b6df7aef9e0be7ef5ce",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-63029_recurso_1.xlsx?ts=1677588399"
+    },
+    "2023-02": {
+      "month": "2023-02",
+      "sha256": "e6ac9b1d98eb96312286c5d6baf37b2c1da6fb006162cd284687dd6ef424001d",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-68379_recurso_1.xlsx?ts=1680185656"
+    },
+    "2023-03": {
+      "month": "2023-03",
+      "sha256": "eec9d378d8dbd35a0e6da87df3d3d41a40b5730824d79275be9bf66a14ee234c",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-69327_recurso_1.xlsx?ts=1682615708"
+    },
+    "2023-04": {
+      "month": "2023-04",
+      "sha256": "40ac906eabdecaabe75d602cc2c74d10ce2b645e713ed3a7df56dac14ddd5818",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-70213_recurso_1.xlsx?ts=1685465860"
+    },
+    "2023-05": {
+      "month": "2023-05",
+      "sha256": "c34da7c470715a4dd4ab87fc2dc9162193ff54d4678b06413bfacc54594e9299",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-71089_recurso_1.xlsx?ts=1688075358"
+    },
+    "2023-06": {
+      "month": "2023-06",
+      "sha256": "56fac7139cd5e2687fe17a992300da871a19123a474a86131f181605d1d8f47e",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-71874_recurso_1.xlsx?ts=1690488625"
+    },
+    "2023-08": {
+      "month": "2023-08",
+      "sha256": "d02262ac44f8e5b3126613bed8a8c55847b8576ed2415393fddea9de4c2bc458",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-73710_recurso_1.xlsx?ts=1695908374"
+    },
+    "2023-09": {
+      "month": "2023-09",
+      "sha256": "1e0c00d8ed84f5a03ff0e2f016ac1b082b5525fef57e3e76c7888a5e8c6c86c0",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-74732_recurso_1.xlsx?ts=1698701456"
+    },
+    "2023-10": {
+      "month": "2023-10",
+      "sha256": "ab585b31a7bcd64886b6013249630039ef95161a03767d557d531f04faf44afa",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-75780_recurso_1.xlsx?ts=1701201883"
+    },
+    "2023-11": {
+      "month": "2023-11",
+      "sha256": "e9f5a2b4b21ebbd80da31eb924f0278281c90710fd4770a6602d113da4a2127b",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-76659_recurso_1.xlsx?ts=1703798092"
+    },
+    "2023-12": {
+      "month": "2023-12",
+      "sha256": "469e34ce7640180bdd63167b996688f4acb8cb6825f9eb4386ba1bb14e4f9acc",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-77750_recurso_1.xlsx?ts=1706638137"
+    },
+    "2024-01": {
+      "month": "2024-01",
+      "sha256": "ffae0ecd425602a9512aeea76a0a9b471751c0d8d20331c9073893d9ea43c734",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-78632_recurso_1.xlsx?ts=1709126866"
+    },
+    "2024-02": {
+      "month": "2024-02",
+      "sha256": "51f3018ec308a0fe8c39405af1f40bf73b78444fa5684d470ead9d724916ea9f",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-79788_recurso_1.xlsx?ts=1711565020"
+    },
+    "2024-03": {
+      "month": "2024-03",
+      "sha256": "d9977d33ac394ed367462d28022c6b3f335f72441443703feb320b50e48854e6",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-80814_recurso_1.xlsx?ts=1714409641"
+    },
+    "2024-04": {
+      "month": "2024-04",
+      "sha256": "04ddeae7a2cb033332f31d4838bdbe90e1bd4338c48bcf9e9214a441e65b4199",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-81767_recurso_1.xlsx?ts=1717107736"
+    },
+    "2024-05": {
+      "month": "2024-05",
+      "sha256": "665a229bd606c06633f8e2dd48f16a70164f88d7ee2b035b1725f68718161205",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-82598_recurso_1.xlsx?ts=1719520267"
+    },
+    "2024-06": {
+      "month": "2024-06",
+      "sha256": "264a32c6050b450352e5877eb27a1e91525c198a0694ba643fcad41dec2857f5",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-83562_recurso_1.xlsx?ts=1722291488"
+    },
+    "2024-07": {
+      "month": "2024-07",
+      "sha256": "03be0ac2c6783fa1e18d7493e00400960ae2fba74d7e60d8132370150de3280f",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-84521_recurso_1.xlsx?ts=1724965034"
+    },
+    "2024-08": {
+      "month": "2024-08",
+      "sha256": "7551c04a09b20b4c27a2a36571f488b877fbbbacf24f6e7c873658499154fdb4",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-85531_recurso_1.xlsx?ts=1727699021"
+    },
+    "2024-09": {
+      "month": "2024-09",
+      "sha256": "b1d0bc4e4497ca8efa0e27d06aa154366a1981ac8ae91a1b639dfffaf5126943",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-86585_recurso_1.xlsx?ts=1730235547"
+    },
+    "2024-10": {
+      "month": "2024-10",
+      "sha256": "d07ef3e34e41a07b22b4cf58480df82a03776d00d16878d2329d03a162b6688e",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-87979_recurso_1.xlsx?ts=1732827690"
+    },
+    "2024-11": {
+      "month": "2024-11",
+      "sha256": "0d0f3781fe5c26ab1a6276f2482b5b34f174c4d8fe596a9bc181e20b7f4a8e74",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-89039_recurso_1.xlsx?ts=1735583793"
+    },
+    "2024-12": {
+      "month": "2024-12",
+      "sha256": "3a8a5d18cef34df3284eea9d2923d2441043a0c99399a237079a30fa15b25ef4",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-90158_recurso_1.xlsx?ts=1738271456"
+    },
+    "2025-01": {
+      "month": "2025-01",
+      "sha256": "936484df9cf9c926e4649dfcd96b18abcdf47df39a2d0908db47267d6294da10",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-91522_recurso_1.xlsx?ts=1740685277"
+    },
+    "2025-02": {
+      "month": "2025-02",
+      "sha256": "5bad031999a54e5f15a5f9c02f3a191be228488c981f7c584c7f898db512b1ac",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-92563_recurso_1.xlsx?ts=1743188629"
+    },
+    "2025-03": {
+      "month": "2025-03",
+      "sha256": "910688a21a427c4aa963548a8d1bd7a47fd5bd565d3fa067b9d31fae47125dd7",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-93988_recurso_1.xlsx?ts=1745956150"
+    },
+    "2025-04": {
+      "month": "2025-04",
+      "sha256": "154d27a4f112365087efc7dfbe7ce140011eb1071d1e73b39ab97a06c9d36767",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-94892_recurso_1.xlsx?ts=1748549976"
+    },
+    "2025-05": {
+      "month": "2025-05",
+      "sha256": "d72bc98d13d76561e0c1fe8644e7ab03497f013eb8d1b1fce93b55dac8bea2fe",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-96044_recurso_1.xlsx?ts=1751052011"
+    },
+    "2025-06": {
+      "month": "2025-06",
+      "sha256": "20234cd9d3ac102fc490218d1238ec14027aeb0250553395a24fa6035c20cfb1",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-97058_recurso_1.xlsx?ts=1753966468"
+    },
+    "2025-07": {
+      "month": "2025-07",
+      "sha256": "220e10932884437892efe0dfd322a871193fe611ebc119f13abfee6f2a96e04b",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-98093_recurso_1.xlsx?ts=1756419179"
+    },
+    "2025-08": {
+      "month": "2025-08",
+      "sha256": "81c9fadc131fd3e9524072d8842165280c5d130de0cf50c05bb9486fa877e7a0",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-99055_recurso_1.xlsx?ts=1759235923"
+    },
+    "2025-09": {
+      "month": "2025-09",
+      "sha256": "e03e67d1b3eb1e0ed4deee0f414579bf7a78ae089acba22e8c84c290589f89ea",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-100156_recurso_1.xlsx?ts=1761825432"
+    },
+    "2025-10": {
+      "month": "2025-10",
+      "sha256": "3c4633625ee23113989d0d3578f265a9422bd3b925cb80db54d42df8ac17accf",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-101097_recurso_1.xlsx?ts=1764275439"
+    },
+    "2025-11": {
+      "month": "2025-11",
+      "sha256": "5050ff314192c553e31cd210ed91de1e56c678237823b6c4652504cd7fa83d89",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-102408_recurso_1.xlsx?ts=1767183603"
+    },
+    "2025-12": {
+      "month": "2025-12",
+      "sha256": "6d003717fcf4be643628d84a01f291575dd1dedc55a01c4a3f41af4f8a62fc66",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-103187_recurso_1.xlsx?ts=1769781068"
+    },
+    "2026-01": {
+      "month": "2026-01",
+      "sha256": "a24f703ec1470c04cb13e6754aba21a29e7f1706af95d937045a59547e033825",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-103972_recurso_1.xlsx?ts=1772140870"
+    },
+    "2026-02": {
+      "month": "2026-02",
+      "sha256": "6a65856fe761fa6c82962a5d95d42830aeef5e5eec72c65a5a2e860a3dfe35f7",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-109116_recurso_1.xlsx?ts=1774961040"
+    },
+    "2026-03": {
+      "month": "2026-03",
+      "sha256": "3718a3a742bfe1ffd88673c83dee345a0cb6703ac6045d94f392a3fc4c281f3d",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-110160_recurso_1.xlsx?ts=1778871332"
+    },
+    "2026-04": {
+      "month": "2026-04",
+      "sha256": "4d99288e1ac6c3fb55e9a6926822fa00cf68f960066f304b9e5de126fe1b6447",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-110807_recurso_1.xlsx?ts=1780057661"
+    },
+    "2026-05": {
+      "month": "2026-05",
+      "sha256": "ead95bb694bdc11f0ba3acac86c0019ae309e135020610b323fdee019d9623e1",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-111446_recurso_1.xlsx?ts=1782502338"
+    },
+    "2026-06": {
+      "month": "2026-06",
+      "sha256": "70e36ed252b3dbd542352665430f4ec39acbc02b62c596b14350490c6e2b572f",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-112234_recurso_1.xlsx?ts=1785447248"
+    },
+    "2026-07": {
+      "month": "2026-07",
+      "sha256": "a5f9497f32fd4e1e637cb5adaf75bededaed4c858d8ea3dba676e37f451cc5c8",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-113061_recurso_1.xlsx?ts=1787943667"
+    },
+    "2026-08": {
+      "month": "2026-08",
+      "sha256": "8a5ef410973041dfa8c63e895f3f92fbd437157651c9b8c011fe0673a117e2a4",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-113888_recurso_1.xlsx?ts=1790772438"
+    },
+    "2026-09": {
+      "month": "2026-09",
+      "sha256": "cd61b1ea7f28756e922f16b98feb8509f69c74608d481eab352052c7b9631bac",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-114571_recurso_1.xlsx?ts=1793359549"
+    },
+    "2026-10": {
+      "month": "2026-10",
+      "sha256": "909a3d4a6cfdc234593ad0d49bfc01d0e521198ccb363436c8c93cb4a488a088",
+      "url": "https://www.cmfchile.cl/portal/estadisticas/626/articles-115278_recurso_1.xlsx?ts=1796041214"
+    }
+  }
+}
