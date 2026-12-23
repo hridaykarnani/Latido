@@ -110,7 +110,7 @@ def test_sections_read_in_both_languages(tmp_path, themes):
 def test_every_series_has_names_for_tables_and_sentences():
     for c in cm.ACTIVITY + cm.INFLATION:
         assert c.es and c.en and c.es_in and c.en_in and c.sign in (1, -1)
-    assert len(cm.ACTIVITY) == 11 and len(cm.INFLATION) == 8
+    assert len(cm.ACTIVITY) == 11 and len(cm.INFLATION) == 9
     assert cm.lower_first("Imacec no minero") == "Imacec no minero"
     assert cm.lower_first("IPC sin volátiles") == "IPC sin volátiles"
     assert cm.lower_first("Ventas minoristas") == "ventas minoristas"

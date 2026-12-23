@@ -13,7 +13,8 @@ mining (IMCE), consumer confidence (IPEC), internet job ads (12-month change), t
 (inverted), employment, power generation and IMACON construction (12-month changes), and capital goods imports (3 months
 against a year earlier).
 
-Inflation (8 series): CPI, CPI excluding volatile items and its services and goods (12-month changes), expected
+Inflation (9 series): CPI, CPI excluding volatile items and its services and goods (12-month changes), the CPI
+excluding volatile items' seasonally adjusted 3-month annualized pace (STL, as in `../cpi_momentum`), expected
 inflation 11 months ahead (EEE), 2-year inflation compensation from swaps (monthly average), firms' expected inflation
 (IMCE, commerce and manufacturing averaged) and nominal wages (IR, 12-month change). The EEE's 23-month expectation is
 left out: it sits at 3% nearly every month, so its median absolute deviation is zero.

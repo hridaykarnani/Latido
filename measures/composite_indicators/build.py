@@ -11,8 +11,8 @@ consumer confidence (IPEC), internet job ads (12-month change), the unemployment
 employment (12-month change), power generation and IMACON construction (12-month changes) and capital goods imports
 (3 months against a year earlier).
 
-Inflation: CPI, CPI excluding volatile items, its services and goods (12-month changes), expected inflation 11 months
-ahead (EEE), 2-year inflation compensation from swaps (monthly average), firms' expected inflation (IMCE, commerce and
+Inflation: CPI, CPI excluding volatile items, its services and goods (12-month changes), core's seasonally adjusted
+3-month annualized pace (STL), expected inflation 11 months ahead (EEE), 2-year inflation compensation from swaps (monthly average), firms' expected inflation (IMCE, commerce and
 manufacturing averaged) and nominal wages (IR, 12-month change).
 """
 
@@ -79,6 +79,24 @@ def activity_inputs(root: Path) -> list[tuple[pd.Series, int]]:
     ]
 
 
+def core_pace(root: Path) -> pd.Series:
+    """CPI excluding volatile items, seasonally adjusted (STL on the log index from 2005: period 12, seasonal 23,
+    robust), the last 3 months against the 3 before, annualized."""
+    import numpy as np
+    from statsmodels.tsa.seasonal import STL
+
+    s = series(root, "cpi_core_sv")
+    if s.empty:
+        return by_month(s)
+    s = by_month(s[s.index >= pd.Timestamp("2005-01-01")])
+    if len(s) < 48:
+        return by_month(pd.Series(dtype=float))
+    s = s.asfreq("MS").interpolate(limit_area="inside")
+    logs = np.log(s)
+    adjusted = np.exp(logs - STL(logs, period=12, seasonal=23, robust=True).fit().seasonal)
+    return ((adjusted / adjusted.shift(3)) ** 4 * 100 - 100).dropna()
+
+
 def inflation_inputs(root: Path) -> list[tuple[pd.Series, int]]:
     swaps = pd.concat([series(root, "spc_2y"), series(root, "spc_2y_uf")], axis=1, join="inner").dropna()
     gap = swaps.iloc[:, 0] - swaps.iloc[:, 1] if swaps.shape[1] == 2 else pd.Series(dtype=float)
@@ -88,6 +106,7 @@ def inflation_inputs(root: Path) -> list[tuple[pd.Series, int]]:
     return [
         (by_month(series(root, "cpi_yoy")), 1),
         (by_month(series(root, "cpi_core_sv_yoy")), 1),
+        (core_pace(root), 1),
         (by_month(series(root, "cpi_services_sv_yoy")), 1),
         (by_month(series(root, "cpi_goods_sv_yoy")), 1),
         (by_month(series(root, "eee_infl_11m")), 1),
