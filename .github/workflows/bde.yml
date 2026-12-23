@@ -72,8 +72,12 @@ jobs:
     outputs:
       data_changed: ${{ steps.commit.outputs.changed }}
     steps:
+      # The branch tip when the job starts, not the commit the run was queued at: a run that waited behind another
+      # (concurrency group bde) would otherwise start from data the first run has since replaced, and its commit
+      # would conflict with the first run's.
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
