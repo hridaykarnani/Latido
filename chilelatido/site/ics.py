@@ -12,9 +12,8 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 
 from chilelatido.calendar import read_calendar
+from chilelatido.site.fmt import SITE
 from chilelatido.site.home import is_key, release_page
-
-SITE = "https://hridaykarnani.github.io/Latido/"
 
 
 def _escape(text: str) -> str:

@@ -9,6 +9,9 @@ import pandas as pd
 
 from chilelatido import metrics
 
+# The published site (GitHub Pages). Canonical links, the sitemap and the calendar file point here.
+SITE = "https://hridaykarnani.github.io/Latido/"
+
 DASH = "–"
 MINUS = "−"
 

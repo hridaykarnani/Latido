@@ -46,6 +46,12 @@ def test_menu_links_every_page_in_both_languages(tmp_path):
     assert 'id="sorpresas"' not in spanish or '<a href="#sorpresas">' in spanish
     assert '<a href="#subyacente">IPC y subyacente</a>' in spanish and 'id="subyacente"' in spanish
     assert '<a href="#en-subyacente">CPI and core</a>' in english and 'id="en-subyacente"' in english
+    # Each page names its own address, and the sitemap lists every page once.
+    assert '<link rel="canonical" href="https://hridaykarnani.github.io/Latido/inflacion/">' in page
+    sitemap = (tmp_path / "out" / "sitemap.xml").read_text()
+    locs = [line.split("<loc>")[1].split("</loc>")[0] for line in sitemap.splitlines() if "<loc>" in line]
+    assert locs[0] == "https://hridaykarnani.github.io/Latido/" and len(locs) == len(set(locs))
+    assert "https://hridaykarnani.github.io/Latido/metodos/" in locs and "https://hridaykarnani.github.io/Latido/calendario/" in locs
 
 
 def synthetic_monthly(start, values):
@@ -253,3 +259,19 @@ def test_calendar_ics_lists_the_sites_releases(tmp_path):
     assert "DTSTART;VALUE=DATE:20261228" in text and "DTSTART;TZID=America/Santiago:20261230T090000" in text
     assert all(len(line.encode("utf-8")) <= 75 for line in text.split("\r\n"))
     assert "URL:https://hridaykarnani.github.io/Latido/actividad/" in text
+
+
+def test_methods_page_says_how_far_each_source_reaches(tmp_path):
+    import json
+
+    from chilelatido.site.pages import methods_page
+
+    root = tmp_path / "data"
+    (root / "series").mkdir(parents=True)
+    (root / "sp").mkdir()
+    (root / "sp" / "source.json").write_text(json.dumps({"last_month": "2026-05", "retrieved_at": "2026-12-23T02:11:58+00:00"}))  # synthetic
+    d = site.Data(root / "series")
+    page = methods_page(site.F(site.ES), d)
+    status = next(topic for topic in page.topics if topic.id == "estado")
+    assert status.items == ["Superintendencia de Pensiones, cotizantes: hasta may 2026 (unos siete meses de rezago)."]
+    assert page.topics[-1].id == "autoria"

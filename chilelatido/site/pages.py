@@ -13,7 +13,7 @@ from markupsafe import Markup
 from chilelatido.calendar import MONTHS as MONTHS_ES
 from chilelatido.calendar import read_calendar
 from chilelatido.site.data import ROOT, Data
-from chilelatido.site.fmt import EN, ES, F
+from chilelatido.site.fmt import EN, ES, SITE, F
 from chilelatido.site.home import (Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, recent_releases,
                                    tables, tiles, upcoming)
 from chilelatido.site.sections import Page, section_pages
@@ -262,6 +262,71 @@ def verification_topic(f: F, checks: dict | None) -> Topic | None:
     ], items)
 
 
+def _source(path: Path) -> dict:
+    import json
+
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        return {}
+
+
+def data_status_topic(f: F, d: Data) -> Topic | None:
+    """How recent each source is: the latest period on file and when it was read."""
+    t = f.t
+    root = d.root.parent
+    items = []
+
+    def read_on(stamp: str) -> str:
+        return f.day(pd.Timestamp(stamp).tz_convert("America/Santiago").date()) if stamp else "–"
+
+    if not d.meta.empty:
+        when = d.as_of()
+        items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series; la última consulta con datos nuevos fue el "
+                       f"{read_on(when)}.",
+                       f"Banco Central de Chile (BDE): {len(d.meta)} series; the last query with new data was on "
+                       f"{read_on(when)}."))
+    products = _source(root / "ine" / "cpi_products_source.json")
+    if products.get("last_month"):
+        month = f.period(pd.Timestamp(products["last_month"] + "-01"), "MONTHLY")
+        items.append(t(f"INE, IPC por producto: hasta {month} (leído el {read_on(products.get('retrieved_at', ''))}).",
+                       f"INE, CPI by product: through {month} (read on {read_on(products.get('retrieved_at', ''))})."))
+    micro = _source(root / "ine" / "cpi_microdata_source.json")
+    if micro.get("last_month"):
+        month = f.period(pd.Timestamp(micro["last_month"] + "-01"), "MONTHLY")
+        items.append(t(f"INE, microdatos de precios del IPC: hasta {month} (el INE los publica con algunos meses de rezago).",
+                       f"INE, CPI price microdata: through {month} (INE publishes them a few months late)."))
+    ene = _source(root / "ine" / "ene_source.json").get("underutilization", {})
+    if ene.get("last_month"):
+        quarter = f.rolling_quarter(pd.Timestamp(ene["last_month"]))
+        items.append(t(f"INE, cuadros de la Encuesta Nacional de Empleo: hasta el trimestre {quarter} "
+                       f"(leídos el {read_on(ene.get('retrieved_at', ''))}).",
+                       f"INE, employment survey tables: through the {quarter} quarter "
+                       f"(read on {read_on(ene.get('retrieved_at', ''))})."))
+    sp = _source(root / "sp" / "source.json")
+    if sp.get("last_month"):
+        month = f.period(pd.Timestamp(sp["last_month"] + "-01"), "MONTHLY")
+        items.append(t(f"Superintendencia de Pensiones, cotizantes: hasta {month} (unos siete meses de rezago).",
+                       f"Superintendencia de Pensiones, contributors: through {month} (about seven months late)."))
+    cmf = _source(root / "cmf" / "source.json")
+    if cmf.get("last_day"):
+        day = f.day(pd.Timestamp(cmf["last_day"]).date())
+        items.append(t(f"CMF, valor cuota del fondo que sigue al IPSA: hasta el {day}.",
+                       f"CMF, share value of the fund that tracks the IPSA: through {day}."))
+    if not d.calendar.empty:
+        last = f.day(pd.Timestamp(d.calendar["date"].max()).date())
+        items.append(t(f"Calendarios del Banco Central y del INE: {len(d.calendar)} publicaciones, hasta el {last}.",
+                       f"Banco Central and INE calendars: {len(d.calendar)} releases, through {last}."))
+    if not items:
+        return None
+    return Topic("estado", t("Estado de los datos", "Data status"), [
+        t("Hasta dónde llega cada fuente en esta versión del sitio. Los rezagos son los de las instituciones que publican "
+          "los datos.",
+          "How far each source reaches in this version of the site. The lags are those of the institutions that publish "
+          "the data."),
+    ], items)
+
+
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
@@ -507,6 +572,9 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
     verification = verification_topic(f, checks)
     if verification is not None:
         topics.insert(len(topics) - 1, verification)
+    status = data_status_topic(f, d) if d is not None else None
+    if status is not None:
+        topics.insert(len(topics) - 1, status)
     return MethodsPage(t("Métodos", "Methods"), t("De dónde vienen los datos y cómo se calcula cada medida.",
                                                     "Where the data come from and how each measure is computed."), topics)
 
@@ -554,9 +622,13 @@ def build(
         return [Version(code, strings(f, as_of, now), nav(prefix, slug, code), "" if code == "es" else "en-",
                         href(prefix, "", code), page_for(code, f)) for code, f in fs.items()]
 
+    written: list[str] = []
+
     def write(slug: str, template: str, vs: list[Version], title: str, description: str) -> Path:
+        canonical = SITE + (f"{slug}/" if slug else "")
         html = env.get_template(template).render(versions=vs, title=title, description=description,
-                                                 prefix="../" if slug else "", **assets)
+                                                 prefix="../" if slug else "", canonical=canonical, **assets)
+        written.append(canonical)
         folder = out / slug if slug else out
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "index.html"
@@ -585,8 +657,18 @@ def build(
     (out / "calendario" / "chilelatido.ics").write_text(calendar_ics(calendar_path, now.date(), now=now), encoding="utf-8")
     write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d, checks)),
           "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
+    # A sitemap for search engines. A project site cannot serve robots.txt (it would have to sit at the
+    # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.
+    (out / "sitemap.xml").write_text(sitemap(written, (as_of or now).date()), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return home
+
+
+def sitemap(urls: list[str], lastmod) -> str:
+    """The pages' addresses with the date of the latest data (both languages live on the same address)."""
+    rows = "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.isoformat()}</lastmod></url>\n" for u in urls)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + rows + "</urlset>\n")
 
 
 __all__ = ["build", "calendar_page", "methods_page", "nav", "href", "Page"]
