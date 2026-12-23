@@ -421,6 +421,21 @@ def q_labor(d: Data, f: F) -> Panel:
     )
 
 
+def tracker_sentence(d: Data, f: F) -> str:
+    """One sentence on the quarter's GDP as the IMACEC carries it, when the quarter is not yet published."""
+    from chilelatido.site.trackers import gdp_tracker
+
+    track = gdp_tracker(d)
+    if not track or track.get("published") or not _ok(track.get("qoq_annualized", float("nan"))):
+        return ""
+    quarter = f.period(track["quarter"], "QUARTERLY")
+    months = track["months"]
+    return f.t(f" Con {months} de 3 meses publicados, el Imacec lleva al PIB del {quarter} a "
+               f"{f.pct(track['qoq_annualized'], 1, signed=True)} anualizado frente al trimestre anterior (un arrastre, no un pronóstico).",
+               f" With {months} of 3 months out, the IMACEC puts GDP in {quarter} at "
+               f"{f.pct(track['qoq_annualized'], 1, signed=True)} at an annual rate from the previous quarter (a carry-over, not a forecast).")
+
+
 def q_activity(d: Data, f: F) -> Panel:
     nm, total, mining = d("imacec_nonmining_sa"), d("imacec_sa"), d("imacec_mining_sa")
     nm3 = metrics.annualized(nm, 3, "MONTHLY") if nm is not None else None
@@ -440,7 +455,7 @@ def q_activity(d: Data, f: F) -> Panel:
         f"{f.period(t, 'MONTHLY')} (seasonally adjusted), {'but' if contrast else 'and'} was {f.higher_lower(nm_yoy)} a year "
         f"earlier. Mining output, charted apart because it swings with weather, maintenance and ore grades, was "
         f"{f.higher_lower(mining_yoy)} a year earlier.",
-    ) + imacec_surprise_sentence(d, f)
+    ) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
     return Panel(
         f.t("¿Está tocando fondo la actividad?", "Is activity bottoming?"),
         reading,
