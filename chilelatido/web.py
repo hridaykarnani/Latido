@@ -193,6 +193,38 @@ def summarize_pdf(data: bytes, max_chars: int, grep: list[str] | None) -> list[s
     return out
 
 
+BIFF = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # old binary Excel (.xls)
+
+
+def is_xlsx(data: bytes) -> bool:
+    if data[:2] != b"PK":
+        return False
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return "xl/workbook.xml" in archive.namelist()
+
+
+def summarize_excel(data: bytes, rows: int = 60) -> list[str]:
+    """Every sheet's size and its first rows, cell by cell (pandas with xlrd or openpyxl)."""
+    import pandas as pd
+
+    sheets = pd.read_excel(io.BytesIO(data), sheet_name=None, header=None)
+    out = [f"excel: {len(sheets)} sheet(s)"]
+    for name, frame in sheets.items():
+        out.append(f"-- sheet {name!r}: {frame.shape[0]} rows x {frame.shape[1]} columns")
+        for i, row in frame.head(rows).iterrows():
+            cells = ["" if pd.isna(v) else str(v)[:40] for v in row.tolist()]
+            while cells and cells[-1] == "":
+                cells.pop()
+            if cells:
+                out.append(f"  {i:>3} | " + " | ".join(cells))
+        if frame.shape[0] > rows:
+            out.append(f"  ... last rows:")
+            for i, row in frame.tail(5).iterrows():
+                cells = ["" if pd.isna(v) else str(v)[:40] for v in row.tolist()]
+                out.append(f"  {i:>3} | " + " | ".join(cells).rstrip(" |"))
+    return out
+
+
 def summarize(
     fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None, grep: list[str] | None = None
 ) -> str:
@@ -201,6 +233,8 @@ def summarize(
     data = fetched.content
     if data[:5] == b"%PDF-":
         return "\n".join(out + summarize_pdf(data, max_chars, grep))
+    if data[:8] == BIFF or is_xlsx(data):
+        return "\n".join(out + summarize_excel(data))
     if grep and data[:2] != b"PK":
         out += grep_raw(_decode(data), grep)
     if data[:2] == b"PK":
