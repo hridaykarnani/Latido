@@ -19,6 +19,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from chilelatido import metrics
+from chilelatido.calendar import _fold, read_calendar
 from chilelatido.tidy import read_meta, read_series
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -627,13 +628,64 @@ def tables(d: Data) -> list[Table]:
     ]
 
 
+# ---------------------------------------------------------------- calendar
+
+KEY_RELEASES = [
+    "imacec",
+    "cuentas nacionales trimestrales",
+    "expectativas economicas",
+    "operadores financieros",
+    "precios de vivienda",
+    "indice de precios al consumidor",
+    "empleo nacional",
+    "remuneraciones",
+    "produccion industrial",
+    "actividad del comercio",
+    "precios de productor",
+]
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+@dataclass
+class Upcoming:
+    day: str
+    time: str
+    release: str
+    source: str
+    url: str
+
+
+def upcoming(calendar_path: str | Path, today, days: int = 14, limit: int = 8) -> list[Upcoming]:
+    """Key releases in the next ``days`` days from the release calendar."""
+    cal = read_calendar(calendar_path)
+    if cal.empty:
+        return []
+    start, end = pd.Timestamp(today), pd.Timestamp(today) + pd.Timedelta(days=days)
+    when = pd.to_datetime(cal["date"], errors="coerce")
+    picked = cal[(when >= start) & (when <= end)]
+    picked = picked[picked["release"].map(lambda r: any(k in _fold(r) for k in KEY_RELEASES))]
+    out = []
+    for _, row in picked.head(limit).iterrows():
+        d = pd.Timestamp(row["date"])
+        out.append(Upcoming(f"{DAYS[d.weekday()]} {metrics.MONTHS[d.month - 1]} {d.day}", row["time"],
+                            row["release"], row["source"], row["url"]))
+    return out
+
+
 # ---------------------------------------------------------------- render
 
 
-def build(series_root: str | Path, out_dir: str | Path, *, now: datetime | None = None) -> Path:
+def build(
+    series_root: str | Path,
+    out_dir: str | Path,
+    *,
+    now: datetime | None = None,
+    calendar_path: str | Path | None = None,
+) -> Path:
     """Render the front page to ``out_dir/index.html`` (one self-contained file)."""
     d = Data(series_root)
     now = now or datetime.now(timezone.utc)
+    calendar_path = calendar_path if calendar_path is not None else ROOT / "registry" / "calendar.csv"
     env = Environment(
         loader=FileSystemLoader(SITE_DIR / "templates"),
         autoescape=select_autoescape(["html", "j2"]),
@@ -647,6 +699,7 @@ def build(series_root: str | Path, out_dir: str | Path, *, now: datetime | None 
         as_of_text = f"{metrics.period_label(pd.Timestamp(stamp.date()), 'DAILY')}, {stamp:%H:%M} UTC"
     page = env.get_template("index.html.j2").render(
         tiles=tiles(d),
+        upcoming=upcoming(calendar_path, now.date()),
         questions=[q_inflation(d), q_labor(d), q_activity(d), q_policy(d)],
         tables=tables(d),
         as_of=as_of_text,

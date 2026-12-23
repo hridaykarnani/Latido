@@ -94,6 +94,16 @@ h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
 .spark-line { fill: none; stroke: var(--deemph); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .spark-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
 
+/* Coming up */
+.up-list { list-style: none; margin: 0; padding: 4px 18px; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); column-gap: 32px; }
+.up-list li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; gap: 12px; padding: 9px 0;
+  border-bottom: 1px solid var(--grid); font-size: 14px; align-items: baseline; }
+.up-day { color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.up-name a { color: var(--text-primary); text-decoration: none; }
+.up-name a:hover { text-decoration: underline; }
+.up-source { color: var(--text-secondary); font-size: 12.5px; }
+
 /* Four questions */
 .q-grid { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
 .q-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; }

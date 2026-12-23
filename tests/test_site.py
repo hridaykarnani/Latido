@@ -47,3 +47,16 @@ def test_chart_json_cannot_close_its_script_tag():
     chart = site.Chart("x", "t", {"series": [{"name": "</script><b>"}]}, [], [])
     assert "</script>" not in str(chart.spec_json)
     assert json.loads(str(chart.spec_json))["series"][0]["name"] == "</script><b>"
+
+
+def test_coming_up_lists_key_releases_only(tmp_path):
+    cal = tmp_path / "calendar.csv"
+    pd.DataFrame([
+        {"date": "2026-12-24", "time": "09:00", "source": "INE", "category": "", "url": "",
+         "release": "Índice de Precios de Productor (IPP), período noviembre 2026"},
+        {"date": "2026-12-28", "time": "", "source": "BCCh", "category": "", "url": "", "release": "Comercio exterior semanal"},
+        {"date": "2027-03-01", "time": "", "source": "BCCh", "category": "", "url": "", "release": "IMACEC - enero 2027"},
+    ]).to_csv(cal, index=False)
+    items = site.upcoming(cal, datetime(2026, 12, 23).date())
+    assert [i.release[:30] for i in items] == ["Índice de Precios de Productor"]
+    assert items[0].day == "Thu Dec 24" and items[0].time == "09:00"

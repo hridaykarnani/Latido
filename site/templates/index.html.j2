@@ -33,6 +33,18 @@
   </ul>
 </section>
 
+{% if upcoming %}
+<section class="upcoming" aria-labelledby="h-up">
+  <h2 id="h-up">Coming up</h2>
+  <ul class="up-list">
+  {% for u in upcoming %}
+    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name">{% if u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+  {% endfor %}
+  </ul>
+  <p class="footnote">From the Banco Central's statistical calendar and INE's agenda; times are Santiago time where the source gives them.</p>
+</section>
+{% endif %}
+
 <section class="questions" aria-labelledby="h-q">
   <h2 id="h-q">The economy in four questions</h2>
   <div class="q-grid">
