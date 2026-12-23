@@ -57,7 +57,7 @@
     <thead><tr>{% for h in g.head %}<th scope="col"{% if not loop.first %} class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for row in g.rows %}
-      <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num">{{ cell }}</td>{% endif %}{% endfor %}</tr>
+      <tr>{% for cell in row %}{% if loop.first %}{% set label = cell.lstrip(" ") %}{% set depth = cell|length - label|length %}<th scope="row"{% if depth %} class="indent-{{ depth }}"{% endif %}>{{ label }}</th>{% else %}<td class="num">{{ cell }}</td>{% endif %}{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
