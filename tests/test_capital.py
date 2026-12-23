@@ -54,3 +54,13 @@ def test_rows_and_missing_data(tmp_path):
     assert rows[1].change.startswith("+4,5 pp")
     (tmp_path / "empty").mkdir()
     assert capital_section(Data(tmp_path / "empty"), F(ES)) is None and capital_rows(Data(tmp_path / "empty"), F(ES)) == []
+
+
+def test_portfolio_split_into_bonds_and_shares(tmp_path):
+    write_flows(tmp_path / "series", portfolio=-100.0)
+    months = pd.date_range("2023-01-01", "2026-10-01", freq="MS")
+    write_series("fa_portfolio_liab_debt", pd.Series(-70.0, index=months), tmp_path / "series")  # synthetic
+    write_series("fa_portfolio_liab_equity", pd.Series(-30.0, index=months), tmp_path / "series")
+    reading = capital_section(Data(tmp_path / "series"), F(ES)).panels[0].reading
+    assert ("vendieron US$ 1.200 millones netos de acciones y bonos chilenos (bonos US$ 840 millones, acciones y "
+            "cuotas de fondos US$ 360 millones)") in reading

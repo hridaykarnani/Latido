@@ -48,6 +48,19 @@ def flows_panel(d: Data, f: F) -> Panel | None:
     reading_en = (f"In the 12 months to {month}, foreign direct investment in Chile came to {money(f, fdi)}. Non-residents "
                   f"made net {buy_en} of {money(f, abs(portfolio))} of Chilean shares and bonds, and pension funds made net "
                   f"{put_en} of {money(f, abs(pensions))} of foreign shares and bonds.")
+    # The split of non-residents' portfolio flows into debt securities and shares (with fund shares), when pulled.
+    debt, equity = (rolling12(monthly(d, k)) for k in ("fa_portfolio_liab_debt", "fa_portfolio_liab_equity"))
+    if debt is not None and equity is not None and when in debt.index and when in equity.index:
+        b, e = float(debt[when]), float(equity[when])
+        if abs(b + e - portfolio) <= max(1.0, 0.01 * abs(portfolio)):  # the two parts add up to the total
+            sign = 1 if portfolio >= 0 else -1  # the parts in the headline's direction (purchases or sales)
+            b, e = sign * b, sign * e
+            reading_es = reading_es.replace(
+                " de acciones y bonos chilenos,",
+                f" de acciones y bonos chilenos (bonos {money(f, b)}, acciones y cuotas de fondos {money(f, e)}),", 1)
+            reading_en = reading_en.replace(
+                " of Chilean shares and bonds,",
+                f" of Chilean shares and bonds (bonds {money(f, b)}, shares and fund units {money(f, e)}),", 1)
     reserves = sums.get("fa_reserves")
     if reserves is not None and when in reserves.index and _ok(reserves[when]):
         r = float(reserves[when])
