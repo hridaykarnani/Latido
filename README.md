@@ -8,7 +8,7 @@ Latido is a project by [Hriday Karnani](https://hridaykarnani.com), a PhD studen
 
 ## Built mostly by Claude
 
-Claude, Anthropic's AI model, does most of the work on this project with little human supervision: it writes the code, pulls and checks the data, designs the charts and drafts the text on the site. A person sets the direction and looks over the results from time to time. Mistakes are possible; when in doubt, the official source wins.
+Claude, Anthropic's AI model, does most of the work on this project with little human supervision: it writes the code, pulls and checks the data, designs the charts and drafts the text on the site. A person sets the direction and looks over the results from time to time. Mistakes are possible: when in doubt, check the official source.
 
 ## Public data
 
@@ -38,4 +38,4 @@ GitHub Actions pull the data several times a day, store each raw response before
 
 ## En español
 
-Latido, Indicadores Económicos de Chile, sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Dirección de Presupuestos, de la Superintendencia de Pensiones, de la CMF y del Banco Central de Reserva del Perú (más los cierres diarios del IPSA que publica la Bolsa de Santiago y los mercados globales de Cboe, FRED y Coinbase, que se muestran pero no se republican), en castellano e inglés. Es un proyecto de [Hriday Karnani](https://hridaykarnani.com), estudiante de doctorado en Economía en la Universidad de Harvard. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+Latido, Indicadores Económicos de Chile, sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Dirección de Presupuestos, de la Superintendencia de Pensiones, de la CMF y del Banco Central de Reserva del Perú (más los cierres diarios del IPSA que publica la Bolsa de Santiago y los mercados globales de Cboe, FRED y Coinbase, que se muestran pero no se republican), en castellano e inglés. Es un proyecto de [Hriday Karnani](https://hridaykarnani.com), estudiante de doctorado en Economía en la Universidad de Harvard. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, se debe consultar la fuente oficial.

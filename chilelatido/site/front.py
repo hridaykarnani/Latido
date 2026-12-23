@@ -349,14 +349,20 @@ def week_note(d: Data, f: F, today) -> WeekNote | None:
 __all__ = ["DailyValue", "WeekNote", "daily_values", "week_note"]
 
 
-def how_to(f: F) -> tuple[str, str]:
-    """The front page's short guide to the site: (title, text)."""
-    return (f.t("Cómo usar Latido", "How to use Latido"),
-            f.t("El menú de arriba lleva a cada tema y el buscador (o la tecla /) encuentra cualquier indicador. En cada "
-                "gráfico, los botones cambian el período o pasan de nivel a variación, y bajo él están sus datos, para leer "
-                "o descargar. Calendario lista las próximas publicaciones, Métodos explica cada cálculo y Acerca de cuenta "
-                "quién hace el sitio.",
-                "The menu at the top leads to each topic, and the search box (or the / key) finds any indicator. On each "
-                "chart, the buttons change the period or switch between level and change, and its data sit below it, to "
-                "read or download. Calendar lists upcoming releases, Methods explains each calculation and About says who "
-                "makes the site."))
+def how_to(f: F) -> tuple[str, str, str]:
+    """The front page's opening: (a heading for screen readers, what the page holds, how to use the site)."""
+    return (f.t("Qué hay en esta página y cómo usarla", "What this page holds and how to use it"),
+            f.t("Esta página resume la economía chilena con los datos públicos más recientes: lo que se publicó en la "
+                "semana, las cifras principales, cuatro preguntas sobre inflación, empleo, actividad y la tasa de "
+                "política, un mapa de actividad e inflación y tablas con los últimos datos.",
+                "This page sums up Chile's economy with the latest public data: what came out this week, the headline "
+                "numbers, four questions on inflation, jobs, activity and the policy rate, a map of activity against "
+                "inflation and tables with the latest readings."),
+            f.t("El menú de arriba lleva a cada tema en detalle y el buscador (o la tecla /) encuentra cualquier "
+                "indicador. En cada gráfico, los botones cambian el período o pasan de nivel a variación, y bajo él están "
+                "sus datos, para leer o descargar. Calendario lista las próximas publicaciones, Métodos explica cada "
+                "cálculo y Acerca de cuenta quién hace el sitio.",
+                "The menu at the top leads to each topic in detail, and the search box (or the / key) finds any "
+                "indicator. On each chart, the buttons change the period or switch between level and change, and its "
+                "data sit below it, to read or download. Calendar lists upcoming releases, Methods explains each "
+                "calculation and About says who makes the site."))

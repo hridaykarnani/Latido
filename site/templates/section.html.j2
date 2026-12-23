@@ -19,6 +19,17 @@
 <section class="page-section" id="{{ v.anchor }}{{ s.id }}" aria-labelledby="{{ v.anchor }}h-{{ s.id }}">
   <div class="block-head"><h2 id="{{ v.anchor }}h-{{ s.id }}">{{ s.title }}</h2></div>
   {% if s.intro %}<p class="section-intro">{{ s.intro }}</p>{% endif %}
+  {% if s.side and s.panels and s.bars %}
+  <div class="side-grid">
+    <div class="side-main">
+    {% for panel in s.panels %}{{ m.panel(panel, v, prefix, pid=v.anchor ~ s.id ~ "-" ~ loop.index) }}{% endfor %}
+    </div>
+    <div class="side-table">
+    {% for b in s.bars %}{{ m.bars(b) }}{% endfor %}
+    {% for g in s.grids %}{{ m.grid(g) }}{% endfor %}
+    </div>
+  </div>
+  {% else %}
   {% if s.panels %}
   <div class="q-grid">
   {% for panel in s.panels %}{{ m.panel(panel, v, prefix, pid=v.anchor ~ s.id ~ "-" ~ loop.index) }}{% endfor %}
@@ -29,6 +40,7 @@
   {% for b in s.bars %}{{ m.bars(b) }}{% endfor %}
   {% for g in s.grids %}{{ m.grid(g) }}{% endfor %}
   </div>
+  {% endif %}
   {% endif %}
   {% if s.tables %}
   <div class="t-grid single">

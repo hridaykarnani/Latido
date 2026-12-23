@@ -118,6 +118,26 @@ def banks_panel(d: Data, f: F) -> Panel | None:
                                               "Banks' foreign trade loans, real change over 12 months, %"),
                     [(t("Créditos de comercio exterior", "Foreign trade loans"), yoy, 1)], since="2015-01-01",
                     start="1990-01-01", refs=[{"name": "", "value": 0}], signed=True)]
+    x_flow, m_flow = d("export_credit_flow"), d("import_credit_flow")
+    if x_flow is not None and m_flow is not None and len(x_flow) >= 24 and len(m_flow) >= 24:
+        # Pesos lent in the month (the Banco Central's table: "miles de millones de pesos"), summed over 12 months.
+        x12, m12 = x_flow.sort_index().rolling(12).sum().dropna(), m_flow.sort_index().rolling(12).sum().dropna()
+        f_when, x_now = last(x12)
+        m_now = float(m12.get(f_when, float("nan")))
+        x_before, m_before = x12.get(f_when - pd.DateOffset(months=12)), m12.get(f_when - pd.DateOffset(months=12))
+        if x_before and m_before and _ok(m_now):
+            x_chg, m_chg = (x_now / x_before - 1) * 100, (m_now / m_before - 1) * 100
+            reading += t(f" En los 12 meses a {f.period(f_when, 'MONTHLY')}, los bancos otorgaron ${f.num(x_now / 1000, 1)} billones en "
+                         f"créditos de exportación ({f.pct(x_chg, 1, signed=True)} en un año) y ${f.num(m_now / 1000, 1)} "
+                         f"billones en créditos de importación ({f.pct(m_chg, 1, signed=True)}).",
+                         f" In the 12 months to {f.period(f_when, 'MONTHLY')}, banks lent CLP {f.num(x_now / 1000, 1)} trillion "
+                         f"in export credits ({f.pct(x_chg, 1, signed=True)} over a year) and CLP {f.num(m_now / 1000, 1)} "
+                         f"trillion in import credits ({f.pct(m_chg, 1, signed=True)}).")
+        charts.append(chart(f, "chart-trade-credit-flows", t("Créditos nuevos de comercio exterior, suma de 12 meses, "
+                                                             "billones de pesos",
+                                                             "New foreign trade credits, 12-month sum, CLP trillion"),
+                            [(t("Exportación", "Exports"), x12 / 1000, 1), (t("Importación", "Imports"), m12 / 1000, 2)],
+                            since="2015-01-01", unit="", decimals=1))
     if exports is not None and imports is not None:
         r_when, x_rate = last(exports)
         _, m_rate = last(imports)
@@ -134,11 +154,12 @@ def banks_panel(d: Data, f: F) -> Panel | None:
         t("Bancos y comercio exterior", "Banks and foreign trade"),
         reading, charts,
         t("Banco Central de Chile: colocaciones de comercio exterior del sistema bancario (saldos, deflactados por el IPC "
-          "para la variación real) y tasas promedio de los créditos de exportación e importación otorgados en el mes, a nivel "
-          "nacional. Buena parte son créditos en dólares contabilizados en pesos, así que su variación también refleja el "
+          "para la variación real), tasas promedio de los créditos de exportación e importación otorgados en el mes, a nivel "
+          "nacional, y sus montos en pesos, sumados en 12 meses. Buena parte son créditos en dólares contabilizados en pesos, así que su variación también refleja el "
           "tipo de cambio.",
           "Banco Central de Chile: the banking system's foreign trade loans (stocks, deflated by the CPI for the real change) "
-          "and the average rates of export and import credits granted in the month, nationwide. Many are dollar loans "
+          "the average rates of export and import credits granted in the month, nationwide, and their amounts in pesos, "
+          "summed over 12 months. Many are dollar loans "
           "booked in pesos, so their change also reflects the exchange rate."),
     )
 

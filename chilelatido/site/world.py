@@ -12,7 +12,7 @@ import pandas as pd
 
 from chilelatido import metrics
 from chilelatido.globalmarkets import SOURCES
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok, last
 from chilelatido.site.home import Panel, Row, Table
@@ -41,6 +41,17 @@ def world_series(d: Data) -> dict:
     }
 
 
+def prices_switch(f: F, cid: str, title: str, change_title: str, name: str, series: pd.Series, when, *, decimals: int,
+                  start: str | None = None, download: bool = True):
+    """A daily price with Nivel and Variación en 12 meses views (the change matched to the same day a year earlier)."""
+    since = f"{when.year - 4}-01-01"
+    level = chart(f, cid, title, [(name, series, 1)], since=since, start=start, xfmt="day", frequency="DAILY", unit="",
+                  decimals=decimals, download=download)
+    change = chart(f, cid + "-change", change_title, [(name, year_change(series, "DAILY"), 1)], since=since, start=start,
+                   xfmt="day", frequency="DAILY", refs=[{"name": "", "value": 0}], signed=True, download=download)
+    return level_change(f, level, change)
+
+
 def risk_panel(f: F, vix: pd.Series | None, sp: pd.Series | None) -> Panel | None:
     t = f.t
     if vix is None and sp is None:
@@ -64,9 +75,9 @@ def risk_panel(f: F, vix: pd.Series | None, sp: pd.Series | None) -> Panel | Non
                         + (f", {f.pct(change, 1, signed=True)} en un año." if _ok(change) else "."))
         parts_en.append(f"The S&P 500 closed at {f.num(value, 0)} points on {f.day(when)}"
                         + (f", {f.pct(change, 1, signed=True)} over a year." if _ok(change) else "."))
-        charts.append(chart(f, "chart-sp500", t("S&P 500, puntos, cierre diario", "S&P 500, points, daily close"),
-                            [("S&P 500", sp, 1)], since=f"{when.year - 4}-01-01", xfmt="day", frequency="DAILY", unit="",
-                            decimals=0, download=False))
+        charts.append(prices_switch(f, "chart-sp500", t("S&P 500, puntos, cierre diario", "S&P 500, points, daily close"),
+                                    t("S&P 500, variación en 12 meses, %", "S&P 500, 12-month change, %"), "S&P 500", sp,
+                                    when, decimals=0, download=False))
     notes = ([t("VIX: Cboe.", "VIX: Cboe.")] if vix is not None else []) + (
         [t("S&P 500: S&P Dow Jones Indices, por medio de FRED, del Banco de la Reserva Federal de St. Louis, que publica "
            "los últimos diez años.", "S&P 500: S&P Dow Jones Indices, through the St. Louis Fed's FRED, which publishes "
@@ -128,9 +139,9 @@ def gold_bitcoin_panel(f: F, gold: pd.Series | None, bitcoin: pd.Series | None) 
                         + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."))
         parts_en.append(f"Gold traded at US${f.num(value, 0)} an ounce on {f.day(when)}"
                         + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
-        charts.append(chart(f, "chart-gold", t("Oro, US$ por onza troy", "Gold, US$ per troy ounce"),
-                            [(t("Oro", "Gold"), gold, 1)], since=f"{when.year - 4}-01-01", start="2008-12-01",
-                            xfmt="day", frequency="DAILY", unit="", decimals=0))
+        charts.append(prices_switch(f, "chart-gold", t("Oro, US$ por onza troy", "Gold, US$ per troy ounce"),
+                                    t("Oro, variación en 12 meses, %", "Gold, 12-month change, %"), t("Oro", "Gold"), gold,
+                                    when, decimals=0, start="2008-12-01"))
     if bitcoin is not None:
         when, value = last(bitcoin)
         change = pct_year(bitcoin)
@@ -138,9 +149,9 @@ def gold_bitcoin_panel(f: F, gold: pd.Series | None, bitcoin: pd.Series | None) 
                         + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."))
         parts_en.append(f"One bitcoin was worth US${f.num(value, 0)} at the close of {f.day(when)}"
                         + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
-        charts.append(chart(f, "chart-bitcoin", t("Bitcoin, US$, cierre diario", "Bitcoin, US$, daily close"),
-                            [("Bitcoin", bitcoin, 1)], since=f"{when.year - 4}-01-01", start="2015-07-01", xfmt="day",
-                            frequency="DAILY", unit="", decimals=0, download=False))
+        charts.append(prices_switch(f, "chart-bitcoin", t("Bitcoin, US$, cierre diario", "Bitcoin, US$, daily close"),
+                                    t("Bitcoin, variación en 12 meses, %", "Bitcoin, 12-month change, %"), "Bitcoin",
+                                    bitcoin, when, decimals=0, start="2015-07-01", download=False))
     notes = ([t("Oro: precio que publica el Banco Central de Chile.", "Gold: the price the Banco Central de Chile "
                                                                      "publishes.")] if gold is not None else []) + (
         [t("Bitcoin: Coinbase, cierre a medianoche UTC. Es un dato de mercado con licencia: se muestra pero no se ofrece "

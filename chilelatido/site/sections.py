@@ -76,6 +76,7 @@ class Section:
     grids: list[Grid] = field(default_factory=list)
     bars: list[BarTable] = field(default_factory=list)
     tables: list[Table] = field(default_factory=list)
+    side: bool = False  # the panel and its "Último dato" table side by side, each half the page (Internacional)
 
 
 @dataclass
@@ -1370,7 +1371,7 @@ def international_page(d: Data, f: F) -> Page:
                [chart(f, "chart-intl-gdp", t("PIB, variación en 12 meses, %", "GDP, 12-month change, %"), gdp_lines,
                       since="2022-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
                t("Datos de cada país recopilados por el Banco Central de Chile.", "Each country's data as compiled by the Banco Central de Chile."))],
-        bars=[bar_table(f, t("Último dato", "Latest reading"), gdp_items)]))
+        bars=[bar_table(f, t("Último dato", "Latest reading"), gdp_items)], side=True))
 
     cpi_lines = [(names[c], d("cpi_yoy" if c == "chl" else f"intl_cpi_{c}"), i + 1) for i, c in enumerate(PACIFIC)]
     sections.append(Section("inflacion", t("Inflación", "Inflation"), t(
@@ -1381,7 +1382,7 @@ def international_page(d: Data, f: F) -> Page:
                       since="2021-01-01")],
                t("Chile: IPC del INE. Resto: datos de cada país recopilados por el Banco Central de Chile.",
                  "Chile: INE's CPI. Others: each country's data as compiled by the Banco Central de Chile."))],
-        bars=[bar_table(f, t("Último dato", "Latest reading"), cpi_items, signed=False)]))
+        bars=[bar_table(f, t("Último dato", "Latest reading"), cpi_items, signed=False)], side=True))
 
     unemp_key = {code: ("unemployment" if code == "chl" else f"intl_unemp_{code}") for code, _, _ in ECONOMIES}
     if sum(d(key) is not None for key in unemp_key.values()) >= 4:
@@ -1401,7 +1402,7 @@ def international_page(d: Data, f: F) -> Page:
                    t("Chile: tasa desestacionalizada del INE. Resto: datos de cada país recopilados por el Banco Central de Chile.",
                      "Chile: INE's seasonally adjusted rate. Others: each country's data as compiled by the Banco Central de "
                      "Chile."))],
-            bars=[bar_table(f, t("Último dato", "Latest reading"), unemp_items, signed=False)]))
+            bars=[bar_table(f, t("Último dato", "Latest reading"), unemp_items, signed=False)], side=True))
 
     tpm, fed = d("tpm"), d("us_policy_rate")
     if tpm is not None and fed is not None:
@@ -1439,7 +1440,7 @@ def international_page(d: Data, f: F) -> Page:
 
     world = world_markets_section(d, f)
     if world is not None:
-        sections.append(world)
+        sections.insert(0, world)  # the page opens with the world's markets
     return Page("internacional", t("Internacional", "International"), t(
         "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación, tasas y monedas, y los mercados "
         "globales.",

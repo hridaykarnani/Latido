@@ -69,9 +69,9 @@ def test_world_markets_show_licensed_data_without_offering_it(tmp_path):
     pd.DataFrame({"date": pd.bdate_range("2025-11-03", periods=301).strftime("%Y-%m-%d"),
                   "value": [4.0] * 300 + [4.25]}).to_csv(fred, index=False)
     section = world_markets_section(Data(root / "series"), F(EN))
-    charts = {c.id: c for p in section.panels for c in p.charts}
+    charts = {view.id: view for p in section.panels for c in p.charts for view in (c.views if c.is_switch else [c])}
     assert "en-chart-vix" in charts and not charts["en-chart-vix"].csv  # licensed: shown, not offered for download
-    assert charts["en-chart-gold"].csv and charts["en-chart-us-10y"].csv
+    assert charts["en-chart-gold"].csv and charts["en-chart-gold-change"].csv and charts["en-chart-us-10y"].csv
     assert "en-chart-bitcoin" not in charts  # its file names another source
     rows = {r.label: r for r in section.tables[0].rows}
     assert rows["10-year US Treasury, %"].change == "+25 bp over a year"

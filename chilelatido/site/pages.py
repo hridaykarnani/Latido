@@ -59,7 +59,7 @@ class Home:
     compass: list = field(default_factory=list)  # the activity-and-inflation two-by-two (chilelatido.site.composite)
     today: list = field(default_factory=list)  # the masthead's daily values (chilelatido.site.front.daily_values)
     week: object = None  # "La semana en datos" (chilelatido.site.front.week_note), or None
-    howto: tuple = ()  # (title, text): how to use the site (chilelatido.site.front.how_to)
+    howto: tuple = ()  # (heading, what the page holds, how to use it): the opening (chilelatido.site.front.how_to)
 
 
 @dataclass
@@ -1136,48 +1136,50 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
 AUTHOR_PAGE = "https://hridaykarnani.com"
 
 
+DATA_FOLDER = REPO + "/tree/main/data"
+
+
 def about_page(f: F) -> MethodsPage:
-    """Acerca de: what Latido is, who makes it and where its code and data are."""
+    """Acerca de: what the site is, who makes it and where its code and data are. The site's name stays out of the
+    text (the user's request: no repeating it everywhere)."""
     t = f.t
     link = lambda url, text: Markup('<a href="{}">{}</a>').format(url, text)  # noqa: E731
     author = link(AUTHOR_PAGE, "Hriday Karnani")
     repo = link(REPO, "github.com/hridaykarnani/Latido")
     econvitals = link("https://econvitals.org", "Econvitals")
+    folder_es, folder_en = link(DATA_FOLDER, "carpeta de GitHub"), link(DATA_FOLDER, "GitHub folder")
+    harvard = Markup("<em>Harvard University</em>")
     topics = [
         Topic("que-es", t("Qué es", "What it is"), [
-            t(Markup("Latido reúne los principales indicadores de la economía chilena y los actualiza cada día con datos "
-                     "públicos del Banco Central, el INE y otras instituciones. Sigue el modelo de {}, el sitio de Jason "
-                     "Furman sobre la economía de Estados Unidos: pocas cifras bien elegidas, cada una con su historia, y "
-                     "textos que describen lo que hicieron los números, sin pronósticos ni opiniones.").format(econvitals),
-              Markup("Latido gathers the main indicators of Chile's economy and updates them every day with public data "
-                     "from the Banco Central, INE and other institutions. It follows the model of {}, Jason Furman's site "
-                     "on the US economy: a few well-chosen numbers, each with its history, and text that describes what "
-                     "the numbers did, without forecasts or opinions.").format(econvitals)),
+            t(Markup("Este sitio reúne los principales indicadores de la economía chilena y los actualiza cada día con "
+                     "datos públicos del Banco Central, el INE y otras instituciones. Sigue el modelo de {}, el sitio de "
+                     "Jason Furman sobre la economía de Estados Unidos: pocas estadísticas selectas, cada una con su "
+                     "historia, y textos que describen lo que hicieron los números, sin pronósticos ni opiniones.")
+              .format(econvitals),
+              Markup("This site gathers the main indicators of Chile's economy and updates them every day with public "
+                     "data from the Banco Central, INE and other institutions. It follows the model of {}, Jason Furman's "
+                     "site on the US economy: a few select statistics, each with its history, and text that describes "
+                     "what the numbers did, without forecasts or opinions.").format(econvitals)),
         ]),
         Topic("quien", t("Quién lo hace", "Who makes it"), [
-            t(Markup("Latido es un proyecto de {}, estudiante de doctorado en Economía en la Universidad de Harvard.")
-              .format(author),
-              Markup("Latido is a project by {}, a PhD student in Economics at Harvard University.").format(author)),
+            t(Markup("Es un proyecto de {}, estudiante de doctorado en Economía en {}.").format(author, harvard),
+              Markup("It is a project by {}, a PhD student in Economics at {}.").format(author, harvard)),
             t("Claude, el modelo de IA de Anthropic, escribe el código, revisa los datos y redacta los textos con poca "
-              "supervisión humana. Los errores pueden ocurrir: ante cualquier duda, la fuente oficial manda.",
+              "supervisión humana. Los errores pueden ocurrir: ante cualquier duda, se debe consultar la fuente oficial.",
               "Claude, Anthropic's AI model, writes the code, checks the data and drafts the text with little human "
-              "supervision. Mistakes can happen: when in doubt, the official source wins."),
+              "supervision. Mistakes can happen: when in doubt, check the official source."),
         ]),
         Topic("codigo", t("Código y datos", "Code and data"), [
             t(Markup("El código es abierto: {}. Todas las series que usa el sitio, salvo los cierres del IPSA y otros datos "
-                     "de mercado con licencia, están en la carpeta data/ del repositorio (data/series tiene un CSV por "
-                     "serie, con fecha y valor, y data/series/_meta.csv sus códigos y títulos), y cada medida propia se "
-                     "puede rehacer con la carpeta measures/. Métodos explica de dónde viene cada dato y cómo se calcula "
-                     "cada medida.").format(repo),
+                     "de mercado con licencia, están en la {}. Métodos explica de dónde viene cada dato y cómo se calcula "
+                     "cada medida.").format(repo, folder_es),
               Markup("The code is open: {}. Every series the site uses, except the IPSA closes and other licensed market "
-                     "data, is in the repository's data/ folder (data/series has one CSV per series, with date and value, "
-                     "and data/series/_meta.csv their codes and titles), and each house measure can be rebuilt with the "
-                     "measures/ folder. Methods explains where each number comes from and how each measure is "
-                     "computed.").format(repo)),
+                     "data, is in the {}. Methods explains where each number comes from and how each measure is "
+                     "computed.").format(repo, folder_en)),
         ]),
     ]
-    return MethodsPage(t("Acerca de Latido", "About Latido"), t("Qué es Latido, quién lo hace y dónde están su código y sus datos.",
-                                                               "What Latido is, who makes it and where its code and data are."),
+    return MethodsPage(t("Acerca de", "About"), t("Qué es este sitio, quién lo hace y dónde están su código y sus datos.",
+                                                 "What this site is, who makes it and where its code and data are."),
                        topics)
 
 

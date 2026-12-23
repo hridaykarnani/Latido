@@ -141,13 +141,13 @@ def tiles(d: Data, f: F) -> list[Tile]:
                     "BCCh", sparkline(gdp_yoy, 12)))
 
     when, value, growth, dollars = nominal_gdp(d)
-    out.append(Tile(f.t("PIB nominal, billones de pesos", "Nominal GDP, CLP trillion"),
-                    f.num(value / 1000, 1) if _ok(value) else DASH, f.period(when, "QUARTERLY"),
-                    f.t(f"cuatro trimestres a precios corrientes · {f.pct(growth, signed=True)} en un año · "
+    sums = nominal_gdp_sums(d)
+    out.append(Tile(f.t("PIB nominal", "Nominal GDP"), f.pct(growth, signed=True), f.period(when, "QUARTERLY"),
+                    f.t(f"cuatro trimestres frente a un año antes · ${f.num(value / 1000, 1)} billones · "
                         f"US$ {f.num(dollars, 0)} mil millones",
-                        f"four quarters at current prices · {f.pct(growth, signed=True)} in a year · "
+                        f"four quarters against a year earlier · CLP {f.num(value / 1000, 1)} trillion · "
                         f"US${f.num(dollars, 0)} billion"),
-                    "BCCh", sparkline(nominal_gdp_sums(d), 20)))
+                    "BCCh", sparkline(year_change(sums, "QUARTERLY") if sums is not None else None, 20)))
 
     u = d("unemployment")
     when, value = last(u)
@@ -175,14 +175,15 @@ def tiles(d: Data, f: F) -> list[Tile]:
                         f"12-month change · {f.pp(value - prev)} {since}"),
                     f.t("empalme BCCh", "BCCh splice"), sparkline(core)))
 
-    e23 = d("eee_infl_23m")
-    when, value = last(e23)
-    prev, prev_when = (e23.iloc[-2], e23.index[-2]) if e23 is not None and len(e23) > 1 else (float("nan"), None)
-    since = f.since(f.short_period(prev_when, "MONTHLY"))
-    out.append(Tile(f.t("Inflación esperada a 2 años", "Inflation expected in 2 years"), f.pct(value), f.period(when, "MONTHLY"),
-                    f.t(f"mediana EEE, 23 meses · {f.pp(value - prev)} {since}",
-                        f"EEE median, 23 months ahead · {f.pp(value - prev)} {since}"),
-                    f.t("encuesta BCCh", "BCCh survey"), sparkline(e23)))
+    from chilelatido.site.sections import real_wages
+
+    nominal, real = real_wages(d)
+    when, value = last(real)
+    _, nominal_now = last(nominal)
+    out.append(Tile(f.t("Remuneraciones reales", "Real wages"), f.pct(value, signed=True), f.period(when, "MONTHLY"),
+                    f.t(f"variación en 12 meses · nominal {f.pct(nominal_now, signed=True)}",
+                        f"12-month change · nominal {f.pct(nominal_now, signed=True)}"),
+                    "INE", sparkline(real)))
 
     tpm = d("tpm")
     when, value = last(tpm)

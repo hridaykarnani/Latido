@@ -24,6 +24,7 @@ on:
       - "data/bcrp/**"
       - "data/dipres/**"
       - "data/fred/**"
+      - "data/imf/**"
       - "registry/calendar.csv"
       - ".github/workflows/site.yml"
   workflow_dispatch:

@@ -3,6 +3,13 @@
 {% block content scoped %}
 {% set h = v.page %}
 <div class="front">
+  {% if h.howto %}
+  <section class="intro" aria-labelledby="{{ v.anchor }}h-intro">
+    <h2 id="{{ v.anchor }}h-intro" class="visually-hidden">{{ h.howto[0] }}</h2>
+    <p class="intro-what">{{ h.howto[1] }}</p>
+    <p class="intro-how">{{ h.howto[2] }}</p>
+  </section>
+  {% endif %}
   {% if h.week %}
   <section class="week-note" aria-labelledby="{{ v.anchor }}h-week">
     <div class="block-head">
@@ -32,12 +39,6 @@
     {% endfor %}
     </ul>
   </section>
-  {% if h.howto %}
-  <section class="howto" aria-labelledby="{{ v.anchor }}h-howto">
-    <h2 id="{{ v.anchor }}h-howto">{{ h.howto[0] }}</h2>
-    <p>{{ h.howto[1] }}</p>
-  </section>
-  {% endif %}
 </div>
 
 <section class="block questions" aria-labelledby="{{ v.anchor }}h-q">

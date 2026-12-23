@@ -241,12 +241,11 @@ main:focus { outline: none; }
 .week-text { break-inside: avoid; margin: 0 0 16px; font-size: 19px; line-height: 1.5; }
 .headline { margin-top: 56px; }
 
-/* How to use the site: a quiet note under the ledger, title left and text right. */
-.howto { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 14px; display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 32px; align-items: baseline; }
-.howto h2 { font-size: 17px; font-stretch: 100%; font-weight: 640; line-height: 1.3; letter-spacing: 0; }
-.howto p { margin: 0; max-width: 80ch; color: var(--slate); font-size: 15px; line-height: 1.5; }
-@media (max-width: 760px) { .howto { grid-template-columns: minmax(0, 1fr); } }
+/* The front page's opening: what the page holds, in the lede's voice, then how to use the site, quieter. */
+.intro { margin: 0 0 40px; }
+.intro-what { margin: 0; max-width: 64ch; font-size: 21px; line-height: 1.45; color: var(--ink); }
+.intro-how { margin: 10px 0 0; max-width: 92ch; font-size: 15.5px; line-height: 1.55; color: var(--slate); }
+@media (max-width: 760px) { .intro-what { font-size: 18.5px; } .intro { margin-bottom: 32px; } }
 
 /* The headline indicators: a ruled ledger, four across. */
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -389,6 +388,11 @@ main:focus { outline: none; }
 .page-section .t-grid { margin-top: 18px; }
 .t-grid.single { grid-template-columns: minmax(0, 1fr); }
 .t-card { min-width: 0; }
+/* A section whose chart and latest-reading table share the width, half each (Internacional). */
+.side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
+.side-main, .side-table { min-width: 0; }
+.side-table { padding-top: 20px; border-top: 1px solid var(--rule); }
+@media (max-width: 900px) { .side-grid { grid-template-columns: minmax(0, 1fr); } .side-table { border-top: 0; padding-top: 8px; } }
 .t-card h3 { font-size: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-strong); margin: 0; }
 .scroll-x { overflow-x: auto; }
 .readings, .grid, .bars { border-collapse: collapse; width: 100%; font-size: 14.5px; }
