@@ -383,6 +383,8 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
+    flows = d.ine("ene_flows") if d is not None else None
+    flows_adjusted = flows is not None and "e_to_u_adj" in flows.columns and flows["e_to_u_adj"].notna().all()
     topics = [
         Topic("fuentes", t("Fuentes", "Sources"), [
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
@@ -632,13 +634,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "(identificador idrph) en dos trimestres móviles separados por tres meses (las viviendas permanecen seis "
               "trimestres en la muestra). Cada tasa es el peso, con el factor del primer trimestre, de quienes estaban en un "
               "estado (ocupado, desocupado o fuera de la fuerza de trabajo) y tres meses después estaban en otro, sobre el peso "
-              "de quienes estaban en el primero. Solo cuentan las personas encontradas en ambos trimestres (unos dos tercios), "
-              "sin corregir esa pérdida de muestra.",
+              "de quienes estaban en el primero. Solo cuentan las personas encontradas en ambos trimestres (unos dos tercios). "
+              + ("Para corregir esa pérdida de muestra, la tabla de flujos se ajusta a los márgenes: se escala, por ajuste "
+                 "proporcional iterativo, hasta que sus filas sumen los ocupados, desocupados e inactivos del primer trimestre "
+                 "y sus columnas reproduzcan la composición del segundo, ambos según las muestras completas. Los flujos "
+                 "ajustados reproducen así la ocupación y la desocupación publicadas; las tasas sin ajustar quedan en los "
+                 "datos del repositorio." if flows_adjusted else "Las tasas no corrigen esa pérdida de muestra."),
               "Labor market flows: with the ENE databases INE publishes, the same people (identifier idrph) are followed across "
               "two moving quarters three months apart (dwellings stay six quarters in the sample). Each rate is the weight, with "
               "the first quarter's factor, of those in one state (employed, unemployed or out of the labor force) who were in "
               "another three months later, over the weight of those in the first. Only people found in both quarters count "
-              "(about two thirds), without correcting for that loss of sample."),
+              "(about two thirds). "
+              + ("To correct for that loss of sample, the table of flows is margin-adjusted: it is scaled, by iterative "
+                 "proportional fitting, until its rows add up to the first quarter's employed, unemployed and inactive and its "
+                 "columns reproduce the second quarter's mix, both from the full samples. The adjusted flows thus reproduce "
+                 "published employment and unemployment; the unadjusted rates stay in the repository's data."
+                 if flows_adjusted else "The rates are not corrected for that loss of sample.")),
             t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
               "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
               "son niveles sin desestacionalizar, comparados con el mismo trimestre móvil del año anterior. Electricidad y "

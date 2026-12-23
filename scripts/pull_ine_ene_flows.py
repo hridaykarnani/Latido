@@ -4,7 +4,8 @@ Usage:  python scripts/pull_ine_ene_flows.py [--quarters 8]
 Runs in the bde workflow (task flows, and the morning pull). Lists the ENE databases on INE's employment page
 (BASES DE DATOS, one folder per year), picks the CSV files three months apart that the flows need (the latest pair and
 the pairs ending in March, June, September and December), and writes one row per pair: the weighted rates at which
-people moved between employment, unemployment and inactivity (see chilelatido.ene_flows).
+people moved between employment, unemployment and inactivity, unadjusted and margin-adjusted (``_adj``; see
+chilelatido.ene_flows).
 The databases are about 38 MB each, too large for the raw archive, so data/ine/ene_flows_source.json records each
 file's address, size and SHA-256 instead. When the listing has not changed, nothing is downloaded.
 """
@@ -31,7 +32,8 @@ from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine" / "ene_flows.csv"
 STATE = ROOT / "data" / "ine" / "ene_flows_source.json"
-FORMAT = 2  # bump when the output's columns change, so unchanged databases are read again (2: rates by sex)
+FORMAT = 3  # bump when the output's columns change, so unchanged databases are read again (2: rates by sex;
+#              3: margin-adjusted rates, columns ending in _adj)
 
 
 def csv_files(session: requests.Session, years: int = 4) -> dict[tuple[int, int], str]:
@@ -87,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         row.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in transitions(frames[before], frames[after]).items()})
         for sex, label in ((2, "women"), (1, "men")):
             by_sex = transitions(frames[before], frames[after], sex=sex)
-            row.update({f"{k}_{label}": round(by_sex[k], 4) for k in ("e_to_u", "u_to_e")})
+            row.update({f"{k}_{label}{adj}": round(by_sex[k + adj], 4) for k in ("e_to_u", "u_to_e") for adj in ("", "_adj")})
         rows.append(row)
     table = pd.DataFrame(rows)
     OUT.parent.mkdir(parents=True, exist_ok=True)

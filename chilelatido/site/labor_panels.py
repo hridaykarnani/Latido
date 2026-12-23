@@ -518,6 +518,12 @@ def flows_section(d: Data, f: F) -> Section | None:
     if table is None or table.empty:
         return None
     table = table.assign(month=pd.to_datetime(table["month"]), from_month=pd.to_datetime(table["from_month"])).sort_values("month")
+    # Margin-adjusted rates when the data have them (scripts/pull_ine_ene_flows.py, format 3), else the raw ones.
+    adjusted = all(f"{k}_adj" in table.columns and table[f"{k}_adj"].notna().all()
+                   for k in ("e_to_u", "e_to_n", "u_to_e", "n_to_e"))
+    if adjusted:
+        for column in [c for c in table.columns if c.endswith("_adj")]:
+            table[column[:-4]] = table[column]
     latest = table.iloc[-1]
     q0, q1 = f.rolling_quarter(latest["from_month"]), f.rolling_quarter(latest["month"])
     # The comparison with a year earlier uses the latest pair that has one (the pairs ending in March, June,
@@ -542,6 +548,9 @@ def flows_section(d: Data, f: F) -> Section | None:
                   f"{f.pct(latest['u_to_e_men'], 1)}.")
         sex_en = (f" Among unemployed women, {f.pct(latest['u_to_e_women'], 1)} found a job; among men, "
                   f"{f.pct(latest['u_to_e_men'], 1)}.")
+    low, high, first_year = table["matched_share"].min(), table["matched_share"].max(), table["month"].min().year
+    found_es = f"entre {f.pct(low, 0)} y {f.pct(high, 0)} en los pares desde {first_year}"
+    found_en = f"between {f.pct(low, 0)} and {f.pct(high, 0)} in the pairs since {first_year}"
     calendar = table.set_index("month")
     loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
             (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]
@@ -563,12 +572,16 @@ def flows_section(d: Data, f: F) -> Section | None:
                finding, since="2020-01-01", rows=12)],
         t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
-          f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más; las tasas no corrigen esa pérdida de "
-          f"muestra, así que sus cambios dicen más que sus niveles.",
+          f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}); " + (
+              "las tasas están ajustadas a los márgenes, para que reproduzcan la ocupación y la desocupación publicadas de "
+              "ambos trimestres." if adjusted else
+              "las tasas no corrigen esa pérdida de muestra, así que sus cambios dicen más que sus niveles."),
           f"ChileLatido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
           f"three months apart, weighted with the first one's factor. {f.pct(latest['matched_share'], 0)} of people aged 15 "
-          f"and over were found again; the rates are not corrected for that loss of sample, so their changes say more than "
-          f"their levels."),
+          f"and over were found again ({found_en}); " + (
+              "the rates are margin-adjusted, so that they reproduce the published employment and unemployment of both "
+              "quarters." if adjusted else
+              "the rates are not corrected for that loss of sample, so their changes say more than their levels.")),
     )
     return Section("flujos", t("Flujos", "Flows"), t(
         "Quiénes pierden y quiénes encuentran empleo, siguiendo a las mismas personas de un trimestre a otro.",

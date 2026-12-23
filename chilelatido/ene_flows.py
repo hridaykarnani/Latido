@@ -9,8 +9,12 @@ the labor force), ``fact_cal`` the calibrated weight and ``edad`` the age (codeb
 2020 - 2026").
 
 Transition rates use the people aged 15 and over found in both quarters, weighted by the first quarter's factor:
-rate(i → j) = weight of those in state i who are in state j three months later / weight of those in state i. They are
-not adjusted for attrition, so their levels are approximate; their changes over time are the signal.
+rate(i → j) = weight of those in state i who are in state j three months later / weight of those in state i. About a
+third of the sample is not found again (dwellings rotate out, people move or do not answer), so the matched people
+need not have the population's mix of states. The ``_adj`` rates correct for that with a margin adjustment: the
+weighted 3×3 table of matched people is raked (iterative proportional fitting) until its rows add up to the first
+quarter's stocks and its columns to the second quarter's shares, both from the full samples. Flows adjusted this way
+reproduce the published employment and unemployment of both quarters; the unadjusted rates are kept for comparison.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from __future__ import annotations
 import io
 import re
 
+import numpy as np
 import pandas as pd
 
 from chilelatido.calendar import _fold
@@ -72,25 +77,55 @@ def stock_rates(frame: pd.DataFrame) -> dict:
             "employment_rate": employed / total * 100 if total else float("nan")}
 
 
+def rake(counts: np.ndarray, rows: np.ndarray, columns: np.ndarray, iterations: int = 500,
+         tolerance: float = 1e-10) -> np.ndarray:
+    """Iterative proportional fitting: scale ``counts`` until its row sums equal ``rows`` and its column sums equal
+    ``columns`` rescaled to the same total (the population can change between the two quarters; the adjustment keeps
+    the second quarter's shares). Cells that are zero stay zero."""
+    rows = np.asarray(rows, dtype=float)
+    columns = np.asarray(columns, dtype=float)
+    columns = columns * rows.sum() / columns.sum()
+    table = np.asarray(counts, dtype=float).copy()
+    for _ in range(iterations):
+        sums = table.sum(axis=1)
+        table *= np.divide(rows, sums, out=np.zeros_like(rows), where=sums > 0)[:, None]
+        sums = table.sum(axis=0)
+        table *= np.divide(columns, sums, out=np.zeros_like(columns), where=sums > 0)[None, :]
+        if np.allclose(table.sum(axis=1), rows, rtol=tolerance, atol=0):
+            break
+    return table
+
+
 def transitions(before: pd.DataFrame, after: pd.DataFrame, sex: int | None = None) -> dict:
     """Weighted transition rates between employment (E), unemployment (U) and inactivity (N), %, for the people aged
-    15 and over in ``before`` found again in ``after`` (only men, 1, or women, 2, with ``sex``); plus the weighted share
-    of them that was found."""
-    first = before[(before["edad"] >= 15) & before["activ"].isin(STATES)].drop_duplicates("idrph")
-    if sex is not None:
-        first = first[first["sexo"] == sex] if "sexo" in first else first.iloc[0:0]
-    second = after[after["activ"].isin(STATES)].drop_duplicates("idrph")[["idrph", "activ"]]
-    matched = first.merge(second, on="idrph", suffixes=("", "_after"))
+    15 and over in ``before`` found again in ``after`` (only men, 1, or women, 2, with ``sex``); the same rates after
+    the margin adjustment (keys ending in ``_adj``); and the weighted share of the first quarter's people that was
+    found."""
+    def people(frame):
+        frame = frame[(frame["edad"] >= 15) & frame["activ"].isin(STATES)].drop_duplicates("idrph")
+        if sex is not None:
+            frame = frame[frame["sexo"] == sex] if "sexo" in frame else frame.iloc[0:0]
+        return frame
+
+    first, second = people(before), people(after)
+    matched = first.merge(after[after["activ"].isin(STATES)].drop_duplicates("idrph")[["idrph", "activ"]],
+                          on="idrph", suffixes=("", "_after"))
     out = {"matched_share": float(matched["fact_cal"].sum() / first["fact_cal"].sum() * 100) if len(first) else float("nan"),
            "people_matched": int(len(matched))}
-    for i, a in STATES.items():
-        start = matched[matched["activ"] == i]
-        total = float(start["fact_cal"].sum())
-        for j, b in STATES.items():
+    codes = list(STATES)
+    counts = (matched.pivot_table(index="activ", columns="activ_after", values="fact_cal", aggfunc="sum")
+              .reindex(index=codes, columns=codes).fillna(0.0).to_numpy())
+    rows = first.groupby("activ")["fact_cal"].sum().reindex(codes).fillna(0.0).to_numpy()
+    columns = second.groupby("activ")["fact_cal"].sum().reindex(codes).fillna(0.0).to_numpy()
+    adjusted = rake(counts, rows, columns) if counts.sum() and columns.sum() else np.full((3, 3), np.nan)
+    for x, (i, a) in enumerate(STATES.items()):
+        for y, (j, b) in enumerate(STATES.items()):
             if i == j:
                 continue
-            moved = float(start.loc[start["activ_after"] == j, "fact_cal"].sum())
-            out[f"{a.lower()}_to_{b.lower()}"] = moved / total * 100 if total else float("nan")
+            key = f"{a.lower()}_to_{b.lower()}"
+            total = counts[x].sum()
+            out[key] = float(counts[x, y] / total * 100) if total else float("nan")
+            out[key + "_adj"] = float(adjusted[x, y] / rows[x] * 100) if rows[x] else float("nan")
     return out
 
 

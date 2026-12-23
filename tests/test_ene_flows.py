@@ -72,3 +72,51 @@ def test_transitions_by_sex():
     before = read_ene_csv(b"idrph;edad;activ;fact_cal;sexo\nw1;30;2;1;2\nw2;30;2;1;2\nm1;30;2;1;1\n")  # synthetic
     after = read_ene_csv(b"idrph;edad;activ;fact_cal;sexo\nw1;30;1;1;2\nw2;30;2;1;2\nm1;30;2;1;1\n")
     assert transitions(before, after, sex=2)["u_to_e"] == 50.0 and transitions(before, after, sex=1)["u_to_e"] == 0.0
+
+
+def test_rake_matches_both_margins():
+    import numpy as np
+
+    from chilelatido.ene_flows import rake
+
+    counts = np.array([[90.0, 3.0, 7.0], [30.0, 50.0, 0.0], [8.0, 4.0, 88.0]])  # synthetic
+    rows, columns = np.array([100.0, 10.0, 90.0]), np.array([210.0, 20.0, 170.0])  # columns: a population twice as large
+    table = rake(counts, rows, columns)
+    assert np.allclose(table.sum(axis=1), rows) and np.allclose(table.sum(axis=0), columns / 2)
+    assert table[1, 2] == 0.0  # an empty cell stays empty
+
+
+def test_margin_adjustment_reproduces_the_second_quarter():
+    import numpy as np
+
+    # Synthetic: ten employed and four unemployed; two of the unemployed are not found again, which leaves the matched
+    # sample with too few unemployed. The second quarter (full sample) has nine employed and five unemployed.
+    rows = [[f"e{k}", 30, 1, 1] for k in range(10)] + [[f"u{k}", 30, 2, 1] for k in range(4)]
+    before = read_ene_csv(synthetic_csv([[2026, 6] + r for r in rows]))
+    later = ([[f"e{k}", 30, 1 if k < 8 else 2, 1] for k in range(10)] + [["u0", 30, 1, 1], ["u1", 30, 2, 1]]
+             + [["x0", 30, 2, 1], ["x1", 30, 2, 1]])  # x0 and x1 are new to the sample
+    after = read_ene_csv(synthetic_csv([[2026, 9] + r for r in later]))
+    out = transitions(before, after)
+    assert out["e_to_u"] == 20.0 and out["u_to_e"] == 50.0  # raw: 2 of 10 employed, 1 of 2 matched unemployed
+    first = np.array([10.0, 4.0])
+    stay_e = 100 - out["e_to_u_adj"] - out["e_to_n_adj"]
+    implied_u = first[0] * out["e_to_u_adj"] + first[1] * (100 - out["u_to_e_adj"] - out["u_to_n_adj"])
+    implied_e = first[0] * stay_e + first[1] * out["u_to_e_adj"]
+    assert round(implied_u / (implied_u + implied_e) * 100, 6) == round(5 / 14 * 100, 6)  # the second quarter's rate
+
+
+def test_flows_section_prefers_adjusted_rates(tmp_path):
+    from chilelatido.site.data import Data
+    from chilelatido.site.fmt import EN, F
+    from chilelatido.site.labor_panels import flows_section
+
+    ine = tmp_path / "ine"
+    ine.mkdir()
+    base = {"month": "2026-10-01", "from_month": "2026-07-01", "e_to_u": 2.6, "e_to_n": 4.4, "u_to_e": 35.0,
+            "u_to_n": 21.0, "n_to_e": 4.5, "n_to_u": 3.5, "matched_share": 69.0, "people_matched": 49000}
+    adjusted = {f"{k}_adj": v + 1 for k, v in base.items() if "_to_" in k}  # synthetic
+    pd.DataFrame([base | adjusted]).to_csv(ine / "ene_flows.csv", index=False)
+    (tmp_path / "series").mkdir()
+    panel = flows_section(Data(tmp_path / "series"), F(EN)).panels[0]
+    assert panel.reading.startswith("Between May–Jul 2026 and Aug–Oct 2026, 3.6% of the employed became unemployed")
+    assert "margin-adjusted" in panel.footnote
