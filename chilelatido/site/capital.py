@@ -38,22 +38,23 @@ def flows_panel(d: Data, f: F) -> Panel | None:
         return None
     fdi, portfolio, pensions = (float(sums[k].get(when, float("nan"))) for k, *_ in FLOWS)
     month = f.period(when, "MONTHLY")
-    buy_es, buy_en = ("compraron", "bought") if portfolio >= 0 else ("vendieron", "sold")
-    put_es, put_en = (("invirtieron", "put") if pensions >= 0 else ("repatriaron", "brought home"))
-    where_es, where_en = ("en el exterior", "abroad") if pensions >= 0 else ("desde el exterior", "from abroad")
+    buy_es, buy_en = ("compraron", "purchases") if portfolio >= 0 else ("vendieron", "sales")
+    put_es, put_en = ("invirtieron", "purchases") if pensions >= 0 else ("vendieron", "sales")
+    of_es = "en" if pensions >= 0 else "de sus"
     reading_es = (f"En los 12 meses a {month}, la inversión extranjera directa en Chile sumó {money(f, fdi)}. Los no "
-                  f"residentes {buy_es} en neto {money(f, abs(portfolio))} en acciones y bonos chilenos, y los fondos de "
-                  f"pensiones {put_es} en neto {money(f, abs(pensions))} {where_es} en acciones y bonos.")
+                  f"residentes {buy_es} {money(f, abs(portfolio)).replace(' millones', ' millones netos')} "
+                  f"de acciones y bonos chilenos, y los fondos de pensiones {put_es} "
+                  f"{money(f, abs(pensions)).replace(' millones', ' millones netos')} {of_es} acciones y bonos del exterior.")
     reading_en = (f"In the 12 months to {month}, foreign direct investment in Chile came to {money(f, fdi)}. Non-residents "
-                  f"net {buy_en} {money(f, abs(portfolio))} of Chilean shares and bonds, and pension funds net {put_en} "
-                  f"{money(f, abs(pensions))} {where_en} in shares and bonds.")
+                  f"made net {buy_en} of {money(f, abs(portfolio))} of Chilean shares and bonds, and pension funds made net "
+                  f"{put_en} of {money(f, abs(pensions))} of foreign shares and bonds.")
     reserves = sums.get("fa_reserves")
     if reserves is not None and when in reserves.index and _ok(reserves[when]):
         r = float(reserves[when])
-        reading_es += (f" Las transacciones de reservas internacionales del Banco Central sumaron {money(f, r)}"
-                       if r >= 0 else f" Las reservas internacionales del Banco Central bajaron en {money(f, -r)} por transacciones") + "."
-        reading_en += (f" The Banco Central's reserve transactions added {money(f, r)}" if r >= 0 else
-                       f" The Banco Central's reserves fell by {money(f, -r)} through transactions") + "."
+        reading_es += (f" Las reservas internacionales del Banco Central {'aumentaron' if r >= 0 else 'bajaron'} en "
+                       f"{money(f, abs(r))} por transacciones.")
+        reading_en += (f" The Banco Central's reserves {'rose' if r >= 0 else 'fell'} by {money(f, abs(r))} through "
+                       f"transactions.")
     lines = [(t(es, en), billions(sums[key]), slot) for key, es, en, slot in FLOWS]
     return Panel(
         t("Inversión extranjera y de cartera", "Foreign and portfolio investment"),

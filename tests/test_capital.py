@@ -33,18 +33,18 @@ def test_readings_follow_the_signs(tmp_path):
     flows, position = section.panels
     assert flows.reading == (
         "En los 12 meses a sept 2026, la inversión extranjera directa en Chile sumó US$ 12.000 millones. Los no residentes "
-        "vendieron en neto US$ 1.200 millones en acciones y bonos chilenos, y los fondos de pensiones invirtieron en neto "
-        "US$ 3.000 millones en el exterior en acciones y bonos. Las reservas internacionales del Banco Central bajaron en "
-        "US$ 600 millones por transacciones.")
+        "vendieron US$ 1.200 millones netos de acciones y bonos chilenos, y los fondos de pensiones invirtieron "
+        "US$ 3.000 millones netos en acciones y bonos del exterior. Las reservas internacionales del Banco Central bajaron "
+        "en US$ 600 millones por transacciones.")
     assert position.reading == (
         "Al 3er trim. 2026, los pasivos de Chile con el exterior superaban a sus activos en 15,5% del PIB (posición neta de "
         "−15,5%, frente a −20,0% un año antes). Los fondos de pensiones tenían US$ 90.000 millones en el exterior y el Banco "
         "Central, US$ 45.000 millones en reservas internacionales.")
     write_flows(tmp_path / "other", portfolio=50.0, pensions=-10.0, reserves=5.0)
     english = capital_section(Data(tmp_path / "other"), F(EN)).panels[0].reading
-    assert "Non-residents net bought US$600 million" in english
-    assert "pension funds net brought home US$120 million from abroad" in english
-    assert english.endswith("The Banco Central's reserve transactions added US$60 million.")
+    assert "Non-residents made net purchases of US$600 million of Chilean shares and bonds" in english
+    assert "pension funds made net sales of US$120 million of foreign shares and bonds" in english
+    assert english.endswith("The Banco Central's reserves rose by US$60 million through transactions.")
 
 
 def test_rows_and_missing_data(tmp_path):
