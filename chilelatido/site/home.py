@@ -796,7 +796,7 @@ RELEASE_PAGES = {
     "comercio exterior semanal": "comercio", "comercio exterior -": "comercio", "balanza de pagos": "comercio",
     "cuenta financiera y deuda externa": "comercio",
     "pib regional trimestral": "actividad", "cuentas nacionales por sector institucional": "actividad",
-    "compraventas por actividad economica": "actividad",
+    "compraventas por actividad economica": "actividad", "permisos de edificacion autorizada": "actividad",
 }
 
 

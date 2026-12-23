@@ -326,6 +326,97 @@ def home_sales_panel(d: Data, f: F) -> Panel | None:
     )
 
 
+PERMIT_AREAS = [  # registry key, name (es, en), color slot
+    ("permits_area_housing", ("Vivienda", "Housing"), 1),
+    ("permits_area_industry", ("Industria, comercio y finanzas", "Industry, commerce and finance"), 2),
+    ("permits_area_services", ("Servicios", "Services"), 3),
+]
+
+
+def twelve_month_sum(s: pd.Series | None) -> pd.Series:
+    """Rolling 12-month sums of a monthly flow, only where all 12 months are present."""
+    if s is None or s.empty:
+        return pd.Series(dtype=float)
+    s = s.sort_index().asfreq("MS")
+    return s.rolling(12, min_periods=12).sum().dropna()
+
+
+def year_to_date(s: pd.Series | None, when: pd.Timestamp) -> tuple[float, float] | None:
+    """Sums from January to ``when``'s month this year and over the same months a year earlier (None if any is missing)."""
+    if s is None:
+        return None
+    this = s[(s.index.year == when.year) & (s.index.month <= when.month)]
+    before = s[(s.index.year == when.year - 1) & (s.index.month <= when.month)]
+    if len(this) != when.month or len(before) != when.month:
+        return None
+    return float(this.sum()), float(before.sum())
+
+
+def permits_panel(d: Data, f: F) -> Panel | None:
+    """Building permits (INE): dwellings and floor area authorized in new works, year to date and as 12-month sums."""
+    t = f.t
+    raw = d("permits_dwellings")
+    dwellings = twelve_month_sum(raw)
+    if len(dwellings) < 24:
+        return None
+    when, now = dwellings.index[-1], float(dwellings.iloc[-1])
+    ytd = year_to_date(raw, when)
+    if ytd is None:
+        return None
+    month = f.month_name(when)
+    if when.month == 1:
+        span_es, span_en = f"enero de {when.year}", f"January {when.year}"
+        prev_es, prev_en = f"de enero de {when.year - 1}", f"January {when.year - 1}"
+    else:
+        span_es, span_en = f"enero–{month} de {when.year}", f"January–{month} {when.year}"
+        prev_es, prev_en = f"del mismo período de {when.year - 1}", f"the same months of {when.year - 1}"
+    change = (ytd[0] / ytd[1] - 1) * 100
+    before = dwellings[(dwellings.index.month == 12) & (dwellings.index.year >= 2015) & (dwellings.index.year <= 2019)]
+    avg_es = avg_en = ""
+    if len(before) == 5:
+        avg = float(before.mean())
+        avg_es = f", frente a un promedio de {f.num(avg / 1000, 0)} mil al año entre 2015 y 2019"
+        avg_en = f", against an average of {f.num(avg / 1000, 0)} thousand a year from 2015 to 2019"
+    area = year_to_date(d("permits_area_total"), when)
+    area_es = area_en = ""
+    if area is not None:
+        a_change = (area[0] / area[1] - 1) * 100
+        area_es = (f" La superficie autorizada en obras nuevas (vivienda y otros destinos) sumó {f.num(area[0] / 1e6, 1)} "
+                   f"millones de m², {f.pct(a_change, 1, signed=True)}.")
+        area_en = (f" Floor area authorized in new works (housing and other uses) came to {f.num(area[0] / 1e6, 1)} "
+                   f"million m², {f.pct(a_change, 1, signed=True)}.")
+    reading_es = (f"En {span_es} se autorizaron {f.num(ytd[0] / 1000, 1)} mil viviendas en obras nuevas, "
+                  f"{f.pct(change, 1, signed=True)} respecto {prev_es}. En los últimos 12 meses fueron "
+                  f"{f.num(now / 1000, 1)} mil{avg_es}.{area_es}")
+    reading_en = (f"In {span_en}, {f.num(ytd[0] / 1000, 1)} thousand dwellings were authorized in new works, "
+                  f"{f.pct(change, 1, signed=True)} from {prev_en}. Over the last 12 months there were "
+                  f"{f.num(now / 1000, 1)} thousand{avg_en}.{area_en}")
+    areas = [(t(*names), twelve_month_sum(d(key)) / 1e6, slot) for key, names, slot in PERMIT_AREAS]
+    areas = [a for a in areas if not a[1].empty]
+    charts = [chart(f, "chart-permits-dwellings", t("Viviendas autorizadas en obras nuevas, suma de 12 meses (miles)",
+                                                    "Dwellings authorized in new works, 12-month sum (thousands)"),
+                    [(t("Viviendas autorizadas", "Dwellings authorized"), dwellings / 1000, 1)], since="2010-01-01",
+                    unit="", decimals=1, rows=24)]
+    if areas:
+        charts.append(chart(f, "chart-permits-area", t("Superficie autorizada en obras nuevas por destino, suma de 12 "
+                                                       "meses (millones de m²)", "Floor area authorized in new works by "
+                                                       "use, 12-month sum (million m²)"),
+                            areas, since="2010-01-01", unit="", decimals=2, rows=24))
+    return Panel(
+        t("Permisos de edificación", "Building permits"),
+        t(reading_es, reading_en),
+        charts,
+        t("Permisos de edificación que otorgan las direcciones de obras municipales, compilados por el INE: obras nuevas, "
+          "sin ampliaciones (la superficie que destaca el boletín del INE las incluye), total país. Un permiso no es un "
+          "inicio de obra: muchas parten meses después y algunas nunca. Sumas de 12 meses, porque las cifras mensuales son "
+          "estacionales y saltan con permisos grandes.",
+          "Building permits granted by the municipal works offices, compiled by INE: new works, without extensions (the "
+          "floor area INE's bulletin leads with includes them), nationwide. A permit is not a construction start: many "
+          "begin months later and some never do. 12-month sums, because the monthly figures are seasonal and jump with "
+          "large permits."),
+    )
+
+
 GDP_REGIONS = [  # Banco Central region code, name (north to south)
     ("15", "Arica y Parinacota"), ("01", "Tarapacá"), ("02", "Antofagasta"), ("03", "Atacama"), ("04", "Coquimbo"),
     ("05", "Valparaíso"), ("13", "Metropolitana"), ("06", "O'Higgins"), ("07", "Maule"), ("16", "Ñuble"),

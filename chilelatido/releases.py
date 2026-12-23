@@ -53,6 +53,7 @@ BANK_LENDING_SURVEY = Rule("encuesta de credito bancario")
 REGIONAL_ACCOUNTS = Rule("pib regional trimestral")
 SECTOR_ACCOUNTS = Rule("cuentas nacionales por sector institucional")
 INVOICES = Rule("compraventas por actividad economica", "after", 1)
+PERMITS = Rule("permisos de edificacion autorizada")
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -108,6 +109,8 @@ RULES.update({key: CPI for key in [
     *(f"cpi_div{n:02d}" for n in range(1, 14)), *(f"cpi_w{n:02d}" for n in range(1, 14)),
 ]})
 RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utilities", "ppi_agriculture"]})
+RULES.update({key: PERMITS for key in ["permits_dwellings", "permits_area_total", "permits_area_housing",
+                                       "permits_area_industry", "permits_area_services"]})
 RULES.update({key: CPI for key in ["cpi_tradables", "cpi_nontradables"]})
 RULES.update({key: WAGES for key in ["labor_cost_icl"] + [f"wages_{s}" for s in (
     "accommodation", "real_estate", "public_administration", "education", "health", "arts", "mining", "manufacturing",

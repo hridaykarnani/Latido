@@ -596,6 +596,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "(employed / (1 − rate)), 2019 = 100. Dividing by the labor force rather than by the unemployed keeps the two axes "
               "independent, as in the vacancy and unemployment curve. The path is split into 2017–2019, 2020–2021 and since "
               "2022; each part starts where the one before ends."),
+            t("Permisos de edificación: viviendas y superficie autorizadas en obras nuevas, sin ampliaciones, según las "
+              "estadísticas de edificación del INE (que el Banco Central republica). La lectura compara enero hasta el último "
+              "mes con los mismos meses del año anterior, como el boletín del INE; el gráfico usa sumas de 12 meses. "
+              "Algunos diciembres concentran muchos permisos (más de 24 mil viviendas en 2015, 2022 y 2024, frente a unas "
+              "10 mil en un mes típico), así que las sumas de 12 meses saltan cuando entra o sale uno de ellos.",
+              "Building permits: dwellings and floor area authorized in new works, without extensions, from INE's building "
+              "statistics (republished by the Banco Central). The reading compares January through the latest month with the "
+              "same months a year earlier, as INE's bulletin does; the chart uses 12-month sums. Some Decembers bunch many "
+              "permits (more than 24 thousand dwellings in 2015, 2022 and 2024, against about 10 thousand in a typical "
+              "month), so 12-month sums jump when one of them enters or leaves the window."),
             t("Subutilización e informalidad vienen de los cuadros estadísticos de la ENE en el sitio del INE (indicadores "
               "complementarios a la tasa de desocupación e informalidad laboral), que ChileLatido descarga cada mañana. Con DO "
               "desocupados, ID iniciadores disponibles, FT fuerza de trabajo, TPI ocupados a tiempo parcial involuntario y FTP "

@@ -33,6 +33,12 @@ ES = Lang("es", ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept",
           ("lun", "mar", "mié", "jue", "vie", "sáb", "dom"), ",", ".")
 EN = Lang("en", tuple(metrics.MONTHS), ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), ".", ",")
 QUARTERS_ES = {1: "1er", 2: "2º", 3: "3er", 4: "4º"}
+MONTHS_FULL = {
+    "es": ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+           "diciembre"),
+    "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+           "December"),
+}
 
 
 class F:
@@ -110,6 +116,10 @@ class F:
 
     def day(self, when) -> str:
         return self.period(when, "DAILY")
+
+    def month_name(self, when) -> str:
+        """The month's full name: 'octubre', 'October'."""
+        return MONTHS_FULL[self.lang.code][when.month - 1]
 
     def short_day(self, when) -> str:
         """'7 dic' ('Dec 7') in the current year, '7 dic 2025' otherwise."""
