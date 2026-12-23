@@ -21,7 +21,8 @@ CURRENCIES = [  # key (units per US dollar), Spanish, English
     ("fx_eur", "euro", "euro"),
     ("fx_cny", "yuan", "yuan"),
 ]
-REGION = ["usd_observed", "fx_pen", "fx_cop", "fx_mxn", "fx_brl"]
+REGION = ["usd_observed", "fx_pen", "fx_cop", "fx_mxn", "fx_brl"]  # ranked in the reading
+CHARTED = ["usd_observed", "fx_pen", "fx_cop", "fx_mxn"]  # the Pacific Alliance, as on the page's other charts
 
 
 def change_12m(per_dollar: pd.Series, when: pd.Timestamp) -> float:
@@ -66,17 +67,17 @@ def currencies_section(d: Data, f: F) -> Section | None:
 
     # Value in dollars, indexed to 100 on the first day all the region's currencies share in the last two years.
     start = when - pd.DateOffset(years=2)
-    values = pd.concat({k: 1 / quotes[k].loc[start:when] for k in REGION}, axis=1).dropna()
+    values = pd.concat({k: 1 / quotes[k].loc[start:when] for k in CHARTED}, axis=1).dropna()
     if values.empty:
         return None
     base = values.index[0]
     index = values / values.iloc[0] * 100
     lines = [(t(names[k][0][0].upper() + names[k][0][1:], names[k][1][0].upper() + names[k][1][1:]), index[k], i + 1)
-             for i, k in enumerate(REGION)]
+             for i, k in enumerate(CHARTED)]
     items = [(t(names[k][0][0].upper() + names[k][0][1:], names[k][1][0].upper() + names[k][1][1:]), changes[k], day,
               k == "usd_observed") for k, *_ in CURRENCIES if k in quotes]
     panel = Panel(
-        t("El peso y las monedas de la región", "The peso and the region's currencies"),
+        t("El peso y las monedas de la Alianza del Pacífico", "The peso and the Pacific Alliance's currencies"),
         t(reading_es, reading_en),
         [chart(f, "chart-currencies", t(f"Valor en dólares, índice ({f.day(base)} = 100)",
                                         f"Value in dollars, index ({f.day(base)} = 100)"),
