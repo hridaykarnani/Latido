@@ -120,3 +120,94 @@ def tightness_panel(d: Data, f: F) -> Panel | None:
           "average) over the seasonally adjusted number of unemployed (employed times the unemployment rate). Higher means a "
           "tighter labor market."),
     )
+
+
+REGIONS = [  # registry key, name (north to south)
+    ("unemp_r15", "Arica y Parinacota"), ("unemp_r01", "Tarapacá"), ("unemp_r02", "Antofagasta"), ("unemp_r03", "Atacama"),
+    ("unemp_r04", "Coquimbo"), ("unemp_r05", "Valparaíso"), ("unemp_r13", "Metropolitana"), ("unemp_r06", "O'Higgins"),
+    ("unemp_r07", "Maule"), ("unemp_r16", "Ñuble"), ("unemp_r08", "Biobío"), ("unemp_r09", "La Araucanía"),
+    ("unemp_r14", "Los Ríos"), ("unemp_r10", "Los Lagos"), ("unemp_r11", "Aysén"), ("unemp_r12", "Magallanes"),
+]
+
+
+def regions_section(d: Data, f: F) -> Section | None:
+    """Unemployment by region (INE's ENE, unadjusted rolling quarters)."""
+    t = f.t
+    rates = {key: d(key) for key, _ in REGIONS}
+    present = {k: s for k, s in rates.items() if s is not None and len(s) > 13}
+    if len(present) < 10:
+        return None
+    when = max(s.index[-1] for s in present.values())
+    period = f.rolling_quarter(when)
+    items, changes = [], {}
+    for key, name in REGIONS:
+        s = present.get(key)
+        if s is None or when not in s.index:
+            items.append((name, float("nan"), "", False))
+            continue
+        before = s.get(when - pd.DateOffset(months=12), float("nan"))
+        changes[name] = s[when] - before
+        items.append((name, float(s[when]), f"{f.pp(s[when] - before)} {t('en un año', 'in a year')}", key == "unemp_r13"))
+    national = d("unemployment_nsa")
+    nat = float(national.get(when, float("nan"))) if national is not None else float("nan")
+    valid = [(name, v) for name, v, *_ in items if _ok(v)]
+    hi, lo = max(valid, key=lambda x: x[1]), min(valid, key=lambda x: x[1])
+    rising = sum(1 for c in changes.values() if _ok(c) and c > 0)
+    table = bar_table(f, t(f"Tasa de desocupación por región, {period}, %", f"Unemployment rate by region, {period}, %"),
+                      items, signed=False, fmt=lambda v: f.pct(v),
+                      head=[t("Región", "Region"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
+                      note=t("Encuesta Nacional de Empleo del INE, trimestres móviles sin desestacionalizar; las cifras regionales "
+                             "tienen más error muestral que la nacional. En azul, la Región Metropolitana.",
+                             "INE's employment survey, unadjusted rolling quarters; regional figures carry more sampling error "
+                             "than the national one. In blue, the Metropolitan Region."))
+    lines = [(t("Nacional", "National"), national, 1)] + [
+        (name, present.get(key), i + 2) for i, (key, name) in enumerate([("unemp_r13", "Metropolitana"),
+                                                                         ("unemp_r05", "Valparaíso"),
+                                                                         ("unemp_r08", "Biobío")]) if present.get(key) is not None]
+    return Section("regiones", t("Regiones", "Regions"), t(
+        "La desocupación no es igual en todo el país.", "Unemployment is not the same across the country."), [Panel(
+        t("Desocupación por región", "Unemployment by region"),
+        t(f"En {period}, la desocupación fue más alta en {hi[0]} ({f.pct(hi[1])}) y más baja en {lo[0]} ({f.pct(lo[1])}), "
+          f"frente a {f.pct(nat)} en el país. Subió en un año en {rising} de las {len(changes)} regiones.",
+          f"In {period}, unemployment was highest in {hi[0]} ({f.pct(hi[1])}) and lowest in {lo[0]} ({f.pct(lo[1])}), against "
+          f"{f.pct(nat)} nationwide. It rose over the year in {rising} of the {len(changes)} regions."),
+        [chart(f, "chart-unemployment-regions", t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
+               lines, since="2018-01-01")],
+        t("Compárense meses iguales de años distintos: las tasas regionales no están desestacionalizadas.",
+          "Compare the same months of different years: regional rates are not seasonally adjusted."),
+    )], bars=[table])
+
+
+def house_price_panel(d: Data, f: F) -> Panel | None:
+    """House prices against wages: the Banco Central's house price index (IPV) over INE's nominal wage
+    index (IR, quarterly average), 2019 = 100, in the spirit of Econvitals' house prices to income."""
+    t = f.t
+    ipv, wages = d("ipv"), d("wages_ir")
+    if ipv is None or wages is None:
+        return None
+    w = wages.copy()
+    w.index = w.index.to_period("Q").to_timestamp()
+    w = w.groupby(level=0).mean()
+    p = ipv.copy()
+    p.index = p.index.to_period("Q").to_timestamp()
+    ratio = (p / w).dropna()
+    base = ratio[ratio.index.year == 2019]
+    if ratio.empty or base.empty:
+        return None
+    index = ratio / base.mean() * 100
+    when, value = last(index)
+    return Panel(
+        t("Vivienda frente a salarios", "Homes against wages"),
+        t(f"En el {f.period(when, 'QUARTERLY')}, el precio de la vivienda en relación con los salarios estaba en {f.num(value, 0)} "
+          f"(2019 = 100): {'más' if value > 100 else 'menos'} caro que en 2019 medido en salarios.",
+          f"In {f.period(when, 'QUARTERLY')}, house prices relative to wages stood at {f.num(value, 0)} (2019 = 100): "
+          f"{'more' if value > 100 else 'less'} expensive than in 2019 measured in wages."),
+        [chart(f, "chart-house-wages", t("Precio de la vivienda sobre salarios, índice 2019 = 100",
+                                         "House prices over wages, index 2019 = 100"),
+               [(t("Vivienda / salarios", "Homes / wages"), index, 1)], since="2012-01-01", xfmt="quarter",
+               frequency="QUARTERLY", unit="", decimals=0, refs=[{"name": "2019", "value": 100}])],
+        t("Índice de precios de vivienda del Banco Central dividido por el índice de remuneraciones del INE (promedio del "
+          "trimestre). Mide cuántos meses de salario cuesta una vivienda tipo, no el costo del crédito.",
+          "The Banco Central's house price index over INE's wage index (quarterly average). It measures how many months of "
+          "pay a typical home costs, not the cost of a mortgage."),
+    )

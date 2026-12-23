@@ -288,7 +288,14 @@ def activity_page(d: Data, f: F) -> Page:
         )]))
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Actividad", "Activity"), activity_rows(d, f))]))
-    from chilelatido.site.tracker_panels import sectors_section, tracker_section
+    from chilelatido.site.tracker_panels import house_price_panel, sectors_section, tracker_section
+
+    homes = house_price_panel(d, f)
+    if homes is not None:
+        for sec in sections:
+            if sec.id == "vivienda":
+                sec.panels.append(homes)
+                break
 
     ids = [sec.id for sec in sections]
     tracker = tracker_section(d, f)
@@ -445,8 +452,12 @@ def jobs_page(d: Data, f: F) -> Page:
         )]))
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), labor_rows(d, f))]))
-    from chilelatido.site.tracker_panels import tightness_panel
+    from chilelatido.site.tracker_panels import regions_section, tightness_panel
 
+    regions = regions_section(d, f)
+    if regions is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("datos") if "datos" in ids else len(sections), regions)
     tight = tightness_panel(d, f)
     if tight is not None:
         for sec in sections:
