@@ -1,0 +1,25 @@
+Excerpt, trimmed by hand, of page 7 of the Dirección del Trabajo's report for August 2026 (articles-129903_archivo_01.pdf), as pypdf's layout mode extracts it. The numbers are the report's own.
+--- page 7
+Análisis pormenorizado
+Cuadro 1: Número total de trabajadores                 involucrados en cartas totales,          por causal art. 161       inciso 1 y variación
+interanual de ambas. Desde 01             septiembre      2025 al 31 agosto 2026.
+           Periodo                       Cantidad de Trabajadores Involucrados                         Variación Porcentual Interanual
+                                         Cantidad            Cantidad Trabajadores con             Cantidad          Cantidad Trabajadores con
+   Año             Mes            Trabajadores Totales          Causal Art.161 inc. 1           Trabajadores            Causal Art.161 inc. 1
+                                                                                                    Totales
+             Septiembre                  185.644                        34.893                      11,9%                       20,1%
+ 2025        Octubre                     217.656                        43.287                       8,3%                       10,2%
+             Noviembre                   199.381                        38.144                       4,9%                        5,0%
+             Diciembre                   287.291                        45.304                      10,9%                        7,2%
+             Enero                       264.743                        42.657                      -7,2%                       -15,9%
+             Febrero                     214.330                        31.992                      -5,4%                        -3,6%
+             Marzo                       263.475                        45.676                       5,2%                        5,2%
+ 2026        Abril                       220.424                        42.457                      -3,6%                        -6,5%
+             Mayo                        204.112                        40.601                       1,2%                        0,6%
+             Junio                       216.171                        39.439                       4,2%                        -2,1%
+             Julio                       201.339                        39.328                      -4,7%                       -11,0%
+             Agosto                      188.555                        38.147                       1,6%                        -2,9%
+Fuente: Elaboración propia en base a registros administrativos de la Dirección del Trabajo.
+•    En   agosto    de  2026,  los  trabajadores  involucrados  en  cartas  de  aviso  totales  registraron  una  variación
+     interanual  de 1,6%.  En  el  caso  de  la  causal  ‘necesidades  de  la  empresa’  (art.  161  inciso  1),  la  variación
+     interanual fue de -2,9%.

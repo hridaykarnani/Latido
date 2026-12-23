@@ -24,6 +24,7 @@ fails if a script is missing here.
 | `pull_ine_cpi_products.py` | INE's CPI table by product and the inflation trend measures. |
 | `pull_ine_ene.py` | INE's ENE tables: underutilization, informality, sectors, hours and ages. |
 | `pull_ine_ene_flows.py` | Labor market flows from INE's ENE microdata (`data/ine/ene_flows.csv`). |
+| `pull_dt.py` | Termination notices (dismissal letters) from the Dirección del Trabajo's monthly reports. |
 | `pull_sp.py` | Formal jobs, unemployment-insurance claims and the extra-payments trigger (Superintendencia de Pensiones). |
 | `pull_cmf_ipsa.py` | The IPSA index fund's daily value from the CMF, for the daily IPSA estimate. |
 | `pull_ipsa.py` | The IPSA's official daily closes from the Santiago exchange's bulletins (licensed, not committed). |
