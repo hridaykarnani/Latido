@@ -104,6 +104,11 @@ RULES.update({key: CPI for key in [
     *(f"cpi_div{n:02d}" for n in range(1, 14)), *(f"cpi_w{n:02d}" for n in range(1, 14)),
 ]})
 RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utilities", "ppi_agriculture"]})
+RULES.update({key: CPI for key in ["cpi_tradables", "cpi_nontradables"]})
+RULES.update({key: WAGES for key in ["labor_cost_icl"] + [f"wages_{s}" for s in (
+    "accommodation", "real_estate", "public_administration", "education", "health", "arts", "mining", "manufacturing",
+    "electricity", "water", "information", "professional", "administrative", "construction", "commerce", "transport",
+    "finance")]})
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
 RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
