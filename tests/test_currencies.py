@@ -52,3 +52,13 @@ def test_reading_ranks_the_region(tmp_path):
 def test_missing_currencies(tmp_path):
     write_all(tmp_path / "series", {k: v for k, v in MOVES.items() if k != "fx_brl"})
     assert currencies_section(Data(tmp_path / "series"), F(ES)) is None
+
+
+def test_chart_refuses_a_fifth_color():
+    import pytest
+
+    from chilelatido.site.charts import chart
+
+    lines = [(str(i), pd.Series([1.0, 2.0], index=pd.to_datetime(["2026-01-01", "2026-02-01"])), i) for i in range(1, 6)]
+    with pytest.raises(ValueError, match="color slot 5"):
+        chart(F(ES), "chart-test", "Prueba", lines, since="2026-01-01")

@@ -90,6 +90,9 @@ def spec(f: F, **parts) -> dict:
     return {"lang": f.lang.code, **parts}
 
 
+SLOTS = (1, 2, 3, 4)  # the series colors defined in site/static/style.css
+
+
 def chart(
     f: F,
     cid: str,
@@ -116,6 +119,8 @@ def chart(
     series_spec, frames = [], {}
     for item in lines:
         name, data, slot = item[:3]
+        if slot not in SLOTS:  # site/static/style.css colors four series; a fifth line would be drawn invisible
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
         kind = item[3] if len(item) > 3 else "line"
         pts = steps(data, since) if kind == "step" else points(data, since)
         series_spec.append({"name": name, "slot": slot, "kind": kind, "points": pts})
