@@ -10,6 +10,7 @@ from markupsafe import Markup
 
 from chilelatido import metrics
 from chilelatido.calendar import _fold, read_calendar
+from chilelatido.ene_flows import with_adjusted
 from chilelatido.site.charts import Chart, chart, sparkline, spec, steps
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, EN, F, _ok, last
@@ -421,7 +422,7 @@ def q_labor(d: Data, f: F) -> Panel:
         )
     flows = d.ine("ene_flows")
     if flows is not None and not flows.empty:
-        latest = flows.sort_values("month").iloc[-1]
+        latest = with_adjusted(flows)[0].sort_values("month").iloc[-1]
         q0, q1 = f.rolling_quarter(pd.Timestamp(latest["from_month"])), f.rolling_quarter(pd.Timestamp(latest["month"]))
         reading += f.t(
             f" Siguiendo a las mismas personas, {f.pct(latest['u_to_e'], 0)} de los desocupados de {q0} tenía empleo en {q1}.",

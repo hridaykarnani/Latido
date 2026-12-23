@@ -129,6 +129,18 @@ def transitions(before: pd.DataFrame, after: pd.DataFrame, sex: int | None = Non
     return out
 
 
+def with_adjusted(table: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
+    """The flows table (data/ine/ene_flows.csv) with the margin-adjusted rates in place of the raw ones when every row
+    has them (format 3 of scripts/pull_ine_ene_flows.py), and whether it did. The site shows only this view."""
+    adjusted = all(f"{k}_adj" in table.columns and table[f"{k}_adj"].notna().all()
+                   for k in ("e_to_u", "e_to_n", "u_to_e", "n_to_e"))
+    if adjusted:
+        table = table.copy()
+        for column in [c for c in table.columns if c.endswith("_adj")]:
+            table[column[:-4]] = table[column]
+    return table, adjusted
+
+
 def pick_pairs(files: dict[tuple[int, int], str], quarters: int = 8) -> list[tuple[tuple[int, int], tuple[int, int]]]:
     """Pairs of databases three months apart: the latest one, and those ending in March, June, September and
     December (central months 2, 5, 8 and 11) for the last ``quarters`` quarters. Oldest first."""

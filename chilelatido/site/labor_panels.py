@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from chilelatido.ene_flows import with_adjusted
 from chilelatido.site.charts import chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok
@@ -518,12 +519,7 @@ def flows_section(d: Data, f: F) -> Section | None:
     if table is None or table.empty:
         return None
     table = table.assign(month=pd.to_datetime(table["month"]), from_month=pd.to_datetime(table["from_month"])).sort_values("month")
-    # Margin-adjusted rates when the data have them (scripts/pull_ine_ene_flows.py, format 3), else the raw ones.
-    adjusted = all(f"{k}_adj" in table.columns and table[f"{k}_adj"].notna().all()
-                   for k in ("e_to_u", "e_to_n", "u_to_e", "n_to_e"))
-    if adjusted:
-        for column in [c for c in table.columns if c.endswith("_adj")]:
-            table[column[:-4]] = table[column]
+    table, adjusted = with_adjusted(table)  # margin-adjusted rates when the data have them, else the raw ones
     latest = table.iloc[-1]
     q0, q1 = f.rolling_quarter(latest["from_month"]), f.rolling_quarter(latest["month"])
     # The comparison with a year earlier uses the latest pair that has one (the pairs ending in March, June,

@@ -12,6 +12,7 @@ from markupsafe import Markup
 
 from chilelatido.calendar import MONTHS as MONTHS_ES
 from chilelatido.calendar import read_calendar
+from chilelatido.ene_flows import with_adjusted
 from chilelatido.site.data import ROOT, Data
 from chilelatido.site.fmt import EN, ES, SITE, F
 from chilelatido.site.home import (Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, recent_releases,
@@ -384,7 +385,7 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
     flows = d.ine("ene_flows") if d is not None else None
-    flows_adjusted = flows is not None and "e_to_u_adj" in flows.columns and flows["e_to_u_adj"].notna().all()
+    flows_adjusted = flows is not None and not flows.empty and with_adjusted(flows)[1]
     topics = [
         Topic("fuentes", t("Fuentes", "Sources"), [
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
