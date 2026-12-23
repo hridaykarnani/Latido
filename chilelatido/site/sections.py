@@ -1321,9 +1321,13 @@ def international_page(d: Data, f: F) -> Page:
                 sec.panels.insert(0, panel)
                 sec.bars.append(table)
                 break
+    from chilelatido.site.currencies import currencies_section  # imports this module
+    currencies = currencies_section(d, f)
+    if currencies is not None:
+        sections.append(currencies)
     return Page("internacional", t("Internacional", "International"), t(
-        "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación y tasas.",
-        "Chile against its neighbors and the large economies: growth, inflation and rates."), sections)
+        "Chile frente a sus vecinos y las grandes economías: crecimiento, inflación, tasas y monedas.",
+        "Chile against its neighbors and the large economies: growth, inflation, rates and currencies."), sections)
 
 
 def peer_rates_panel(d: Data, f: F, names: dict):
