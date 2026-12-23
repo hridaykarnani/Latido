@@ -6,7 +6,8 @@ A running read on the Chilean economy, modeled on Jason Furman's Econvitals. The
 
 1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE twice a day (09:17 and 21:17 in Santiago in summer), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
 2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
-3. **Publish.** When data change, the `site` workflow rebuilds the front page (`scripts/build_site.py`) and publishes it with GitHub Pages.
+3. **Publish.** When data change, the `site` workflow rebuilds the front page (`scripts/build_site.py`) and publishes it with GitHub Pages. The page is in Spanish by default, with a button for English (`#en` links straight to it).
+4. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar and INE's agenda. On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`.
 
 The front page shows a curated set: twelve tiles, the four questions and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
 
@@ -21,7 +22,7 @@ The front page shows a curated set: twelve tiles, the four questions and short t
 
 ## Running things by hand
 
-- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token) or `catalog` (rebuild `registry/bde_catalog.csv`).
+- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
 - Actions > site > Run workflow: rebuild and publish the page.
 - Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
 
@@ -64,11 +65,14 @@ The front page shows a curated set: twelve tiles, the four questions and short t
 
 ```text
 chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
-                    tidy.py (data/series files), metrics.py (growth rates, labels), site.py (front page)
-scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_site, check_no_secrets
+                    tidy.py (data/series files), metrics.py (growth rates, labels), site.py (front page),
+                    calendar.py (release calendar), ine.py (INE listings, CPI microdata), web.py (official pages)
+scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
+                    pull_ine_cpi, build_site, inspect_source, gh_notice, check_no_secrets
 site/               templates/index.html.j2, static/style.css, static/charts.js
-registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table)
+registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv
 data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
+data/ine/           cpi_price_changes.csv and the source record of the microdata it came from
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
 .github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
 tests/              offline tests and synthetic fixtures
