@@ -33,7 +33,7 @@ OUT = ROOT / "data" / "ine" / "ene_flows.csv"
 STATE = ROOT / "data" / "ine" / "ene_flows_source.json"
 
 
-def csv_files(session: requests.Session, years: int = 3) -> dict[tuple[int, int], str]:
+def csv_files(session: requests.Session, years: int = 4) -> dict[tuple[int, int], str]:
     """(year, central month) -> CSV address, for the most recent ``years`` year folders."""
     folders = list_folder(ENE_PAGE, DATABASES_FOLDER, session)["folder"]
     by_year = sorted(((int(f["Titulo"].strip()), f["Id"]) for f in folders if f.get("Titulo", "").strip().isdigit()),
@@ -52,7 +52,7 @@ def csv_files(session: requests.Session, years: int = 3) -> dict[tuple[int, int]
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--quarters", type=int, default=8)
+    parser.add_argument("--quarters", type=int, default=12)
     args = parser.parse_args(argv)
     session = requests.Session()
     files = csv_files(session)
