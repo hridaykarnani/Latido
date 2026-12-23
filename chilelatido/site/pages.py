@@ -164,11 +164,14 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
                              "Figures on this site released in the last three weeks, as the tables' Released column dates them."),
         "coming_note": f.t("Las publicaciones de los próximos 14 días que actualizan cifras de este sitio, del calendario estadístico "
-                           "del Banco Central y del INE (hora de Santiago cuando la fuente la informa). El calendario completo "
-                           "incluye además las demás publicaciones de ambas instituciones.",
+                           "del Banco Central y del INE (hora de Santiago cuando la fuente la informa). «Esperado» es la mediana "
+                           "de la encuesta del Banco Central que pregunta por esa cifra: la de Expectativas Económicas (EEE) "
+                           "para el Imacec y la de Operadores Financieros (EOF) para el IPC. El calendario completo incluye "
+                           "además las demás publicaciones de ambas instituciones.",
                            "Releases in the next 14 days that update numbers on this site, from the Banco Central's and INE's "
-                           "calendars (Santiago time where the source gives it). The full calendar also lists both institutions' "
-                           "other releases."),
+                           "calendars (Santiago time where the source gives it). \"Expected\" is the median of the Banco "
+                           "Central survey that asks about that figure: the economists' survey (EEE) for the IMACEC and the "
+                           "traders' survey (EOF) for the CPI. The full calendar also lists both institutions' other releases."),
         "on_site": f.t("en el sitio", "on this site"),
         "only_site": f.t("Ver solo las que usa este sitio", "Show only those this site uses"),
         "show_all": f.t("Ver todas", "Show all"),
@@ -177,6 +180,7 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
                          "Subscribe to the releases that update the site (.ics, for Google, Apple or Outlook)"),
         "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
         "compass": f.t("Actividad e inflación", "Activity and inflation"),
+        "expected": f.t("Esperado", "Expected"),
         "latest": f.t("Últimos datos", "Latest readings"),
         "data_table": f.t("Tabla de datos", "Data table"),
         "th": [f.t("Indicador", "Indicator"), f.t("Último", "Latest"), f.t("Período", "Period"), f.t("Cambio", "Change"),
@@ -216,8 +220,8 @@ def ine_missing_years(calendar_path: Path, today, days: int) -> list[int]:
     return [y for y in years if str(y) not in have]
 
 
-def calendar_page(calendar_path: Path, today, f: F, days: int = 60) -> CalendarPage:
-    items = upcoming(calendar_path, today, f, days=days, limit=None, key_only=False)
+def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | None = None) -> CalendarPage:
+    items = upcoming(calendar_path, today, f, days=days, limit=None, key_only=False, d=d)
     months: list[CalendarMonth] = []
     for item in items:
         when = pd.Timestamp(item.date)
@@ -1003,7 +1007,7 @@ def build(
     sections = {code: section_pages(d, f) for code, f in fs.items()}
     from chilelatido.site.composite import compass_panel
 
-    homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f),
+    homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f, d=d),
                         [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
                         recent_releases(d, f, pd.Timestamp(now.date())),
                         [p for p in [compass_panel(d, f)] if p is not None]) for code, f in fs.items()}
@@ -1052,7 +1056,7 @@ def build(
     for i, page in enumerate(sections["es"]):
         write(page.slug, "section.html.j2", versions(page.slug, lambda code, f, i=i: sections[code][i]),
               f"{page.title} · ChileLatido", page.intro)
-    write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f)),
+    write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f, d=d)),
           "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
     from chilelatido.site.ics import calendar_ics
 

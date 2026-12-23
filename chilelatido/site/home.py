@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -796,6 +798,7 @@ class Upcoming:
     key: bool = True
     date: str = ""
     page: str = ""  # the page of this site whose numbers the release updates
+    expect: str = ""  # the Banco Central's survey median for it, when a survey asks (survey_expectation)
 
 
 # Which page each release pattern (chilelatido.releases.RULES) updates, so calendar entries can link to it.
@@ -876,9 +879,52 @@ def is_key(release: str) -> bool:
     return any(pattern in name for pattern in site_release_patterns())
 
 
-def upcoming(calendar_path: str | Path, today, f: F | None = None, days: int = 14, limit: int | None = 8,
-             key_only: bool = True) -> list[Upcoming]:
-    """Releases in the next ``days`` days from the release calendar. Release names stay in Spanish."""
+def survey_expectation(d: Data | None, release: str, f: F) -> str:
+    """What the Banco Central's surveys expect for a release, or "": the IMACEC's 12-month change from the economists'
+    survey (EEE) of the month after the reference month, which asks about it, and the CPI's monthly change from the
+    last financial traders' survey (EOF) taken in the reference month, which asks about the month it is taken in (as in
+    chilelatido.surprises)."""
+    from chilelatido.calendar import MONTHS
+
+    if d is None:
+        return ""
+    name = _fold(release)
+    found = re.search(r"(" + "|".join(MONTHS) + r")\s+(\d{4})", name)
+    if not found:
+        return ""
+    month = pd.Timestamp(int(found.group(2)), MONTHS.index(found.group(1)) + 1, 1)
+    t = f.t
+    if name.startswith("imacec"):
+        eee, nonmining = d("eee_imacec"), d("eee_imacec_nonmining")
+        survey = month + pd.DateOffset(months=1)
+        value = eee.get(survey, float("nan")) if eee is not None else float("nan")
+        if not _ok(value):
+            return ""
+        other = nonmining.get(survey, float("nan")) if nonmining is not None else float("nan")
+        extra_es = f"; no minero {f.pct(other, 1, signed=True)}" if _ok(other) else ""
+        extra_en = f"; non-mining {f.pct(other, 1, signed=True)}" if _ok(other) else ""
+        survey_es, survey_en = f.lang.months[survey.month - 1], f.lang.months[survey.month - 1]
+        return t(f"EEE de {survey_es}: {f.pct(value, 1, signed=True)} en 12 meses{extra_es}",
+                 f"{survey_en} EEE: {f.pct(value, 1, signed=True)} over 12 months{extra_en}")
+    if "precios al consumidor" in name:
+        eof = d("eof_cpi")
+        if eof is None:
+            return ""
+        rounds = eof.dropna()
+        rounds = rounds[(rounds.index >= month) & (rounds.index < month + pd.DateOffset(months=1))]
+        if rounds.empty:
+            return ""
+        day = rounds.index[-1]
+        when = f"{day.day} {f.lang.months[day.month - 1]}" if f.es else f"{f.lang.months[day.month - 1]} {day.day}"
+        return t(f"EOF del {when}: {f.pct(float(rounds.iloc[-1]), 1, signed=True)} en el mes",
+                 f"{when} EOF: {f.pct(float(rounds.iloc[-1]), 1, signed=True)} in the month")
+    return ""
+
+
+def upcoming(calendar_path: str | Path, today, f: F | None = None, days: int = 14, limit: int | None = 10,
+             key_only: bool = True, d: Data | None = None) -> list[Upcoming]:
+    """Releases in the next ``days`` days from the release calendar. Release names stay in Spanish. With the data,
+    releases the Banco Central's surveys ask about carry the survey median (survey_expectation)."""
     f = f or F(EN)
     cal = read_calendar(calendar_path)
     if cal.empty:
@@ -891,11 +937,13 @@ def upcoming(calendar_path: str | Path, today, f: F | None = None, days: int = 1
     if limit is not None:
         picked = picked.head(limit)
     out = []
+    data = d
     for _, row in picked.iterrows():
-        d = pd.Timestamp(row["date"])
-        weekday, month = f.lang.days[d.weekday()], f.lang.months[d.month - 1]
-        label = f"{weekday} {d.day} {month}" if f.es else f"{weekday} {month} {d.day}"
+        when = pd.Timestamp(row["date"])
+        weekday, month = f.lang.days[when.weekday()], f.lang.months[when.month - 1]
+        label = f"{weekday} {when.day} {month}" if f.es else f"{weekday} {month} {when.day}"
         key = is_key(row["release"])
         out.append(Upcoming(label, row["time"], row["release"], row["source"], row["url"], row.get("category", ""),
-                            key, d.strftime("%Y-%m-%d"), release_page(row["release"]) if key else ""))
+                            key, when.strftime("%Y-%m-%d"), release_page(row["release"]) if key else "",
+                            survey_expectation(data, row["release"], f)))
     return out
