@@ -1,0 +1,18 @@
+{
+  "title_es": "Tasas largas",
+  "title_en": "Long rates",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "long_nominal_10y",
+    "long_real_10y",
+    "long_compensation_10y",
+    "long_us_10y",
+    "long_spread_us_bp",
+    "long_change_nominal_bp",
+    "long_change_real_bp",
+    "long_change_compensation_bp",
+    "long_change_us_bp",
+    "long_change_spread_bp"
+  ]
+}

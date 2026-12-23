@@ -725,6 +725,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "premios y el rezago de la UF frente al IPC.",
               "Inflation compensation: the peso yield minus the UF yield of the same maturity (2-year swaps, 10-year bonds). "
               "It includes premia and the UF's lag behind the CPI."),
+            t("Tasas largas (Mercados): la tasa en pesos a 10 años (BCP/BTP) se reparte en la tasa en UF del mismo plazo "
+              "(BCU/BTU), que es real, y la compensación inflacionaria, la diferencia entre ambas, solo con los días en que "
+              "se transaron los dos bonos. La comparación con Estados Unidos le resta el rendimiento del bono del Tesoro "
+              "a 10 años (FRED). Los cambios en un año usan el último día con las tres tasas y el último día así un año "
+              "antes, de modo que las partes suman exacto.",
+              "Long rates (Markets): the 10-year yield in pesos (BCP/BTP) is split into the UF yield of the same maturity "
+              "(BCU/BTU), which is real, and inflation compensation, the difference between the two, using only days on "
+              "which both bonds traded. The comparison with the United States subtracts the 10-year Treasury yield "
+              "(FRED). Changes over a year use the last day with all three yields and the last such day a year earlier, "
+              "so the parts add up exactly."),
             t("Salarios reales: el índice de remuneraciones del INE dividido por su IPC, en variación de 12 meses. Ventas "
               "minoristas (IVDCM): promedio de 28 días frente a los mismos 28 días 52 semanas antes, para comparar los mismos "
               "días de la semana.",

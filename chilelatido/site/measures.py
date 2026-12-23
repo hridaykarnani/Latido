@@ -203,4 +203,7 @@ def site_measures(d: Data) -> dict[str, dict]:
     from chilelatido.site.peso_drivers import peso_measures
 
     out.update(peso_measures(d))
+    from chilelatido.site.long_rates import long_rates_measures
+
+    out.update(long_rates_measures(d))
     return {k: v for k, v in out.items() if v is not None}

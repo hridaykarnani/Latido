@@ -1117,6 +1117,11 @@ def markets_page(d: Data, f: F) -> Page:
           "10-year bonds traded. A negative slope (an inverted curve) means long rates below short ones."),
     )]))
 
+    from chilelatido.site.long_rates import long_rates_section  # imports this module
+
+    long = long_rates_section(d, f)
+    if long is not None:
+        sections.append(long)
     risk = sovereign_risk_section(d, f)
     if risk is not None:
         sections.append(risk)

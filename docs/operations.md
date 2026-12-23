@@ -75,7 +75,8 @@ chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (regi
                     bitcoin, FRED), imf.py (World Economic Outlook)
 chilelatido/site/   fmt.py (languages and formats), data.py, charts.py, home.py, sections.py, trade.py, fiscal.py,
                     trackers.py, tracker_panels.py, labor_panels.py, sentiment.py, trade_credit.py, world.py,
-                    weo.py (Comparar países), peso_drivers.py (what moved the peso), measures.py, pages.py
+                    weo.py (Comparar países), peso_drivers.py (what moved the peso), long_rates.py (the 10-year
+                    yield in parts), measures.py, pages.py
 scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
                     pull_ine_cpi, pull_ine_cpi_products, pull_ine_ene, pull_sp, pull_ipsa, pull_cmf_ipsa, pull_global,
                     pull_imf, check_measures, check_staleness, build_site, inspect_source, gh_notice, check_no_secrets
