@@ -3,7 +3,7 @@ art. 161 inc. 1), from the Dirección del Trabajo's monthly reports (chilelatido
 
 Usage:  python scripts/pull_dt.py [--years 4]
 Runs with the morning pull and task dt. Reads the DT's listing of reports, then the newest report and, going back
-six months at a time for --years years, the reports whose Cuadro 1 covers earlier months, each read once (a report
+three months at a time for --years years, the reports whose Cuadro 1 covers earlier months, each read once (a report
 whose address changes is read again). Pages and PDFs are archived under data/vintages/web/ before they are read. A
 report's Cuadro 1 must end in the report's own month. Each month comes from the newest report that covers it.
 data/dt/source.json records each report read (address, SHA-256, the months it covered) and the ones without a usable
@@ -49,15 +49,15 @@ def load_table() -> dict[pd.Timestamp, pd.DataFrame]:
 
 
 def wanted(months: list[pd.Timestamp], years: int) -> list[pd.Timestamp]:
-    """The newest report and those six, twelve, eighteen... months earlier that the listing has, for ``years`` years.
-    Each Cuadro 1 covers twelve months, so the steps overlap: a report without the table (before March 2026) leaves
-    no gap when the one six months later has it."""
+    """The newest report and those three, six, nine... months earlier that the listing has, for ``years`` years.
+    Each Cuadro 1 covers twelve months, so the steps overlap: a report without a usable table (some have none, the
+    March 2026 one has another layout) leaves no gap when a neighbor has it."""
     if not months:
         return []
     newest = max(months)
     picks = [newest]
-    for k in range(1, 2 * years + 1):
-        target = newest - pd.DateOffset(months=6 * k)
+    for k in range(1, 4 * years + 1):
+        target = newest - pd.DateOffset(months=3 * k)
         if target in months:
             picks.append(target)
     return picks
