@@ -385,13 +385,23 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
         growth = four_quarter_growth(d(f"gdp_r{code}"))
         if not growth.empty:
             lines.append((names[code], growth, i + 2))
+    # The latest quarter alone, against the same quarter a year earlier: the two worst and the best region.
+    by_quarter = sorted(((v[1], code) for code, v in rows.items() if _ok(v[1])))
+    latest_es = latest_en = ""
+    if len(by_quarter) >= 3:
+        (w1, c1), (w2, c2), (b, cb) = by_quarter[0], by_quarter[1], by_quarter[-1]
+        latest_es = (f" Solo en el {quarter}, frente al mismo trimestre del año anterior, {names[c1]} ({f.pct(w1, 1, True)}) y "
+                     f"{names[c2]} ({f.pct(w2, 1, True)}) tuvieron los peores resultados y {names[cb]} ({f.pct(b, 1, True)}), "
+                     f"el mejor.")
+        latest_en = (f" In {quarter} alone, against the same quarter a year earlier, {names[c1]} ({f.pct(w1, 1, True)}) and "
+                     f"{names[c2]} ({f.pct(w2, 1, True)}) did worst and {names[cb]} ({f.pct(b, 1, True)}) best.")
     reading = t(
         f"En los cuatro trimestres hasta el {quarter}, el PIB creció más en {names[high[0]]} ({f.pct(high[1][0], 1, True)}) y "
         f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), y menos en {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
-        + total_text_es + rm_es,
+        + total_text_es + rm_es + latest_es,
         f"In the four quarters to {quarter}, GDP grew most in {names[high[0]]} ({f.pct(high[1][0], 1, True)}) and "
         f"{names[second[0]]} ({f.pct(second[1][0], 1, True)}), and least in {names[low[0]]} ({f.pct(low[1][0], 1, True)})."
-        + total_text_en + rm_en)
+        + total_text_en + rm_en + latest_en)
     return Section("regiones", t("Regiones", "Regions"), t(
         "El crecimiento no es igual en todo el país: el norte depende de la minería.",
         "Growth is not the same across the country: the north depends on mining."), [Panel(
