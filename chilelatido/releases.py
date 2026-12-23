@@ -86,6 +86,7 @@ RULES: dict[str, Rule] = {
     # The terms of trade are part of the quarterly national accounts ("Indicadores
     # macroeconómicos trimestrales").
     "terms_of_trade": NATIONAL_ACCOUNTS,
+    "gdp_nominal_q": NATIONAL_ACCOUNTS,
     "ivdcm": Rule("ventas diarias del comercio minorista", "after", 1),
     "iali": Rule("avisos laborales de internet", "after"),
     # The IPV appears about four months after its quarter (after the October 30, 2026

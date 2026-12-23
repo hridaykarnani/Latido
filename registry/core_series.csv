@@ -167,3 +167,4 @@ loans_housing,"Bank loans, housing, stock, CLP",credit,BDE,F022.VIVBI.STO.Z.M1.C
 rate_commercial,"Average rate on new commercial loans in pesos, %",credit,BDE,F022.COM.TIP.N.NO.Z.M,,"catalog: Comerciales total ($) - tasa | En pesos ($), Tasa y flujo de colocación promedio comerciales, nivel nacional, por tipo producto y moneda"
 rate_consumer,"Average rate on new consumer loans, %",credit,BDE,F022.CON.TIP.N.NO.Z.M,,"catalog: Consumo total - tasa | Tasa y flujo de colocación promedio de consumo, nivel nacional, por tipo de producto"
 rate_housing,"Average rate on new housing loans in UF (real), %",credit,BDE,F022.VIV.TIP.MA03N.UF.Z.M,,"catalog: Vivienda- tasa | Tasa y flujo de colocación promedio de vivienda, nivel nacional"
+gdp_nominal_q,"GDP at current prices, quarterly, CLP billions",fiscal,BDE,F032.PIB.FLU.N.CLP.EP18.Z.Z.0.T,,"catalog: PIB a precios corrientes; series empalmadas, referencia 2018; nominal; flujo; trimestral; miles de millones de pesos; BCCh"
