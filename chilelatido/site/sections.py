@@ -572,6 +572,8 @@ def jobs_page(d: Data, f: F) -> Page:
         wage_lines = [(t("Nominales", "Nominal"), nominal, 1), (t("Reales", "Real"), real, 2)]
         if cost is not None and len(cost):
             wage_lines.append((t("Costo laboral (ICL)", "Labor cost (ICL)"), cost, 3))
+        from chilelatido.site.labor_costs import ulc_panel
+
         sections.append(Section("salarios", t("Salarios", "Wages"), "", [Panel(
             t("Remuneraciones nominales y reales", "Nominal and real wages"),
             t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}; descontada "
@@ -584,7 +586,7 @@ def jobs_page(d: Data, f: F) -> Page:
               "deflactadas por el IPC del INE. El ICL suma a los salarios otros costos del empleador, por hora pagada.",
               "INE's wage index (IR) and labor cost index (ICL), spliced 2023 base; real: deflated by INE's CPI. The ICL adds the "
               "employer's other costs to wages, per hour paid."),
-        )], bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
+        )] + [p for p in [ulc_panel(d, f)] if p is not None], bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
 
     from chilelatido.site.labor_panels import informality_section, underutilization_row, underutilization_section
 

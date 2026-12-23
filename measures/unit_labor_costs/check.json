@@ -1,0 +1,11 @@
+{
+  "title_es": "Costo laboral unitario de tendencia",
+  "title_en": "Trend unit labor costs",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "ulc_trend",
+    "ulc_wages",
+    "ulc_productivity_trend"
+  ]
+}

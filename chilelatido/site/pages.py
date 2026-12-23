@@ -658,6 +658,19 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "hundredths of the published ones, the check that the adjustment only moves months within the year. Like any "
               "seasonal adjustment, the latest months are revised with each new reading."),
         ]),
+        Topic("costos", t("Costo laboral unitario de tendencia", "Trend unit labor costs"), [
+            t("Como el de Econvitals: el crecimiento de los salarios menos el de la productividad de tendencia. Salarios: el "
+              "promedio de las variaciones en 12 meses del índice de remuneraciones (IR) y del índice de costos laborales "
+              "(ICL) del INE. Productividad de tendencia: la tasa anual a la que creció el PIB por hora trabajada entre los "
+              "promedios de 2010 y 2019, la década antes de la pandemia (PIB trimestral sobre las horas efectivas de la "
+              "Encuesta Nacional de Empleo). Con una participación del trabajo estable, un costo laboral unitario que crece "
+              "3% al año es coherente con la meta de inflación; por eso el gráfico marca 3%, como referencia.",
+              "As Econvitals does: wage growth less trend productivity growth. Wages: the average of the 12-month changes of "
+              "INE's wage index (IR) and labor cost index (ICL). Trend productivity: the annual rate at which GDP per hour "
+              "worked grew between its 2010 and 2019 averages, the decade before the pandemic (quarterly GDP over the "
+              "employment survey's actual hours). With a steady labor share, unit labor costs growing 3% a year are "
+              "consistent with the inflation target; that is why the chart marks 3%, as a reference."),
+        ]),
         Topic("compuestos", t("Indicadores compuestos", "Composite indicators"), [
             t("Como los de Econvitals: cada serie se lee como un puntaje frente a su propia historia desde enero de 2013 (o "
               "toda su historia, si es más corta): el dato menos la mediana, dividido por 1,4826 veces la desviación absoluta "

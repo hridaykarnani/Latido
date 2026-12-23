@@ -40,6 +40,13 @@ def site_measures(d: Data) -> dict[str, dict]:
     for n, _, _, contribution in rows:
         out[f"cpi_contribution_div{n:02d}"] = _entry(month, contribution)
     out["cpi_headline_from_divisions"] = _last(headline_from_divisions(d))
+    from chilelatido.site.labor_costs import unit_labor_costs
+
+    frame, trend = unit_labor_costs(d)
+    if frame is not None and not frame.empty:
+        out["ulc_trend"] = _last(frame["ulc"])
+        out["ulc_wages"] = _last(frame["wages"])
+        out["ulc_productivity_trend"] = _entry(frame.index[-1], trend)
     from chilelatido.site.momentum import paces
 
     for key, pace in paces(d).items():
