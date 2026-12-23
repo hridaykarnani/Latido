@@ -141,9 +141,15 @@ def fetch_bcch(years: list[int], store: VintageStore, session: requests.Session)
                 "User-Agent": USER_AGENT, "Content-Type": "application/json; charset=UTF-8", "Referer": BCCH_PAGE})
             store.save_bytes("web", f"bcch_calendar_{year}", response.content,
                              meta={"url": resource, "status": response.status_code, "request": {"anio": year, "tipoEventoId": 0}})
-            year_events = parse_bcch_json(response.json(), year, categories)
+            payload = response.json()
+            year_events = parse_bcch_json(payload, year, categories)
             if not year_events:
-                raise ValueError("no events in the JSON")
+                raise ValueError("no events in the JSON (the year may not be published yet)")
+            if not any(e.url for e in year_events):
+                group = next((g for m in payload.get("meses", []) for g in m.get("grupos", [])), {})
+                items = _first(group, "eventos", "items", "publicaciones", default=[])
+                notes.append(f"BCCh {year}: no links found; group keys {sorted(group)}, "
+                             f"event keys {sorted(items[0]) if items and isinstance(items[0], dict) else []}")
             events += year_events
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
             if year == shown and html_events:

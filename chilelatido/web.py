@@ -54,17 +54,27 @@ class Fetched:
     content: bytes
 
 
-def fetch(url: str, store: VintageStore, session: requests.Session | None = None, timeout: int = 90) -> Fetched:
-    """GET an official URL and archive the raw bytes before returning them."""
+def fetch(
+    url: str,
+    store: VintageStore,
+    session: requests.Session | None = None,
+    timeout: int = 90,
+    form: dict | None = None,
+) -> Fetched:
+    """GET an official URL (or POST ``form`` to it) and archive the raw bytes before returning them."""
     check_url(url)
     session = session or requests.Session()
-    response = session.get(url, timeout=timeout, headers={"User-Agent": USER_AGENT})
+    if form is None:
+        response = session.get(url, timeout=timeout, headers={"User-Agent": USER_AGENT})
+    else:
+        response = session.post(url, data=form, timeout=timeout, headers={"User-Agent": USER_AGENT})
     fetched = Fetched(url, response.status_code, response.headers.get("Content-Type", ""), response.content)
     store.save_bytes(
         SOURCE,
         archive_key(url),
         fetched.content,
-        meta={"url": url, "final_url": response.url, "status": fetched.status, "content_type": fetched.content_type},
+        meta={"url": url, "final_url": response.url, "status": fetched.status, "content_type": fetched.content_type,
+              "form": form or {}},
     )
     return fetched
 
@@ -155,6 +165,13 @@ def summarize(
         out += grep_raw(_decode(data), grep)
     if data[:2] == b"PK":
         out += summarize_zip(data)
+    elif "json" in kind or data.lstrip()[:1] in (b"{", b"["):
+        try:
+            import json
+
+            out.append(json.dumps(json.loads(_decode(data)), ensure_ascii=False, indent=1)[:max_chars])
+        except ValueError:
+            out.append(_decode(data[:max_chars]))
     elif "html" in kind or data.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):
         out += summarize_html(_decode(data), max_chars, find or [])
     elif "csv" in kind or "text/plain" in kind:

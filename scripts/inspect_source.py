@@ -1,6 +1,7 @@
 """Fetch official pages or files, archive them raw, and print a summary of each.
 
 Usage:  python scripts/inspect_source.py URL [URL ...] [--find TEXT ...] [--max-chars N]
+A URL written as POST:https://host/path|key=value&key2=value2 is POSTed as a form.
 In the bde workflow (task inspect) the URLs come from INSPECT_URLS (space-separated) and
 the --find texts from INSPECT_FIND (separated by |). Only the project's official hosts
 are allowed; see chilelatido/web.py.
@@ -39,13 +40,19 @@ def main(argv: list[str] | None = None) -> int:
     store = VintageStore(args.vintages)
     session = requests.Session()
     failures = 0
-    for url in urls:
+    from urllib.parse import parse_qsl
+
+    for spec in urls:
+        url, form = spec, None
+        if spec.startswith("POST:"):
+            url, _, body = spec[5:].partition("|")
+            form = dict(parse_qsl(body))
         try:
             check_url(url)
-            print(summarize(fetch(url, store, session), args.max_chars, find, grep))
+            print(summarize(fetch(url, store, session, form=form), args.max_chars, find, grep))
         except (ValueError, requests.RequestException) as exc:
             failures += 1
-            print(f"== {url}\nfailed: {type(exc).__name__}: {str(exc)[:300]}")
+            print(f"== {spec}\nfailed: {type(exc).__name__}: {str(exc)[:300]}")
         print()
     return 1 if failures == len(urls) else 0
 
