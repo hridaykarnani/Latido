@@ -317,6 +317,11 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         month = f.period(pd.Timestamp(sp["last_month"] + "-01"), "MONTHLY")
         items.append(t(f"Superintendencia de Pensiones, cotizantes: hasta {month} (unos siete meses de rezago).",
                        f"Superintendencia de Pensiones, contributors: through {month} (about seven months late)."))
+    claims = _source(root / "sp" / "claims_source.json")
+    if claims.get("last_month"):
+        month = f.period(pd.Timestamp(claims["last_month"] + "-01"), "MONTHLY")
+        items.append(t(f"Superintendencia de Pensiones, solicitudes del seguro de cesantía: hasta {month}.",
+                       f"Superintendencia de Pensiones, unemployment-insurance claims: through {month}."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -391,11 +396,13 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
               "con su API. La BDE también publica series del INE, como el IPC y la Encuesta Nacional de Empleo, y datos de "
               "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE, y el empleo "
-              "formal (cotizantes del seguro de cesantía) de la Superintendencia de Pensiones.",
+              "formal (cotizantes del seguro de cesantía) y las solicitudes del seguro de cesantía, de la Superintendencia de "
+              "Pensiones.",
               "Almost every series comes from the Banco Central de Chile's statistical database (BDE), read through its API. "
               "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
               "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
-              "(unemployment-insurance contributors) from the Superintendencia de Pensiones."),
+              "(unemployment-insurance contributors) and unemployment-insurance claims from the Superintendencia de "
+              "Pensiones."),
             t("El Banco Central publica el IPSA como promedio mensual. Para seguirlo día a día, el sitio intenta leer sus cierres "
               "de Yahoo Finance, como hace Econvitals con el S&P 500 (son datos de un índice con licencia, de MSCI desde el 1 de "
               "septiembre de 2026, así que se muestran pero no se publican en el repositorio). Cuando Yahoo no responde, usa "

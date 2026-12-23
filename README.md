@@ -14,7 +14,7 @@ Every number on the site comes from public sources:
 
 - **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
 - **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata, the employment survey's tables (broad underutilization, informality by region and by sector, hours worked) and the yearly release calendar.
-- **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs.
+- **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs, and the claims for its benefits accepted each month.
 - **Comisión para el Mercado Financiero (CMF)**: the daily value of an IPSA index fund, which, scaled to the Banco Central's monthly IPSA, gives a daily estimate of the index.
 - **Yahoo Finance**, when it answers: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository.
 
