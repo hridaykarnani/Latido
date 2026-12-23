@@ -258,7 +258,7 @@ jobs:
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
