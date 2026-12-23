@@ -66,7 +66,8 @@ def site_measures(d: Data) -> dict[str, dict]:
     if trend is not None:
         when = trend.index[-1]
         for column, key in (("median", "cpi_trend_median"), ("trimmed_mean", "cpi_trend_trimmed_mean"),
-                            ("share_above_threshold", "cpi_trend_share_above_3")):
+                            ("share_above_threshold", "cpi_trend_share_above_3"), ("dispersion", "cpi_trend_dispersion"),
+                            ("skew", "cpi_trend_skew"), ("average", "cpi_trend_average")):
             out[key] = _entry(when, trend[column].iloc[-1])
 
     daily = d.ipsa_daily()

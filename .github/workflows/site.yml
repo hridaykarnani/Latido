@@ -46,7 +46,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install
-        run: pip install -e .
+        run: pip install -e ".[market]"
 
       # The IPSA's daily closes are licensed index data: read from Yahoo Finance at build time,
       # kept between runs in the workflow cache, shown on the site and never committed.

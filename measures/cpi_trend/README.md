@@ -9,7 +9,12 @@ so that the weighted mean of the x_i is the CPI's 12-month change. Then:
 - weighted median: the change at which the cumulative weight, products sorted by change, reaches half;
 - trimmed mean: the weighted mean of the middle 80% of the weight (10% off each end, the boundary
   products counting in part);
-- share above 3%: the weight of the products whose change exceeds 3%.
+- share above 3%: the weight of the products whose change exceeds 3%;
+- dispersion: the weighted standard deviation of the changes; skew: the weighted mean minus the median
+  (Econvitals' Inflation Dispersion and Skewness indices, with these weights);
+- average: the mean of four underlying measures, the median, the trimmed mean, INE's CPI excluding food
+  and energy (cpi_sae, an index: its 12-month change) and the BCCh's CPI excluding volatile items
+  (cpi_core_sv_yoy), in the spirit of Econvitals' "ecumenical" underlying inflation.
 Benchmark: the untrimmed weighted mean against INE's published 12-month CPI change (cpi_yoy).
 
 - `build.py` rebuilds the measure from the committed data with plain pandas (shared readers in `../_common.py`).

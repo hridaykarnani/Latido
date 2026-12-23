@@ -6,6 +6,9 @@
   "measures": [
     "cpi_trend_median",
     "cpi_trend_trimmed_mean",
-    "cpi_trend_share_above_3"
+    "cpi_trend_share_above_3",
+    "cpi_trend_dispersion",
+    "cpi_trend_skew",
+    "cpi_trend_average"
   ]
 }

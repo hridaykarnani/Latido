@@ -307,9 +307,12 @@ def underlying(products: pd.DataFrame, trim: float = 0.10, threshold: float = 3.
             continue
         change = (now[ok] / then[ok] - 1).to_numpy() * 100
         w = (weights.reindex(now.index)[ok] * then[ok]).to_numpy()
-        rows.append({"month": month.strftime("%Y-%m-%d"), "products": int(ok.sum()),
-                     "mean": float((change * w).sum() / w.sum()),
-                     "median": weighted_median(change, w),
+        mean = float((change * w).sum() / w.sum())
+        median = weighted_median(change, w)
+        rows.append({"month": month.strftime("%Y-%m-%d"), "products": int(ok.sum()), "mean": mean, "median": median,
                      "trimmed_mean": weighted_quantile_mean(change, w, trim),
-                     "share_above_threshold": float(w[change > threshold].sum() / w.sum() * 100)})
-    return pd.DataFrame(rows, columns=["month", "products", "mean", "median", "trimmed_mean", "share_above_threshold"])
+                     "share_above_threshold": float(w[change > threshold].sum() / w.sum() * 100),
+                     "dispersion": float(np.sqrt((w * (change - mean) ** 2).sum() / w.sum())),
+                     "skew": mean - median})
+    return pd.DataFrame(rows, columns=["month", "products", "mean", "median", "trimmed_mean", "share_above_threshold",
+                                       "dispersion", "skew"])

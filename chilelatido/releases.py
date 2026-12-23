@@ -44,6 +44,10 @@ WAGES = Rule("remuneraciones")
 EEE = Rule("encuesta de expectativas economicas", "month")
 EOF = Rule("operadores financieros", "after", 0)
 PPI = Rule("precios de productor")
+TRADE = Rule("comercio exterior -")
+TRADE_WEEKLY = Rule("comercio exterior semanal", "after", 1)
+BALANCE_OF_PAYMENTS = Rule("balanza de pagos")
+MONEY_AND_CREDIT = Rule("estadisticas monetarias y financieras")
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -98,6 +102,14 @@ RULES.update({key: CPI for key in [
 ]})
 RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utilities", "ppi_agriculture"]})
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
+# Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
+RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_agro", "exports_industrial",
+                                     "imports_total", "imports_fob", "imports_consumer", "imports_intermediate", "imports_energy",
+                                     "imports_capital"]})
+RULES.update({key: TRADE_WEEKLY for key in ["exports_weekly", "exports_copper_weekly", "imports_weekly"]})
+RULES.update({key: BALANCE_OF_PAYMENTS for key in ["current_account", "current_account_gdp"]})
+RULES.update({key: MONEY_AND_CREDIT for key in ["loans_total", "loans_business", "loans_consumer", "loans_housing",
+                                                "rate_commercial", "rate_consumer", "rate_housing"]})
 
 # Published every business day: the observation date is the release.
 DAILY = {

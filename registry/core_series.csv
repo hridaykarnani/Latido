@@ -143,6 +143,7 @@ exports_copper,"Copper exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A1.0.C.
 exports_agro,"Agriculture, forestry and fishing exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.B.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Agrop, Silvíc. y Pesq. (millones de dólares)"
 exports_industrial,"Industrial exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.C.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Industriales (millones de dólares)"
 imports_total,"Goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.0.Z.Z.Z.6.0.M,,catalog: Importaciones CIF (millones de dólares)
+imports_fob,"Goods imports, FOB, US$ millions",trade,BDE,F068.B1.FLU.Z.0.D.N.0.T.Z.Z.6.0.M,,catalog:  Importaciones de bienes FOB (millones de dólares) 
 imports_consumer,"Consumer goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.A.Z.Z.Z.6.0.M,,catalog: Importaciones consumo (CIF)\ Comercio exterior (millones de dólares)\ Flujo\ Mensual\ Banco Central de Chile\ Sin desestacionalizar
 imports_intermediate,"Intermediate goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.E.Z.Z.Z.6.0.M,,"catalog: Importaciones CIF, Bienes intermedios (millones de dólares)"
 imports_energy,"Fuel and lubricant imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.F.Z.Z.Z.6.0.M,,catalog: Importaciones combustibles y lubricantes (CIF); comercio exterior (millones de dólares); ; flujo; mensual; ; Banco Central de Chile; sin desestacionalizar; 

@@ -930,7 +930,10 @@ def international_page(d: Data, f: F) -> Page:
 
 
 def section_pages(d: Data, f: F) -> list[Page]:
-    return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), international_page(d, f)]
+    from chilelatido.site.trade import trade_page
+
+    return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), trade_page(d, f),
+            international_page(d, f)]
 
 
 def ipsa_check(d: Data, months: int = 6) -> tuple[int, float]:
@@ -1008,12 +1011,27 @@ def stocks_section(d: Data, f: F) -> Section | None:
 
 
 def cpi_trend(d: Data) -> pd.DataFrame | None:
-    """House trend measures from INE's CPI by product (data/ine/cpi_underlying.csv), indexed by month."""
-    frame = d.ine("cpi_underlying")
-    if frame is None or frame.empty:
-        return None
-    frame = frame.copy()
-    frame.index = pd.to_datetime(frame.pop("month"))
+    """House trend measures computed from INE's CPI by product (data/ine/cpi_products.csv), indexed by
+    month, plus the average of the underlying measures (SAE, sin volátiles, median, trimmed mean)."""
+    if "_cpi_trend" in d._cache:
+        return d._cache["_cpi_trend"]
+    from chilelatido.ine import underlying
+
+    products = d.ine("cpi_products")
+    frame = None
+    if products is not None and not products.empty:
+        products = products.assign(month=pd.to_datetime(products["month"]), code=products["code"].astype(str))
+        frame = underlying(products)
+        if frame.empty:
+            frame = None
+        else:
+            frame.index = pd.to_datetime(frame.pop("month"))
+            sae = d("cpi_sae")
+            sae_yoy = (sae / sae.shift(12) - 1) * 100 if sae is not None else None  # an index: take its 12-month change
+            others = [s.reindex(frame.index) for s in (sae_yoy, d("cpi_core_sv_yoy")) if s is not None]
+            parts = pd.concat([frame["median"], frame["trimmed_mean"], *others], axis=1)
+            frame["average"] = parts.mean(axis=1, skipna=False) if len(others) == 2 else float("nan")
+    d._cache["_cpi_trend"] = frame
     return frame
 
 
@@ -1029,23 +1047,45 @@ def trend_panels(d: Data, f: F, cpi: pd.Series | None) -> list[Panel]:
     return [Panel(
         t("Tendencia: mediana y media recortada", "Trend: median and trimmed mean"),
         t(f"En {month}, la mediana ponderada de las variaciones en 12 meses de los {f.num(row['products'], 0)} productos del IPC "
-          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total. "
-          f"El {f.pct(row['share_above_threshold'], 0)} de la canasta subió más de 3% en 12 meses.",
+          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total; "
+          f"el promedio de cuatro medidas subyacentes (sin alimentos ni energía, sin volátiles, mediana y media recortada) fue "
+          f"{f.pct(row['average'])}. El {f.pct(row['share_above_threshold'], 0)} de la canasta subió más de 3% en 12 meses, y el "
+          f"promedio superó a la mediana en {f.num(row['skew'], 1)} puntos: unas pocas alzas grandes pesan más que el resto.",
           f"In {month}, the weighted median of the 12-month changes of the CPI's {f.num(row['products'], 0)} products was "
-          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI. "
-          f"{f.pct(row['share_above_threshold'], 0)} of the basket rose more than 3% over 12 months."),
+          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI; "
+          f"the average of four underlying measures (excluding food and energy, excluding volatile items, median and trimmed "
+          f"mean) was {f.pct(row['average'])}. {f.pct(row['share_above_threshold'], 0)} of the basket rose more than 3% over 12 "
+          f"months, and the average exceeded the median by {f.num(row['skew'], 1)} points: a few large increases weigh more "
+          f"than the rest.") if row["skew"] >= 0 else
+        t(f"En {month}, la mediana ponderada de las variaciones en 12 meses de los {f.num(row['products'], 0)} productos del IPC "
+          f"fue {f.pct(row['median'])} y la media recortada, {f.pct(row['trimmed_mean'])}, frente al {f.pct(official)} del IPC total; "
+          f"el promedio de cuatro medidas subyacentes fue {f.pct(row['average'])}. El {f.pct(row['share_above_threshold'], 0)} de la "
+          f"canasta subió más de 3% en 12 meses, y el promedio quedó {f.num(-row['skew'], 1)} puntos bajo la mediana.",
+          f"In {month}, the weighted median of the 12-month changes of the CPI's {f.num(row['products'], 0)} products was "
+          f"{f.pct(row['median'])} and the trimmed mean {f.pct(row['trimmed_mean'])}, against {f.pct(official)} for the whole CPI; "
+          f"the average of four underlying measures was {f.pct(row['average'])}. {f.pct(row['share_above_threshold'], 0)} of the "
+          f"basket rose more than 3% over 12 months, and the average was {f.num(-row['skew'], 1)} points below the median."),
         [chart(f, "chart-cpi-trend", t("Variación en 12 meses, %", "12-month change, %"),
                [(t("IPC", "CPI"), cpi, 1), (t("Mediana ponderada", "Weighted median"), frame["median"], 2),
-                (t("Media recortada", "Trimmed mean"), frame["trimmed_mean"], 3)],
+                (t("Media recortada", "Trimmed mean"), frame["trimmed_mean"], 3),
+                (t("Promedio de subyacentes", "Average of core measures"), frame["average"], 4)],
                since=frame.index[0].strftime("%Y-%m-%d"), refs=[{"name": t("Meta", "Target"), "value": 3}]),
+         chart(f, "chart-cpi-dispersion", t("Dispersión y sesgo de las variaciones de precios, puntos porcentuales",
+                                            "Dispersion and skew of price changes, percentage points"),
+               [(t("Dispersión (desviación estándar)", "Dispersion (standard deviation)"), frame["dispersion"], 1),
+                (t("Sesgo (promedio menos mediana)", "Skew (mean minus median)"), frame["skew"], 2)],
+               since=frame.index[0].strftime("%Y-%m-%d"), unit="", decimals=1),
          chart(f, "chart-cpi-breadth", t("Parte de la canasta que subió más de 3% en 12 meses, %",
                                          "Share of the basket up more than 3% over 12 months, %"),
                [(t("Sobre 3%", "Above 3%"), frame["share_above_threshold"], 1, "bars")],
                since=frame.index[0].strftime("%Y-%m-%d"), decimals=0)],
         t("Medidas propias con los índices por producto del IPC del INE (canasta 2023). Cada producto pesa según su ponderación "
           "por su índice de hace un año, con lo que el promedio sin recortar es exactamente la variación del IPC. La media "
-          "recortada deja fuera el 10% de la ponderación en cada extremo. IPC: variación en 12 meses publicada por el INE.",
+          "recortada deja fuera el 10% de la ponderación en cada extremo. La dispersión es la desviación estándar ponderada de "
+          "las variaciones y el sesgo, el promedio menos la mediana, como los índices de Econvitals. IPC: variación en 12 meses "
+          "publicada por el INE.",
           "House measures from INE's CPI indices by product (2023 basket). Each product weighs its basket weight times its "
           "index a year earlier, so the untrimmed average is exactly the CPI's change. The trimmed mean leaves out 10% of the "
-          "weight at each end. CPI: INE's published 12-month change."),
+          "weight at each end. Dispersion is the weighted standard deviation of the changes and skew the mean minus the "
+          "median, as in Econvitals' indices. CPI: INE's published 12-month change."),
     )]
