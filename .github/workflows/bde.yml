@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices."
         type: choice
         options:
           - pull
@@ -235,6 +235,20 @@ jobs:
           cat cmf.txt
           level=notice; [ "$status" -eq 0 ] || level=warning
           echo "::${level} title=IPSA fund (CMF)::$(sed 's/%/%25/g' cmf.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
+      # Bank loans 90 days or more overdue by portfolio (CMF): one workbook a month, checked with the morning pull.
+      - name: Update bank delinquency (CMF)
+        if: always() && (env.TASK == 'cmf' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_cmf_delinquency.py > delinquency.txt 2>&1
+          status=$?
+          set -e
+          cat delinquency.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=Bank delinquency (CMF)::$(sed 's/%/%25/g' delinquency.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
       # EMBIG sovereign spreads (Chile and peers) from BCRPData: once a day, with the morning pull.

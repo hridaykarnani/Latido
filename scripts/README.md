@@ -27,6 +27,7 @@ fails if a script is missing here.
 | `pull_dt.py` | Termination notices (dismissal letters) from the Dirección del Trabajo's monthly reports. |
 | `pull_sp.py` | Formal jobs, unemployment-insurance claims and the extra-payments trigger (Superintendencia de Pensiones). |
 | `pull_cmf_ipsa.py` | The IPSA index fund's daily value from the CMF, for the daily IPSA estimate. |
+| `pull_cmf_delinquency.py` | Bank loans 90 days or more overdue, by portfolio, from the CMF's monthly workbooks. |
 | `pull_ipsa.py` | The IPSA's official daily closes from the Santiago exchange's bulletins (licensed, not committed). |
 | `pull_bcrp.py` | EMBIG sovereign spreads from Peru's central bank. |
 | `pull_dipres.py` | Dipres's structural balance by year and the quarterly public finance reports' projections. |
