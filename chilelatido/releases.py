@@ -51,6 +51,7 @@ MONEY_AND_CREDIT = Rule("estadisticas monetarias y financieras")
 BANK_LENDING_SURVEY = Rule("encuesta de credito bancario")
 REGIONAL_ACCOUNTS = Rule("pib regional trimestral")
 SECTOR_ACCOUNTS = Rule("cuentas nacionales por sector institucional")
+INVOICES = Rule("compraventas por actividad economica", "after", 1)
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -127,6 +128,8 @@ RULES.update({f"eee_gdp_{year}": EEE for year in range(2020, 2036)})
 RULES.update({key: SECTOR_ACCOUNTS for key in ["hh_disposable_income", "hh_saving_rate", "hh_debt_income",
                                                 "hh_debt_mortgage_income", "hh_debt_consumer_income", "hh_debt_nonbank_income"]})
 RULES["consumption_deflator"] = NATIONAL_ACCOUNTS
+RULES.update({key: INVOICES for key in ["invoices_total", "invoices_commerce", "invoices_manufacturing",
+                                         "invoices_business_services", "invoices_transport", "invoices_rest"]})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
 RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_lithium", "exports_agro",
                                      "exports_industrial",

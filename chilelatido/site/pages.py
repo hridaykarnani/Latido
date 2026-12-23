@@ -563,6 +563,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "average of the monthly rate with its low of the past year; since the ENE already averages three months "
               "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
               "reached more often in Chile, so it is shown as a reference, not a forecast."),
+            t("Compraventas con factura electrónica: el indicador experimental del Banco Central (CVAE) con las facturas "
+              "electrónicas del SII, en pesos corrientes, por actividad del vendedor y comparado con el mismo mes del año "
+              "anterior. No se deflacta: las ventas entre empresas siguen a los precios del productor más que al IPC.",
+              "Purchases and sales in electronic invoices: the Banco Central's experimental indicator (CVAE) from the SII's "
+              "electronic invoices, in current pesos, by the seller's activity, compared with the same month a year earlier. "
+              "It is not deflated: sales between firms follow producer prices more than the CPI."),
             t("Incertidumbre: el índice diario de incertidumbre económica (IDIE) del Banco Central, en promedio de 30 días y "
               "comparado con su propia historia, y los índices de incertidumbre de política económica (EPU) de Chile y mundial, "
               "construidos a partir de noticias de prensa, tal como los publica la BDE.",

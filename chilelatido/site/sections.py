@@ -320,6 +320,13 @@ def activity_page(d: Data, f: F) -> Page:
         extra = power_construction_panel(d, f)
         if extra is not None:
             sectors.panels.append(extra)
+        from chilelatido.site.tracker_panels import invoices_panel
+
+        invoices, invoice_table = invoices_panel(d, f)
+        if invoices is not None:
+            sectors.panels.append(invoices)
+        if invoice_table is not None:
+            sectors.bars.append(invoice_table)
         sections.insert([sec.id for sec in sections].index("imacec") + 1 if "imacec" in ids else 0, sectors)
     from chilelatido.site.productivity import productivity_section
 

@@ -190,3 +190,19 @@ def test_uncertainty_panel_ranks_the_latest_month(tmp_path):
     assert panel.reading.startswith("El índice diario de incertidumbre económica del Banco Central promedió 200 en los 30 días "
                                     "al 14 may 2025: más que en el 100% de los días desde 2024 (su mediana es 100).")
     assert "marcó 180 en jul 2026 (mediana desde 2024: 100)." in panel.reading
+
+
+def test_invoices_panel_compares_nominal_sales_with_inflation(tmp_path):
+    from chilelatido.site.tracker_panels import INVOICE_SECTORS, invoices_panel
+
+    root = tmp_path / "series"
+    parts = {"invoices_commerce": 40.0, "invoices_manufacturing": 20.0, "invoices_business_services": 10.0,
+             "invoices_transport": 10.0, "invoices_rest": 20.0}  # synthetic shares of 100
+    for key, level in parts.items():
+        write_series(key, monthly([level] * 24 + [level * 1.08], start="2024-10-01"), root)
+    write_series("invoices_total", monthly([100.0] * 24 + [108.0], start="2024-10-01"), root)
+    write_series("cpi_yoy", monthly([4.5] * 25, start="2024-10-01"), root)
+    panel, table = invoices_panel(Data(root), F(ES))
+    assert panel.reading.startswith("En oct 2026, las compraventas registradas en facturas electrónicas fueron 8,0% mayores "
+                                    "que un año antes en pesos corrientes, con una inflación de 4,5% en el mismo período.")
+    assert [row.period for row in table.rows][:1] == ["40% del total"] and len(table.rows) == len(INVOICE_SECTORS)

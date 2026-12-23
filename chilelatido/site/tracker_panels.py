@@ -447,3 +447,67 @@ def power_construction_panel(d: Data, f: F) -> Panel | None:
           "construction activity index (IMACON, 2014 base), both published in the Banco Central's BDE; each month is "
           "compared with the same month a year earlier."),
     )
+
+
+INVOICE_SECTORS = [  # registry key, Spanish, English
+    ("invoices_commerce", "Comercio", "Trade"),
+    ("invoices_manufacturing", "Industria manufacturera", "Manufacturing"),
+    ("invoices_business_services", "Servicios empresariales", "Business services"),
+    ("invoices_transport", "Transporte", "Transport"),
+    ("invoices_rest", "Resto de actividades", "Other activities"),
+]
+
+
+def invoices_panel(d: Data, f: F):
+    """The Banco Central's experimental purchases and sales recorded in electronic invoices (CVAE), nominal, as
+    12-month changes: the total against CPI inflation, and each activity in a bar table. Returns (panel, table)."""
+    from chilelatido.site.sections import bar_table
+
+    t = f.t
+    total = d("invoices_total")
+    if total is None or len(total) < 25:
+        return None, None
+    total = total.sort_index()
+    yoy = (total / total.shift(12) * 100 - 100).dropna()
+    when, value = yoy.index[-1], float(yoy.iloc[-1])
+    month = f.period(when, "MONTHLY")
+    cpi = d("cpi_yoy")
+    lines = [(t("Compraventas (nominal)", "Purchases and sales (nominal)"), yoy, 1)]
+    cpi_es = cpi_en = ""
+    if cpi is not None and when in cpi.index:
+        lines.append((t("Inflación (IPC)", "Inflation (CPI)"), cpi, 2))
+        cpi_es = f", con una inflación de {f.pct(float(cpi[when]), 1)} en el mismo período"
+        cpi_en = f", with inflation at {f.pct(float(cpi[when]), 1)} over the same period"
+    items = []
+    for key, es, en in INVOICE_SECTORS:
+        s = d(key)
+        if s is None or len(s) < 13 or when not in s.index:
+            continue
+        s = s.sort_index()
+        before = s.get(when - pd.DateOffset(years=1))
+        change = float(s[when] / before * 100 - 100) if before else float("nan")
+        share = float(s[when] / total[when] * 100)
+        items.append((t(es, en), change, t(f"{f.pct(share, 0)} del total", f"{f.pct(share, 0)} of the total"), False))
+    table = bar_table(f, t(f"Compraventas por actividad, {month}, variación nominal en 12 meses, %",
+                           f"Purchases and sales by activity, {month}, nominal 12-month change, %"), items,
+                      head=[t("Actividad", "Activity"), t("Variación", "Change"), t("Peso", "Share")],
+                      note=t("Estadística experimental del Banco Central con facturas electrónicas del SII; montos en pesos "
+                             "corrientes, por actividad del vendedor.",
+                             "The Banco Central's experimental statistic from the SII's electronic invoices; amounts in current "
+                             "pesos, by the seller's activity.")) if items else None
+    panel = Panel(
+        t("Compraventas con factura electrónica", "Purchases and sales in electronic invoices"),
+        t(f"En {month}, las compraventas registradas en facturas electrónicas fueron {f.pct(abs(value), 1)} "
+          f"{'mayores' if value >= 0 else 'menores'} que un año antes en pesos corrientes{cpi_es}. Incluyen ventas entre "
+          f"empresas, cuyos precios suben con los del productor.",
+          f"In {month}, purchases and sales recorded in electronic invoices were {f.pct(abs(value), 1)} "
+          f"{'higher' if value >= 0 else 'lower'} than a year earlier in current pesos{cpi_en}. They include sales between "
+          f"firms, whose prices move with producer prices."),
+        [chart(f, "chart-invoices", t("Variación en 12 meses, %", "12-month change, %"), lines, since="2019-01-01",
+               fmt=lambda x: f.pct(x, 1, True), refs=[{"name": "", "value": 0}])],
+        t("Indicador de compraventas por actividad económica (CVAE), estadística experimental del Banco Central de Chile, "
+          "publicada unas tres semanas después de cada mes: antes que el Imacec del mismo mes. Puede revisarse.",
+          "Purchases and sales by economic activity (CVAE), an experimental statistic of the Banco Central de Chile, "
+          "published about three weeks after each month: before that month's IMACEC. It may be revised."),
+    )
+    return panel, table
