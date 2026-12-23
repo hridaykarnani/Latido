@@ -326,6 +326,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "días de la semana.",
               "Real wages: INE's wage index divided by its CPI, as a 12-month change. Retail sales (IVDCM): the 28-day average "
               "against the same 28 days 52 weeks earlier, so the same weekdays are compared."),
+            t("Ciclos de la TPM: seguidillas de movimientos en la misma dirección, según la tasa vigente cada día. La TPM real "
+              "resta la inflación que esperan los economistas a 11 meses (EEE de ese mes). Tipo de cambio real: el índice TCR "
+              "del Banco Central frente a su promedio de los últimos 20 años. Estrés financiero: el índice de stress local del "
+              "Banco Central, la suma de sus componentes de tipo de cambio y tasa soberana; el percentil compara el último día "
+              "con todos los días desde 2007.",
+              "Policy-rate cycles: runs of moves in the same direction, from the rate in force each day. The real policy rate "
+              "subtracts the inflation economists expect 11 months ahead (that month's EEE). Real exchange rate: the Banco "
+              "Central's TCR index against its average of the last 20 years. Financial stress: the Banco Central's local stress "
+              "index, the sum of its exchange-rate and sovereign-rate components; the percentile compares the latest day with "
+              "every day since 2007."),
+            t("Confianza: el IMCE (ICARE y Universidad Adolfo Ibáñez) y el IPEC (GfK Adimark) son índices de difusión entre 0 "
+              "y 100; sobre 50 predominan las respuestas optimistas. Materias primas: precios en dólares del cobre (Bolsa de "
+              "Metales de Londres), el litio y el petróleo WTI, como índices con base en enero de 2024.",
+              "Confidence: the IMCE (ICARE and Universidad Adolfo Ibáñez) and the IPEC (GfK Adimark) are diffusion indices "
+              "from 0 to 100; above 50, optimistic answers dominate. Commodities: dollar prices of copper (London Metal "
+              "Exchange), lithium and WTI oil, as indices based on January 2024."),
         ]),
         Topic("aportes", t("Aportes por división", "Contributions by division"), [
             t("El IPC de base 2023 es un índice de canasta fija: el índice general es el promedio de los índices de las 13 "
