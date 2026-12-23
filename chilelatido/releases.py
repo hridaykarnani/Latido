@@ -1,0 +1,167 @@
+"""When each figure was released.
+
+First choice: the release calendars in ``registry/calendar.csv`` (the Banco Central's
+statistical calendar and INE's agenda), matched by release name and reference period.
+Second choice: the first pull that saw the observation (``last_seen`` in
+``data/series/_meta.csv``), which is when the figure reached the BDE. Market series are
+published every day, so they carry no release date.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
+
+import pandas as pd
+
+from chilelatido.calendar import MONTHS, _fold
+
+SANTIAGO = "America/Santiago"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """How to find a series' release in the calendar.
+
+    pattern: folded text that the release name contains.
+    match: "period" when the name carries the reference period ("IMACEC - octubre 2026");
+        "month" for surveys published in the month they are dated by;
+        "after" for releases that cover data up to a day before they appear.
+    lag_days: for "after", how many days after the observation the search starts.
+    """
+
+    pattern: str
+    match: str = "period"
+    lag_days: int = 1
+
+
+IMACEC = Rule("imacec")
+NATIONAL_ACCOUNTS = Rule("cuentas nacionales trimestrales")
+CPI = Rule("precios al consumidor")
+JOBS = Rule("empleo nacional")
+WAGES = Rule("remuneraciones")
+EEE = Rule("encuesta de expectativas economicas", "month")
+EOF = Rule("operadores financieros", "after", 0)
+
+RULES: dict[str, Rule] = {
+    "imacec": IMACEC,
+    "imacec_nonmining": IMACEC,
+    "imacec_sa": IMACEC,
+    "imacec_nonmining_sa": IMACEC,
+    "imacec_mining_sa": IMACEC,
+    "gdp_q": NATIONAL_ACCOUNTS,
+    "gdp_sa": NATIONAL_ACCOUNTS,
+    "gdp_nonmining_sa": NATIONAL_ACCOUNTS,
+    "intl_gdp_chl": NATIONAL_ACCOUNTS,
+    # INE's CPI release; the Banco Central's splices of it follow the same release.
+    "cpi_var": CPI,
+    "cpi_index": CPI,
+    "cpi_yoy": CPI,
+    "cpi_sae": CPI,
+    "cpi_var_hist": CPI,
+    "cpi_core_sv": CPI,
+    "cpi_core_sv_yoy": CPI,
+    "cpi_index_bcch": CPI,
+    "unemployment": JOBS,
+    "unemployment_nsa": JOBS,
+    "wages_ir": WAGES,
+    "eee_infl_11m": EEE,
+    "eee_infl_23m": EEE,
+    "eee_imacec": EEE,
+    "eee_imacec_nonmining": EEE,
+    "eof_cpi": EOF,
+    "eof_tpm": EOF,
+    "eof_tpm_12m": EOF,
+    "eof_tpm_24m": EOF,
+    "ivdcm": Rule("ventas diarias del comercio minorista", "after", 1),
+    "iali": Rule("avisos laborales de internet", "after"),
+    # The IPV appears about four months after its quarter (after the October 30, 2026
+    # release the BDE ends in Q2 2026), so search from two months after the quarter.
+    "ipv": Rule("indice de precios de vivienda", "after", 60),
+}
+
+# Published every business day: the observation date is the release.
+DAILY = {
+    "tpm", "usd_observed", "tcm", "copper_lme", "uf",
+    "spc_90d", "spc_180d", "spc_360d", "spc_2y", "spc_2y_uf",
+    "bcp_2y", "bcp_10y", "bcu_10y", "us_policy_rate",
+}
+
+MAX_LAG_DAYS = 200
+
+
+def period_end(when: pd.Timestamp, frequency: str) -> pd.Timestamp:
+    if frequency == "MONTHLY":
+        return when + pd.offsets.MonthEnd(0)
+    if frequency == "QUARTERLY":
+        return when + pd.offsets.QuarterEnd(0)
+    if frequency == "ANNUAL":
+        return when + pd.offsets.YearEnd(0)
+    return when
+
+
+def names_period(name: str, when: pd.Timestamp, frequency: str) -> bool:
+    """Whether a folded release name names the observation's reference period."""
+    if frequency == "QUARTERLY":
+        q = (when.month - 1) // 3 + 1
+        pattern = rf"\b{q}\s*(?:er|do|to|o|°)?\s*trim\w*\.?\s+(?:del?\s+)?{when.year}\b"
+        return re.search(pattern, name) is not None
+    if frequency == "MONTHLY":
+        return re.search(rf"\b{MONTHS[when.month - 1]}\s+(?:de(?:l)?\s+)?{when.year}\b", name) is not None
+    return False
+
+
+class Releases:
+    """Release dates for the latest observation of each series."""
+
+    def __init__(self, calendar: pd.DataFrame, meta: pd.DataFrame | None = None):
+        cal = calendar.copy()
+        cal["when"] = pd.to_datetime(cal.get("date"), errors="coerce")
+        cal["name"] = cal.get("release", pd.Series(dtype=str)).fillna("").map(_fold)
+        self.calendar = cal.dropna(subset=["when"]).sort_values("when")
+        self.meta = meta if meta is not None else pd.DataFrame()
+
+    def from_calendar(self, rule: Rule, when: pd.Timestamp, frequency: str) -> date | None:
+        cal = self.calendar[self.calendar["name"].str.contains(rule.pattern, regex=False)]
+        if cal.empty:
+            return None
+        end = period_end(when, frequency)
+        latest = end + pd.Timedelta(days=MAX_LAG_DAYS)
+        if rule.match == "period":
+            hits = cal[(cal["when"] > end) & (cal["when"] <= latest)]
+            hits = hits[hits["name"].map(lambda n: names_period(n, when, frequency))]
+        elif rule.match == "month":
+            hits = cal[(cal["when"] >= when) & (cal["when"] <= end)]
+        else:
+            start = (end if frequency != "DAILY" else when) + pd.Timedelta(days=rule.lag_days)
+            hits = cal[(cal["when"] >= start) & (cal["when"] <= latest)]
+        return hits["when"].iloc[0].date() if not hits.empty else None
+
+    def first_seen(self, key: str, when: pd.Timestamp) -> date | None:
+        """The Santiago date of the first pull that saw this observation, if it was the latest then."""
+        if self.meta.empty or key not in self.meta.index or "last_seen" not in self.meta.columns:
+            return None
+        row = self.meta.loc[key]
+        if not row.get("last_seen") or row.get("last_date") != when.strftime("%Y-%m-%d"):
+            return None
+        stamp = pd.Timestamp(datetime.fromisoformat(row["last_seen"]))
+        if stamp.tzinfo is None:
+            stamp = stamp.tz_localize("UTC")
+        return stamp.tz_convert(SANTIAGO).date()
+
+    def lookup(self, key: str, when: pd.Timestamp | None, frequency: str) -> tuple[date | None, str]:
+        """(release date, how): how is "calendar", "seen", "daily" or ""."""
+        if when is None:
+            return None, ""
+        if key in DAILY:
+            return None, "daily"
+        rule = RULES.get(key)
+        if rule is not None:
+            found = self.from_calendar(rule, when, frequency)
+            if found is not None:
+                return found, "calendar"
+        seen = self.first_seen(key, when)
+        if seen is not None:
+            return seen, "seen"
+        return None, ""

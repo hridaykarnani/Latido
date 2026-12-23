@@ -2,6 +2,7 @@
 structure of the BCCh and INE pages as inspected in December 2026, with made-up entries."""
 
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 
@@ -84,3 +85,55 @@ def test_merge_replaces_fetched_years_and_months_only():
     new = [Event("2026-01-05", "", "BCCh", "", "new 2026"), Event("2026-12-30", "09:00", "INE", "", "new INE Dec")]
     out = merge(existing, new, bcch_years=[2026], ine_months=["2026-12"])
     assert sorted(out["release"]) == ["kept 2025", "kept INE Nov", "new 2026", "new INE Dec"]
+
+
+# INE's yearly calendar: an excerpt of the real 2026 PDF's text, as pypdf extracts it in layout mode.
+INE_YEAR = Path(__file__).parent / "fixtures" / "ine_calendar_2026_excerpt.txt"
+
+
+def test_ine_year_reads_monthly_products_with_periods():
+    from chilelatido.calendar import parse_ine_year
+
+    events = parse_ine_year(INE_YEAR.read_text(encoding="utf-8"))
+    cpi = [e for e in events if e.release.startswith("Índice de Precios al Consumidor (IPC)")]
+    assert len(cpi) == 12
+    assert (cpi[-1].date, cpi[-1].time, cpi[-1].source) == ("2026-12-07", "08:00", "INE")
+    assert cpi[-1].release == "Índice de Precios al Consumidor (IPC), período noviembre 2026"
+    jobs = [e for e in events if e.release.startswith("Empleo Nacional")]
+    assert jobs[1].release == "Empleo Nacional, período noviembre 2025 – enero 2026"
+    assert jobs[-1].date == "2026-12-30"
+    # "31Período" on one line: the vital-statistics row still reads.
+    assert any(e.release.startswith("Estadísticas Vitales Coyunturales") for e in events)
+    # Rows that are not one day per month are left out (the transport-cost index, informality).
+    assert not any("Costos del Transporte" in e.release or "Informalidad" in e.release for e in events)
+
+
+def test_period_labels_and_titles():
+    from chilelatido.calendar import period_text, spanish_title
+
+    assert period_text("sept-26") == ("septiembre 2026", 2026, 9)
+    assert period_text("OND 25") == ("octubre – diciembre 2025", 2025, 12)
+    assert period_text("DEF 26") == ("diciembre 2025 – febrero 2026", 2026, 2)
+    assert period_text("NDE 25") == ("noviembre 2025 – enero 2026", 2026, 1)
+    assert period_text("xyz") is None
+    assert spanish_title("ÍNDICES DE REMUNERACIONES Y COSTOS LABORALES (IR-ICL)") == \
+        "Índices de Remuneraciones y Costos Laborales (IR-ICL)"
+
+
+def test_merge_replaces_ine_years_then_agenda_months():
+    import pandas as pd
+
+    from chilelatido.calendar import Event, merge
+
+    existing = pd.DataFrame([
+        {"date": "2026-11-06", "time": "", "source": "INE", "category": "", "release": "old", "url": ""},
+        {"date": "2025-12-05", "time": "", "source": "INE", "category": "", "release": "kept", "url": ""},
+    ])
+    year = [Event("2026-11-06", "08:00", "INE", "", "IPC, período octubre 2026"),
+            Event("2026-12-07", "08:00", "INE", "", "IPC, período noviembre 2026")]
+    out = merge(existing, year, bcch_years=[], ine_months=[], ine_years=[2026])
+    assert set(out["release"]) == {"kept", "IPC, período octubre 2026", "IPC, período noviembre 2026"}
+    agenda = [Event("2026-12-07", "08:00", "INE", "", "Índice de Precios al Consumidor (IPC), período noviembre 2026")]
+    out = merge(out, agenda, bcch_years=[], ine_months=["2026-12"])
+    december = out[out["date"].str.startswith("2026-12")]
+    assert list(december["release"]) == ["Índice de Precios al Consumidor (IPC), período noviembre 2026"]

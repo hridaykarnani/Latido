@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.calendar import fetch_bcch, fetch_ine, merge, read_calendar  # noqa: E402
+from chilelatido.calendar import fetch_bcch, fetch_ine, fetch_ine_year, merge, read_calendar  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 
 OUT = ROOT / "registry" / "calendar.csv"
@@ -43,6 +43,12 @@ def main(argv: list[str] | None = None) -> int:
         bcch_years = sorted({int(e.date[:4]) for e in bcch})
     except requests.RequestException as exc:
         notes.append(f"BCCh page failed: {type(exc).__name__}")
+    year_events, ine_years = [], []
+    try:
+        year_events = fetch_ine_year(store, session)
+        ine_years = sorted({int(e.date[:4]) for e in year_events})
+    except (requests.RequestException, ValueError) as exc:
+        notes.append(f"INE yearly calendar failed: {type(exc).__name__}")
     ine_months = []
     try:
         ine = fetch_ine(store, session, today)
@@ -53,14 +59,16 @@ def main(argv: list[str] | None = None) -> int:
 
     for note in notes:
         print(note)
-    if not events:
+    if not events and not year_events:
         print("Nothing read; calendar unchanged.")
         return 1
-    calendar = merge(read_calendar(OUT), events, bcch_years=bcch_years, ine_months=ine_months)
+    # The yearly PDF first, then the agenda page, which wins for the months it shows.
+    calendar = merge(read_calendar(OUT), year_events, bcch_years=[], ine_months=[], ine_years=ine_years)
+    calendar = merge(calendar, events, bcch_years=bcch_years, ine_months=ine_months)
     calendar.to_csv(OUT, index=False)
     counts = calendar.groupby("source").size().to_dict()
     print(f"Calendar: {len(calendar)} releases ({', '.join(f'{k} {v}' for k, v in counts.items())}); "
-          f"BCCh years {bcch_years}, INE months {ine_months}")
+          f"BCCh years {bcch_years}, INE year {ine_years} and months {ine_months}")
     return 0
 
 
