@@ -286,6 +286,7 @@ fiscal_revenue,"Central government total revenue, CLP millions",fiscal,BDE,F051.
 fiscal_spending,"Central government total spending, CLP millions",fiscal,BDE,F051.BT03.FLU.C.D.CLP.M,,"catalog: Total gastos | Operaciones no financieras, Gobierno Central total"
 fiscal_tax_revenue,"Central government net tax revenue, CLP millions",fiscal,BDE,F051.AT011.FLU.C.D.CLP.M,,"catalog: Ingresos tributarios netos | Ingresos, Operaciones no financieras, Gobierno Central total"
 fiscal_copper_revenue,"Central government gross copper revenue, CLP millions",fiscal,BDE,F051.AT012.FLU.C.D.CLP.M,,"catalog: Cobre bruto | Ingresos, Operaciones no financieras, Gobierno Central total"
+fiscal_interest,"Central government interest payments, CLP millions",fiscal,BDE,F051.AT023.FLU.C.D.CLP.M,,"catalog: Intereses | Gastos, Operaciones no financieras, Gobierno Central total; Dipres, Gobierno Central total, operaciones no financieras"
 fiscal_debt_gdp,"Central government gross debt, % of GDP",fiscal,BDE,F051.D7.PPB.C.Z.Z.T,,catalog: Deuda bruta Gobierno Central | Deuda pública con relación al PIB
 loans_total,"Bank loans, total, stock, CLP",credit,BDE,F022.CTOBI.STO.Z.M1.CLP.M,,"catalog: Colocaciones totales \ Colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"
 loans_business,"Bank loans, commercial, stock, CLP",credit,BDE,F022.COMBI.STO.Z.M1.CLP.M,,"catalog: Comerciales \ Empresas, colocaciones totales, colocaciones por tipo de deudor, balances individuales, saldos  \ BCCh \ Mensual \ Miles de millones de pesos"

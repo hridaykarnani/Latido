@@ -149,12 +149,62 @@ def fiscal_page(d: Data, f: F) -> Page:
             t("Dirección de Presupuestos, publicada por el Banco Central.", "Budget office (Dipres), as published by the Banco Central."),
         )]))
 
+    interest = interest_panel(d, f)
+    if interest is not None:
+        for sec in sections:
+            if sec.id == "deuda":
+                sec.panels.append(interest)
+                break
+        else:
+            sections.append(Section("deuda", t("Deuda", "Debt"), "", [interest]))
+
     rows = fiscal_rows(d, f)
     if rows:
         sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Fiscal", "Fiscal"), rows)]))
     return Page("fiscal", t("Fiscal", "Public finances"), t(
         "¿Cómo están las cuentas fiscales? Ingresos, gastos, balance y deuda del Gobierno Central.",
         "How are the public finances doing? The central government's revenue, spending, balance and debt."), sections)
+
+
+def interest_burden(d: Data) -> tuple[pd.Series | None, pd.Series | None]:
+    """The central government's interest payments over the last 12 months as % of GDP and as % of its revenue."""
+    interest, revenue = monthly(d, "fiscal_interest"), monthly(d, "fiscal_revenue")
+    if interest is None:
+        return None, None
+    interest12 = rolling12(interest)
+    of_gdp = share_of_gdp(interest12, gdp_four_quarters(d))
+    of_revenue = (interest12 / rolling12(revenue) * 100).dropna() if revenue is not None else None
+    return of_gdp, of_revenue
+
+
+def interest_panel(d: Data, f: F) -> Panel | None:
+    """Interest on the public debt, as Econvitals follows the cost of servicing the US debt."""
+    t = f.t
+    of_gdp, of_revenue = interest_burden(d)
+    if of_gdp is None or len(of_gdp) < 13:
+        return None
+    when, value = last(of_gdp)
+    before = of_gdp.get(when - pd.DateOffset(years=1))
+    revenue_es = revenue_en = ""
+    if of_revenue is not None and when in of_revenue.index:
+        revenue_es = f" y {f.pct(float(of_revenue[when]), 1)} de sus ingresos"
+        revenue_en = f" and {f.pct(float(of_revenue[when]), 1)} of its revenue"
+    before_es = f", frente a {f.pct(float(before), 2)} del PIB un año antes" if before is not None else ""
+    before_en = f", against {f.pct(float(before), 2)} of GDP a year earlier" if before is not None else ""
+    lines = [(t("% del PIB", "% of GDP"), of_gdp, 1)]
+    return Panel(
+        t("Intereses de la deuda", "Interest on the debt"),
+        t(f"En los 12 meses a {f.period(when, 'MONTHLY')}, los intereses que pagó el Gobierno Central equivalieron a "
+          f"{f.pct(value, 2)} del PIB{revenue_es}{before_es}.",
+          f"In the 12 months to {f.period(when, 'MONTHLY')}, the central government's interest payments came to "
+          f"{f.pct(value, 2)} of GDP{revenue_en}{before_en}."),
+        [chart(f, "chart-fiscal-interest", t("Intereses pagados en 12 meses, % del PIB", "Interest paid over 12 months, % of GDP"),
+               lines, since="2010-01-01", decimals=2, fmt=lambda x: f.pct(x, 2))],
+        t("Dirección de Presupuestos, publicada por el Banco Central: intereses del Gobierno Central total en los últimos 12 "
+          "meses sobre el PIB nominal de los últimos cuatro trimestres.",
+          "Budget office (Dipres), as published by the Banco Central: the total central government's interest over the last "
+          "12 months over nominal GDP in the last four quarters."),
+    )
 
 
 def fiscal_rows(d: Data, f: F) -> list[Row]:
