@@ -120,3 +120,14 @@ def test_flows_section_prefers_adjusted_rates(tmp_path):
     panel = flows_section(Data(tmp_path / "series"), F(EN)).panels[0]
     assert panel.reading.startswith("Between May–Jul 2026 and Aug–Oct 2026, 3.6% of the employed became unemployed")
     assert "margin-adjusted" in panel.footnote
+
+
+def test_pairs_with_almost_no_matches_are_left_out():
+    from chilelatido.ene_flows import with_adjusted
+
+    table = pd.DataFrame([  # synthetic: the second pair matched almost nobody
+        {"month": "2019-12-01", "matched_share": 69.0, "e_to_u": 3.0, "e_to_n": 7.0, "u_to_e": 43.0, "n_to_e": 11.0},
+        {"month": "2020-03-01", "matched_share": 0.4, "e_to_u": 0.0, "e_to_n": 39.0, "u_to_e": 0.0, "n_to_e": 0.0},
+    ])
+    kept, adjusted = with_adjusted(table)
+    assert list(kept["month"]) == ["2019-12-01"] and adjusted is False

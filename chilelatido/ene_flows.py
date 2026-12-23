@@ -129,9 +129,20 @@ def transitions(before: pd.DataFrame, after: pd.DataFrame, sex: int | None = Non
     return out
 
 
+MIN_MATCHED = 30.0  # %, pairs in which fewer people are found again are left out (the identifiers did not carry over)
+
+
+def usable_pairs(table: pd.DataFrame) -> pd.DataFrame:
+    """The pairs in which at least MIN_MATCHED% of the first quarter's people were found again. Almost nobody is
+    matched from the September–November 2019 database to the December 2019–February 2020 one, so that pair is noise."""
+    return table[table["matched_share"] >= MIN_MATCHED]
+
+
 def with_adjusted(table: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
-    """The flows table (data/ine/ene_flows.csv) with the margin-adjusted rates in place of the raw ones when every row
-    has them (format 3 of scripts/pull_ine_ene_flows.py), and whether it did. The site shows only this view."""
+    """The usable pairs of the flows table (data/ine/ene_flows.csv) with the margin-adjusted rates in place of the raw
+    ones when every row has them (format 3 of scripts/pull_ine_ene_flows.py), and whether it did. The site shows only
+    this view."""
+    table = usable_pairs(table)
     adjusted = all(f"{k}_adj" in table.columns and table[f"{k}_adj"].notna().all()
                    for k in ("e_to_u", "e_to_n", "u_to_e", "n_to_e"))
     if adjusted:

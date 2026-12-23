@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from chilelatido.ene_flows import with_adjusted
+from chilelatido.ene_flows import MIN_MATCHED, usable_pairs, with_adjusted
 from chilelatido.site.charts import chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok
@@ -519,7 +519,10 @@ def flows_section(d: Data, f: F) -> Section | None:
     if table is None or table.empty:
         return None
     table = table.assign(month=pd.to_datetime(table["month"]), from_month=pd.to_datetime(table["from_month"])).sort_values("month")
+    omitted = len(table) - len(usable_pairs(table))
     table, adjusted = with_adjusted(table)  # margin-adjusted rates when the data have them, else the raw ones
+    if table.empty:
+        return None
     latest = table.iloc[-1]
     q0, q1 = f.rolling_quarter(latest["from_month"]), f.rolling_quarter(latest["month"])
     # The comparison with a year earlier uses the latest pair that has one (the pairs ending in March, June,
@@ -538,6 +541,13 @@ def flows_section(d: Data, f: F) -> Section | None:
         before_en = (f" From {a} to {b}, {f.pct(now['e_to_u'], 1)} of the employed became unemployed, against "
                      f"{f.pct(prior['e_to_u'], 1)} in the same period of {year}, and {f.pct(now['u_to_e'], 1)} of the "
                      f"unemployed found a job, against {f.pct(prior['u_to_e'], 1)}.")
+        # How unusual the job-finding rate is: the last calendar-quarter pair at least as low, if more than two years back.
+        earlier = table[(table["month"] < now["month"]) & table["month"].dt.month.isin([3, 6, 9, 12])]
+        lower = earlier[earlier["u_to_e"] <= now["u_to_e"]]
+        if len(earlier) >= 8 and not lower.empty and lower["month"].iloc[-1] < now["month"] - pd.DateOffset(years=2):
+            when = f.rolling_quarter(lower["month"].iloc[-1])
+            before_es += f" Esa tasa de hallazgo de empleo es la más baja desde el trimestre {when}."
+            before_en += f" That job-finding rate is the lowest since the {when} quarter."
     sex_es = sex_en = ""
     if {"u_to_e_women", "u_to_e_men"} <= set(table.columns) and latest[["u_to_e_women", "u_to_e_men"]].notna().all():
         sex_es = (f" Entre las mujeres desocupadas, {f.pct(latest['u_to_e_women'], 1)} encontró empleo; entre los hombres, "
@@ -547,6 +557,10 @@ def flows_section(d: Data, f: F) -> Section | None:
     low, high, first_year = table["matched_share"].min(), table["matched_share"].max(), table["month"].min().year
     found_es = f"entre {f.pct(low, 0)} y {f.pct(high, 0)} en los pares desde {first_year}"
     found_en = f"between {f.pct(low, 0)} and {f.pct(high, 0)} in the pairs since {first_year}"
+    if omitted:
+        found_es += (f"; se omite{'n' if omitted > 1 else ''} {omitted} par{'es' if omitted > 1 else ''} en que se encontró a "
+                     f"menos de {f.pct(MIN_MATCHED, 0)}")
+        found_en += f"; {omitted} pair{'s' if omitted > 1 else ''} with fewer than {f.pct(MIN_MATCHED, 0)} found {'are' if omitted > 1 else 'is'} left out"
     calendar = table.set_index("month")
     loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
             (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]
@@ -562,14 +576,14 @@ def flows_section(d: Data, f: F) -> Section | None:
           f"a job." + sex_en + before_en),
         [chart(f, "chart-flows-loss", t("Ocupados que tres meses después estaban desocupados o fuera de la fuerza de trabajo, %",
                                         "Employed who three months later were unemployed or out of the labor force, %"),
-               loss, since="2020-01-01", rows=12),
+               loss, since="2019-01-01", rows=12),
          chart(f, "chart-flows-finding", t("Desocupados e inactivos que tres meses después tenían empleo, %",
                                            "Unemployed and inactive people who had a job three months later, %"),
-               finding, since="2020-01-01", rows=12)]
+               finding, since="2019-01-01", rows=12)]
         + ([chart(f, "chart-flows-sex", t("Desocupados que tres meses después tenían empleo, por sexo, %",
                                           "Unemployed people who had a job three months later, by sex, %"),
                   [(t("Mujeres", "Women"), calendar["u_to_e_women"].dropna(), 1),
-                   (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 2)], since="2020-01-01", rows=12)]
+                   (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 2)], since="2019-01-01", rows=12)]
            if sex_es else []),
         t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
