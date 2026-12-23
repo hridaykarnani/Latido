@@ -102,3 +102,19 @@ def test_regional_gdp_compares_four_quarters_with_the_four_before(tmp_path):
     rows = {row.label: row for row in section.bars[0].rows}
     assert rows["Antofagasta"].value == "+10,0%" and rows["Metropolitana"].highlight
     assert rows["Metropolitana"].period == "+2,0% · 40,0%"
+
+
+def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):
+    from chilelatido.site.demand import DEMAND, demand_section
+
+    root = tmp_path / "series"
+    for key, *_ in DEMAND:
+        growth = 1.02 if key == "investment_sa" else 1.01  # synthetic: 2% a quarter for investment, 1% for the rest
+        write_series(key, quarterly([100 * growth ** i for i in range(9)]), root)
+    section = demand_section(Data(root), F(ES))
+    reading = section.panels[0].reading
+    assert reading.startswith("En el 1er trim. 2026, la demanda interna desestacionalizada varió +4,1% a tasa anualizada "
+                              "(+4,1% frente a un año antes), y el PIB +4,1%.")
+    assert "la inversión +8,2%" in reading
+    rows = section.grids[0].rows
+    assert rows[0][0] == "Demanda interna" and rows[2][0] == "\u2003\u2003Bienes durables" and rows[-1][0] == "PIB"

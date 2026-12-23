@@ -114,6 +114,10 @@ RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 
 RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
 RULES.update({f"gdp_r{n:02d}": REGIONAL_ACCOUNTS for n in range(1, 17)})
 RULES["gdp_regionalized"] = REGIONAL_ACCOUNTS
+RULES.update({key: NATIONAL_ACCOUNTS for key in [
+    "demand_domestic_sa", "consumption_private_sa", "consumption_durables_sa", "consumption_nondurables_sa",
+    "consumption_services_sa", "consumption_government_sa", "investment_sa", "investment_construction_sa",
+    "investment_machinery_sa", "exports_gs_sa", "imports_gs_sa"]})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
 RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_lithium", "exports_agro",
                                      "exports_industrial",
