@@ -106,7 +106,8 @@ RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utili
 RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
 RULES.update({f"unemp_r{n:02d}": JOBS for n in range(1, 17)})
 # Foreign trade (monthly report, weekly flows, quarterly balance of payments) and bank credit.
-RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_agro", "exports_industrial",
+RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports_copper", "exports_lithium", "exports_agro",
+                                     "exports_industrial",
                                      "imports_total", "imports_fob", "imports_consumer", "imports_intermediate", "imports_energy",
                                      "imports_capital"]})
 RULES.update({key: TRADE_WEEKLY for key in ["exports_weekly", "exports_copper_weekly", "imports_weekly"]})
@@ -118,7 +119,7 @@ RULES.update({key: MONEY_AND_CREDIT for key in ["loans_total", "loans_business",
 DAILY = {
     "tpm", "usd_observed", "tcm", "copper_lme", "uf",
     "spc_90d", "spc_180d", "spc_360d", "spc_2y", "spc_2y_uf",
-    "bcp_2y", "bcp_10y", "bcu_10y", "us_policy_rate", "ipsa_daily",
+    "bcp_2y", "bcp_10y", "bcu_10y", "us_policy_rate", "ipsa_daily", "oil_wti", "lithium_price",
 }
 
 MAX_LAG_DAYS = 200

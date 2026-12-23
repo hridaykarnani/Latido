@@ -108,6 +108,8 @@ bcp_2y,2-year nominal yield (BCP or BTP),markets,BDE,F022.BCLP.TIS.AN02.NO.Z.D,b
 bcp_10y,10-year nominal yield (BCP or BTP),markets,BDE,F022.BCLP.TIS.AN10.NO.Z.D,bcp;10,"catalog: Bonos en pesos a 10 años (BCP,BTP) | Tasas de interés mercado secundario , bonos , en pesos; secondary market; BCP and BTP pooled"
 bcu_10y,10-year UF yield (BCU or BTU),markets,BDE,F022.BUF.TIS.AN10.UF.Z.D,bcu;10,"catalog: Bonos en UF a 10 años (BCU, BTU) | Tasas de interés mercado secundario, bonos, en UF; secondary market; BCU and BTU pooled; UF-indexed, so label it real"
 copper_lme,Refined copper LME (USD per pound),markets,BDE,F019.PPB.PRE.100.D,cobre refinado,catalog: Precio del cobre refinado BML (dólares/libra) | Diario ; BML is the London Metal Exchange; daily data start in 2012
+oil_wti,"WTI oil price, US$ per barrel",markets,BDE,F019.PPB.PRE.41B.D,,"catalog: Precio del petróleo WTI, diario (dólares/barril); daily; reference values from international sources"
+lithium_price,"Lithium price, US$ per kg",markets,BDE,F019.PPB.PRE.37.D,,catalog: Precio del litio (dólares/kg); daily; reference values from international sources
 ipsa,"IPSA stock index, monthly",markets,BDE,F013.IBC.IND.N.7.LAC.CL.CLP.BLO.M,selectivo;ipsa,"catalog: Índice de Precios Selectivo de Acciones, IPSA| Valor nominal | Base: 30 de diciembre de 2002 =1000 | Mensual; monthly only in the BDE; daily quotes need a vendor feed"
 intl_gdp_chl,"GDP 12-month change, Chile",international,BDE,F019.PIB.VAR.CH.T,,"catalog: Producto interno bruto, Chile, variación anual, porcentaje, frecuencia trimestral; BCCh international table"
 intl_gdp_per,"GDP 12-month change, Peru",international,BDE,F019.PIB.VAR.PER.T,,"catalog: Producto interno bruto trimestral, Perú, base 2007, variación anual, porcentaje; BCCh international table"
@@ -148,6 +150,7 @@ fiscal,Central-government execution,fiscal,DIPRES,,,DIPRES monthly report
 exports_total,"Goods exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.Z.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Balanza de pagos, bienes , exportaciones (mensual)"
 exports_mining,"Mining exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB Mineras, (millones de dólares)"
 exports_copper,"Copper exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A1.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Mineras, Cobre (millones de dólares)"
+exports_lithium,"Lithium carbonate exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.A8.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Balanza de pagos, bienes , exportaciones, mineras, carbonato de litio"
 exports_agro,"Agriculture, forestry and fishing exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.B.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Agrop, Silvíc. y Pesq. (millones de dólares)"
 exports_industrial,"Industrial exports, FOB, US$ millions",trade,BDE,F068.B1.FLU.C.0.C.N.Z.Z.Z.Z.6.0.M,,"catalog: Exportaciones FOB, Industriales (millones de dólares)"
 imports_total,"Goods imports, CIF, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.0.Z.Z.Z.6.0.M,,catalog: Importaciones CIF (millones de dólares)
