@@ -357,6 +357,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "last three months against the same three a year earlier. Weekly figures split each month into periods ending on "
               "the 7th, 15th, 23rd and the last day, and add up to the monthly number. Copper tonnage comes from Cochilco, via "
               "the Banco Central."),
+            t("Los precios del cobre, el litio y el petróleo se muestran como índices (promedio de enero de 2024 = 100) para "
+              "comparar sus movimientos en un mismo eje; el texto da los precios en dólares. El litio y el petróleo son valores "
+              "referenciales de fuentes internacionales que publica el Banco Central; el WTI suele llegar con una semana de rezago.",
+              "Copper, lithium and oil prices are shown as indices (January 2024 average = 100) to compare their moves on one "
+              "axis; the text gives the prices in dollars. Lithium and oil are reference values from international sources "
+              "published by the Banco Central; WTI usually arrives a week late."),
         ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
             t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "

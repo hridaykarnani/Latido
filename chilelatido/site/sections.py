@@ -882,7 +882,7 @@ def markets_page(d: Data, f: F) -> Page:
               [chart(f, "chart-copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), [(t("Cobre", "Copper"), cu, 1)],
                      since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=2)],
               t("Cobre refinado, precio contado.", "Refined copper, cash price.")),
-    ]))
+    ] + [panel for panel in (real_exchange_rate_panel(d, f),) if panel is not None]))
 
     stocks = stocks_section(d, f)
     if stocks is not None:
@@ -898,6 +898,35 @@ def markets_page(d: Data, f: F) -> Page:
         "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
         "el cobre y las acciones.",
         "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper and stocks."), sections)
+
+
+def real_exchange_rate_panel(d: Data, f: F) -> Panel | None:
+    """The Banco Central's real exchange rate (TCR) against its average of the last 20 years."""
+    t = f.t
+    rer = d("rer")
+    if rer is None or len(rer) < 240:
+        return None
+    when, value = last(rer)
+    window = rer[rer.index > when - pd.DateOffset(years=20)]
+    average = float(window.mean())
+    gap = (value / average - 1) * 100
+    side_es = "más depreciado" if gap > 0 else "más apreciado"
+    side_en = "weaker" if gap > 0 else "stronger"
+    return Panel(
+        t("Tipo de cambio real", "Real exchange rate"),
+        t(f"En {f.period(when, 'MONTHLY')}, el tipo de cambio real estaba {f.pct(abs(gap))} "
+          f"{'por encima' if gap > 0 else 'por debajo'} de su promedio de los últimos 20 años: un peso {side_es} que lo habitual "
+          f"frente a las monedas de los socios comerciales, descontadas las inflaciones.",
+          f"In {f.period(when, 'MONTHLY')}, the real exchange rate was {f.pct(abs(gap))} {'above' if gap > 0 else 'below'} its "
+          f"average of the last 20 years: a {side_en} peso than usual against trading partners' currencies, after inflation."),
+        [chart(f, "chart-rer", t("Índice, 1986 = 100", "Index, 1986 = 100"), [(t("Tipo de cambio real", "Real exchange rate"), rer, 1)],
+               since="2006-01-01", unit="", decimals=1,
+               refs=[{"name": t("Promedio de 20 años", "20-year average"), "value": round(average, 1)}])],
+        t("Índice TCR del Banco Central: el peso frente a una canasta de monedas, ajustado por las inflaciones. Un alza es una "
+          "depreciación real del peso.",
+          "The Banco Central's TCR index: the peso against a basket of currencies, adjusted for inflation. A rise is a real "
+          "depreciation of the peso."),
+    )
 
 
 # ---------------------------------------------------------------- Internacional

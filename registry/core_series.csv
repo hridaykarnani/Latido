@@ -128,6 +128,7 @@ intl_cpi_eur,"CPI 12-month change, Euro area",international,BDE,F019.IPC.V12.20.
 intl_cpi_chn,"CPI 12-month change, China",international,BDE,F019.IPC.V12.31.M,,"catalog: Inflación China (IPC, Variación porcentual con respecto a igual periodo del año anterior); BCCh international table"
 us_policy_rate,"US policy rate, upper bound",international,BDE,F019.TPM.TIN.10.D,,"catalog: Estados Unidos | Tasa de política monetaria, límite superior; Federal funds target range, upper limit"
 tcm,Multilateral exchange rate index,markets,BDE,F073.TCM.IND.199502.D,tipo de cambio multilateral,catalog: Tipo de cambio nominal multilateral - TCM
+rer,Real exchange rate index (TCR),markets,BDE,F073.TCR.IND.199101.M,,catalog: Índice de tipo de cambio real - TCR (promedio 1986=100); 1986 = 100; a rise is a real depreciation of the peso
 ipec,IPEC consumer perceptions,sentiment,BDE,F089.IPE.IND.75M2.M,percepcion de la economia,"catalog: Índice de percepción de la economía (Ipec), Adimark"
 imce,"IMCE business confidence, total",sentiment,BDE,G089.IME.IND.A0.M,,"catalog: IMCE:  Total  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
 imce_nonmining,"IMCE business confidence, excluding mining",sentiment,BDE,G089.IME.IND.A04.M,,"catalog: IMCE:  Sin Minería; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"

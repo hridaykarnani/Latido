@@ -203,25 +203,25 @@ def trade_page(d: Data, f: F) -> Page:
             t("Las cifras semanales se revisan cuando sale el dato mensual.", "Weekly figures are revised when the monthly data come out."),
         )], [grid]))
 
-    production, volume, price = d("copper_production"), d("copper_exports_volume"), d("copper_lme")
+    production = d("copper_production")
     if production is not None:
         when, value = last(production)
         p12 = rolling12(monthly(d, "copper_production"))
         e12 = rolling12(monthly(d, "copper_exports_volume"))
-        sections.append(Section("cobre", t("Cobre", "Copper"), "", [Panel(
+        commodity_panels = [p for p in (commodities_panel(d, f),) if p is not None]
+        sections.append(Section("cobre", t("Cobre, litio y petróleo", "Copper, lithium and oil"), t(
+            "Los precios y volúmenes de lo que más pesa en el comercio de Chile.",
+            "Prices and volumes of what weighs most in Chile's trade."), commodity_panels + [Panel(
             t("Producción y exportaciones de cobre", "Copper output and exports"),
             t(f"Según Cochilco, la producción de cobre de {f.period(when, 'MONTHLY')} varió "
               f"{f.pct(yoy1(monthly(d, 'copper_production'), when), 1, signed=True)} en 12 meses.",
               f"According to Cochilco, copper output in {f.period(when, 'MONTHLY')} changed "
               f"{f.pct(yoy1(monthly(d, 'copper_production'), when), 1, signed=True)} over 12 months."),
             [chart(f, "chart-copper-volume", t("Suma de 12 meses, miles de toneladas", "12-month sum, thousand tonnes"),
-                   [(t("Producción", "Output"), p12, 1), (t("Exportaciones", "Exports"), e12, 2)], since="2015-01-01", unit="", decimals=0)]
-            + ([chart(f, "chart-copper-price-trade", t("Precio del cobre, US$ por libra", "Copper price, US$ per pound"),
-                      [(t("Cobre", "Copper"), price, 3)], since="2020-01-01", xfmt="day", frequency="DAILY", unit="", decimals=2)]
-               if price is not None else []),
+                   [(t("Producción", "Output"), p12, 1), (t("Exportaciones", "Exports"), e12, 2)], since="2015-01-01", unit="", decimals=0)],
             t("Cochilco, republicado por el Banco Central. Producción y exportaciones en toneladas de cobre fino.",
               "Cochilco, republished by the Banco Central. Output and exports in tonnes of fine copper."),
-        )]))
+        )] + [p for p in (lithium_panel(d, f),) if p is not None]))
 
     ca, ca_gdp, tot = d("current_account"), d("current_account_gdp"), d("terms_of_trade")
     if ca_gdp is not None:
@@ -266,11 +266,93 @@ def trade_page(d: Data, f: F) -> Page:
         "the current account."), sections)
 
 
+
+COMMODITIES = [
+    # key, Spanish, English, unit (es, en), decimals
+    ("copper_lme", "Cobre", "Copper", ("la libra", "a pound"), 2),
+    ("lithium_price", "Litio", "Lithium", ("el kilo", "a kilo"), 1),
+    ("oil_wti", "Petróleo WTI", "WTI oil", ("el barril", "a barrel"), 1),
+]
+
+
+def rebased(s: pd.Series | None, base: str = "2024-01") -> pd.Series | None:
+    """A daily price as an index, its average in the base month = 100."""
+    if s is None:
+        return None
+    window = s[s.index.to_period("M") == pd.Period(base, "M")]
+    if window.empty or not window.mean():
+        return None
+    return (s[s.index >= window.index[0]] / window.mean() * 100).dropna()
+
+
+def year_change_daily(s: pd.Series) -> float:
+    """Latest value against the last one at least 365 days earlier, in percent."""
+    when = s.index[-1]
+    before = s[s.index <= when - pd.Timedelta(days=365)]
+    return (s.iloc[-1] / before.iloc[-1] - 1) * 100 if len(before) and before.iloc[-1] else float("nan")
+
+
+def commodities_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    present = [(key, es, en, unit, dec, d(key)) for key, es, en, unit, dec in COMMODITIES if d(key) is not None]
+    if len(present) < 2:
+        return None
+    es_parts, en_parts = [], []
+    for i, (key, es, en, unit, dec, s) in enumerate(present):
+        price, day, change = f.num(s.iloc[-1], dec), f.day(s.index[-1]), f.pct(year_change_daily(s), 1, signed=True)
+        name_es, name_en = f"el {es[0].lower()}{es[1:]}", (en if en.startswith("WTI") else en.lower())
+        if i == 0:
+            es_parts.append(f"{name_es[0].upper()}{name_es[1:]} se cotizaba en US$ {price} {unit[0]} el {day} ({change} en 12 meses)")
+            en_parts.append(f"{name_en[0].upper()}{name_en[1:]} traded at US${price} {unit[1]} on {day} ({change} over 12 months)")
+        else:
+            es_parts.append(f"{name_es}, en US$ {price} {unit[0]} el {day} ({change})")
+            en_parts.append(f"{name_en} at US${price} {unit[1]} on {day} ({change})")
+    reading_es = es_parts[0] + ("; " + ", ".join(es_parts[1:-1]) + (", y " if len(es_parts) > 2 else "") + es_parts[-1]
+                                if len(es_parts) > 1 else "") + "."
+    reading_en = en_parts[0] + ("; " + ", ".join(en_parts[1:-1]) + (", and " if len(en_parts) > 2 else "") + en_parts[-1]
+                                if len(en_parts) > 1 else "") + "."
+    lines = [(t(es, en), rebased(s), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)]
+    return Panel(
+        t("Precios de materias primas", "Commodity prices"),
+        t(reading_es, reading_en),
+        [chart(f, "chart-commodities", t("Índice, promedio de enero de 2024 = 100", "Index, January 2024 average = 100"),
+               [line for line in lines if line[1] is not None], since="2024-01-01", xfmt="day", frequency="DAILY", unit="",
+               decimals=0, refs=[{"name": "100", "value": 100}])],
+        t("Cobre: Bolsa de Metales de Londres. Litio y petróleo: valores referenciales de fuentes internacionales que publica "
+          "el Banco Central. Precios en dólares, sin ajustar por inflación.",
+          "Copper: London Metal Exchange. Lithium and oil: reference values from international sources published by the "
+          "Banco Central. Prices in dollars, not adjusted for inflation."),
+    )
+
+
+def lithium_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    lithium, total = monthly(d, "exports_lithium"), monthly(d, "exports_total")
+    year = rolling12(lithium)
+    when, value = last(year)
+    if when is None:
+        return None
+    share = value / rolling12(total).get(when, float("nan")) * 100 if total is not None else float("nan")
+    before = year.get(when - pd.DateOffset(months=12), float("nan"))
+    change = (value / before - 1) * 100 if _ok(before) and before else float("nan")
+    return Panel(
+        t("Exportaciones de litio", "Lithium exports"),
+        t(f"En los 12 meses hasta {f.period(when, 'MONTHLY')}, Chile exportó {money(f, value)} en carbonato de litio, "
+          f"{f.pct(share)} de sus exportaciones de bienes y {f.pct(change, 1, signed=True)} frente a los 12 meses anteriores.",
+          f"In the 12 months to {f.period(when, 'MONTHLY')}, Chile exported {money(f, value)} of lithium carbonate, "
+          f"{f.pct(share)} of its goods exports and {f.pct(change, 1, signed=True)} against the previous 12 months."),
+        [chart(f, "chart-lithium-exports", t("Suma de 12 meses, US$ millones", "12-month sum, US$ million"),
+               [(t("Carbonato de litio", "Lithium carbonate"), year, 2)], since="2018-01-01", unit="", decimals=0)],
+        t("Exportaciones FOB del Banco Central.", "The Banco Central's FOB exports."),
+    )
+
+
 def trade_rows(d: Data, f: F) -> list[Row]:
     t = f.t
     rows = []
     for key, es, en in (("exports_total", "Exportaciones de bienes (FOB)", "Goods exports (FOB)"),
                         ("exports_copper", "Exportaciones de cobre", "Copper exports"),
+                        ("exports_lithium", "Exportaciones de carbonato de litio", "Lithium carbonate exports"),
                         ("imports_total", "Importaciones de bienes (CIF)", "Goods imports (CIF)"),
                         ("imports_capital", "Importaciones de bienes de capital", "Capital goods imports")):
         s = monthly(d, key)
