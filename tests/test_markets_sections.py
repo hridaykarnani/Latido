@@ -172,8 +172,8 @@ def test_power_and_construction_keep_their_names(tmp_path):
     panel = power_construction_panel(Data(root), F(ES))
     assert panel.reading == ("En sept 2026, la generación eléctrica varió +3,0% y la actividad de la construcción (Imacon) "
                              "−2,0%, frente al mismo mes del año anterior.")
+    assert panel.charts[0].table_head[1:] == ["Generación eléctrica", "Construcción (Imacon)"]
     write_series("imacon", monthly([100.0] * 12 + [98.0], start="2025-08-01"), root)  # one month behind
     panel = power_construction_panel(Data(root), F(EN))
     assert panel.reading == ("Power generation changed +3.0% over 12 months in Sep 2026 and construction activity (IMACON) "
                              "changed −2.0% over 12 months in Aug 2026.")
-    assert panel.charts[0].table_head[1:] == ["Generación eléctrica", "Construcción (Imacon)"]
