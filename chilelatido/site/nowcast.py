@@ -240,6 +240,46 @@ def imacec_nowcast(d: Data) -> Nowcast | None:
                    imacec_day=release_day(d, "BCCh", "imacec", month), last_scored=last_scored)
 
 
+_MISSING = object()
+
+
+def cached_nowcast(d: Data) -> Nowcast | None:
+    """imacec_nowcast(d), computed once per Data (the front page, the calendar and Actividad all use it)."""
+    found = getattr(d, "_nowcast", _MISSING)
+    if found is _MISSING:
+        found = imacec_nowcast(d)
+        d._nowcast = found
+    return found
+
+
+def nowcast_sentence(d: Data, f: F) -> str:
+    """One sentence for the front page's activity question: the site's latest estimate for the next IMACEC and the
+    EEE median, or ""."""
+    n = cached_nowcast(d)
+    stage = n.stage() if n is not None else None
+    if stage is None:
+        return ""
+    t = f.t
+    month = f.period(n.month, "MONTHLY")
+    value = f.pct(n.estimates[("total", stage)], 1, signed=True)
+    which = t("la estimación temprana del sitio" if stage == "early" else "la estimación del sitio con los índices del INE",
+              "the site's early estimate" if stage == "early" else "the site's estimate with INE's indices")
+    survey = n.survey["total"]
+    tail = t(f" y la mediana de la EEE, {f.pct(survey, 1, signed=True)}", f" and the EEE median {f.pct(survey, 1, signed=True)}"
+             ) if _ok(survey) else ""
+    return t(f" Para el Imacec de {month}, {which} es {value} en 12 meses{tail}.",
+             f" For the IMACEC of {month}, {which} is {value} over 12 months{tail}.")
+
+
+def site_estimate_note(d: Data, f: F, month: pd.Timestamp) -> str:
+    """", estimación del sitio +x%" for the calendar's IMACEC row about ``month``, or ""."""
+    n = cached_nowcast(d)
+    if n is None or n.month != month or n.stage() is None:
+        return ""
+    value = f.pct(n.estimates[("total", n.stage())], 1, signed=True)
+    return f.t(f", estimación del sitio {value}", f", site's estimate {value}")
+
+
 def nowcast_measures(d: Data) -> dict:
     """The record and the latest estimates, for the replication check (measures/imacec_nowcast)."""
     n = imacec_nowcast(d)

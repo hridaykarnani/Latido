@@ -148,6 +148,10 @@ def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, m
 # ---------------------------------------------------------------- Actividad
 
 
+ACTIVITY_ORDER = ["imacec", "sectores", "seguimiento", "pib", "demanda", "hogares", "consumo", "confianza", "vivienda",
+                  "regiones", "productividad", "compuesto", "datos"]
+
+
 def activity_page(d: Data, f: F) -> Page:
     t = f.t
     nm_sa, tot_sa, mining_sa = d("imacec_nonmining_sa"), d("imacec_sa"), d("imacec_mining_sa")
@@ -289,7 +293,9 @@ def activity_page(d: Data, f: F) -> Page:
     if ipv is not None:
         ipv_yoy = metrics.yoy(ipv, "QUARTERLY")
         h_when, h_v = last(ipv_yoy)
-        sections.append(Section("vivienda", t("Vivienda", "Housing"), "", [Panel(
+        sections.append(Section("vivienda", t("Vivienda", "Housing"), t(
+            "Precios, ventas y permisos: el ciclo de la vivienda, que mueve la construcción y el crédito.",
+            "Prices, sales and permits: the housing cycle, which drives construction and credit."), [Panel(
             t("Precios de vivienda", "House prices"),
             t(f"El índice de precios de vivienda del Banco Central varió {f.pct(h_v, signed=True)} en 12 meses en el "
               f"{f.period(h_when, 'QUARTERLY')}.",
@@ -382,9 +388,14 @@ def activity_page(d: Data, f: F) -> Page:
     if composite is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
+    # The page's story: the month (Imacec, what drove it, what comes next), the quarter (GDP and who spends), then
+    # households, housing and regions, and the slow-moving measures last.
+    sections.sort(key=lambda sec: ACTIVITY_ORDER.index(sec.id) if sec.id in ACTIVITY_ORDER else ACTIVITY_ORDER.index("datos"))
     return Page("actividad", t("Actividad", "Activity"), t(
-        "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
-        "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
+        "¿Cuánto crece la economía? El Imacec mes a mes y una estimación del próximo, el PIB trimestral, el consumo y la "
+        "vivienda.",
+        "How fast is the economy growing? The IMACEC month by month and an estimate of the next one, quarterly GDP, "
+        "consumption and housing."), sections)
 
 
 # ---------------------------------------------------------------- Empleo
@@ -543,7 +554,9 @@ def jobs_page(d: Data, f: F) -> Page:
     if ads is not None:
         ads_yoy = metrics.yoy(ads, "MONTHLY")
         a_when, a_v = last(ads_yoy)
-        sections.append(Section("avisos", t("Avisos laborales", "Job ads"), "", [Panel(
+        sections.append(Section("avisos", t("Avisos laborales", "Job ads"), t(
+            "La demanda de trabajo: cuántos avisos publican las empresas en internet, frente a cuántas personas buscan "
+            "empleo.", "Labor demand: how many ads firms post online, against how many people are looking for work."), [Panel(
             t("Avisos laborales en internet", "Internet job ads"),
             t(f"En {f.period(a_when, 'MONTHLY')}, el índice de avisos laborales en internet (IALI) estaba "
               f"{f.pct(abs(a_v))} {'por encima' if a_v >= 0 else 'por debajo'} de su nivel de un año antes.",
@@ -575,7 +588,9 @@ def jobs_page(d: Data, f: F) -> Page:
             wage_lines.append((t("Costo laboral (ICL)", "Labor cost (ICL)"), cost, 3))
         from chilelatido.site.labor_costs import ulc_panel
 
-        sections.append(Section("salarios", t("Salarios", "Wages"), "", [Panel(
+        sections.append(Section("salarios", t("Salarios", "Wages"), t(
+            "Cuánto suben las remuneraciones y el costo del trabajo, en pesos y descontada la inflación.",
+            "How fast pay and labor costs rise, in pesos and after inflation."), [Panel(
             t("Remuneraciones nominales y reales", "Nominal and real wages"),
             t(f"Las remuneraciones nominales subieron {f.pct(w_v)} en los 12 meses a {f.period(w_when, 'MONTHLY')}. Descontada "
               f"la inflación, {moved(f, r_v, plural=True)}.",
@@ -1005,7 +1020,9 @@ def inflation_page(d: Data, f: F) -> Page:
     _, e11_v = last(e11)
     _, b2_v = last(b2)
     _, b10_v = last(b10)
-    sections.append(Section("expectativas", t("Expectativas", "Expectations"), "", [
+    sections.append(Section("expectativas", t("Expectativas", "Expectations"), t(
+        "Cuánta inflación esperan los economistas y las empresas, y cuánta descuentan los bonos.",
+        "How much inflation economists and firms expect, and how much bonds price in."), [
         Panel(t("Encuesta de economistas", "Economists' survey"),
               t(f"En la encuesta de {f.period(e_when, 'MONTHLY')}, los economistas esperan una inflación de {f.pct(e11_v)} a 11 "
                 f"meses y {f.pct(e23_v)} a 23 meses.",
@@ -1057,7 +1074,9 @@ def markets_page(d: Data, f: F) -> Page:
     tpm = d("tpm")
     history = chart(f, "chart-tpm-history", t("TPM, %", "Policy rate, %"), [(t("TPM", "Policy rate (TPM)"), tpm, 1, "step")],
                     since="2015-01-01", xfmt="day", frequency="DAILY", decimals=2, rows=24)
-    sections.append(Section("tpm", t("Banco Central", "Banco Central"), "", [
+    sections.append(Section("tpm", t("Banco Central", "Banco Central"), t(
+        "La tasa de política monetaria (TPM) y lo que el mercado espera de ella.",
+        "The monetary policy rate (TPM) and what markets expect of it."), [
         Panel(t("Trayectoria esperada de la TPM", "The priced path of the policy rate"), policy_reading(d, f, facts),
               [path_chart], t(*POLICY_NOTE)),
         Panel(t("La TPM desde 2015", "The policy rate since 2015"), policy_cycle_reading(d, f), [history],
@@ -1129,7 +1148,9 @@ def markets_page(d: Data, f: F) -> Page:
     usd, cu = d("usd_observed"), d("copper_lme")
     u_when, u_v = last(usd)
     _, c_v = last(cu)
-    sections.append(Section("peso", t("Peso y cobre", "Peso and copper"), "", [
+    sections.append(Section("peso", t("Peso y cobre", "Peso and copper"), t(
+        "El dólar en pesos, el precio del cobre y el tipo de cambio real.",
+        "The dollar in pesos, the copper price and the real exchange rate."), [
         Panel(t("Dólar observado", "Observed dollar"),
               t(f"El dólar observado fue ${f.num(u_v, 2)} el {f.day(u_when)}.", f"The observed dollar was ${f.num(u_v, 2)} on {f.day(u_when)}."),
               [level_change(
@@ -1414,7 +1435,9 @@ def international_page(d: Data, f: F) -> Page:
         when, tv = last(tpm)
         _, fv = last(fed)
         gap = (tv - fv) * 100
-        sections.append(Section("tasas", t("Tasas de política", "Policy rates"), "", [Panel(
+        sections.append(Section("tasas", t("Tasas de política", "Policy rates"), t(
+            "Las tasas de política de los bancos centrales de la región y de la Reserva Federal.",
+            "The policy rates of the region's central banks and the Federal Reserve."), [Panel(
             t("La TPM y la Reserva Federal", "The TPM and the Federal Reserve"),
             t(f"La TPM ({f.pct(tv, 2)}) está {f.num(abs(gap), 0)} pb {'por encima' if gap >= 0 else 'por debajo'} del límite superior "
               f"del rango de la Reserva Federal ({f.pct(fv, 2)}).",
@@ -1597,7 +1620,9 @@ def stocks_section(d: Data, f: F) -> Section | None:
                      f"{f.day(first)}. Before that, the Banco Central's monthly averages. Since September 1, 2026 MSCI "
                      "calculates the index, replacing S&P Dow Jones Indices. As licensed index data, they are shown but not "
                      "offered for download.")
-        return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
+        return Section("acciones", t("Acciones", "Stocks"), t(
+        "El IPSA, el índice de las principales acciones de la Bolsa de Santiago.",
+        "The IPSA, the index of the Santiago exchange's main stocks."), [Panel(
             t("IPSA", "IPSA"), reading,
             [level_change(
                 f,
@@ -1613,7 +1638,9 @@ def stocks_section(d: Data, f: F) -> Section | None:
     if monthly is None:
         return None
     i_when, i_v = last(monthly)
-    return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
+    return Section("acciones", t("Acciones", "Stocks"), t(
+        "El IPSA, el índice de las principales acciones de la Bolsa de Santiago.",
+        "The IPSA, the index of the Santiago exchange's main stocks."), [Panel(
         t("IPSA", "IPSA"),
         t(f"El IPSA promedió {f.num(i_v, 0)} puntos en {f.period(i_when, 'MONTHLY')}.",
           f"The IPSA averaged {f.num(i_v, 0)} points in {f.period(i_when, 'MONTHLY')}."),

@@ -182,7 +182,9 @@ def trade_page(d: Data, f: F) -> Page:
     balance = subtract(rolling12(x["total"]), rolling12(fob if fob is not None else m["total"]))
     if balance is not None and not balance.empty:
         when, value = last(balance)
-        sections.append(Section("balanza", t("Balanza comercial", "Trade balance"), "", [Panel(
+        sections.append(Section("balanza", t("Balanza comercial", "Trade balance"), t(
+            "Exportaciones menos importaciones de bienes, ambas FOB, como en la cifra oficial.",
+            "Goods exports less imports, both FOB, as in the official figure."), [Panel(
             t("Exportaciones menos importaciones", "Exports minus imports"),
             t(f"En los 12 meses a {f.period(when, 'MONTHLY')}, las exportaciones superaron a las importaciones en {money(f, value)}"
               f"{month_balance(f, x['total'], fob, when, 'es')}."
@@ -296,7 +298,10 @@ def trade_page(d: Data, f: F) -> Page:
                           since="2008-01-01", xfmt="quarter", frequency="QUARTERLY", signed=True))],
                 t("Cuentas nacionales del Banco Central.", "The Banco Central's national accounts."),
             ))
-        sections.append(Section("cuenta-corriente", t("Cuenta corriente", "Current account"), "", panels))
+        sections.append(Section("cuenta-corriente", t("Cuenta corriente", "Current account"), t(
+            "El saldo de Chile con el resto del mundo en bienes, servicios, rentas y transferencias, y los términos de "
+            "intercambio.", "Chile's balance with the rest of the world in goods, services, income and transfers, and the "
+            "terms of trade."), panels))
 
     from chilelatido.site.capital import capital_rows, capital_section  # imports this module's helpers
     from chilelatido.site.trade_credit import trade_credit_section

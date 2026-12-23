@@ -13,6 +13,12 @@ from chilelatido.site.sections import Page, Section
 from chilelatido.site.trade import monthly, rolling12
 
 
+def revenue_lede(t):
+    """The Ingresos section's lede (the section has two variants)."""
+    return t("De dónde vienen los ingresos del Gobierno Central: los impuestos y el cobre.",
+             "Where the central government's revenue comes from: taxes and copper.")
+
+
 def gdp_four_quarters(d: Data) -> pd.Series | None:
     """Nominal GDP over the last four quarters (CLP billions), dated by each quarter's months."""
     q = d("gdp_nominal_q")
@@ -118,7 +124,7 @@ def fiscal_page(d: Data, f: F) -> Page:
             c_before = copper_share.get(c_when - pd.DateOffset(years=1))
             before_es = (f", frente a {f.pct(float(c_before), 1)} un año antes" if c_before is not None else "")
             before_en = (f", against {f.pct(float(c_before), 1)} a year earlier" if c_before is not None else "")
-            sections.append(Section("ingresos", t("Ingresos", "Revenue"), "", [Panel(
+            sections.append(Section("ingresos", t("Ingresos", "Revenue"), revenue_lede(t), [Panel(
                 t("El cobre de Codelco", "Codelco's copper"),
                 t(f"En los 12 meses a {f.period(c_when, 'MONTHLY')}, los aportes de Codelco fueron el {f.pct(c_share, 1)} de los "
                   f"ingresos del Gobierno Central{before_es}.",
@@ -143,7 +149,7 @@ def fiscal_page(d: Data, f: F) -> Page:
                 sec.panels.insert(0, taxes)
                 break
         else:
-            sections.append(Section("ingresos", t("Ingresos", "Revenue"), "", [taxes]))
+            sections.append(Section("ingresos", t("Ingresos", "Revenue"), revenue_lede(t), [taxes]))
     spending_panel = contributions_panel(d, f, SPENDING_PARTS, "chart-fiscal-spending-parts", "spending")
     if spending_panel is not None:
         when, share = transfers_share(d)
@@ -164,7 +170,9 @@ def fiscal_page(d: Data, f: F) -> Page:
 
     debt_panels = [p for p in [interest_panel(d, f), funds_panel(d, f)] if p is not None]
     if debt_panels:
-        sections.append(Section("deuda", t("Deuda y activos", "Debt and assets"), "", debt_panels))
+        sections.append(Section("deuda", t("Deuda y activos", "Debt and assets"), t(
+            "Lo que paga el Fisco por su deuda y lo que ahorra en sus fondos soberanos.",
+            "What the Treasury pays on its debt and what it saves in its sovereign funds."), debt_panels))
 
     from chilelatido.site.fiscal_parts import rule_rows
 
