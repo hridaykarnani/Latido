@@ -1306,8 +1306,10 @@ def international_page(d: Data, f: F) -> Page:
             [chart(f, "chart-tpm-fed", t("Tasas de política monetaria, %", "Policy rates, %"),
                    [(t("TPM (Chile)", "TPM (Chile)"), tpm, 1, "step"), (t("Fed, límite superior", "Fed, upper bound"), fed, 2, "step")],
                    since="2019-01-01", xfmt="day", frequency="DAILY", decimals=2)],
-            t("Una brecha menor reduce el atractivo de los activos en pesos y puede presionar el tipo de cambio.",
-              "A narrower gap makes peso assets less attractive and can weigh on the exchange rate."),
+            t("Tasas de política vigentes cada día: la TPM del Banco Central de Chile y el límite superior del rango de la "
+              "Reserva Federal. La diferencia entre ambas es uno de los factores que pesan en el tipo de cambio.",
+              "Policy rates in force each day: the Banco Central de Chile's TPM and the upper end of the Federal Reserve's "
+              "range. The gap between them is one of the factors that bear on the exchange rate."),
         )]))
 
     peers = peer_rates_panel(d, f, names)
