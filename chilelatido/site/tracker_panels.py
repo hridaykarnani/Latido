@@ -35,18 +35,35 @@ def sectors_section(d: Data, f: F) -> Section | None:
                       fmt=lambda v: f.pp(v), head=[t("Sector", "Sector"), t("Aporte", "Contribution"), t("Mes", "Month")],
                       note=t("Contribuciones publicadas por el Banco Central; suman la variación en 12 meses del Imacec.",
                              "Contributions published by the Banco Central; they add up to the IMACEC's 12-month change."))
-    history = [(t(es, en), d(key), i + 1) for i, (key, es, en) in enumerate(CONTRIBUTIONS[:4])]
+    history = imacec_stack(d, f)
     return Section("sectores", t("Por sector", "By sector"), t(
         "Qué actividades empujan y cuáles frenan el Imacec.", "Which activities push the IMACEC up and which hold it back."), [Panel(
         t("Aportes al crecimiento", "Contributions to growth"),
         t(f"El Imacec varió {f.pct(total, 1, signed=True)} en 12 meses en {month}: {'; '.join(parts_es)}.",
           f"The IMACEC changed {f.pct(total, 1, signed=True)} over 12 months in {month}: {'; '.join(parts_en)}."),
-        [chart(f, "chart-imacec-sectors", t("Aporte al crecimiento en 12 meses, puntos porcentuales",
-                                            "Contribution to 12-month growth, percentage points"),
-               history, since="2023-01-01", unit=" pp", decimals=1, fmt=lambda v: f.pp(v))],
-        t("El gráfico muestra cuatro de los seis componentes; la tabla, todos.",
-          "The chart shows four of the six components; the table, all of them."),
+        [chart(f, "chart-imacec-sectors", t("Variación del Imacec en 12 meses y aporte de cada sector, puntos porcentuales",
+                                            "IMACEC's 12-month change and each sector's contribution, percentage points"),
+               history, since="2023-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True,
+               fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
+        t("Las barras apiladas suman la variación del Imacec (la línea). En gris, el resto de bienes y los impuestos "
+          "sobre los productos, juntos; la tabla los muestra por separado.",
+          "The stacked bars add up to the IMACEC's change (the line). In gray, other goods and taxes on products "
+          "together; the table shows them separately."),
     )], bars=[table])
+
+
+def imacec_stack(d: Data, f: F) -> list[tuple]:
+    """The IMACEC's 12-month change as stacked sector contributions: mining, manufacturing, commerce and services in
+    the four colors, other goods and taxes on products together in gray, and the change itself as the total."""
+    t = f.t
+    names = {key: (es, en) for key, es, en in CONTRIBUTIONS}
+    colored = ["imacec_contrib_mining", "imacec_contrib_industry", "imacec_contrib_commerce", "imacec_contrib_services"]
+    parts = [(t(*names[key]), d(key), slot, "stack") for slot, key in enumerate(colored, start=1)]
+    rest = [d("imacec_contrib_other_goods"), d("imacec_contrib_taxes")]
+    other = pd.concat(rest, axis=1).sum(axis=1, min_count=2) if all(s is not None for s in rest) else None
+    parts.append((t("Resto de bienes e impuestos", "Other goods and taxes"), other, 0, "stack"))
+    parts.append((t("Imacec", "IMACEC"), d("imacec_contrib_total"), 0, "total"))
+    return parts
 
 
 def tracker_section(d: Data, f: F) -> Section | None:

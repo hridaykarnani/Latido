@@ -46,6 +46,79 @@ def year_change(s: pd.Series | None) -> pd.Series:
     return metrics.pct_change(s.sort_index(), 4)
 
 
+GDP_PARTS = [  # key (or "net_exports"), slot, Spanish, English, Spanish in a sentence, English in a sentence
+    ("gdp_contrib_households", 1, "Consumo de hogares", "Household consumption",
+     "el consumo de los hogares", "household consumption"),
+    ("gdp_contrib_investment", 2, "Inversión", "Investment", "la inversión", "investment"),
+    ("gdp_contrib_inventories", 3, "Existencias", "Inventories", "la variación de existencias", "the change in inventories"),
+    ("net_exports", 4, "Exportaciones netas", "Net exports", "las exportaciones netas", "net exports"),
+    ("gdp_contrib_government", 0, "Consumo de gobierno", "Government consumption",
+     "el consumo de gobierno", "government consumption"),
+]
+
+
+def gdp_contributions(d: Data) -> pd.DataFrame | None:
+    """The Banco Central's contributions to GDP's change against the same quarter a year earlier, in percentage points
+    (original series, 2018 reference, since 2014), one column per part of GDP_PARTS plus "total" (GDP's change).
+
+    The Banco Central publishes the imports' contribution with the sign of their growth; GDP subtracts imports, so net
+    exports are the exports' contribution minus the imports'. The parts add up to the total."""
+    keys = ["gdp_contrib_households", "gdp_contrib_government", "gdp_contrib_investment", "gdp_contrib_inventories",
+            "gdp_contrib_exports", "gdp_contrib_imports", "gdp_contrib_total"]
+    series = {key: d(key) for key in keys}
+    if any(s is None or s.dropna().empty for s in series.values()):
+        return None
+    frame = pd.DataFrame(series).dropna()
+    if frame.empty:
+        return None
+    out = pd.DataFrame({key: frame[key] for key, *_ in GDP_PARTS if key != "net_exports"})
+    out["net_exports"] = frame["gdp_contrib_exports"] - frame["gdp_contrib_imports"]
+    out["total"] = frame["gdp_contrib_total"]
+    return out[[key for key, *_ in GDP_PARTS] + ["total"]]
+
+
+def gdp_contributions_panel(d: Data, f: F) -> Panel | None:
+    t = f.t
+    parts = gdp_contributions(d)
+    if parts is None:
+        return None
+    when = parts.index[-1]
+    quarter = f.period(when, "QUARTERLY")
+    now = parts.loc[when]
+    named = [(now[key], es_in, en_in) for key, _, _, _, es_in, en_in in GDP_PARTS]
+    up = max(named, key=lambda r: r[0])
+    down = min(named, key=lambda r: r[0])
+    bits_es, bits_en = [], []
+    if up[0] > 0:
+        bits_es.append(f"lo que más aportó fue {up[1]} ({f.pp(up[0])})")
+        bits_en.append(f"{up[2]} added the most ({f.pp(up[0])})")
+    if down[0] < 0:
+        bits_es.append(f"lo que más restó, {down[1]} ({f.pp(down[0])})")
+        bits_en.append(f"{down[2]} took away the most ({f.pp(down[0])})")
+    reading = t(
+        f"El PIB varió {f.pct(now['total'], 1, True)} en el {quarter} frente al mismo trimestre de un año antes"
+        + (": " + "; ".join(bits_es) if bits_es else "") + ".",
+        f"GDP changed {f.pct(now['total'], 1, True)} in {quarter} against the same quarter a year earlier"
+        + (": " + "; ".join(bits_en) if bits_en else "") + ".")
+    lines = [(t(es, en), parts[key], slot, "stack") for key, slot, es, en, _, _ in GDP_PARTS]
+    lines.append((t("PIB", "GDP"), parts["total"], 0, "total"))
+    return Panel(
+        t("Aportes al crecimiento del PIB", "Contributions to GDP growth"), reading,
+        [chart(f, "chart-gdp-contributions", t("Variación del PIB frente a un año antes y aporte de cada componente del "
+                                               "gasto, puntos porcentuales",
+                                               "GDP's change against a year earlier and each expenditure component's "
+                                               "contribution, percentage points"),
+               lines, since="2022-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True, xfmt="quarter",
+               frequency="QUARTERLY", rows=12, fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
+        t("Contribuciones publicadas por el Banco Central (series originales, referencia 2018, desde 2014); las barras "
+          "apiladas suman la variación del PIB (la línea). Exportaciones netas: el aporte de las exportaciones menos el de "
+          "las importaciones, que el Banco Central publica con el signo de su crecimiento.",
+          "Contributions published by the Banco Central (original series, 2018 reference, since 2014); the stacked bars "
+          "add up to GDP's change (the line). Net exports: the exports' contribution minus the imports', which the "
+          "Banco Central publishes with the sign of their growth."),
+    )
+
+
 def demand_section(d: Data, f: F) -> Section | None:
     t = f.t
     demand, gdp = d("demand_domestic_sa"), d("gdp_sa")
@@ -101,7 +174,7 @@ def demand_section(d: Data, f: F) -> Section | None:
               "le agrega las exportaciones y le resta las importaciones.",
               "Domestic demand adds household and government consumption, investment and the change in inventories; GDP "
               "adds exports and subtracts imports."),
-        )], grids=[grid])
+        )] + [p for p in [gdp_contributions_panel(d, f)] if p is not None], grids=[grid])
 
 
 

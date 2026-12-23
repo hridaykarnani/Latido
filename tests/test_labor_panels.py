@@ -140,6 +140,11 @@ def test_groups_section_splits_employment_and_unemployment(tmp_path):
                                 "el de trabajadores por cuenta propia disminuyó en 20 mil personas. Sumando empleadores, servicio "
                                 "doméstico y familiares no remunerados, la ocupación aumentó en 65 mil personas.")
     assert len(CATEGORIES) == 5
+    # The chart stacks the five categories' changes, and its line is their sum.
+    spec = category.charts[0].spec
+    assert [s["kind"] for s in spec["series"]] == ["stack"] * 5 + ["total"]
+    assert [s["slot"] for s in spec["series"]] == [1, 2, 3, 4, 0, 0]
+    assert spec["series"][-1]["v"][-1] == 65  # 85 − 20 + 0 + 0 + 0, in thousands
 
 
 def test_prime_age_rate_uses_the_three_middle_groups(tmp_path):

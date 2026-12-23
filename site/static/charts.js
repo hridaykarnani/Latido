@@ -85,6 +85,10 @@
     }
     return pts;
   }
+  function keyClass(s) {
+    if (s.kind === "total") return "legend-key key-total";
+    return "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" || s.kind === "stack" ? " bar" : "");
+  }
   function normalize(spec) {
     return spec.series.map(function (s) {
       var out = { name: s.name, slot: s.slot, kind: s.kind, pts: [] };
@@ -316,7 +320,17 @@
     var refs = spec.refs || [];
     var width = Math.max(body.clientWidth, 260);
     var plotW = width - M.left - M.right, plotH = HEIGHT - M.top - M.bottom;
-    var hasBars = series.some(function (s) { return s.kind === "bars"; });
+    var hasBars = series.some(function (s) { return s.kind === "bars" || s.kind === "stack"; });
+    // Stacked bars (contributions): each period's positive parts pile up from zero and its negative parts down.
+    var stacked = series.filter(function (s) { return s.kind === "stack"; });
+    var stackAt = {};
+    stacked.forEach(function (s) {
+      s.pts.forEach(function (p) {
+        if (p.v === null || isNaN(p.v)) return;
+        var at = stackAt[p.t] || (stackAt[p.t] = { up: 0, down: 0 });
+        if (p.v >= 0) at.up += p.v; else at.down += p.v;
+      });
+    });
 
     // Domains.
     var times = [], values = [];
@@ -326,13 +340,16 @@
         values.push(p.v);
       });
     });
+    Object.keys(stackAt).forEach(function (t) { values.push(stackAt[t].up, stackAt[t].down); });
     refs.forEach(function (r) { values.push(r.value); });
     if (hasBars) values.push(0);
     var x0 = win ? win[0] : Math.min.apply(null, times), x1 = win ? win[1] : Math.max.apply(null, times);
     var spacing = 0;
     if (hasBars) {
       var barTimes = [];
-      series.forEach(function (s) { if (s.kind === "bars") s.pts.forEach(function (p) { barTimes.push(p.t); }); });
+      series.forEach(function (s) {
+        if (s.kind === "bars" || s.kind === "stack") s.pts.forEach(function (p) { barTimes.push(p.t); });
+      });
       barTimes.sort(function (a, b) { return a - b; });
       var gaps = [];
       for (var g = 1; g < barTimes.length; g++) if (barTimes[g] > barTimes[g - 1]) gaps.push(barTimes[g] - barTimes[g - 1]);
@@ -341,8 +358,15 @@
       x0 -= spacing / 2;
       x1 += spacing / 2;
     }
-    var ticksY = niceTicks(Math.min.apply(null, values), Math.max.apply(null, values), 4);
+    var minV = Math.min.apply(null, values), maxV = Math.max.apply(null, values);
+    var ticksY = niceTicks(minV, maxV, 4);
     var y0 = ticksY[0], y1 = ticksY[ticksY.length - 1];
+    // Data that barely cross zero (a small negative contribution) end the plot just past zero, not a whole gridline
+    // step beyond it: a dip to −0.3 should not take a quarter of the chart down to −5.
+    var stepY = ticksY.length > 1 ? ticksY[1] - ticksY[0] : 1;
+    if (ticksY.length > 3 && y0 < 0 && minV > -0.25 * stepY) y0 = minV - 0.1 * stepY;
+    if (ticksY.length > 3 && y1 > 0 && maxV < 0.25 * stepY) y1 = maxV + 0.1 * stepY;
+    ticksY = ticksY.filter(function (v) { return v >= y0 - 1e-9 && v <= y1 + 1e-9; });
     function X(t) { return M.left + (t - x0) / (x1 - x0 || 1) * plotW; }
     function Y(v) { return M.top + (y1 - v) / (y1 - y0 || 1) * plotH; }
 
@@ -389,15 +413,33 @@
     }
 
     // Reference lines: under the data, named with their number (the names are drawn after the series, so the
-    // data never covers them).
-    refs.forEach(function (r) {
+    // data never covers them). Over a stack, a named line (a target) goes on top of the bars, which would hide it.
+    function refLine(r) {
       el("line", { x1: M.left, x2: M.left + plotW, y1: Y(r.value), y2: Y(r.value), "class": "ref-line" }, svg);
-    });
+    }
+    refs.forEach(function (r) { if (!(stacked.length && r.name)) refLine(r); });
 
-    // Series: bars first, so lines sit on top of them.
+    // Series: stacks and bars first, so lines sit on top of them.
     var ends = [];
+    if (stacked.length) {
+      var sw = Math.max(1.5, Math.min(28, spacing / (x1 - x0) * plotW * 0.7));
+      var bases = {};
+      stacked.forEach(function (s) {
+        s.pts.forEach(function (p) {
+          if (p.v === null || isNaN(p.v) || p.v === 0) return;
+          var b = bases[p.t] || (bases[p.t] = { up: 0, down: 0 });
+          var from = p.v > 0 ? b.up : b.down, to = from + p.v;
+          if (p.v > 0) b.up = to; else b.down = to;
+          var top = Math.min(Y(from), Y(to)), h = Math.abs(Y(from) - Y(to));
+          // A surface-colored outline separates the parts, unless the bars are too thin to keep any fill.
+          el("rect", { x: X(p.t) - sw / 2, y: top, width: sw, height: Math.max(h, 0.5),
+                       "class": (sw >= 5 ? "stack-mark " : "") + "fill-" + s.slot }, svg);
+        });
+      });
+      refs.forEach(function (r) { if (r.name) refLine(r); });
+    }
     var ordered = series.filter(function (s) { return s.kind === "bars"; })
-      .concat(series.filter(function (s) { return s.kind !== "bars"; }));
+      .concat(series.filter(function (s) { return s.kind !== "bars" && s.kind !== "stack"; }));
     ordered.forEach(function (s) {
       var d = "";
       if (s.kind === "bars") {
@@ -410,7 +452,7 @@
         ends.push({ x: X(lastBar.t) + w / 2, y: Y(lastBar.v), v: lastBar.v, slot: s.slot, force: true, bar: true });
         return;
       }
-      if (s.kind === "line") {
+      if (s.kind === "line" || s.kind === "total") {
         // Monthly or slower series break where an observation is missing (a gap of more than 1.5 times the usual
         // spacing), so a line never bridges data that are not there. Daily and weekly series are left whole.
         var steps = [];
@@ -435,7 +477,15 @@
           d += (i ? "V" : "M" + X(p.t0).toFixed(1) + ",") + Y(p.v).toFixed(1) + "H" + X(p.t1).toFixed(1);
         });
       }
-      if (d) el("path", { d: d, "class": "series-line slot-" + s.slot }, svg);
+      if (d) el("path", { d: d, "class": s.kind === "total" ? "series-line total-line" : "series-line slot-" + s.slot }, svg);
+      if (s.kind === "total") {
+        // The total of a stack: a dark line with a dot on each period while they are few enough to see.
+        if (s.pts.length <= 60) s.pts.forEach(function (p) { el("circle", { cx: X(p.t), cy: Y(p.v), r: 2.6, "class": "total-dot" }, svg); });
+        var lastT = s.pts[s.pts.length - 1];
+        ends.push({ x: X(lastT.t) + (spacing ? Math.min(14, spacing / (x1 - x0) * plotW * 0.35) : 0), y: Y(lastT.v), v: lastT.v,
+                    slot: 0, force: true, bar: true, total: true });
+        return;
+      }
       if (s.kind === "dots") {
         s.pts.forEach(function (p) {
           el("circle", { cx: X(p.t), cy: Y(p.v), r: 4.5, "class": "dot-mark fill-" + s.slot }, svg);
@@ -452,7 +502,8 @@
     refs.forEach(function (r) {
       if (!r.name) return;  // an unnamed line (such as zero) needs no label: the axis gives its value
       var rl = el("text", { x: M.left + 6, y: Y(r.value) - 6, "class": "ref-label" }, svg);
-      rl.textContent = r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true);
+      // A line can carry its own label, when the chart's unit does not fit it (a 3% target on a chart in points).
+      rl.textContent = r.label || (r.name + " " + fmtVal(r.value, { unit: y.unit, decimals: r.value % 1 ? 1 : 0 }, lang, true));
     });
 
     // End labels: the latest value, skipped when it would collide with a higher-priority one.
@@ -463,7 +514,7 @@
       for (var i = 0; i < placed.length; i++) if (Math.abs(placed[i] - e.y) < 13) return;
       placed.push(e.y);
       if (!e.bar) el("circle", { cx: e.x, cy: e.y, r: 4, "class": "dot-mark fill-" + e.slot }, svg);
-      var tl = el("text", { x: e.x + (e.bar ? 4 : 8), y: e.y + 4, "class": "end-label" }, svg);
+      var tl = el("text", { x: e.x + (e.bar ? 4 : 8), y: e.y + 4, "class": "end-label" + (e.total ? " total-label" : "") }, svg);
       tl.textContent = fmtVal(e.v, y, lang);
     });
 
@@ -473,7 +524,7 @@
         var item = document.createElement("span");
         item.className = "legend-item";
         var key = document.createElement("span");
-        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" ? " bar" : "");
+        key.className = keyClass(s);
         var name = document.createElement("span");
         name.textContent = s.name;
         item.appendChild(key);
@@ -519,13 +570,15 @@
       head.textContent = fmtDate(t, spec.xfmt, lang);
       tip.appendChild(head);
       var rows = 0;
-      series.forEach(function (s) {
+      // A stack's total comes first in the tooltip, then its parts.
+      series.filter(function (s) { return s.kind === "total"; })
+        .concat(series.filter(function (s) { return s.kind !== "total"; })).forEach(function (s) {
         var v = valueAt(s, t, tol);
         if (v === null) return;
         var row = document.createElement("div");
         row.className = "tt-row";
         var key = document.createElement("span");
-        key.className = "legend-key key-" + s.slot + (s.kind === "dots" ? " dot" : s.kind === "bars" ? " bar" : "");
+        key.className = keyClass(s);
         var strong = document.createElement("strong");
         strong.textContent = fmtVal(v, y, lang);
         var name = document.createElement("span");
@@ -711,10 +764,13 @@
     if (bar._drawnW !== W) {
       bar._drawnW = W;
       bar._lines.textContent = "";
+      // A stack of contributions is summed up by its total alone.
+      var mini = full.some(function (s) { return s.kind === "total"; })
+        ? full.filter(function (s) { return s.kind === "total"; }) : full;
       var lowV = Infinity, highV = -Infinity;
-      full.forEach(function (s) { s.pts.forEach(function (p) { if (p.v < lowV) lowV = p.v; if (p.v > highV) highV = p.v; }); });
+      mini.forEach(function (s) { s.pts.forEach(function (p) { if (p.v < lowV) lowV = p.v; if (p.v > highV) highV = p.v; }); });
       var Yr = function (v) { return 4 + (highV - v) / ((highV - lowV) || 1) * (RANGE_H - 8); };
-      full.forEach(function (s) {
+      mini.forEach(function (s) {
         var d = "", px = -1;
         s.pts.forEach(function (p, i) {
           var x = X(p.t !== undefined ? p.t : p.t0);
@@ -722,7 +778,7 @@
           px = x;
           d += (d ? "L" : "M") + x.toFixed(1) + "," + Yr(p.v).toFixed(1);
         });
-        if (d) svgEl("path", { d: d, "class": "range-line slot-" + s.slot }, bar._lines);
+        if (d) svgEl("path", { d: d, "class": s.kind === "total" ? "range-line range-ink" : "range-line slot-" + s.slot }, bar._lines);
       });
     }
     var a = X(win[0]), b = X(win[1]);

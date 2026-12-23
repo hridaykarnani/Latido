@@ -698,6 +698,11 @@ def components_section(d: Data, f: F) -> Section | None:
     t = f.t
     goods_sv, services_sv = d("cpi_goods_sv_yoy"), d("cpi_services_sv_yoy")
     panels, bars, grids = [], [], []
+    from chilelatido.site.cpi_parts import cpi_parts_panel
+
+    contributions = cpi_parts_panel(d, f)
+    if contributions is not None:
+        panels.append(contributions)
     if goods_sv is not None and services_sv is not None:
         when, s_v = last(services_sv)
         _, g_v = last(goods_sv)

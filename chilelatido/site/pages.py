@@ -259,6 +259,34 @@ def contribution_check(d: Data, f: F) -> tuple[str, str]:
             f" (with {when} data, {f.num(total, 2)} against the {f.pct(official)} INE published)")
 
 
+def components_fit(d: Data, f: F) -> tuple[str, str]:
+    """How well each CPI basket's fitted combination of the components matches the headline, for Métodos."""
+    from chilelatido.site.cpi_parts import LINKS, MAX_FIT_GAP, basket_weights, contributions, inputs
+
+    frame = inputs(d)
+    if frame is None:
+        return "", ""
+    weights = basket_weights(frame)
+    if not weights:
+        return "", ""
+    kept = [(LINKS[k].year, gap) for k, (_, gap) in sorted(weights.items()) if gap <= MAX_FIT_GAP]
+    dropped = [LINKS[k].year for k, (_, gap) in sorted(weights.items()) if gap > MAX_FIT_GAP]
+    gaps_es = ", ".join(f"{year}: {f.num(gap, 4)}%" for year, gap in kept)
+    gaps_en = ", ".join(f"{year}: {f.num(gap, 4)}%" for year, gap in kept)
+    out_es = (f" La canasta {' y '.join(str(y) for y in dropped)} se aleja más de {f.num(MAX_FIT_GAP, 2)}% y queda fuera."
+              if dropped else "")
+    out_en = (f" The {' and '.join(str(y) for y in dropped)} basket misses by more than {f.num(MAX_FIT_GAP, 2)}% and is "
+              f"left out." if dropped else "")
+    parts = contributions(d)
+    off = float((parts["total"] - parts["headline"]).abs().max()) if parts is not None else float("nan")
+    return (f" Con los datos actuales, la mayor diferencia entre el IPC y la combinación ajustada, como porcentaje del "
+            f"índice, es por canasta: {gaps_es}.{out_es} Por eso los aportes suman la inflación del empalme con una "
+            f"diferencia de a lo más {f.num(off, 2)} pp.",
+            f" With the current data, the largest gap between the CPI and the fitted combination, as a share of the index, "
+            f"is by basket: {gaps_en}.{out_en} So the contributions add up to the splice's inflation within "
+            f"{f.num(off, 2)} pp.")
+
+
 def verification_topic(f: F, checks: dict | None) -> Topic | None:
     """What scripts/check_measures.py found: each measure rebuilt on its own against the site."""
     if not checks or not checks.get("results"):
@@ -431,6 +459,7 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
+    fit_es, fit_en = components_fit(d, f) if d is not None else ("", "")
     flows = d.ine("ene_flows") if d is not None else None
     flows_adjusted = flows is not None and not flows.empty and with_adjusted(flows)[1]
     topics = [
@@ -509,13 +538,13 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "the one for the same month, quarter or day a year earlier (the last trading day before it, at most a week); "
               "when that figure is missing, no change is computed. Each view has its own table and data file."),
             t("Período: los gráficos traen la historia desde 1990, o desde que existe la serie, y se abren mostrando al menos "
-              "diez años (cinco en los de barras y en los diarios). La barra bajo cada gráfico, como la de FRED, cambia el "
+              "diez años (cinco en los de barras y en los diarios, tres en los de aportes apilados). La barra bajo cada gráfico, como la de FRED, cambia el "
               "período: se arrastran sus extremos o la ventana completa, un clic fuera de la ventana la lleva ahí, y los "
               "botones muestran el último año, los últimos cinco, diez o toda la historia; el eje vertical se ajusta a lo que "
               "se ve. Los gráficos diarios usan promedios mensuales antes de los últimos seis años, para que la página no pese "
               "demasiado; los datos descargables son los diarios. La tabla de datos lista los períodos más recientes.",
               "Period: charts carry their history from 1990, or from when the series begins, and open on at least ten years "
-              "(five for bar charts and daily ones). The bar under each chart, like FRED's, changes the period: drag its ends "
+              "(five for bar charts and daily ones, three for stacked contributions). The bar under each chart, like FRED's, changes the period: drag its ends "
               "or the whole window, click outside the window to move it there, and the buttons show the last year, the last "
               "five or ten, or all of it; the vertical axis fits what is shown. Daily charts use monthly averages before the "
               "last six years, to keep the page light; the downloadable data are the daily ones. The data table lists the "
@@ -562,7 +591,41 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "dollar). The site uses the inverse, the value in dollars, so that a rise is a stronger currency. The 12-month "
               "change compares the latest quote with the one on the same day a year earlier, or the closest one before it."),
         ]),
-        Topic("aportes", t("Aportes por división", "Contributions by division"), [
+        Topic("aportes", t("Aportes", "Contributions"), [
+            t("Los gráficos de aportes apilan, en cada período, lo que cada parte sumó o restó a la variación del total: las "
+              "partes que suben se apilan desde cero hacia arriba, las que bajan hacia abajo, y la línea oscura es la variación "
+              "del total, que es la suma de las barras. Hasta cuatro partes tienen color propio; si hay más, la quinta (o la "
+              "suma de las que sobran) va en gris.",
+              "Contribution charts stack, for each period, what each part added to or took from the total's change: parts "
+              "that rise stack up from zero, parts that fall stack down, and the dark line is the total's change, which is "
+              "the sum of the bars. Up to four parts have their own color; with more, the fifth (or the sum of the rest) is "
+              "gray."),
+            t("PIB por componente del gasto e Imacec por sector: contribuciones que publica el Banco Central (series "
+              "originales, referencia 2018, desde 2014). El Banco Central publica el aporte de las importaciones con el signo de "
+              "su crecimiento; como el PIB las resta, las exportaciones netas son el aporte de las exportaciones menos el de las "
+              "importaciones. Exportaciones e importaciones por sector: el cambio de cada sector en los últimos tres meses "
+              "frente a los mismos de un año antes, dividido por el total de esos meses un año antes. Ocupados por categoría: "
+              "el cambio en 12 meses de cada categoría de la Encuesta Nacional de Empleo, en miles de personas.",
+              "GDP by expenditure component and IMACEC by sector: contributions the Banco Central publishes (original series, "
+              "2018 reference, since 2014). The Banco Central publishes the imports' contribution with the sign of their "
+              "growth; since GDP subtracts them, net exports are the exports' contribution minus the imports'. Exports and "
+              "imports by sector: each sector's change over the last three months against the same months a year earlier, "
+              "divided by the total for those months a year earlier. Employment by category: each category's 12-month "
+              "change in the employment survey, in thousands of people."),
+            t("Componentes del IPC (bienes y servicios sin volátiles, alimentos volátiles, energía y resto de volátiles): "
+              "con el empalme de la canasta 2023 del Banco Central. Mientras dura una canasta del INE, el IPC es un índice de "
+              "pesos fijos, así que el índice general es una combinación fija de los índices de los componentes; sus "
+              "coeficientes (los pesos de la canasta, escalados por el empalme) se estiman por mínimos cuadrados con los meses "
+              "de cada canasta y el diciembre anterior, cuando la nueva canasta parte del nivel de la anterior. El aporte de un "
+              "componente es su coeficiente por el cambio de su índice, dividido por el IPC de un año antes; cuando entre los "
+              f"dos meses hubo cambio de canasta, la canasta antigua cubre el tramo hasta diciembre y la nueva el resto.{fit_es}",
+              "CPI components (goods and services without volatile items, volatile food, energy and the other volatile "
+              "items): with the Banco Central's 2023-basket splice. While an INE basket lasts, the CPI is a fixed-weight "
+              "index, so the headline is a fixed combination of the component indices; its coefficients (the basket's "
+              "weights, scaled by the splice) are estimated by least squares over each basket's months and the December "
+              "before them, when the new basket starts at the old one's level. A component's contribution is its coefficient "
+              "times the change in its index, divided by the CPI a year earlier; when a basket changed between the two "
+              f"months, the old basket covers the stretch up to December and the new one the rest.{fit_en}"),
             t("El IPC de base 2023 es un índice de canasta fija: el índice general es el promedio de los índices de las 13 "
               "divisiones ponderado por su peso en la canasta. El aporte de una división a la variación en 12 meses es su peso "
               "por el cambio de su índice, dividido por el índice general de hace un año. Los aportes suman la variación en 12 "

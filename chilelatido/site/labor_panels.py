@@ -370,10 +370,14 @@ def groups_section(d: Data, f: F) -> Section | None:
         wage_es, wage_en = changed_by(f, wage)
         own_es, own_en = changed_by(f, own)
         total_es, total_en = changed_by(f, total)
-        lines = []
-        for i, key in enumerate(["employed_wage_earners", "employed_own_account"]):
+        # Stacked: each category's 12-month change, which add up to the change in employment (the line).
+        lines, change = [], {}
+        for key, slot in (("employed_wage_earners", 1), ("employed_own_account", 2), ("employed_employers", 3),
+                          ("employed_domestic", 4), ("employed_family", 0)):
             s = levels[key].sort_index()
-            lines.append((t(*names[key]), (s - s.shift(12)).dropna(), i + 1))
+            change[key] = (s - s.shift(12)).dropna()
+            lines.append((t(*names[key]), change[key], slot, "stack"))
+        lines.append((t("Ocupados", "Employed"), pd.concat(change, axis=1).dropna().sum(axis=1), 0, "total"))
         panels.append(Panel(
             t("Ocupados por categoría", "Employment by category"),
             t(f"En {f.rolling_quarter(when)}, frente a un año antes, el número de asalariados {wage_es} y el de trabajadores por "
@@ -382,11 +386,14 @@ def groups_section(d: Data, f: F) -> Section | None:
               f"In {f.rolling_quarter(when)}, against a year earlier, the number of wage earners {wage_en} and that of "
               f"own-account workers {own_en}. Adding employers, domestic service and unpaid family workers, employment "
               f"{total_en}."),
-            [chart(f, "chart-employment-category", t("Cambio en 12 meses, miles de personas", "12-month change, thousands of people"),
+            [chart(f, "chart-employment-category", t("Cambio en 12 meses de los ocupados y de cada categoría, miles de personas",
+                                                     "12-month change in employment and in each category, thousands of people"),
                    lines, since="2022-01-01", unit="", decimals=0, signed=True,
                    fmt=lambda x: thousands(f, x), refs=[{"name": "", "value": 0}])],
-            t("Encuesta Nacional de Empleo del INE (categoría en la ocupación), trimestres móviles sin desestacionalizar.",
-              "INE's employment survey (status in employment), unadjusted moving quarters."),
+            t("Encuesta Nacional de Empleo del INE (categoría en la ocupación), trimestres móviles sin desestacionalizar. "
+              "Las barras apiladas suman el cambio de los ocupados (la línea).",
+              "INE's employment survey (status in employment), unadjusted moving quarters. The stacked bars add up to the "
+              "change in employment (the line)."),
         ))
     ages_panel, ages_table = unemployment_by_age(d, f)
     if ages_panel is not None:

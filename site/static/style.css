@@ -14,6 +14,7 @@
   --series-2: #f47230;
   --series-3: #00b894;
   --series-4: #f2a600;
+  --neutral: #a3a3a3;
   --deemph: #9c9c9c;
   --bar-muted: #c2c2c2;
   --link: #1b64be;
@@ -33,6 +34,7 @@
     --series-2: #e76624;
     --series-3: #00a888;
     --series-4: #d28e05;
+    --neutral: #7c7c7c;
     --deemph: #6b6b6b;
     --bar-muted: #5a5a5a;
     --link: #84b9f3;
@@ -52,6 +54,7 @@
   --series-2: #e76624;
   --series-3: #00a888;
   --series-4: #d28e05;
+  --neutral: #7c7c7c;
   --deemph: #6b6b6b;
   --bar-muted: #5a5a5a;
   --link: #84b9f3;
@@ -209,6 +212,7 @@ main { padding-top: 20px; }
 .range-track { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .range-bg { fill: var(--page); }
 .range-line { fill: none; stroke-width: 1; opacity: 0.6; }
+.range-line.range-ink { stroke: var(--text-secondary); }
 .range-mask { fill: var(--surface-1); opacity: 0.62; }
 .range-window { fill: none; stroke: var(--axis); stroke-width: 1; cursor: grab; }
 .range-handle { fill: var(--surface-1); stroke: var(--text-secondary); stroke-width: 1; cursor: ew-resize; }
@@ -237,7 +241,8 @@ main { padding-top: 20px; }
 .chart-body text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums;
   paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
 .chart-body .end-label { fill: var(--text-primary); font-weight: 600; }
-.chart-body .ref-label { fill: var(--text-secondary); }
+.chart-body .ref-label { fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px;
+  stroke-linejoin: round; }
 .grid-line { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
 .base-line { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
 .ref-line { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -246,6 +251,14 @@ main { padding-top: 20px; }
 .slot-4 { stroke: var(--series-4); }
 .fill-1 { fill: var(--series-1); } .fill-2 { fill: var(--series-2); } .fill-3 { fill: var(--series-3); }
 .fill-4 { fill: var(--series-4); }
+/* Stacked contributions: a surface-colored outline leaves a gap between the parts; "other" parts are neutral. */
+.fill-0 { fill: var(--neutral); }
+.stack-mark { stroke: var(--surface-1); stroke-width: 1; }
+.total-line { stroke: var(--text-primary); stroke-width: 2; fill: none; }
+.total-dot { fill: var(--text-primary); stroke: var(--surface-1); stroke-width: 1.5; }
+.end-label.total-label { font-weight: 700; }
+.key-0 { border-color: var(--neutral); background: var(--neutral); }
+.legend-key.key-total { border-color: var(--text-primary); }
 .key-1 { border-color: var(--series-1); background: var(--series-1); }
 .key-2 { border-color: var(--series-2); background: var(--series-2); }
 .key-3 { border-color: var(--series-3); background: var(--series-3); }

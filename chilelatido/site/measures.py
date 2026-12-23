@@ -40,6 +40,15 @@ def site_measures(d: Data) -> dict[str, dict]:
     for n, _, _, contribution in rows:
         out[f"cpi_contribution_div{n:02d}"] = _entry(month, contribution)
     out["cpi_headline_from_divisions"] = _last(headline_from_divisions(d))
+    from chilelatido.site.cpi_parts import SHORT, contributions as component_contributions, fit_gap_at
+
+    parts = component_contributions(d)
+    if parts is not None and not parts.empty:
+        when = parts.index[-1]
+        for key, name in SHORT.items():
+            out[f"cpi_component_contrib_{name}"] = _entry(when, parts.loc[when, key])
+        out["cpi_component_contrib_total"] = _entry(when, parts.loc[when, "total"])
+        out["cpi_component_fit_gap"] = _entry(when, fit_gap_at(d, when))
 
     employment, participation = labor_rates(d)
     out["employment_rate"] = _last(employment)

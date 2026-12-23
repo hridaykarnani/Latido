@@ -1,0 +1,15 @@
+{
+  "title_es": "Aportes de los componentes a la inflación en 12 meses",
+  "title_en": "Components' contributions to 12-month inflation",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_component_contrib_total",
+    "cpi_component_contrib_services_sv",
+    "cpi_component_contrib_goods_sv",
+    "cpi_component_contrib_food_volatile",
+    "cpi_component_contrib_energy_volatile",
+    "cpi_component_contrib_rest_volatile",
+    "cpi_component_fit_gap"
+  ]
+}

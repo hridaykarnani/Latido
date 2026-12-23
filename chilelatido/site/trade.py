@@ -35,6 +35,16 @@ def yoy3(s: pd.Series | None) -> pd.Series | None:
     return ((three / three.shift(12) - 1) * 100).dropna()
 
 
+def contrib3(part: pd.Series | None, total: pd.Series | None) -> pd.Series | None:
+    """A part's contribution to the total's yoy3 change, in percentage points: the change in the part's last three
+    months against the same three a year earlier, over the total's three months a year earlier. The parts of a
+    total add up to its yoy3."""
+    if part is None or total is None:
+        return None
+    p3, t3 = part.rolling(3, min_periods=3).sum(), total.rolling(3, min_periods=3).sum()
+    return ((p3 - p3.shift(12)) / t3.shift(12) * 100).dropna()
+
+
 def yoy1(s: pd.Series | None, when) -> float:
     if s is None or when is None:
         return float("nan")
@@ -98,8 +108,12 @@ def trade_page(d: Data, f: F) -> Page:
                  (t("Industriales", "Manufactured"), billions(rolling12(x["industrial"])), 2),
                  (t("Agropecuarias, silvícolas y pesqueras", "Farming, forestry and fishing"), billions(rolling12(x["agro"])), 3),
                  (t("Otra minería", "Other mining"), billions(rolling12(other_mining)), 4)]
-        growth = [(t("Total", "Total"), yoy3(x["total"]), 1), (t("Cobre", "Copper"), yoy3(x["copper"]), 2),
-                  (t("Sin cobre", "Excluding copper"), yoy3(subtract(x["total"], x["copper"])), 3)]
+        growth = [(t("Cobre", "Copper"), contrib3(x["copper"], x["total"]), 1, "stack"),
+                  (t("Industriales", "Manufactured"), contrib3(x["industrial"], x["total"]), 2, "stack"),
+                  (t("Agropecuarias, silvícolas y pesqueras", "Farming, forestry and fishing"),
+                   contrib3(x["agro"], x["total"]), 3, "stack"),
+                  (t("Otra minería", "Other mining"), contrib3(other_mining, x["total"]), 4, "stack"),
+                  (t("Total", "Total"), yoy3(x["total"]), 0, "total")]
         sections.append(Section("exportaciones", t("Exportaciones", "Exports"), t(
             "Bienes exportados, valor FOB en dólares, según el Banco Central.",
             "Goods exports, FOB value in dollars, from the Banco Central."), [Panel(
@@ -112,13 +126,18 @@ def trade_page(d: Data, f: F) -> Page:
               f"{f.pct(copper_share, 0)} of the total."),
             [chart(f, "chart-exports-sector", t(f"Exportaciones por sector, {months_label}", f"Exports by sector, {months_label}"),
                    lines, since="2015-01-01", unit="", decimals=1),
-             chart(f, "chart-exports-growth", t("Variación de los últimos 3 meses frente a un año antes, %",
-                                                 "Last 3 months against a year earlier, %"),
-                   growth, since="2019-01-01", fmt=lambda v: f.pct(v, signed=True))],
+             chart(f, "chart-exports-growth", t("Variación de los últimos 3 meses frente a un año antes y aporte de cada "
+                                                 "sector, puntos porcentuales",
+                                                 "Last 3 months against a year earlier and each sector's contribution, "
+                                                 "percentage points"),
+                   growth, since="2021-01-01", unit=" pp", signed=True, fmt=lambda v: f.pp(v),
+                   refs=[{"name": "", "value": 0}])],
             t("Sumas de 12 meses para quitar la estacionalidad; la variación compara tres meses con los mismos tres de un año "
-              "antes. Valores en dólares corrientes: mezclan precios (sobre todo el del cobre) y volúmenes.",
-              "12-month sums remove seasonality; the change compares three months with the same three a year earlier. "
-              "Current dollars: they mix prices (above all copper's) and volumes."),
+              "antes, y las barras apiladas suman la del total (la línea). Valores en dólares corrientes: mezclan precios "
+              "(sobre todo el del cobre) y volúmenes.",
+              "12-month sums remove seasonality; the change compares three months with the same three a year earlier, and "
+              "the stacked bars add up to the total's (the line). Current dollars: they mix prices (above all copper's) "
+              "and volumes."),
         )]))
 
     if m["total"] is not None:
@@ -128,8 +147,12 @@ def trade_page(d: Data, f: F) -> Page:
                  (t("Bienes de consumo", "Consumer goods"), billions(rolling12(m["consumer"])), 2),
                  (t("Bienes de capital", "Capital goods"), billions(rolling12(m["capital"])), 3),
                  (t("Combustibles", "Fuel"), billions(rolling12(m["energy"])), 4)]
-        growth = [(t("Total", "Total"), yoy3(m["total"]), 1), (t("Bienes de capital", "Capital goods"), yoy3(m["capital"]), 2),
-                  (t("Bienes de consumo", "Consumer goods"), yoy3(m["consumer"]), 3)]
+        growth = [(t("Bienes intermedios sin combustibles", "Intermediate goods excl. fuel"),
+                   contrib3(intermediate_ex_fuel, m["total"]), 1, "stack"),
+                  (t("Bienes de consumo", "Consumer goods"), contrib3(m["consumer"], m["total"]), 2, "stack"),
+                  (t("Bienes de capital", "Capital goods"), contrib3(m["capital"], m["total"]), 3, "stack"),
+                  (t("Combustibles", "Fuel"), contrib3(m["energy"], m["total"]), 4, "stack"),
+                  (t("Total", "Total"), yoy3(m["total"]), 0, "total")]
         sections.append(Section("importaciones", t("Importaciones", "Imports"), t(
             "Bienes importados, valor CIF (incluye fletes y seguros) en dólares, según el Banco Central.",
             "Goods imports, CIF value (freight and insurance included) in dollars, from the Banco Central."), [Panel(
@@ -143,11 +166,16 @@ def trade_page(d: Data, f: F) -> Page:
               f"{f.pct(yoy1(m['capital'], when), 1, signed=True)}, and consumer goods {f.pct(yoy1(m['consumer'], when), 1, signed=True)}."),
             [chart(f, "chart-imports-type", t(f"Importaciones por tipo, {months_label}", f"Imports by type, {months_label}"),
                    lines, since="2015-01-01", unit="", decimals=1),
-             chart(f, "chart-imports-growth", t("Variación de los últimos 3 meses frente a un año antes, %",
-                                                 "Last 3 months against a year earlier, %"),
-                   growth, since="2019-01-01", fmt=lambda v: f.pct(v, signed=True))],
-            t("Combustibles incluye petróleo, diésel, gas y otros energéticos; forman parte de los bienes intermedios.",
-              "Fuel includes oil, diesel, gas and other energy products; they are part of intermediate goods."),
+             chart(f, "chart-imports-growth", t("Variación de los últimos 3 meses frente a un año antes y aporte de cada "
+                                                 "tipo, puntos porcentuales",
+                                                 "Last 3 months against a year earlier and each type's contribution, "
+                                                 "percentage points"),
+                   growth, since="2021-01-01", unit=" pp", signed=True, fmt=lambda v: f.pp(v),
+                   refs=[{"name": "", "value": 0}])],
+            t("Combustibles incluye petróleo, diésel, gas y otros energéticos; forman parte de los bienes intermedios. Las "
+              "barras apiladas suman la variación del total (la línea).",
+              "Fuel includes oil, diesel, gas and other energy products; they are part of intermediate goods. The stacked "
+              "bars add up to the total's change (the line)."),
         )]))
 
     fob = monthly(d, "imports_fob")

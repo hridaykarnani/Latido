@@ -190,14 +190,16 @@ SLOTS = (1, 2, 3, 4)  # the series colors defined in site/static/style.css
 
 
 HISTORY_START = "1990-01-01"  # how far back charts carry their data (the range bar reaches it)
-MIN_VIEW_YEARS = {"line": 10, "step": 10, "bars": 5, "daily": 5}  # shortest default view, in years
+# Shortest default view, in years. Stacked contributions open at three: their parts get too thin to read beyond that.
+MIN_VIEW_YEARS = {"line": 10, "step": 10, "bars": 5, "daily": 5, "stack": 3}
 DAILY_DETAIL_YEARS = 6  # daily charts keep daily points for this many years; monthly averages before
 
 
 def default_view(since: pd.Timestamp, first: pd.Timestamp, last: pd.Timestamp, kinds: set, daily: bool) -> pd.Timestamp:
-    """Where a chart opens: at ``since``, but never showing less than MIN_VIEW_YEARS (bars five years, daily charts
-    five, other monthly or quarterly charts ten), nor before the data start."""
-    years = MIN_VIEW_YEARS["daily"] if daily else MIN_VIEW_YEARS["bars"] if "bars" in kinds else MIN_VIEW_YEARS["line"]
+    """Where a chart opens: at ``since``, but never showing less than MIN_VIEW_YEARS (stacked contributions three
+    years, bars and daily charts five, other monthly or quarterly charts ten), nor before the data start."""
+    years = (MIN_VIEW_YEARS["stack"] if "stack" in kinds else MIN_VIEW_YEARS["daily"] if daily
+             else MIN_VIEW_YEARS["bars"] if "bars" in kinds else MIN_VIEW_YEARS["line"])
     return max(first, min(since, last - pd.DateOffset(years=years)))
 
 
@@ -219,7 +221,8 @@ def chart(
     signed: bool = False,
     download: bool = True,
 ) -> Chart:
-    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars or dots.
+    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars, dots, or stack and total:
+    stacked bars of contributions (slot 0 is a neutral "other" part) with their total as a dark line.
 
     The data reach back to ``start`` (HISTORY_START by default, or ``since`` if that is earlier), and the chart opens
     at ``since`` or earlier (``default_view``); a range bar under it moves the window, as FRED's does. Charts with
@@ -239,9 +242,11 @@ def chart(
     series_spec, frames = [], {}
     for item in lines:
         name, data, slot = item[:3]
-        if slot not in SLOTS:  # site/static/style.css colors four series; a fifth line would be drawn invisible
-            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
         kind = item[3] if len(item) > 3 else "line"
+        # site/static/style.css colors four series; a fifth would be drawn invisible. Slot 0 is the neutral "other"
+        # part of a stack, and a stack's total is drawn in ink, whatever its slot.
+        if kind != "total" and slot not in SLOTS and not (kind == "stack" and slot == 0):
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
         window = data[data.index >= first_date].dropna() if data is not None else None
         frames[name] = window
         if window is None or window.empty:
