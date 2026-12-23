@@ -13,13 +13,13 @@ from chilelatido.tidy import write_meta, write_series
 NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
 
 
-PAGES = ["actividad", "empleo", "inflacion", "mercados", "internacional", "calendario", "metodos"]
+PAGES = ["actividad", "empleo", "inflacion", "mercados", "internacional", "calendario", "metodos", "acerca"]
 
 
 def test_page_builds_with_no_data(tmp_path):
     path = site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
     page = path.read_text()
-    assert page.count('class="tile"') == 24  # twelve per language
+    assert page.count('class="tile"') == 28  # fourteen per language
     assert page.count('class="q-card q-row"') == 8  # the four questions per language
     # The name and subtitle in both languages, the old name and tagline gone, and the typeface served beside the pages.
     assert '<a class="wordmark" href="./">Latido</a>' in page and "Indicadores Económicos de Chile" in page
@@ -360,4 +360,4 @@ def test_methods_page_says_how_far_each_source_reaches(tmp_path):
     page = methods_page(site.F(site.ES), d)
     status = next(topic for topic in page.topics if topic.id == "estado")
     assert status.items == ["Superintendencia de Pensiones, cotizantes: hasta may 2026 (unos siete meses de rezago)."]
-    assert page.topics[-1].id == "autoria"
+    assert page.topics[-1].id == "estado"  # who makes the site is on Acerca de

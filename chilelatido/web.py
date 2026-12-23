@@ -30,6 +30,9 @@ OFFICIAL_HOSTS = {
     "estadisticas.bcrp.gob.pe",  # Peru's central bank, which republishes JP Morgan's EMBIG spreads (Chile's included)
     "cibe.bolsadesantiago.com",  # the Santiago exchange (nuam): its daily bulletin carries the IPSA's official close
     "www.bolsadesantiago.com",
+    "cdn.cboe.com",  # Cboe, which calculates the VIX: its daily history
+    "fred.stlouisfed.org",  # the St. Louis Fed's FRED: the S&P 500 (licensed), Treasury yields and the dollar index
+    "api.exchange.coinbase.com",  # Coinbase Exchange's public market data: bitcoin's daily candles
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"

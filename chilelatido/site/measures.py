@@ -197,4 +197,7 @@ def site_measures(d: Data) -> dict[str, dict]:
     for name, table in (("cpi_surprise", cpi_surprise_table(d)), ("imacec_surprise", imacec_surprise_table(d))):
         if table is not None and not table.empty:
             out[name] = _entry(table.index[-1], table["surprise"].iloc[-1])
+    from chilelatido.site.trade_credit import trade_credit_measures
+
+    out.update(trade_credit_measures(d))
     return {k: v for k, v in out.items() if v is not None}

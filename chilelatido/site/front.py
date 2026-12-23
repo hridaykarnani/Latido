@@ -347,3 +347,16 @@ def week_note(d: Data, f: F, today) -> WeekNote | None:
 
 
 __all__ = ["DailyValue", "WeekNote", "daily_values", "week_note"]
+
+
+def how_to(f: F) -> tuple[str, str]:
+    """The front page's short guide to the site: (title, text)."""
+    return (f.t("Cómo usar Latido", "How to use Latido"),
+            f.t("El menú de arriba lleva a cada tema y el buscador (o la tecla /) encuentra cualquier indicador. En cada "
+                "gráfico, los botones cambian el período o pasan de nivel a variación, y bajo él están sus datos, para leer "
+                "o descargar. Calendario lista las próximas publicaciones, Métodos explica cada cálculo y Acerca de cuenta "
+                "quién hace el sitio.",
+                "The menu at the top leads to each topic, and the search box (or the / key) finds any indicator. On each "
+                "chart, the buttons change the period or switch between level and change, and its data sit below it, to "
+                "read or download. Calendar lists upcoming releases, Methods explains each calculation and About says who "
+                "makes the site."))

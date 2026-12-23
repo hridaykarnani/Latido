@@ -299,18 +299,23 @@ def trade_page(d: Data, f: F) -> Page:
         sections.append(Section("cuenta-corriente", t("Cuenta corriente", "Current account"), "", panels))
 
     from chilelatido.site.capital import capital_rows, capital_section  # imports this module's helpers
+    from chilelatido.site.trade_credit import trade_credit_section
+
     capital = capital_section(d, f)
     if capital is not None:
         sections.append(capital)
+    credit = trade_credit_section(d, f)
+    if credit is not None:
+        sections.append(credit)
 
     rows = trade_rows(d, f) + capital_rows(d, f)
     if rows:
         sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Comercio internacional", "Trade"), rows)]))
     return Page("comercio", t("Comercio internacional", "Trade"), t(
         "¿Cómo le va a Chile con el resto del mundo? Lo que exporta e importa, semana a semana y mes a mes, el cobre, la "
-        "cuenta corriente y los flujos de capital.",
+        "cuenta corriente, los flujos de capital y el crédito comercial.",
         "How is Chile doing with the rest of the world? What it exports and imports, week by week and month by month, copper, "
-        "the current account and capital flows."), sections)
+        "the current account, capital flows and trade credit."), sections)
 
 
 

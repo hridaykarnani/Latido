@@ -10,7 +10,8 @@ from chilelatido import site
 from chilelatido.tidy import write_series
 
 NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
-PAGES = ["", "actividad", "empleo", "inflacion", "mercados", "comercio", "fiscal", "internacional", "calendario", "metodos"]
+PAGES = ["", "actividad", "empleo", "inflacion", "mercados", "comercio", "fiscal", "internacional", "calendario", "metodos",
+         "acerca"]
 
 
 def build(tmp_path):

@@ -38,6 +38,7 @@ NAV = [
     ("internacional", "Internacional", "International"),
     ("calendario", "Calendario", "Calendar"),
     ("metodos", "Métodos", "Methods"),
+    ("acerca", "Acerca de", "About"),
 ]
 
 
@@ -58,6 +59,7 @@ class Home:
     compass: list = field(default_factory=list)  # the activity-and-inflation two-by-two (chilelatido.site.composite)
     today: list = field(default_factory=list)  # the masthead's daily values (chilelatido.site.front.daily_values)
     week: object = None  # "La semana en datos" (chilelatido.site.front.week_note), or None
+    howto: tuple = ()  # (title, text): how to use the site (chilelatido.site.front.how_to)
 
 
 @dataclass
@@ -1072,29 +1074,63 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
         Topic("glosario", t("Glosario", "Glossary"), [
             t("Siglas y términos que usa el sitio.", "Acronyms and terms the site uses."),
         ], [t(es, en) for es, en in GLOSSARY]),
-        Topic("autoria", t("Quién lo hace", "Who makes it"), [
-            t("Latido sigue el modelo de Econvitals, de Jason Furman. Claude, el modelo de IA de Anthropic, escribe el "
-              "código, revisa los datos y redacta los textos con poca supervisión humana. Los errores pueden ocurrir: ante "
-              "cualquier duda, la fuente oficial manda.",
-              "Latido follows the model of Jason Furman's Econvitals. Claude, Anthropic's AI model, writes the code, checks "
-              "the data and drafts the text with little human supervision. Mistakes can happen: when in doubt, the official "
-              "source wins."),
-            t(f"El código es abierto: {REPO}. Todas las series que usa el sitio, salvo los cierres del IPSA con licencia, "
-              f"están en la carpeta data/ del repositorio (data/series tiene un CSV por serie, con fecha y valor, y "
-              f"data/series/_meta.csv sus códigos y títulos), y cada medida propia se puede rehacer con la carpeta measures/.",
-              f"The code is open: {REPO}. Every series the site uses, except the licensed IPSA closes, is in the repository's "
-              f"data/ folder (data/series has one CSV per series, with date and value, and data/series/_meta.csv their codes "
-              f"and titles), and each house measure can be rebuilt with the measures/ folder."),
-        ]),
     ]
     verification = verification_topic(f, checks)
     if verification is not None:
-        topics.insert(len(topics) - 1, verification)
+        topics.append(verification)
     status = data_status_topic(f, d) if d is not None else None
     if status is not None:
-        topics.insert(len(topics) - 1, status)
+        topics.append(status)
     return MethodsPage(t("Métodos", "Methods"), t("De dónde vienen los datos y cómo se calcula cada medida.",
                                                     "Where the data come from and how each measure is computed."), topics)
+
+
+AUTHOR_PAGE = "https://hridaykarnani.com"
+
+
+def about_page(f: F) -> MethodsPage:
+    """Acerca de: what Latido is, who makes it and where its code and data are."""
+    t = f.t
+    link = lambda url, text: Markup('<a href="{}">{}</a>').format(url, text)  # noqa: E731
+    author = link(AUTHOR_PAGE, "Hriday Karnani")
+    repo = link(REPO, "github.com/hridaykarnani/Latido")
+    econvitals = link("https://econvitals.org", "Econvitals")
+    topics = [
+        Topic("que-es", t("Qué es", "What it is"), [
+            t(Markup("Latido reúne los principales indicadores de la economía chilena y los actualiza cada día con datos "
+                     "públicos del Banco Central, el INE y otras instituciones. Sigue el modelo de {}, el sitio de Jason "
+                     "Furman sobre la economía de Estados Unidos: pocas cifras bien elegidas, cada una con su historia, y "
+                     "textos que describen lo que hicieron los números, sin pronósticos ni opiniones.").format(econvitals),
+              Markup("Latido gathers the main indicators of Chile's economy and updates them every day with public data "
+                     "from the Banco Central, INE and other institutions. It follows the model of {}, Jason Furman's site "
+                     "on the US economy: a few well-chosen numbers, each with its history, and text that describes what "
+                     "the numbers did, without forecasts or opinions.").format(econvitals)),
+        ]),
+        Topic("quien", t("Quién lo hace", "Who makes it"), [
+            t(Markup("Latido es un proyecto de {}, estudiante de doctorado en Economía en la Universidad de Harvard.")
+              .format(author),
+              Markup("Latido is a project by {}, a PhD student in Economics at Harvard University.").format(author)),
+            t("Claude, el modelo de IA de Anthropic, escribe el código, revisa los datos y redacta los textos con poca "
+              "supervisión humana. Los errores pueden ocurrir: ante cualquier duda, la fuente oficial manda.",
+              "Claude, Anthropic's AI model, writes the code, checks the data and drafts the text with little human "
+              "supervision. Mistakes can happen: when in doubt, the official source wins."),
+        ]),
+        Topic("codigo", t("Código y datos", "Code and data"), [
+            t(Markup("El código es abierto: {}. Todas las series que usa el sitio, salvo los cierres del IPSA y otros datos "
+                     "de mercado con licencia, están en la carpeta data/ del repositorio (data/series tiene un CSV por "
+                     "serie, con fecha y valor, y data/series/_meta.csv sus códigos y títulos), y cada medida propia se "
+                     "puede rehacer con la carpeta measures/. Métodos explica de dónde viene cada dato y cómo se calcula "
+                     "cada medida.").format(repo),
+              Markup("The code is open: {}. Every series the site uses, except the IPSA closes and other licensed market "
+                     "data, is in the repository's data/ folder (data/series has one CSV per series, with date and value, "
+                     "and data/series/_meta.csv their codes and titles), and each house measure can be rebuilt with the "
+                     "measures/ folder. Methods explains where each number comes from and how each measure is "
+                     "computed.").format(repo)),
+        ]),
+    ]
+    return MethodsPage(t("Acerca de Latido", "About Latido"), t("Qué es Latido, quién lo hace y dónde están su código y sus datos.",
+                                                               "What Latido is, who makes it and where its code and data are."),
+                       topics)
 
 
 # ---------------------------------------------------------------- render
@@ -1122,7 +1158,7 @@ def build(
     """Render every page under ``out_dir``: index.html and <slug>/index.html, each with both languages."""
     now = now or datetime.now(timezone.utc)
     calendar_path = Path(calendar_path) if calendar_path is not None else ROOT / "registry" / "calendar.csv"
-    d = Data(series_root, calendar_path)
+    d = Data(series_root, calendar_path, today=santiago(now).date())
     as_of = datetime.fromisoformat(d.as_of()) if d.as_of() else None
     env = _env()
     assets = {
@@ -1139,17 +1175,18 @@ def build(
     for font in (SITE_DIR / "static" / "fonts").iterdir():
         shutil.copyfile(font, out / "fonts" / font.name)
 
-    fs = {"es": F(ES, today=now.date()), "en": F(EN, today=now.date())}
+    fs = {"es": F(ES, today=santiago(now).date()), "en": F(EN, today=santiago(now).date())}
     sections = {code: section_pages(d, f) for code, f in fs.items()}
     from chilelatido.site.composite import compass_panel
 
-    from chilelatido.site.front import daily_values, week_note
+    from chilelatido.site.front import daily_values, how_to, week_note
 
     local = santiago(now).date()  # the masthead's values and the week's note follow Santiago's calendar
     homes = {code: Home(tiles(d, f), [], [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
                         [], [p for p in [compass_panel(d, f)] if p is not None],
-                        daily_values(d, f, local), week_note(d, f, local)) for code, f in fs.items()}
+                        daily_values(d, f, local), week_note(d, f, local), how_to(f)) for code, f in fs.items()}
     methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
+    abouts = {code: about_page(f) for code, f in fs.items()}
 
     # The search index covers every page and is embedded in each of them.
     from chilelatido.site.search import home_entries, index_json, methods_entries, page_entries
@@ -1160,6 +1197,7 @@ def build(
         entries += page_entries(page_es.slug, page_es, page_en)
     entries.append(["g", "calendario", "", *names["calendario"], "", "", "", ""])
     entries += methods_entries("metodos", methods["es"], methods["en"])
+    entries += methods_entries("acerca", abouts["es"], abouts["en"])
     assets["search"] = index_json(entries)
 
     def versions(slug: str, page_for) -> list[Version]:
@@ -1201,6 +1239,8 @@ def build(
     (out / "calendario" / "chilelatido.ics").write_text(calendar_ics(calendar_path, now.date(), now=now), encoding="utf-8")
     write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods[code]),
           "Métodos | Latido", "Fuentes y métodos de Latido.")
+    write("acerca", "methods.html.j2", versions("acerca", lambda code, f: abouts[code]),
+          "Acerca de | Latido", "Qué es Latido y quién lo hace.")
     # A sitemap for search engines. A project site cannot serve robots.txt (it would have to sit at the
     # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.
     (out / "sitemap.xml").write_text(sitemap(written, (as_of or now).date()), encoding="utf-8")
@@ -1215,4 +1255,4 @@ def sitemap(urls: list[str], lastmod) -> str:
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + rows + "</urlset>\n")
 
 
-__all__ = ["build", "calendar_page", "methods_page", "nav", "href", "Page"]
+__all__ = ["about_page", "build", "calendar_page", "methods_page", "nav", "href", "Page"]

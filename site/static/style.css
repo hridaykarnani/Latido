@@ -162,7 +162,7 @@ h3 { font-size: 17px; font-weight: 640; line-height: 1.3; margin: 0 0 6px; }
 .navbar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
 .navbar .wrap { display: flex; align-items: center; gap: 12px 18px; min-height: 52px; }
 .site-nav { flex: 1 1 auto; min-width: 0; }
-.site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 0 22px; overflow-x: auto; scrollbar-width: none;
+.site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 0 18px; overflow-x: auto; scrollbar-width: none;
   -webkit-overflow-scrolling: touch; }
 .site-nav ul::-webkit-scrollbar { display: none; }
 .site-nav a { display: block; padding: 15px 0 13px; color: var(--slate); text-decoration: none; font-size: 15px;
@@ -179,7 +179,7 @@ h3 { font-size: 17px; font-weight: 640; line-height: 1.3; margin: 0 0 6px; }
 .search-toggle { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
   border: 1px solid var(--axis); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; }
 .site-search svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.search-field { display: flex; align-items: center; gap: 8px; width: 240px; height: 34px; padding: 0 8px 0 10px;
+.search-field { display: flex; align-items: center; gap: 8px; width: 188px; height: 34px; padding: 0 8px 0 10px;
   border: 1px solid var(--axis); border-radius: 3px; background: var(--paper); color: var(--slate); cursor: text; }
 .search-field:focus-within { border-color: var(--lapis); box-shadow: 0 0 0 1px var(--lapis); }
 .search-input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink);
@@ -241,12 +241,24 @@ main:focus { outline: none; }
 .week-text { break-inside: avoid; margin: 0 0 16px; font-size: 19px; line-height: 1.5; }
 .headline { margin-top: 56px; }
 
+/* How to use the site: a quiet note under the ledger, title left and text right. */
+.howto { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 14px; display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 32px; align-items: baseline; }
+.howto h2 { font-size: 17px; font-stretch: 100%; font-weight: 640; line-height: 1.3; letter-spacing: 0; }
+.howto p { margin: 0; max-width: 80ch; color: var(--slate); font-size: 15px; line-height: 1.5; }
+@media (max-width: 760px) { .howto { grid-template-columns: minmax(0, 1fr); } }
+
 /* The headline indicators: a ruled ledger, four across. */
-.ledger { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ledger { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.ledger > .tile { grid-column: span 3; }
 .tile { min-width: 0; padding: 16px 20px 18px; border-bottom: 1px solid var(--rule); border-left: 1px solid var(--rule);
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; align-content: start;
   grid-template-areas: "label label" "value spark" "period period" "detail detail"; }
 .tile:nth-child(4n + 1) { border-left: 0; padding-left: 0; }
+/* Fourteen figures in four rows: activity and prices four across, then rates and markets three across. */
+.ledger > .tile:nth-child(n + 9) { grid-column: span 4; }
+.ledger > .tile:nth-child(12) { border-left: 0; padding-left: 0; }
+.ledger > .tile:nth-child(13) { border-left: 1px solid var(--rule); padding-left: 20px; }
 .tile p { margin: 0; }
 .tile-label { grid-area: label; font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
 .tile-value { grid-area: value; margin-top: 6px !important; font-size: 40px; line-height: 1; font-stretch: 66%; font-weight: 650;
@@ -447,10 +459,16 @@ main:focus { outline: none; }
   .today-list { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .masthead.slim .mast-top { display: flex; }
 }
+@media (max-width: 1240px) {
+  .site-nav { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .site-nav ul { padding-right: 40px; }
+}
 @media (max-width: 1080px) {
-  .ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tile:nth-child(4n + 1) { border-left: 1px solid var(--rule); padding-left: 20px; }
-  .tile:nth-child(3n + 1) { border-left: 0; padding-left: 0; }
+  /* Three across, the last two sharing the fifth row. */
+  .ledger > .tile, .ledger > .tile:nth-child(n + 9) { grid-column: span 4; }
+  .ledger > .tile:nth-child(n + 13) { grid-column: span 6; }
+  .tile:nth-child(4n + 1), .ledger > .tile:nth-child(12) { border-left: 1px solid var(--rule); padding-left: 20px; }
+  .tile:nth-child(3n + 1), .ledger > .tile:nth-child(13) { border-left: 0; padding-left: 0; }
 }
 @media (max-width: 900px) {
   .methods-layout { display: block; }
@@ -500,6 +518,7 @@ main:focus { outline: none; }
   .block { margin-top: 44px; }
   /* The ledger becomes a list: name and period on the left, the number on the right. */
   .ledger { grid-template-columns: minmax(0, 1fr); }
+  .ledger > .tile:nth-child(n) { grid-column: auto; border-left: 0; padding-left: 0; }
   .tile, .tile:nth-child(3n + 1), .tile:nth-child(4n + 1) { border-left: 0; padding: 12px 0 13px; column-gap: 14px;
     grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
     grid-template-areas: "label spark value" "period spark value" "detail detail detail"; }
@@ -509,7 +528,7 @@ main:focus { outline: none; }
   .tile-period { margin-top: 2px !important; }
   .tile-detail { margin-top: 5px !important; }
   .tile-detail span { display: inline; }
-  .tile-detail span + span::before { content: "; "; }
+  .tile-detail span + span::before { content: ", "; }
   .q-row h3 { font-size: 23px; }
   .up-list li, .up-list.cal-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .up-list .up-day { grid-column: 1 / -1; }

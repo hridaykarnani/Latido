@@ -1,0 +1,129 @@
+"""World market indicators for Internacional, Mercados globales, read from their publishers.
+
+- VIX: Cboe's daily history (cdn.cboe.com, VIX_History.csv: DATE as MM/DD/YYYY, OPEN, HIGH, LOW, CLOSE), since 1990.
+- S&P 500: the St. Louis Fed's FRED copy (series SP500), which S&P Dow Jones Indices licenses to it for ten years.
+- Bitcoin: Coinbase Exchange's public daily candles for BTC-USD (each closes at 24:00 UTC), in pages of 300 days.
+- The US 10-year Treasury yield (DGS10, from the Federal Reserve's H.15) and the Fed's nominal broad dollar index
+  (DTWEXBGS, H.10), from FRED.
+
+The VIX, the S&P 500 and bitcoin are market data their owners license: like the IPSA's closes they are shown on the
+site but neither committed nor offered for download (data/licensed/, kept in the site workflow's cache). The two
+Federal Reserve series are public domain and committed under data/fred/.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+import pandas as pd
+
+VIX_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+COINBASE_URL = ("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
+                "&start={start}T00:00:00Z&end={end}T00:00:00Z")
+BITCOIN_START = date(2015, 7, 20)  # Coinbase's first BTC-USD candles
+PAGE_DAYS = 299  # Coinbase answers at most 300 candles a request
+
+
+@dataclass(frozen=True)
+class Source:
+    key: str  # file name under data/licensed/ or data/fred/
+    name: str
+    licensed: bool
+    low: float  # plausible range of a value, to refuse a broken file
+    high: float
+
+
+SOURCES = {
+    "vix": Source("vix_daily", "Cboe", True, 5, 150),
+    "sp500": Source("sp500_daily", "FRED (S&P Dow Jones Indices)", True, 500, 100_000),
+    "bitcoin": Source("bitcoin_daily", "Coinbase", True, 1, 10_000_000),
+    "us_10y": Source("dgs10", "FRED (Federal Reserve, H.15)", False, -2, 25),
+    "usd_broad": Source("dtwexbgs", "FRED (Federal Reserve, H.10)", False, 50, 250),
+}
+FRED_IDS = {"sp500": "SP500", "us_10y": "DGS10", "usd_broad": "DTWEXBGS"}
+
+
+def _checked(series: pd.Series, source: Source) -> pd.Series:
+    series = series.dropna().sort_index()
+    series = series[~series.index.duplicated(keep="last")]
+    if series.empty:
+        raise ValueError(f"{source.key}: no values")
+    bad = series[(series < source.low) | (series > source.high)]
+    if len(bad):
+        raise ValueError(f"{source.key}: {len(bad)} values outside {source.low}-{source.high}, e.g. "
+                         f"{bad.index[0].date()} {bad.iloc[0]}")
+    series.index.name = "date"
+    return series.rename("close")
+
+
+def parse_vix(text: str) -> pd.Series:
+    """Cboe's VIX history: the close by day."""
+    frame = pd.read_csv(io.StringIO(text))
+    columns = {c.strip().upper(): c for c in frame.columns}
+    if "DATE" not in columns or "CLOSE" not in columns:
+        raise ValueError(f"vix: unexpected columns {list(frame.columns)}")
+    days = pd.to_datetime(frame[columns["DATE"]], format="%m/%d/%Y", errors="coerce")
+    closes = pd.to_numeric(frame[columns["CLOSE"]], errors="coerce")
+    keep = days.notna()
+    return _checked(pd.Series(closes[keep].to_numpy(), index=days[keep]), SOURCES["vix"])
+
+
+def parse_fred(text: str, key: str) -> pd.Series:
+    """A FRED graph CSV (observation_date or DATE, then the series), with '.' or blanks for days without a value."""
+    frame = pd.read_csv(io.StringIO(text), na_values=["."])
+    if frame.shape[1] < 2:
+        raise ValueError(f"{key}: unexpected columns {list(frame.columns)}")
+    date_col = next((c for c in frame.columns if c.lower() in ("observation_date", "date")), None)
+    value_col = FRED_IDS[key] if FRED_IDS[key] in frame.columns else frame.columns[1]
+    if date_col is None:
+        raise ValueError(f"{key}: no date column in {list(frame.columns)}")
+    series = pd.Series(pd.to_numeric(frame[value_col], errors="coerce").to_numpy(),
+                       index=pd.to_datetime(frame[date_col], errors="coerce"))
+    return _checked(series[series.index.notna()], SOURCES[key])
+
+
+def parse_candles(payload: str | bytes | list) -> pd.Series:
+    """Coinbase's candles, [time, low, high, open, close, volume] with time the day's start in Unix seconds (UTC):
+    each day's close."""
+    rows = json.loads(payload) if isinstance(payload, (str, bytes)) else payload
+    if not isinstance(rows, list):
+        raise ValueError(f"bitcoin: unexpected answer {str(rows)[:120]}")
+    if not rows:
+        return pd.Series(dtype=float, name="close")
+    days = pd.to_datetime([int(r[0]) for r in rows], unit="s").normalize()
+    return _checked(pd.Series([float(r[4]) for r in rows], index=days), SOURCES["bitcoin"])
+
+
+def candle_windows(start: date, end: date) -> list[tuple[date, date]]:
+    """[start, end] in windows Coinbase accepts (at most 300 daily candles each), newest first."""
+    out, right = [], end
+    while right >= start:
+        left = max(start, right - timedelta(days=PAGE_DAYS))
+        out.append((left, right))
+        right = left - timedelta(days=1)
+    return out
+
+
+def coinbase_url(left: date, right: date) -> str:
+    # The end is exclusive at 00:00: ask for the day after, so the window's last day comes with it.
+    return COINBASE_URL.format(start=left.isoformat(), end=(right + timedelta(days=1)).isoformat())
+
+
+def completed_days(series: pd.Series, today: date) -> pd.Series:
+    """Drop today's candle: it is still moving until 24:00 UTC."""
+    return series[series.index < pd.Timestamp(today)]
+
+
+def changes(series: pd.Series, day: pd.Timestamp, days: int) -> float:
+    """Percent change from the last value on or before ``days`` earlier (at most a week before that)."""
+    target = day - pd.Timedelta(days=days)
+    earlier = series[(series.index <= target) & (series.index > target - pd.Timedelta(days=7))]
+    return float((series[day] / earlier.iloc[-1] - 1) * 100) if len(earlier) else float("nan")
+
+
+def utc_today() -> date:
+    return datetime.now(timezone.utc).date()

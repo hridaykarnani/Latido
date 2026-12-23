@@ -15,6 +15,7 @@ on:
       - "scripts/build_site.py"
       - "scripts/check_measures.py"
       - "scripts/pull_ipsa.py"
+      - "scripts/pull_global.py"
       - "measures/**"
       - "data/series/**"
       - "data/ine/**"
@@ -22,6 +23,7 @@ on:
       - "data/cmf/**"
       - "data/bcrp/**"
       - "data/dipres/**"
+      - "data/fred/**"
       - "registry/calendar.csv"
       - ".github/workflows/site.yml"
   workflow_dispatch:
@@ -64,8 +66,21 @@ jobs:
         continue-on-error: true
         run: python scripts/pull_ipsa.py --seconds 300
 
+      # The VIX (Cboe), the S&P 500 (FRED) and bitcoin (Coinbase): licensed market data too, kept the same way.
+      - name: Read world markets (VIX, S&P 500, bitcoin)
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_global.py --licensed > global.txt 2>&1
+          status=$?
+          set -e
+          cat global.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=World markets::$(sed 's/%/%25/g' global.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Keep the licensed market data for the next run
-        if: always() && hashFiles('data/licensed/ipsa_daily.csv') != ''
+        if: always() && hashFiles('data/licensed/*.csv') != ''
         uses: actions/cache/save@v4
         with:
           path: data/licensed

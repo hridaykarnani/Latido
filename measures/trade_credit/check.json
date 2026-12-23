@@ -1,0 +1,11 @@
+{
+  "title_es": "Crédito comercial entre empresas",
+  "title_en": "Trade credit between firms",
+  "page": "comercio",
+  "tolerance": 1e-06,
+  "measures": [
+    "icce_spot_share_12m",
+    "icce_over30_share_12m",
+    "icce_credit_term_12m"
+  ]
+}

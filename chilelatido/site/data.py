@@ -25,19 +25,28 @@ class Released(str):
         return obj
 
 
-class Data:
-    """Reads tidy series and their frequencies; caches each file once."""
+# Daily prices the Banco Central dates by the day they apply in its table of indicators, the business day after the
+# market's: the site shows none dated after its own day (Santiago's), as the masthead does with the UF.
+DATED_AHEAD = {"copper_lme", "gold"}
 
-    def __init__(self, root: str | Path, calendar_path: str | Path | None = None):
+
+class Data:
+    """Reads tidy series and their frequencies; caches each file once. ``today`` (Santiago's date when the site is
+    built) drops the DATED_AHEAD prices dated after it."""
+
+    def __init__(self, root: str | Path, calendar_path: str | Path | None = None, today=None):
         self.root = Path(root)
         self.meta = read_meta(self.root)
         self.calendar = read_calendar(calendar_path) if calendar_path else pd.DataFrame(columns=COLUMNS)
         self.releases = Releases(self.calendar, self.meta)
+        self.today = pd.Timestamp(today) if today is not None else None
         self._cache: dict[str, pd.Series | None] = {}
 
     def __call__(self, key: str) -> pd.Series | None:
         if key not in self._cache:
             series = read_series(key, self.root)
+            if series is not None and key in DATED_AHEAD and self.today is not None:
+                series = series[series.index <= self.today]
             self._cache[key] = series if series is not None and len(series) else None
         return self._cache[key]
 
@@ -99,6 +108,26 @@ class Data:
         first = daily.index[0]
         before = monthly[monthly.index < pd.Timestamp(first.year, first.month, 1)]
         return pd.concat([before, daily]).sort_index() if len(before) else daily
+
+    def licensed(self, name: str, source: str) -> pd.Series | None:
+        """Licensed market closes the site workflow keeps in data/licensed/<name>.csv (never committed), when the JSON
+        beside them names ``source`` (chilelatido.globalmarkets.SOURCES)."""
+        key = f"_licensed_{name}"
+        if key not in self._cache:
+            from chilelatido.markets import read_closes, read_meta
+
+            path = self.root.parent / "licensed" / f"{name}.csv"
+            self._cache[key] = read_closes(path) if read_meta(path).get("source") == source else None
+        return self._cache[key]
+
+    def fred(self, name: str) -> pd.Series | None:
+        """A public-domain Federal Reserve series from FRED (data/fred/<name>.csv: date, value)."""
+        key = f"_fred_{name}"
+        if key not in self._cache:
+            from chilelatido.markets import read_closes
+
+            self._cache[key] = read_closes(self.root.parent / "fred" / f"{name}.csv", column="value")
+        return self._cache[key]
 
     def embig(self) -> pd.DataFrame | None:
         """EMBIG sovereign spreads in basis points (data/bcrp/embig.csv): one column per country or group, by day."""

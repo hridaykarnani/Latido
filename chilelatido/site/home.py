@@ -1,4 +1,4 @@
-"""The home page: twelve tiles, Coming up, the four questions and the latest readings."""
+"""The home page: fourteen tiles, the four questions and the latest readings."""
 
 from __future__ import annotations
 
@@ -88,11 +88,42 @@ def price_setting(d: Data) -> pd.DataFrame | None:
     return frame
 
 
+def nominal_gdp_sums(d: Data) -> pd.Series | None:
+    """GDP at current prices over the last four quarters (CLP thousand millions), by the last quarter."""
+    q = d("gdp_nominal_q")
+    return q.sort_index().rolling(4).sum().dropna() if q is not None and len(q) >= 4 else None
+
+
+def nominal_gdp(d: Data) -> tuple:
+    """(last quarter, four-quarter GDP in CLP thousand millions, its change against the four quarters a year
+    earlier in %, the same GDP in US$ thousand millions at the average observed dollar of those quarters)."""
+    sums = nominal_gdp_sums(d)
+    when, value = last(sums)
+    if when is None:
+        return None, float("nan"), float("nan"), float("nan")
+    before = sums.get(when - pd.DateOffset(months=12))
+    growth = (value / before - 1) * 100 if before else float("nan")
+    usd = d("usd_observed")
+    dollars = float("nan")
+    if usd is not None:
+        window = usd[(usd.index >= when - pd.DateOffset(months=9)) & (usd.index < when + pd.DateOffset(months=3))]
+        if len(window) > 150:  # most trading days of the four quarters
+            dollars = value / float(window.mean())
+    return when, value, growth, dollars
+
+
 # ---------------------------------------------------------------- tiles
 
 
 def tiles(d: Data, f: F) -> list[Tile]:
     out: list[Tile] = []
+
+    im_yoy = yoy_series(d, "imacec")
+    when, value = last(im_yoy)
+    mom = f.pct(month_change(d, "imacec_sa"), signed=True)
+    out.append(Tile(f.t("Imacec", "IMACEC"), f.pct(value, signed=True), f.period(when, "MONTHLY"),
+                    f.t(f"variación en 12 meses · mes desest. {mom}", f"12-month change · s.a. month {mom}"),
+                    "BCCh", sparkline(im_yoy)))
 
     nm_yoy = yoy_series(d, "imacec_nonmining")
     when, value = last(nm_yoy)
@@ -108,6 +139,15 @@ def tiles(d: Data, f: F) -> list[Tile]:
                     f.t(f"variación en 12 meses · no minero, trim. desest. {nm_q}",
                         f"12-month change · non-mining s.a. quarter {nm_q}"),
                     "BCCh", sparkline(gdp_yoy, 12)))
+
+    when, value, growth, dollars = nominal_gdp(d)
+    out.append(Tile(f.t("PIB nominal, billones de pesos", "Nominal GDP, CLP trillion"),
+                    f.num(value / 1000, 1) if _ok(value) else DASH, f.period(when, "QUARTERLY"),
+                    f.t(f"cuatro trimestres a precios corrientes · {f.pct(growth, signed=True)} en un año · "
+                        f"US$ {f.num(dollars, 0)} mil millones",
+                        f"four quarters at current prices · {f.pct(growth, signed=True)} in a year · "
+                        f"US${f.num(dollars, 0)} billion"),
+                    "BCCh", sparkline(nominal_gdp_sums(d), 20)))
 
     u = d("unemployment")
     when, value = last(u)
@@ -134,6 +174,15 @@ def tiles(d: Data, f: F) -> list[Tile]:
                     f.t(f"variación en 12 meses · {f.pp(value - prev)} {since}",
                         f"12-month change · {f.pp(value - prev)} {since}"),
                     f.t("empalme BCCh", "BCCh splice"), sparkline(core)))
+
+    e23 = d("eee_infl_23m")
+    when, value = last(e23)
+    prev, prev_when = (e23.iloc[-2], e23.index[-2]) if e23 is not None and len(e23) > 1 else (float("nan"), None)
+    since = f.since(f.short_period(prev_when, "MONTHLY"))
+    out.append(Tile(f.t("Inflación esperada a 2 años", "Inflation expected in 2 years"), f.pct(value), f.period(when, "MONTHLY"),
+                    f.t(f"mediana EEE, 23 meses · {f.pp(value - prev)} {since}",
+                        f"EEE median, 23 months ahead · {f.pp(value - prev)} {since}"),
+                    f.t("encuesta BCCh", "BCCh survey"), sparkline(e23)))
 
     tpm = d("tpm")
     when, value = last(tpm)
@@ -198,14 +247,6 @@ def tiles(d: Data, f: F) -> list[Tile]:
                         f"observed rate, pesos per US$ · {f.pct(change, signed=True)} in a month"),
                     "BCCh", sparkline(usd, 250)))
 
-    e23 = d("eee_infl_23m")
-    when, value = last(e23)
-    prev, prev_when = (e23.iloc[-2], e23.index[-2]) if e23 is not None and len(e23) > 1 else (float("nan"), None)
-    since = f.since(f.short_period(prev_when, "MONTHLY"))
-    out.append(Tile(f.t("Inflación esperada a 2 años", "Inflation expected in 2 years"), f.pct(value), f.period(when, "MONTHLY"),
-                    f.t(f"mediana EEE, 23 meses · {f.pp(value - prev)} {since}",
-                        f"EEE median, 23 months ahead · {f.pp(value - prev)} {since}"),
-                    f.t("encuesta BCCh", "BCCh survey"), sparkline(e23)))
     return out
 
 
@@ -248,10 +289,12 @@ def price_setting_chart(d: Data, f: F, cid: str = "chart-price-setting") -> Char
     frame = price_setting(d)
     if frame is None:
         return None
-    up, down = f.t("Subieron", "Rose"), f.t("Bajaron", "Fell")
-    return chart(f, cid, f.t("Precios que subieron y bajaron cada mes, % de las cotizaciones comparables (microdatos INE)",
-                             "Prices that rose and fell each month, % of comparable quotes (INE microdata)"),
-                 [(up, frame["share_up"], 1), (down, frame["share_down"], 2)], since="2024-01-01", rows=36)
+    changed, up, down = f.t("Cambiaron", "Changed"), f.t("Subieron", "Rose"), f.t("Bajaron", "Fell")
+    return chart(f, cid, f.t("Precios que cambiaron, subieron y bajaron cada mes, % de las cotizaciones comparables "
+                             "(microdatos INE)",
+                             "Prices that changed, rose and fell each month, % of comparable quotes (INE microdata)"),
+                 [(changed, frame["share_changed"], 3), (up, frame["share_up"], 1), (down, frame["share_down"], 2)],
+                 since="2024-01-01", rows=36)
 
 
 PRICE_SETTING_NOTE = (
