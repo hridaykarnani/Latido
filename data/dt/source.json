@@ -1,11 +1,32 @@
 {
   "reports": {
+    "2024-12": {
+      "first": "2024-01",
+      "last": "2024-12",
+      "read": "2026-12-23",
+      "sha256": "769221229092f655c88e6c0ae73c61ea9ee7f248d0febefe8bcf885173439d6e",
+      "url": "https://dt.gob.cl/portal/1629/articles-127420_archivo_01.pdf"
+    },
     "2025-03": {
       "first": "2024-04",
       "last": "2025-03",
       "read": "2026-12-23",
       "sha256": "3f4de3b0b144b498160f5451494911e28f861524d6ae429fc276d7523da23303",
       "url": "https://dt.gob.cl/portal/1629/articles-127811_archivo_01.pdf"
+    },
+    "2025-12": {
+      "first": "2024-12",
+      "last": "2025-12",
+      "read": "2026-12-23",
+      "sha256": "bc614f386c05cf2d4990e593455519f170d33590eb4dc36d4323d97e96c66329",
+      "url": "https://dt.gob.cl/portal/1629/articles-128985_archivo_01.pdf"
+    },
+    "2026-06": {
+      "first": "2025-07",
+      "last": "2026-06",
+      "read": "2026-12-23",
+      "sha256": "8028b8c5870ee9c67528e7a638f7502daaeb9f8bfdbcbe87837091d623cb79be",
+      "url": "https://dt.gob.cl/portal/1629/articles-129637_archivo_01.pdf"
     },
     "2026-09": {
       "first": "2025-10",
@@ -17,10 +38,15 @@
   },
   "unusable": {
     "2022-09": "https://dt.gob.cl/portal/1629/articles-122757_archivo_01.pdf",
+    "2022-12": "https://dt.gob.cl/portal/1629/articles-123505_archivo_01.pdf",
     "2023-03": "https://dt.gob.cl/portal/1629/articles-124205_archivo_01.pdf",
+    "2023-06": "https://dt.gob.cl/portal/1629/articles-124555_archivo_01.pdf",
     "2023-09": "https://dt.gob.cl/portal/1629/articles-125138_archivo_01.pdf",
+    "2023-12": "https://dt.gob.cl/portal/1629/articles-125467_archivo_01.pdf",
     "2024-03": "https://dt.gob.cl/portal/1629/articles-126072_archivo_01.pdf",
+    "2024-06": "https://dt.gob.cl/portal/1629/articles-126595_archivo_01.pdf",
     "2024-09": "https://dt.gob.cl/portal/1629/articles-126992_archivo_01.pdf",
+    "2025-06": "https://dt.gob.cl/portal/1629/articles-128222_archivo_01.pdf",
     "2025-09": "https://dt.gob.cl/portal/1629/articles-128552_archivo_01.pdf",
     "2026-03": "https://dt.gob.cl/portal/1629/articles-129302_archivo_01.pdf"
   }
