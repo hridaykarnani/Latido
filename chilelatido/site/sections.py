@@ -1013,19 +1013,50 @@ def markets_page(d: Data, f: F) -> Page:
     when, v10 = last(b10)
     _, v2 = last(b2)
     _, vu = last(u10)
+    # The slope: 10-year minus 2-year nominal yields on the days both traded, in basis points.
+    both = pd.concat([b10, b2], axis=1, keys=["ten", "two"], sort=True).dropna() if b2 is not None and b10 is not None else None
+    slope = (both["ten"] - both["two"]) * 100 if both is not None and len(both) else None
+    slope_es = slope_en = ""
+    slope_charts = []
+    if slope is not None and len(slope) > 260:
+        s_when, s_now = slope.index[-1], float(slope.iloc[-1])
+        ago = slope.loc[: s_when - pd.DateOffset(years=1)]
+        # Daily slopes are noisy (thin trading); monthly averages decide when the curve was last inverted and are charted.
+        monthly = slope.resample("MS").mean().dropna()
+        inverted = monthly[monthly < 0]
+        slope_es = (f" El {f.day(s_when)}, la tasa a 10 años {'superaba' if s_now >= 0 else 'estaba bajo'} la de 2 años "
+                    f"{'en' if s_now >= 0 else 'por'} {f.num(abs(s_now), 0)} pb")
+        slope_en = (f" On {f.day(s_when)}, the 10-year yield was {f.num(abs(s_now), 0)} bp "
+                    f"{'above' if s_now >= 0 else 'below'} the 2-year")
+        if len(ago):
+            slope_es += f", frente a {f.num(float(ago.iloc[-1]), 0)} pb un año antes"
+            slope_en += f", against {f.num(float(ago.iloc[-1]), 0)} bp a year earlier"
+        slope_es += "."
+        slope_en += "."
+        if s_now >= 0 and len(inverted):
+            slope_es += (f" En promedio mensual, la curva estuvo invertida por última vez en "
+                         f"{f.period(inverted.index[-1], 'MONTHLY')}.")
+            slope_en += f" On monthly averages, the curve was last inverted in {f.period(inverted.index[-1], 'MONTHLY')}."
+        slope_charts = [chart(f, "chart-yield-slope", t("10 años menos 2 años, promedio mensual, pb",
+                                                        "10 years minus 2 years, monthly average, bp"),
+                              [(t("Pendiente (pesos)", "Slope (pesos)"), monthly, 1)], since="2010-01-01",
+                              refs=[{"name": "", "value": 0}], decimals=0, unit=t(" pb", " bp"))]
     sections.append(Section("tasas", t("Tasas", "Yields"), t(
         "Bonos del Banco Central y de la Tesorería en el mercado secundario. Las tasas en UF son reales.",
         "Banco Central and Treasury bonds in the secondary market. Yields in UF are real."), [Panel(
         t("Curva de rendimientos", "The yield curve"),
         t(f"Al {f.day(when)}, la tasa nominal a 10 años era {f.pct(v10, 2)}, la de 2 años {f.pct(v2, 2)} y la real a 10 años "
-          f"(UF) {f.pct(vu, 2)}.",
+          f"(UF) {f.pct(vu, 2)}." + slope_es,
           f"On {f.day(when)}, the 10-year nominal yield was {f.pct(v10, 2)}, the 2-year {f.pct(v2, 2)} and the 10-year real "
-          f"(UF) yield {f.pct(vu, 2)}."),
+          f"(UF) yield {f.pct(vu, 2)}." + slope_en),
         [chart(f, "chart-yields", t("Tasas de bonos, %", "Bond yields, %"),
                [(t("10 años, pesos", "10 years, pesos"), b10, 1), (t("2 años, pesos", "2 years, pesos"), b2, 2),
                 (t("10 años, UF (real)", "10 years, UF (real)"), u10, 3)],
-               since="2023-01-01", xfmt="day", frequency="DAILY", decimals=2)],
-        t("BCP/BTP en pesos y BCU/BTU en UF, promedio diario de transacciones.", "BCP/BTP in pesos and BCU/BTU in UF, daily average of trades."),
+               since="2023-01-01", xfmt="day", frequency="DAILY", decimals=2)] + slope_charts,
+        t("BCP/BTP en pesos y BCU/BTU en UF, promedio diario de transacciones. La pendiente usa solo los días en que se "
+          "transaron bonos a 2 y a 10 años; una pendiente negativa (curva invertida) indica tasas largas bajo las cortas.",
+          "BCP/BTP in pesos and BCU/BTU in UF, daily average of trades. The slope uses only the days on which both 2- and "
+          "10-year bonds traded; a negative slope (an inverted curve) means long rates below short ones."),
     )]))
 
     usd, cu = d("usd_observed"), d("copper_lme")
