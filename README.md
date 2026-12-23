@@ -23,8 +23,8 @@ The transformations (growth rates, averages, comparisons, surprises) are ChileLa
 ## What it shows
 
 - **Home:** twelve headline numbers, upcoming releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
-- **Sections:** Activity, Jobs, Inflation, Markets, International, Calendar and Methods.
-- **House measures:** the trend of inflation across the CPI's products (weighted median, trimmed mean, share of the basket above 3%), how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages. Each is rebuilt independently in `measures/` and checked against the site before every update.
+- **Sections:** Activity, Jobs, Inflation, Markets, Trade, Public finances, International, Calendar and Methods.
+- **House measures:** a GDP tracker from the monthly IMACEC, job ads per unemployed person, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages. Each is rebuilt independently in `measures/` and checked against the site before every update.
 
 ## How it works
 
