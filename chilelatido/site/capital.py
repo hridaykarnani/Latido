@@ -102,7 +102,12 @@ def position_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-niip", t("Posición de inversión internacional neta, % del PIB",
                                   "Net international investment position, % of GDP"),
                [(t("Posición neta", "Net position"), ratio, 1)], since="2008-01-01", xfmt="quarter", frequency="QUARTERLY",
-               refs=[{"name": "", "value": 0}], fmt=lambda v: f.pct(v, 1, signed=True), rows=12)],
+               refs=[{"name": "", "value": 0}], fmt=lambda v: f.pct(v, 1, signed=True), rows=12)]
+        + ([chart(f, "chart-iip-holders", t("Activos en el exterior, US$ miles de millones", "Assets abroad, US$ billions"),
+                  [(t("Fondos de pensiones", "Pension funds"), pensions / 1000, 2),
+                   (t("Reservas del Banco Central", "Banco Central reserves"), reserves / 1000, 3)],
+                  since="2008-01-01", xfmt="quarter", frequency="QUARTERLY", unit="", decimals=1, rows=12)]
+           if reserves is not None and pensions is not None else []),
         t("Banco Central de Chile: activos menos pasivos financieros de los residentes con el resto del mundo, al cierre de "
           "cada trimestre, como porcentaje del PIB de los últimos cuatro trimestres. Cambia con los flujos y también con "
           "los precios de los activos y el tipo de cambio.",
