@@ -327,6 +327,51 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
     ], items)
 
 
+GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
+    ("BCP, BTP, BCU, BTU: bonos del Banco Central (BC) y de la Tesorería (BT) en pesos (P) o en UF (U).",
+     "BCP, BTP, BCU, BTU: Banco Central (BC) and Treasury (BT) bonds in pesos (P) or in UF (U)."),
+    ("BDE: Base de Datos Estadísticos del Banco Central de Chile.", "BDE: the Banco Central de Chile's statistical database."),
+    ("CVAE: indicador de compraventas por actividad económica, con facturas electrónicas (estadística experimental del Banco Central).",
+     "CVAE: purchases and sales by economic activity, from electronic invoices (an experimental Banco Central statistic)."),
+    ("EEE: Encuesta de Expectativas Económicas del Banco Central (académicos, consultores y ejecutivos), mensual.",
+     "EEE: the Banco Central's Economic Expectations Survey (academics, consultants and executives), monthly."),
+    ("ENE: Encuesta Nacional de Empleo del INE, en trimestres móviles.", "ENE: INE's National Employment Survey, in moving quarters."),
+    ("EOF: Encuesta de Operadores Financieros del Banco Central, antes y después de cada reunión de política monetaria.",
+     "EOF: the Banco Central's Financial Traders Survey, before and after each monetary policy meeting."),
+    ("EPU: índice de incertidumbre de política económica, a partir de noticias de prensa.",
+     "EPU: economic policy uncertainty index, built from newspaper coverage."),
+    ("FBCF: formación bruta de capital fijo, la inversión en construcción y en maquinaria y equipo.",
+     "FBCF (GFCF): gross fixed capital formation, investment in construction and in machinery and equipment."),
+    ("IDIE: índice diario de incertidumbre económica del Banco Central.",
+     "IDIE: the Banco Central's daily economic uncertainty index."),
+    ("Imacec: índice mensual de actividad económica del Banco Central, que anticipa el PIB.",
+     "IMACEC: the Banco Central's monthly economic activity index, which previews GDP."),
+    ("Imacon: índice mensual de actividad de la construcción de la Cámara Chilena de la Construcción.",
+     "IMACON: the Cámara Chilena de la Construcción's monthly construction activity index."),
+    ("IMCE: indicador mensual de confianza empresarial (ICARE y Universidad Adolfo Ibáñez); 50 es neutral.",
+     "IMCE: monthly business confidence indicator (ICARE and Universidad Adolfo Ibáñez); 50 is neutral."),
+    ("INE: Instituto Nacional de Estadísticas.", "INE: Chile's National Statistics Institute."),
+    ("IPC: índice de precios al consumidor; sin volátiles: sin los precios más volátiles (subyacente).",
+     "IPC (CPI): consumer price index; sin volátiles: excluding the most volatile prices (core)."),
+    ("IPEC: índice de percepción de la economía de GfK Adimark (consumidores).",
+     "IPEC: GfK Adimark's index of consumers' perception of the economy."),
+    ("IPP: índice de precios de productor.", "IPP (PPI): producer price index."),
+    ("IPSA: índice de las principales acciones de la Bolsa de Santiago.", "IPSA: the Santiago stock exchange's blue-chip index."),
+    ("IPV: índice de precios de vivienda del Banco Central.", "IPV: the Banco Central's house price index."),
+    ("IVDCM: índice de ventas diarias del comercio minorista (estadística experimental del Banco Central).",
+     "IVDCM: daily retail sales index (an experimental Banco Central statistic)."),
+    ("pb: puntos base, centésimas de punto porcentual. pp: puntos porcentuales.",
+     "bp: basis points, hundredths of a percentage point. pp: percentage points."),
+    ("SPC: swaps promedio cámara, contratos sobre la tasa interbancaria a un día.",
+     "SPC: overnight index swaps on the interbank rate."),
+    ("SU1 a SU4: indicadores de subutilización de la fuerza de trabajo del INE.",
+     "SU1 to SU4: INE's labor underutilization indicators."),
+    ("TPM: tasa de política monetaria, que fija el Banco Central.", "TPM: the monetary policy rate set by the Banco Central."),
+    ("UF: unidad de fomento, una unidad de cuenta reajustada por la inflación; las tasas en UF son reales.",
+     "UF: unidad de fomento, a unit of account indexed to inflation; rates in UF are real."),
+]
+
+
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
@@ -625,6 +670,9 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "figure's reference period. Where a release is not listed there, it uses the day the figure first appeared in "
               "the Banco Central's database."),
         ]),
+        Topic("glosario", t("Glosario", "Glossary"), [
+            t("Siglas y términos que usa el sitio.", "Acronyms and terms the site uses."),
+        ], [t(es, en) for es, en in GLOSSARY]),
         Topic("autoria", t("Quién lo hace", "Who makes it"), [
             t("ChileLatido sigue el modelo de Econvitals, de Jason Furman. Claude, el modelo de IA de Anthropic, escribe el "
               "código, revisa los datos y redacta los textos con poca supervisión humana. Los errores pueden ocurrir: ante "
