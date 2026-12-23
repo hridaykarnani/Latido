@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from chilelatido import metrics
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import (
@@ -169,6 +169,14 @@ def activity_page(d: Data, f: F) -> Page:
     levels = chart(f, "chart-imacec-levels", t("Imacec desestacionalizado, índice 2018 = 100", "IMACEC, seasonally adjusted, index 2018 = 100"),
                    [(t("No minero", "Non-mining"), nm_sa, 1), (t("Total", "Total"), tot_sa, 2), (t("Minero", "Mining"), mining_sa, 3)],
                    since="2019-01-01", unit="")
+    # The 12-month change uses the original series, as the Banco Central reports it; mining only has an adjusted one here.
+    changes = chart(f, "chart-imacec-changes", t("Imacec, variación en 12 meses, % (minero: serie desestacionalizada)",
+                                                 "IMACEC, 12-month change, % (mining: seasonally adjusted series)"),
+                    [(t("No minero", "Non-mining"), year_change(d("imacec_nonmining"), "MONTHLY"), 1),
+                     (t("Total", "Total"), year_change(d("imacec"), "MONTHLY"), 2),
+                     (t("Minero", "Mining"), year_change(mining_sa, "MONTHLY"), 3)],
+                    since="2019-01-01", signed=True)
+    levels = level_change(f, levels, changes)
 
     def growth_row(name, sa, original):
         if sa is None:
@@ -286,9 +294,15 @@ def activity_page(d: Data, f: F) -> Page:
               f"{f.period(h_when, 'QUARTERLY')}.",
               f"The Banco Central's house price index changed {f.pct(h_v, signed=True)} over 12 months in "
               f"{f.period(h_when, 'QUARTERLY')}."),
-            [chart(f, "chart-ipv", t("IPV, variación en 12 meses, %", "IPV, 12-month change, %"),
-                   [(t("Precios de vivienda (IPV)", "House prices (IPV)"), ipv_yoy, 1)], since="2012-01-01",
-                   xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
+            [level_change(
+                f,
+                chart(f, "chart-ipv-level", t("IPV, índice 2008 = 100", "IPV, index 2008 = 100"),
+                      [(t("Precios de vivienda (IPV)", "House prices (IPV)"), ipv, 1)], since="2012-01-01", xfmt="quarter",
+                      frequency="QUARTERLY", unit="", decimals=1, rows=12),
+                chart(f, "chart-ipv", t("IPV, variación en 12 meses, %", "IPV, 12-month change, %"),
+                      [(t("Precios de vivienda (IPV)", "House prices (IPV)"), ipv_yoy, 1)], since="2012-01-01",
+                      xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True)),
+                default="change")],
             t("Casas y departamentos, nacional; nominal. Se publica unos cuatro meses después de cada trimestre.",
               "Houses and apartments, nationwide; nominal. Published about four months after each quarter."),
         )]))
@@ -479,9 +493,10 @@ def jobs_page(d: Data, f: F) -> Page:
 
     jobs = d.sp()
     if jobs is not None:
-        yearly = {name: (jobs[col] / jobs[col].shift(12) - 1) * 100 for name, col in
-                  ((t("Total", "Total"), "total"), (t("Contrato indefinido", "Permanent contract"), "indefinido"),
-                   (t("Plazo fijo, obra o faena", "Fixed-term contract"), "plazo_fijo")) if col in jobs}
+        contracts = [(name, col) for name, col in
+                     ((t("Total", "Total"), "total"), (t("Contrato indefinido", "Permanent contract"), "indefinido"),
+                      (t("Plazo fijo, obra o faena", "Fixed-term contract"), "plazo_fijo")) if col in jobs]
+        yearly = {name: (jobs[col] / jobs[col].shift(12) - 1) * 100 for name, col in contracts}
         when, level, change = formal_jobs(d)
         ind = yearly.get(t("Contrato indefinido", "Permanent contract"))
         pf = yearly.get(t("Plazo fijo, obra o faena", "Fixed-term contract"))
@@ -502,9 +517,15 @@ def jobs_page(d: Data, f: F) -> Page:
               f"{f.pct(change, signed=True)} respecto de un año antes.",
               f"In {f.period(when, 'MONTHLY')}, {f.num(level / 1e6, 2)} million people paid in, "
               f"{f.pct(change, signed=True)} from a year earlier.") + detail,
-            [chart(f, "chart-formal-jobs", t("Cotizantes, variación en 12 meses, %", "Contributors, 12-month change, %"),
-                   [(name, series, i + 1) for i, (name, series) in enumerate(yearly.items())], since="2023-01-01",
-                   fmt=lambda x: f.pct(x, signed=True))],
+            [level_change(
+                f,
+                chart(f, "chart-formal-jobs-level", t("Cotizantes, millones de personas", "Contributors, millions of people"),
+                      [(name, jobs[col] / 1e6, i + 1) for i, (name, col) in enumerate(contracts)], since="2019-01-01",
+                      unit="", decimals=2),
+                chart(f, "chart-formal-jobs", t("Cotizantes, variación en 12 meses, %", "Contributors, 12-month change, %"),
+                      [(name, series, i + 1) for i, (name, series) in enumerate(yearly.items())], since="2019-01-01",
+                      fmt=lambda x: f.pct(x, signed=True)),
+                default="change")],
             t("Superintendencia de Pensiones, por mes de devengamiento. Los meses recientes pueden revisarse cuando se "
               "acreditan cotizaciones atrasadas. Desde octubre de 2020 (Ley 21.269) cambió la composición por tipo de "
               "contrato, no el total.",
@@ -521,9 +542,14 @@ def jobs_page(d: Data, f: F) -> Page:
               f"{f.pct(abs(a_v))} {'por encima' if a_v >= 0 else 'por debajo'} de su nivel de un año antes.",
               f"In {f.period(a_when, 'MONTHLY')}, the internet job-ads index (IALI) was {f.pct(abs(a_v))} "
               f"{'above' if a_v >= 0 else 'below'} its level a year earlier."),
-            [chart(f, "chart-jobads-yoy", t("IALI, variación en 12 meses, %", "IALI, 12-month change, %"),
-                   [(t("Avisos laborales (IALI)", "Job ads (IALI)"), ads_yoy, 1)], since="2019-01-01",
-                   fmt=lambda x: f.pct(x, signed=True))],
+            [level_change(
+                f,
+                chart(f, "chart-jobads-level", t("IALI, índice 2018 = 100", "IALI, index 2018 = 100"),
+                      [(t("Avisos laborales (IALI)", "Job ads (IALI)"), ads, 1)], since="2019-01-01", unit="", decimals=1),
+                chart(f, "chart-jobads-yoy", t("IALI, variación en 12 meses, %", "IALI, 12-month change, %"),
+                      [(t("Avisos laborales (IALI)", "Job ads (IALI)"), ads_yoy, 1)], since="2019-01-01",
+                      fmt=lambda x: f.pct(x, signed=True)),
+                default="change")],
             t("Estadística experimental del Banco Central.", "An experimental Banco Central statistic."),
         )]))
 
@@ -1069,14 +1095,27 @@ def markets_page(d: Data, f: F) -> Page:
     sections.append(Section("peso", t("Peso y cobre", "Peso and copper"), "", [
         Panel(t("Dólar observado", "Observed dollar"),
               t(f"El dólar observado fue ${f.num(u_v, 2)} el {f.day(u_when)}.", f"The observed dollar was ${f.num(u_v, 2)} on {f.day(u_when)}."),
-              [chart(f, "chart-usd", t("Pesos por dólar", "Pesos per dollar"), [(t("Dólar observado", "Observed dollar"), usd, 1)],
-                     since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0, fmt=lambda x: f.num(x, 2))],
+              [level_change(
+                  f,
+                  chart(f, "chart-usd", t("Pesos por dólar", "Pesos per dollar"), [(t("Dólar observado", "Observed dollar"), usd, 1)],
+                        since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0, fmt=lambda x: f.num(x, 2)),
+                  chart(f, "chart-usd-change", t("Pesos por dólar, variación frente al mismo día de un año antes, % (positivo: "
+                                                 "peso más débil)", "Pesos per dollar, change from the same day a year earlier, "
+                                                 "% (positive: a weaker peso)"),
+                        [(t("Dólar observado", "Observed dollar"), year_change(usd, "DAILY"), 1)], since="2023-01-01",
+                        xfmt="day", frequency="DAILY", signed=True))],
               t("Un alza es una depreciación del peso.", "A rise is a weaker peso.")),
         Panel(t("Cobre", "Copper"),
               t(f"El cobre se transó a US${f.num(c_v, 2)} la libra en la Bolsa de Metales de Londres.",
                 f"Copper traded at US${f.num(c_v, 2)} a pound on the London Metal Exchange."),
-              [chart(f, "chart-copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), [(t("Cobre", "Copper"), cu, 1)],
-                     since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=2)],
+              [level_change(
+                  f,
+                  chart(f, "chart-copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), [(t("Cobre", "Copper"), cu, 1)],
+                        since="2023-01-01", xfmt="day", frequency="DAILY", unit="", decimals=2),
+                  chart(f, "chart-copper-change", t("Cobre, variación frente al mismo día de un año antes, %",
+                                                    "Copper, change from the same day a year earlier, %"),
+                        [(t("Cobre", "Copper"), year_change(cu, "DAILY"), 1)], since="2023-01-01", xfmt="day",
+                        frequency="DAILY", signed=True))],
               t("Cobre refinado, precio contado.", "Refined copper, cash price.")),
     ] + [panel for panel in (real_exchange_rate_panel(d, f),) if panel is not None]))
 
@@ -1442,11 +1481,11 @@ def stocks_section(d: Data, f: F) -> Section | None:
                   f"en los últimos {months} meses).",
                   f" Its monthly average matches the one the Banco Central publishes (largest gap {f.pct(gap, 2)} over the "
                   f"last {months} months).") if months else ""
-        year_change = f.pct((value / year_ago - 1) * 100, 1, signed=True)
+        over_year = f.pct((value / year_ago - 1) * 100, 1, signed=True)
         if d.ipsa_source() == "cmf":
-            reading = t(f"Según la estimación diaria, el IPSA estaba en {f.num(value, 0)} puntos el {f.day(when)}: {year_change} "
+            reading = t(f"Según la estimación diaria, el IPSA estaba en {f.num(value, 0)} puntos el {f.day(when)}: {over_year} "
                         f"en un año y {f.pct(ytd, 1, signed=True)} en lo que va de {when.year}.",
-                        f"By the daily estimate, the IPSA stood at {f.num(value, 0)} points on {f.day(when)}: {year_change} over a "
+                        f"By the daily estimate, the IPSA stood at {f.num(value, 0)} points on {f.day(when)}: {over_year} over a "
                         f"year and {f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, estimación diaria", "IPSA, points, daily estimate")
             note = t("Estimación de ChileLatido: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice, "
@@ -1458,9 +1497,9 @@ def stocks_section(d: Data, f: F) -> Section | None:
                      "the last published month it follows the fund. Since September 1, 2026 MSCI calculates the index, "
                      "replacing S&P Dow Jones Indices.")
         else:
-            reading = t(f"El IPSA cerró en {f.num(value, 0)} puntos el {f.day(when)}: {year_change} en un año y "
+            reading = t(f"El IPSA cerró en {f.num(value, 0)} puntos el {f.day(when)}: {over_year} en un año y "
                         f"{f.pct(ytd, 1, signed=True)} en lo que va de {when.year}.",
-                        f"The IPSA closed at {f.num(value, 0)} points on {f.day(when)}: {year_change} over a year and "
+                        f"The IPSA closed at {f.num(value, 0)} points on {f.day(when)}: {over_year} over a year and "
                         f"{f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, cierre diario", "IPSA, points, daily close")
             note = t("Cierres diarios de la Bolsa de Santiago leídos de Yahoo Finance, como hace Econvitals con el S&P 500; por "
@@ -1471,9 +1510,15 @@ def stocks_section(d: Data, f: F) -> Section | None:
                      "Dow Jones Indices." + check)
         return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
             t("IPSA", "IPSA"), reading,
-            [chart(f, "chart-ipsa", title, [("IPSA", daily, 1)],
-                   since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0,
-                   download=d.ipsa_source() != "yahoo")],  # Yahoo's closes may be shown, not passed on
+            [level_change(
+                f,
+                chart(f, "chart-ipsa", title, [("IPSA", daily, 1)],
+                      since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0,
+                      download=d.ipsa_source() != "yahoo"),  # Yahoo's closes may be shown, not passed on
+                chart(f, "chart-ipsa-change", t("IPSA, variación frente al mismo día de un año antes, %",
+                                                "IPSA, change from the same day a year earlier, %"),
+                      [("IPSA", year_change(daily, "DAILY"), 1)], since=f"{when.year - 2}-01-01", xfmt="day",
+                      frequency="DAILY", signed=True, download=d.ipsa_source() != "yahoo"))],
             note,
         )])
     if monthly is None:
@@ -1483,8 +1528,13 @@ def stocks_section(d: Data, f: F) -> Section | None:
         t("IPSA", "IPSA"),
         t(f"El IPSA promedió {f.num(i_v, 0)} puntos en {f.period(i_when, 'MONTHLY')}.",
           f"The IPSA averaged {f.num(i_v, 0)} points in {f.period(i_when, 'MONTHLY')}."),
-        [chart(f, "chart-ipsa", t("IPSA, puntos, promedio mensual", "IPSA, points, monthly average"), [("IPSA", monthly, 1)],
-               since="2015-01-01", unit="", decimals=0)],
+        [level_change(
+            f,
+            chart(f, "chart-ipsa", t("IPSA, puntos, promedio mensual", "IPSA, points, monthly average"), [("IPSA", monthly, 1)],
+                  since="2015-01-01", unit="", decimals=0),
+            chart(f, "chart-ipsa-change", t("IPSA, promedio mensual, variación en 12 meses, %",
+                                            "IPSA, monthly average, 12-month change, %"),
+                  [("IPSA", year_change(monthly, "MONTHLY"), 1)], since="2015-01-01", signed=True))],
         t("Promedio mensual publicado por el Banco Central.", "Monthly average published by the Banco Central."),
     )])
 

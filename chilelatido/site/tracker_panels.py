@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok, last
 from chilelatido.site.home import Panel
@@ -313,10 +313,16 @@ def home_sales_panel(d: Data, f: F) -> Panel | None:
           f"In {f.period(when, 'QUARTERLY')}, the index of home sales recorded by the tax service (SII) stood at "
           f"{f.num(value, 1)} (2008 = 100), {f.pct(c, 1, signed=True)} against the same quarter a year earlier. Over the "
           f"last four quarters, sales changed {f.pct(yearly, 1, signed=True)} from the four before."),
-        [chart(f, "chart-home-sales", t("Índice de compraventas, promedio de cuatro trimestres (2008 = 100)",
-                                        "Home sales index, four-quarter average (2008 = 100)"),
-               [(t("Compraventas de viviendas", "Home sales"), average, 1)], since="2012-01-01", xfmt="quarter",
-               frequency="QUARTERLY", unit="", decimals=1, rows=12)],
+        [level_change(
+            f,
+            chart(f, "chart-home-sales", t("Índice de compraventas, promedio de cuatro trimestres (2008 = 100)",
+                                           "Home sales index, four-quarter average (2008 = 100)"),
+                  [(t("Compraventas de viviendas", "Home sales"), average, 1)], since="2012-01-01", xfmt="quarter",
+                  frequency="QUARTERLY", unit="", decimals=1, rows=12),
+            chart(f, "chart-home-sales-change", t("Compraventas, últimos cuatro trimestres frente a los cuatro anteriores, %",
+                                                  "Home sales, last four quarters against the four before, %"),
+                  [(t("Compraventas de viviendas", "Home sales"), year_change(average, "QUARTERLY"), 1)], since="2012-01-01",
+                  xfmt="quarter", frequency="QUARTERLY", rows=12, signed=True))],
         t("Indicador de ventas efectivas de viviendas del Banco Central: compraventas de casas y departamentos, nuevos y "
           "usados, registradas por el Servicio de Impuestos Internos, como índice (promedio de 2008 = 100). Se publica con "
           "varios meses de rezago.",
@@ -413,15 +419,26 @@ def permits_panel(d: Data, f: F) -> Panel | None:
                   f"{f.num(now / 1000, 1)} thousand{avg_en}.{area_en}")
     areas = [(t(*names), twelve_month_sum(d(key)) / 1e6, slot) for key, names, slot in PERMIT_AREAS]
     areas = [a for a in areas if not a[1].empty]
-    charts = [chart(f, "chart-permits-dwellings", t("Viviendas autorizadas en obras nuevas, suma de 12 meses (miles)",
-                                                    "Dwellings authorized in new works, 12-month sum (thousands)"),
-                    [(t("Viviendas autorizadas", "Dwellings authorized"), dwellings / 1000, 1)], since="2010-01-01",
-                    unit="", decimals=1, rows=24)]
+    dwelling_name = t("Viviendas autorizadas", "Dwellings authorized")
+    charts = [level_change(
+        f,
+        chart(f, "chart-permits-dwellings", t("Viviendas autorizadas en obras nuevas, suma de 12 meses (miles)",
+                                              "Dwellings authorized in new works, 12-month sum (thousands)"),
+              [(dwelling_name, dwellings / 1000, 1)], since="2010-01-01", unit="", decimals=1, rows=24),
+        chart(f, "chart-permits-dwellings-change", t("Viviendas autorizadas, suma de 12 meses frente a la de un año antes, %",
+                                                     "Dwellings authorized, 12-month sum against a year earlier, %"),
+              [(dwelling_name, year_change(dwellings, "MONTHLY"), 1)], since="2010-01-01", rows=24, signed=True))]
     if areas:
-        charts.append(chart(f, "chart-permits-area", t("Superficie autorizada en obras nuevas por destino, suma de 12 "
-                                                       "meses (millones de m²)", "Floor area authorized in new works by "
-                                                       "use, 12-month sum (million m²)"),
-                            areas, since="2010-01-01", unit="", decimals=2, rows=24))
+        charts.append(level_change(
+            f,
+            chart(f, "chart-permits-area", t("Superficie autorizada en obras nuevas por destino, suma de 12 meses (millones de "
+                                             "m²)", "Floor area authorized in new works by use, 12-month sum (million m²)"),
+                  areas, since="2010-01-01", unit="", decimals=2, rows=24),
+            chart(f, "chart-permits-area-change", t("Superficie autorizada por destino, suma de 12 meses frente a la de un año "
+                                                    "antes, %", "Floor area authorized by use, 12-month sum against a year "
+                                                    "earlier, %"),
+                  [(name, year_change(area, "MONTHLY"), slot) for name, area, slot in areas], since="2010-01-01", rows=24,
+                  signed=True)))
     return Panel(
         t("Permisos de edificación", "Building permits"),
         t(reading_es, reading_en),

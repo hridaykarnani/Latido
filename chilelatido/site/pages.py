@@ -103,7 +103,8 @@ def page_charts(vs: list[Version]):
         for section in getattr(page, "sections", []) or []:
             panels += list(section.panels)
         for panel in panels:
-            yield from panel.charts
+            for chart in panel.charts:
+                yield from (chart.views if chart.is_switch else [chart])
 
 
 def href(prefix: str, slug: str, lang: str, anchor: str = "") -> str:
@@ -126,6 +127,13 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "on_this_page": f.t("En esta página", "On this page"),
         "headline": f.t("Cifras principales", "Headline numbers"),
         "download_csv": f.t("Descargar los datos (CSV)", "Download the data (CSV)"),
+        "view_label": f.t("Ver como", "Show as"),
+        "search_label": f.t("Buscar un indicador", "Search for an indicator"),
+        "search_placeholder": f.t("Buscar indicador", "Search indicators"),
+        "search_none": f.t("Nada coincide con esa búsqueda.", "Nothing matches that search."),
+        "search_found": f.t("{n} resultados", "{n} results"),
+        # The kinds of result, in the order the index codes them: c p r s g t.
+        "search_kinds": f.t("Gráfico|Panel|Tabla|Sección|Página|Cifra", "Chart|Panel|Table|Section|Page|Figure"),
         "coming_up": f.t("Próximas publicaciones", "Coming up"),
         "just_out": f.t("Recién publicado", "Just out"),
         "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
@@ -448,6 +456,29 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "12-month change: against the same period a year earlier. 3-month annualized pace: the three-month change of a "
               "seasonally adjusted series, compounded to a year ((x/x₋₃)⁴ − 1). Seasonally adjusted series are the Banco "
               "Central's and INE's; ChileLatido does not adjust series itself."),
+            t("Nivel o variación: algunos gráficos tienen dos botones para pasar del nivel a la variación en 12 meses y "
+              "viceversa. Los tienen los gráficos de una magnitud cuyo ritmo de crecimiento importa por sí mismo: volúmenes de "
+              "producción (Imacec, productividad), valores y volúmenes del comercio, precios de bienes y activos (vivienda, "
+              "cobre, dólar, IPSA) y cantidades de personas o viviendas (cotizantes, solicitudes del seguro de cesantía, "
+              "deudores, permisos). No los tienen las tasas, participaciones, razones y saldos (desocupación, % del PIB, "
+              "diferenciales), los índices que se leen como nivel (confianza en torno a 50, estrés, incertidumbre), las series "
+              "que cambian de signo, ni los gráficos cuyo panel ya muestra la variación. La variación compara cada dato con el "
+              "del mismo mes, trimestre o día un año antes (el último día hábil anterior, a lo más una semana); si falta ese "
+              "dato, no se calcula. Cada vista tiene su propia tabla y su propio archivo de datos.",
+              "Level or change: some charts have two buttons to switch between the level and the 12-month change. Charts get "
+              "them when they show a quantity whose growth rate matters on its own: output volumes (IMACEC, productivity), trade "
+              "values and volumes, prices of goods and assets (housing, copper, the dollar, the IPSA) and counts of people or "
+              "homes (contributors, unemployment-insurance claims, debtors, permits). Rates, shares, ratios and balances "
+              "(unemployment, % of GDP, spreads), indices read as levels (confidence around 50, stress, uncertainty), series "
+              "that change sign and charts whose panel already shows the change do not. The change compares each figure with "
+              "the one for the same month, quarter or day a year earlier (the last trading day before it, at most a week); "
+              "when that figure is missing, no change is computed. Each view has its own table and data file."),
+            t("Buscador: el cuadro de búsqueda (o la tecla /) encuentra un indicador en cualquier página por su nombre en "
+              "español o en inglés, sin importar tildes ni mayúsculas, con algunos sinónimos (desempleo encuentra desocupación; "
+              "dólar, tipo de cambio), y lleva al gráfico, panel, tabla o cifra que lo muestra.",
+              "Search: the search box (or the / key) finds an indicator on any page by its name in Spanish or English, "
+              "ignoring accents and case, with some synonyms (unemployment finds desocupación; dollar, tipo de cambio), and "
+              "takes you to the chart, panel, table or figure that shows it."),
             t("Trayectoria de la TPM implícita en swaps: tasas promedio entre plazos sucesivos de los swaps promedio cámara "
               "(90 y 180 días, 1 y 2 años), con interés simple. Incluyen premios por plazo, así que son una guía, no un pronóstico.",
               "Swap-implied policy path: average rates between successive tenors of the overnight index swaps (90 and 180 "
@@ -822,13 +853,29 @@ def build(
     env = _env()
     assets = {
         "css": Markup((SITE_DIR / "static" / "style.css").read_text(encoding="utf-8")),
-        "js": Markup((SITE_DIR / "static" / "charts.js").read_text(encoding="utf-8")),
+        "js": Markup((SITE_DIR / "static" / "charts.js").read_text(encoding="utf-8") + "\n"
+                     + (SITE_DIR / "static" / "search.js").read_text(encoding="utf-8")),
     }
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     fs = {"es": F(ES, today=now.date()), "en": F(EN, today=now.date())}
     sections = {code: section_pages(d, f) for code, f in fs.items()}
+    homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f),
+                        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
+                        recent_releases(d, f, pd.Timestamp(now.date()))) for code, f in fs.items()}
+    methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
+
+    # The search index covers every page and is embedded in each of them.
+    from chilelatido.site.search import home_entries, index_json, methods_entries, page_entries
+
+    names = {slug: (es, en) for slug, es, en in NAV}
+    entries = home_entries(homes["es"], homes["en"], names[""])
+    for page_es, page_en in zip(sections["es"], sections["en"]):
+        entries += page_entries(page_es.slug, page_es, page_en)
+    entries.append(["g", "calendario", "", *names["calendario"], "", "", "", ""])
+    entries += methods_entries("metodos", methods["es"], methods["en"])
+    assets["search"] = index_json(entries)
 
     def versions(slug: str, page_for) -> list[Version]:
         prefix = "../" if slug else ""
@@ -852,10 +899,7 @@ def build(
                 (folder / "datos" / f"{chart.id}.csv").write_text(chart.csv, encoding="utf-8")
         return path
 
-    home = write("", "index.html.j2", versions("", lambda code, f: Home(
-        tiles(d, f), upcoming(calendar_path, now.date(), f),
-        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
-        recent_releases(d, f, pd.Timestamp(now.date())))),
+    home = write("", "index.html.j2", versions("", lambda code, f: homes[code]),
         "ChileLatido: el pulso de la economía chilena",
         "La economía chilena de un vistazo: actividad, empleo, inflación y el Banco Central, con datos oficiales "
         "actualizados cada día. In Spanish and English.")
@@ -868,7 +912,7 @@ def build(
     from chilelatido.site.ics import calendar_ics
 
     (out / "calendario" / "chilelatido.ics").write_text(calendar_ics(calendar_path, now.date(), now=now), encoding="utf-8")
-    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d, checks)),
+    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods[code]),
           "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
     # A sitemap for search engines. A project site cannot serve robots.txt (it would have to sit at the
     # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.

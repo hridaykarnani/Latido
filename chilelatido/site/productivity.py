@@ -11,7 +11,7 @@ from __future__ import annotations
 import pandas as pd
 
 from chilelatido.ine import SECTORS
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel
@@ -70,22 +70,28 @@ def productivity_section(d: Data, f: F) -> Section | None:
         "Cuánto se produce por hora trabajada y por persona ocupada.", "How much is produced per hour worked and per person employed."), [Panel(
         t("PIB por hora trabajada", "GDP per hour worked"),
         reading,
-        [chart(f, "chart-productivity", t("Promedio de cuatro trimestres, índice 2019 = 100", "Four-quarter average, index 2019 = 100"),
-               [(t("Por hora trabajada", "Per hour worked"), index_2019(four["per_hour"]), 1),
-                (t("Por persona ocupada", "Per person employed"), index_2019(four["per_worker"]), 2)],
-               since="2013-01-01", xfmt="quarter", frequency="QUARTERLY", unit="", decimals=1, rows=12,
-               refs=[{"name": "2019", "value": 100}]),
-         chart(f, "chart-productivity-yoy", t("Variación frente al mismo trimestre del año anterior, %",
-                                              "Change from the same quarter a year earlier, %"),
-               [(t("PIB por hora", "GDP per hour"), frame["per_hour_yoy"], 1, "bars")], since="2022-01-01", xfmt="quarter",
-               frequency="QUARTERLY", rows=12, signed=True)],
+        # Levels as four-quarter averages; changes against the same quarter a year earlier, the whole history (since 2011).
+        [level_change(
+            f,
+            chart(f, "chart-productivity", t("Promedio de cuatro trimestres, índice 2019 = 100", "Four-quarter average, index 2019 = 100"),
+                  [(t("Por hora trabajada", "Per hour worked"), index_2019(four["per_hour"]), 1),
+                   (t("Por persona ocupada", "Per person employed"), index_2019(four["per_worker"]), 2)],
+                  since="2010-01-01", xfmt="quarter", frequency="QUARTERLY", unit="", decimals=1, rows=12,
+                  refs=[{"name": "2019", "value": 100}]),
+            chart(f, "chart-productivity-yoy", t("Variación frente al mismo trimestre del año anterior, %",
+                                                 "Change from the same quarter a year earlier, %"),
+                  [(t("Por hora trabajada", "Per hour worked"), frame["per_hour_yoy"], 1),
+                   (t("Por persona ocupada", "Per person employed"), frame["per_worker_yoy"], 2)],
+                  since="2010-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, signed=True))],
         t("Productividad aparente del trabajo: el PIB trimestral a precios encadenados del Banco Central dividido por las horas "
           "efectivas trabajadas a la semana según la ENE del INE (ocupados que declararon horas por su promedio de horas "
           "efectivas, incluidos los ausentes) o por los ocupados, en el trimestre calendario. Sin ajustar por composición ni "
-          "por estacionalidad. Cálculo de ChileLatido.",
+          "por estacionalidad: el salto de 2020 se debe en buena parte a la composición, porque los empleos que se perdieron "
+          "en la pandemia eran en promedio de menor productividad. Cálculo de ChileLatido.",
           "Apparent labor productivity: the Banco Central's quarterly GDP at chained prices divided by the effective weekly "
           "hours worked in INE's ENE (people who reported hours times their average effective hours, absent workers "
-          "included) or by the number employed, in the calendar quarter. Not adjusted for composition or seasonality. "
+          "included) or by the number employed, in the calendar quarter. Not adjusted for composition or seasonality: the "
+          "2020 jump is largely composition, because the jobs lost in the pandemic were on average less productive. "
           "ChileLatido's calculation."),
     )])
 

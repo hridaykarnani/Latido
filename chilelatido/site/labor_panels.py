@@ -9,7 +9,7 @@ from __future__ import annotations
 import pandas as pd
 
 from chilelatido.ene_flows import MIN_MATCHED, usable_pairs, with_adjusted
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok
 from chilelatido.site.home import Panel, Row
@@ -628,9 +628,15 @@ def claims_panel(d: Data, f: F) -> Panel | None:
           f"In {month}, {f.num(value, 0)} claims for unemployment-insurance benefits were accepted, "
           f"{f.pct(change, 1, signed=True)} from the same month a year earlier. Over the last three months, the change was "
           f"{f.pct(c3, 1, signed=True)} against the same months a year before."),
-        [chart(f, "chart-claims", t("Solicitudes aceptadas, suma de 12 meses, miles", "Accepted claims, 12-month sum, thousands"),
-               [(t("Solicitudes aceptadas", "Accepted claims"), twelve.dropna() / 1000, 1)], since="2015-01-01", unit="",
-               decimals=0, rows=12)],
+        [level_change(
+            f,
+            chart(f, "chart-claims", t("Solicitudes aceptadas, suma de 12 meses, miles", "Accepted claims, 12-month sum, thousands"),
+                  [(t("Solicitudes aceptadas", "Accepted claims"), twelve.dropna() / 1000, 1)], since="2015-01-01", unit="",
+                  decimals=0, rows=12),
+            chart(f, "chart-claims-change", t("Solicitudes aceptadas, suma de 12 meses frente a la de un año antes, %",
+                                              "Accepted claims, 12-month sum against a year earlier, %"),
+                  [(t("Solicitudes aceptadas", "Accepted claims"), year_change(twelve, "MONTHLY"), 1)], since="2015-01-01",
+                  decimals=0, rows=12, signed=True))],
         t("Superintendencia de Pensiones: solicitudes de pago de una prestación por cesantía aceptadas en el mes, todos los "
           "tipos de contrato, con cargo a la cuenta individual o al Fondo de Cesantía Solidario. Entre septiembre de 2020 y "
           "octubre de 2021 rigieron reglas transitorias (Ley 21.263) que flexibilizaron el acceso. Es la cifra más cercana "

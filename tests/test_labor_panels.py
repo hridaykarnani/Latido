@@ -1,5 +1,6 @@
 """Offline tests for the ENE sections on the Empleo page. The ENE tables here are synthetic."""
 
+import re
 from datetime import datetime, timezone
 
 import numpy as np
@@ -59,7 +60,8 @@ def test_empleo_page_shows_the_new_sections_in_both_languages(tmp_path):
                  "Informal employment rate", 'id="subutilizacion"', 'id="en-informalidad"'):
         assert text in page, text
     home = (tmp_path / "out" / "index.html").read_text()
-    assert "Tasa de ocupación informal" in home and "Subutilización total (SU4)" not in home
+    shown = re.sub(r'<script type="application/json" id="search-index">.*?</script>', "", home, flags=re.S)
+    assert "Tasa de ocupación informal" in shown and "Subutilización total (SU4)" not in shown  # the index names it
 
 
 def test_productivity_and_sector_jobs(tmp_path):

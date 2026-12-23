@@ -31,6 +31,7 @@
     {% if v.s.as_of_short %}<span class="asof-top">{{ v.s.as_of_short }}</span>{% endif %}
     <button type="button" class="lang-toggle" hidden lang="{{ 'en' if v.lang == 'es' else 'es' }}" data-lang="{{ 'en' if v.lang == 'es' else 'es' }}">{{ 'English' if v.lang == 'es' else 'Español' }}</button>
   </div>
+  <div class="navrow">
   <nav class="site-nav" aria-label="{{ v.s.nav_label }}">
     <ul>
     {% for n in v.nav %}
@@ -38,6 +39,22 @@
     {% endfor %}
     </ul>
   </nav>
+  <div class="site-search" role="search" data-lang="{{ v.lang }}" data-root="{{ prefix }}" data-dir-index="" data-none="{{ v.s.search_none }}" data-found="{{ v.s.search_found }}" data-kinds="{{ v.s.search_kinds }}" hidden>
+    <button type="button" class="search-toggle" aria-expanded="false" aria-controls="{{ v.anchor }}search-box" aria-label="{{ v.s.search_label }}">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+    </button>
+    <div class="search-box" id="{{ v.anchor }}search-box">
+      <label class="search-field">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+        <span class="visually-hidden">{{ v.s.search_label }}</span>
+        <input type="search" class="search-input" placeholder="{{ v.s.search_placeholder }}" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="{{ v.anchor }}search-status">
+        <kbd class="search-key" aria-hidden="true">/</kbd>
+      </label>
+      <ul class="search-results" hidden></ul>
+      <p class="visually-hidden" id="{{ v.anchor }}search-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+  </div>
 </header>
 
 <main>
@@ -53,6 +70,7 @@
 </div>
 {% endfor %}
 </div>
+<script type="application/json" id="search-index">{{ search }}</script>
 <script>
 {{ js }}
 </script>

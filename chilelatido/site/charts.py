@@ -61,12 +61,71 @@ class Chart:
     table_head: list[str]
     table_rows: list[list[str]]
     csv: str = ""  # the plotted data for download ("" when there is none or it may not be published)
+    is_switch = False  # a class attribute, not a field: templates tell a Chart from a Switch with it
 
     @property
     def spec_json(self) -> Markup:
         # Safe inside <script type="application/json">: escape the characters that could close it.
         text = json.dumps(self.spec, ensure_ascii=False, separators=(",", ":"))
         return Markup(text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+@dataclass
+class Switch:
+    """One chart in two views, levels and 12-month changes, with buttons above it to pick one. Each view is a whole Chart
+    with its own data table and CSV, so the table always matches the picture. The first view is shown by default.
+
+    Which charts get one (the criterion, also on the Métodos page): charts of a quantity whose growth rate is a reading
+    in its own right (output volumes, trade values and volumes, prices of goods and assets, counts of people or homes).
+    Not charts of rates, shares, ratios or balances, indices that mean something only as a level (confidence around
+    50, stress, uncertainty), series that change sign, or charts whose panel already shows the change."""
+
+    views: list[Chart]  # always in the same order: levels, then changes
+    labels: list[str]
+    default: int = 0  # the view shown first
+    is_switch = True
+
+    @property
+    def shown(self) -> Chart:
+        return self.views[self.default]
+
+    @property
+    def id(self) -> str:
+        return self.shown.id
+
+    @property
+    def title(self) -> str:
+        return self.shown.title
+
+    @property
+    def key(self) -> str:
+        """The levels view's id without its language prefix: both language versions share it."""
+        return self.views[0].id.split("-", 1)[1]
+
+
+def year_change(s: pd.Series | None, frequency: str) -> pd.Series | None:
+    """Percent change from a year earlier, matched by date rather than by position: the same month or quarter, or for
+    daily and weekly series the last observation on or before the same day a year earlier (at most a week before).
+    A missing observation gives no change rather than a change over the wrong span."""
+    if s is None:
+        return None
+    s = s.dropna().sort_index()
+    s = s[~s.index.duplicated(keep="last")]
+    if s.empty:
+        return None
+    target = s.index - pd.DateOffset(years=1)
+    if frequency in ("MONTHLY", "QUARTERLY", "ANNUAL"):
+        earlier = s.reindex(target)
+    else:
+        earlier = s.reindex(target, method="ffill", tolerance=pd.Timedelta(days=7))
+    out = pd.Series((s.to_numpy() / earlier.to_numpy() - 1.0) * 100.0, index=s.index)
+    return out.replace([float("inf"), float("-inf")], float("nan")).dropna()
+
+
+def level_change(f: F, level: Chart, change: Chart, *, default: str = "level") -> Switch:
+    """Levels and 12-month changes of the same series; the buttons keep that order whichever view is shown first."""
+    return Switch([level, change], [f.t("Nivel", "Level"), f.t("Variación en 12 meses", "12-month change")],
+                  1 if default == "change" else 0)
 
 
 def table(f: F, frames: dict[str, pd.Series | None], frequency: str, rows: int, fmt) -> tuple[list[str], list[list[str]]]:

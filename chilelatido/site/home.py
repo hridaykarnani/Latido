@@ -11,7 +11,7 @@ from markupsafe import Markup
 from chilelatido import metrics
 from chilelatido.calendar import _fold, read_calendar
 from chilelatido.ene_flows import with_adjusted
-from chilelatido.site.charts import Chart, chart, sparkline, spec, steps
+from chilelatido.site.charts import Chart, chart, level_change, sparkline, spec, steps, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, EN, F, _ok, last
 from chilelatido.surprises import cpi_surprises, imacec_surprises
@@ -433,8 +433,14 @@ def q_labor(d: Data, f: F) -> Panel:
         reading,
         [chart(f, "chart-unemployment", f.t("Tasa de desocupación, %, desestacionalizada", "Unemployment rate, %, seasonally adjusted"),
                [(f.t("Tasa de desocupación, desest.", "Unemployment rate, s.a."), u, 1)], since="2018-01-01"),
-         chart(f, "chart-jobads", f.t("Índice de avisos laborales de internet (IALI)", "Internet job-ads index (IALI)"),
-               [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), ads, 1)], since="2018-01-01", unit="", decimals=0)],
+         level_change(
+             f,
+             chart(f, "chart-jobads", f.t("Índice de avisos laborales de internet (IALI)", "Internet job-ads index (IALI)"),
+                   [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), ads, 1)], since="2018-01-01", unit="", decimals=0),
+             chart(f, "chart-jobads-change", f.t("Avisos laborales (IALI), variación en 12 meses, %",
+                                                 "Job ads (IALI), 12-month change, %"),
+                   [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), year_change(ads, "MONTHLY"), 1)],
+                   since="2018-01-01", decimals=0, signed=True))],
         f.t("Las tasas de la ENE son promedios móviles de tres meses fechados por su último mes. Empleo formal: "
             "cotizantes del seguro de cesantía (Superintendencia de Pensiones), asalariados privados con contrato.",
             "ENE rates are three-month averages dated by their last month. Formal jobs: contributors to the "
@@ -487,8 +493,14 @@ def q_activity(d: Data, f: F) -> Panel:
         [chart(f, "chart-activity", f.t("Variación de 3 meses anualizada, %, desestacionalizada", "3-month annualized change, %, seasonally adjusted"),
                [(f.t("Imacec no minero", "Non-mining IMACEC"), nm3, 1), (f.t("Imacec total", "Total IMACEC"), tot3, 2)],
                since="2023-01-01", fmt=lambda x: f.pct(x, signed=True)),
-         chart(f, "chart-mining", f.t("Imacec minero, índice 2018 = 100, desestacionalizado", "Mining IMACEC, index 2018 = 100, seasonally adjusted"),
-               [(f.t("Imacec minero, desest. (2018 = 100)", "Mining IMACEC, s.a. (2018 = 100)"), mining, 1)], since="2018-01-01", unit="")],
+         level_change(
+             f,
+             chart(f, "chart-mining", f.t("Imacec minero, índice 2018 = 100, desestacionalizado", "Mining IMACEC, index 2018 = 100, seasonally adjusted"),
+                   [(f.t("Imacec minero, desest. (2018 = 100)", "Mining IMACEC, s.a. (2018 = 100)"), mining, 1)], since="2018-01-01", unit=""),
+             chart(f, "chart-mining-change", f.t("Imacec minero desestacionalizado, variación en 12 meses, %",
+                                                 "Mining IMACEC, seasonally adjusted, 12-month change, %"),
+                   [(f.t("Imacec minero, desest.", "Mining IMACEC, s.a."), year_change(mining, "MONTHLY"), 1)],
+                   since="2018-01-01", signed=True))],
         f.t("El Imacec se revisa a medida que llegan las cuentas nacionales trimestrales; ChileLatido guarda cada "
             "descarga para evaluar las primeras cifras.",
             "IMACEC is revised as quarterly GDP arrives; ChileLatido keeps every pull to score first prints."),

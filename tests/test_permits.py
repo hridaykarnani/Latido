@@ -45,7 +45,8 @@ def test_panel_reading(tmp_path):
     en = permits_panel(d, F(EN))
     assert en.reading.startswith("In January–October 2026, 60.0 thousand dwellings were authorized in new works, −40.0% "
                                  "from the same months of 2025.")
-    assert [s["name"] for s in en.charts[1].spec["series"]] == ["Housing", "Industry, commerce and finance", "Services"]
+    assert [s["name"] for s in en.charts[1].views[0].spec["series"]] == ["Housing", "Industry, commerce and finance", "Services"]
+    assert en.charts[1].labels == ["Level", "12-month change"] and en.charts[1].default == 0
 
 
 def test_panel_in_january(tmp_path):

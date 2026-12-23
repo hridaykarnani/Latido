@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import Panel, Row, Table
@@ -217,8 +217,15 @@ def trade_page(d: Data, f: F) -> Page:
               f"{f.pct(yoy1(monthly(d, 'copper_production'), when), 1, signed=True)} en 12 meses.",
               f"According to Cochilco, copper output in {f.period(when, 'MONTHLY')} changed "
               f"{f.pct(yoy1(monthly(d, 'copper_production'), when), 1, signed=True)} over 12 months."),
-            [chart(f, "chart-copper-volume", t("Suma de 12 meses, miles de toneladas", "12-month sum, thousand tonnes"),
-                   [(t("Producción", "Output"), p12, 1), (t("Exportaciones", "Exports"), e12, 2)], since="2015-01-01", unit="", decimals=0)],
+            [level_change(
+                f,
+                chart(f, "chart-copper-volume", t("Suma de 12 meses, miles de toneladas", "12-month sum, thousand tonnes"),
+                      [(t("Producción", "Output"), p12, 1), (t("Exportaciones", "Exports"), e12, 2)], since="2015-01-01",
+                      unit="", decimals=0),
+                chart(f, "chart-copper-volume-change", t("Suma de 12 meses frente a la de un año antes, %",
+                                                         "12-month sum against a year earlier, %"),
+                      [(t("Producción", "Output"), year_change(p12, "MONTHLY"), 1),
+                       (t("Exportaciones", "Exports"), year_change(e12, "MONTHLY"), 2)], since="2015-01-01", signed=True))],
             t("Cochilco, republicado por el Banco Central. Producción y exportaciones en toneladas de cobre fino.",
               "Cochilco, republished by the Banco Central. Output and exports in tonnes of fine copper."),
         )] + [p for p in (lithium_panel(d, f),) if p is not None]))
@@ -249,9 +256,16 @@ def trade_page(d: Data, f: F) -> Page:
                   f"The prices of what Chile sells relative to what it buys changed "
                   f"{f.pct((tot.iloc[-1] / tot.iloc[-5] - 1) * 100 if len(tot) > 4 else float('nan'), 1, signed=True)} over the year "
                   f"to {f.period(tot.index[-1], 'QUARTERLY')}."),
-                [chart(f, "chart-tot-trade", t("Términos de intercambio, índice 2018 = 100", "Terms of trade, index 2018 = 100"),
-                       [(t("Términos de intercambio", "Terms of trade"), tot, 2)], since="2008-01-01", xfmt="quarter",
-                       frequency="QUARTERLY", unit="", decimals=1)],
+                [level_change(
+                    f,
+                    chart(f, "chart-tot-trade", t("Términos de intercambio, índice 2018 = 100", "Terms of trade, index 2018 = 100"),
+                          [(t("Términos de intercambio", "Terms of trade"), tot, 2)], since="2008-01-01", xfmt="quarter",
+                          frequency="QUARTERLY", unit="", decimals=1),
+                    chart(f, "chart-tot-trade-change", t("Términos de intercambio, variación frente al mismo trimestre del año "
+                                                         "anterior, %", "Terms of trade, change from the same quarter a year "
+                                                         "earlier, %"),
+                          [(t("Términos de intercambio", "Terms of trade"), year_change(tot, "QUARTERLY"), 2)],
+                          since="2008-01-01", xfmt="quarter", frequency="QUARTERLY", signed=True))],
                 t("Cuentas nacionales del Banco Central.", "The Banco Central's national accounts."),
             ))
         sections.append(Section("cuenta-corriente", t("Cuenta corriente", "Current account"), "", panels))
@@ -320,9 +334,15 @@ def commodities_panel(d: Data, f: F) -> Panel | None:
     return Panel(
         t("Precios de materias primas", "Commodity prices"),
         t(reading_es, reading_en),
-        [chart(f, "chart-commodities", t("Índice, promedio de enero de 2024 = 100", "Index, January 2024 average = 100"),
-               [line for line in lines if line[1] is not None], since="2024-01-01", xfmt="day", frequency="DAILY", unit="",
-               decimals=0, refs=[{"name": "100", "value": 100}])],
+        [level_change(
+            f,
+            chart(f, "chart-commodities", t("Índice, promedio de enero de 2024 = 100", "Index, January 2024 average = 100"),
+                  [line for line in lines if line[1] is not None], since="2024-01-01", xfmt="day", frequency="DAILY", unit="",
+                  decimals=0, refs=[{"name": "100", "value": 100}]),
+            chart(f, "chart-commodities-change", t("Precio, variación frente al mismo día de un año antes, %",
+                                                   "Price, change from the same day a year earlier, %"),
+                  [(t(es, en), year_change(s, "DAILY"), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)],
+                  since="2024-01-01", xfmt="day", frequency="DAILY", decimals=0, signed=True))],
         t("Cobre: Bolsa de Metales de Londres. Litio y petróleo: valores referenciales de fuentes internacionales que publica "
           "el Banco Central. Precios en dólares, sin ajustar por inflación.",
           "Copper: London Metal Exchange. Lithium and oil: reference values from international sources published by the "
@@ -346,8 +366,14 @@ def lithium_panel(d: Data, f: F) -> Panel | None:
           f"{f.pct(share)} de sus exportaciones de bienes y {f.pct(change, 1, signed=True)} frente a los 12 meses anteriores.",
           f"In the 12 months to {f.period(when, 'MONTHLY')}, Chile exported {money(f, value)} of lithium carbonate, "
           f"{f.pct(share)} of its goods exports and {f.pct(change, 1, signed=True)} against the previous 12 months."),
-        [chart(f, "chart-lithium-exports", t("Suma de 12 meses, US$ millones", "12-month sum, US$ million"),
-               [(t("Carbonato de litio", "Lithium carbonate"), year, 2)], since="2018-01-01", unit="", decimals=0)],
+        [level_change(
+            f,
+            chart(f, "chart-lithium-exports", t("Suma de 12 meses, US$ millones", "12-month sum, US$ million"),
+                  [(t("Carbonato de litio", "Lithium carbonate"), year, 2)], since="2018-01-01", unit="", decimals=0),
+            chart(f, "chart-lithium-exports-change", t("Suma de 12 meses frente a la de un año antes, %",
+                                                       "12-month sum against a year earlier, %"),
+                  [(t("Carbonato de litio", "Lithium carbonate"), year_change(year, "MONTHLY"), 2)], since="2018-01-01",
+                  decimals=0, signed=True))],
         t("Exportaciones FOB del Banco Central.", "The Banco Central's FOB exports."),
     )
 

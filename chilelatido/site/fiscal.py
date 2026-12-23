@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import Panel, Row, Table
@@ -356,9 +356,15 @@ def delinquency_panel(d: Data, f: F) -> Panel | None:
           f"In {f.period(when, 'MONTHLY')}, {f.num(value / 1000, 0)} thousand people had loans 90 days or more overdue "
           f"({f.pct(change, 1, signed=True)} over 12 months), for a total of CLP {f.num(a_now / 1000, 0)} billion "
           f"({f.pct(a_change, 1, signed=True)} nominal)."),
-        [chart(f, "chart-delinquent-people", t("Personas con créditos impagos por 90 días o más, miles",
-                                               "People with loans 90 days or more overdue, thousands"),
-               [(t("Personas", "People"), people / 1000, 1)], since="2016-01-01", unit="", decimals=0)],
+        [level_change(
+            f,
+            chart(f, "chart-delinquent-people", t("Personas con créditos impagos por 90 días o más, miles",
+                                                  "People with loans 90 days or more overdue, thousands"),
+                  [(t("Personas", "People"), people / 1000, 1)], since="2016-01-01", unit="", decimals=0),
+            chart(f, "chart-delinquent-people-change", t("Personas con créditos impagos por 90 días o más, variación en 12 "
+                                                         "meses, %", "People with loans 90 days or more overdue, 12-month "
+                                                         "change, %"),
+                  [(t("Personas", "People"), year_change(people, "MONTHLY"), 1)], since="2016-01-01", signed=True))],
         t("Comisión para el Mercado Financiero, en la base de datos del Banco Central; personas naturales, hombres y mujeres "
           "sumados.",
           "Comisión para el Mercado Financiero, in the Banco Central's database; individuals, men and women added."),

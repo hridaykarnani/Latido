@@ -533,12 +533,6 @@
     var id = decodeURIComponent(hash.slice(1)).replace(/^en-/, "");
     return "#" + (code === "en" ? "en-" + id : id);
   }
-  function followAnchor() {
-    var hash = swapAnchor(location.hash, current());
-    if (!hash) return;
-    var target = document.getElementById(hash.slice(1));
-    if (target && target.offsetParent !== null) target.scrollIntoView();
-  }
   function initialLang() {
     var match = /[?&]lang=(en|es)\b/.exec(location.search);
     if (match) return match[1];
@@ -580,6 +574,52 @@
     });
   }
 
+  // Levels and changes: a switch holds one figure per view and buttons that show one of them. Both language versions of
+  // a chart follow the reader's choice, and a figure is drawn when it is shown (a hidden one has no width).
+  function showView(key, index) {
+    var groups = document.querySelectorAll('.chart-switch[data-key="' + key + '"]');
+    for (var g = 0; g < groups.length; g++) {
+      var figs = groups[g].querySelectorAll("figure.chart");
+      var buttons = groups[g].querySelectorAll(".view-buttons button");
+      if (index < 0 || index >= figs.length) continue;
+      for (var i = 0; i < figs.length; i++) figs[i].hidden = i !== index;
+      for (var j = 0; j < buttons.length; j++) buttons[j].setAttribute("aria-pressed", j === index ? "true" : "false");
+      try { draw(figs[index]); } catch (err) { /* the data table stays as the fallback */ }
+    }
+  }
+  var switches = document.querySelectorAll(".chart-switch");
+  for (var w = 0; w < switches.length; w++) {
+    var bar = switches[w].querySelector(".view-buttons");
+    if (!bar) continue;
+    bar.hidden = false;
+    bar.addEventListener("click", function (ev) {
+      var button = ev.target.closest("button[data-view]");
+      if (!button) return;
+      showView(this.parentNode.getAttribute("data-key"), +button.getAttribute("data-view"));
+    });
+  }
+  // A link to a chart in a view that is not shown (from the search box, say) shows that view first.
+  function reveal(id) {
+    var target = id ? document.getElementById(id) : null;
+    if (!target) return null;
+    var figure = target.closest("figure.chart");
+    var group = figure ? figure.closest(".chart-switch") : null;
+    if (group && figure.hidden) {
+      var figs = group.querySelectorAll("figure.chart");
+      for (var i = 0; i < figs.length; i++) if (figs[i] === figure) showView(group.getAttribute("data-key"), i);
+    }
+    return target;
+  }
+  function goToHash() {
+    var hash = swapAnchor(location.hash, current());
+    var target = hash ? reveal(hash.slice(1)) : null;
+    if (target && target.offsetParent !== null) target.scrollIntoView();
+  }
+  window.addEventListener("hashchange", function () {
+    var hash = (location.hash || "").replace("#", "");
+    if (hash !== "en" && hash !== "es") goToHash();
+  });
+
   // On narrow screens the menu scrolls sideways: bring the current page's item into view.
   function showCurrentNav() {
     var links = document.querySelectorAll(".lang-version:not([hidden]) .site-nav a[aria-current]");
@@ -593,7 +633,7 @@
   var start = initialLang();
   setLang(start, false);
   showCurrentNav();
-  if (start === "en" && location.hash && location.hash !== "#en") followAnchor();
+  if (location.hash && location.hash !== "#en" && location.hash !== "#es") goToHash();
   lastWidth = document.documentElement.clientWidth;
   window.addEventListener("resize", onResize);
   // A page opened in a hidden tab has no width yet: draw when it is shown.

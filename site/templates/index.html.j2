@@ -48,7 +48,7 @@
 <section class="questions" aria-labelledby="{{ v.anchor }}h-q">
   <h2 id="{{ v.anchor }}h-q">{{ v.s.four_questions }}</h2>
   <div class="q-grid">
-  {% for q in h.questions %}{{ m.panel(q, v, prefix) }}{% endfor %}
+  {% for q in h.questions %}{{ m.panel(q, v, prefix, pid=v.anchor ~ "q-" ~ loop.index) }}{% endfor %}
   </div>
 </section>
 
