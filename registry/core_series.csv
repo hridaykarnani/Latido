@@ -127,6 +127,14 @@ intl_cpi_chn,"CPI 12-month change, China",international,BDE,F019.IPC.V12.31.M,,"
 us_policy_rate,"US policy rate, upper bound",international,BDE,F019.TPM.TIN.10.D,,"catalog: Estados Unidos | Tasa de política monetaria, límite superior; Federal funds target range, upper limit"
 tcm,Multilateral exchange rate index,markets,BDE,F073.TCM.IND.199502.D,tipo de cambio multilateral,catalog: Tipo de cambio nominal multilateral - TCM
 ipec,IPEC consumer perceptions,sentiment,BDE,F089.IPE.IND.75M2.M,percepcion de la economia,"catalog: Índice de percepción de la economía (Ipec), Adimark"
+imce,"IMCE business confidence, total",sentiment,BDE,G089.IME.IND.A0.M,,"catalog: IMCE:  Total  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_nonmining,"IMCE business confidence, excluding mining",sentiment,BDE,G089.IME.IND.A04.M,,"catalog: IMCE:  Sin Minería; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_commerce,"IMCE business confidence, commerce",sentiment,BDE,G089.IME.IND.A1.M,,"catalog: IMCE:  Comercio   ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_industry,"IMCE business confidence, manufacturing",sentiment,BDE,G089.IME.IND.A2.M,,"catalog: IMCE:  Industria  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_construction,"IMCE business confidence, construction",sentiment,BDE,G089.IME.IND.A3.M,,"catalog: IMCE:  Construcción  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_mining,"IMCE business confidence, mining",sentiment,BDE,G089.IME.IND.A4.M,,"catalog: IMCE:  Minería  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_infl_commerce,"IMCE commerce firms' expected inflation, 12 months",sentiment,BDE,G089.IME.IND.A1C.M,,"catalog: IMCE: Comercio, Expectativas, Inflación Esperada 12 meses; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
+imce_infl_industry,"IMCE manufacturing firms' expected inflation, 12 months",sentiment,BDE,G089.IME.IND.A2E.M,,"catalog: IMCE: Industria, Expectativas, Inflación Esperada 12 meses; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
 iali,Internet job ads index (IALI),labor,BDE,F049.AVS.IND.BCC1.01.M,avisos laborales,catalog: Índice de Avisos Laborales de Internet | IALI mensual
 ivdcm,Daily retail sales index (e-receipts),activity,BDE,F034.VDCM.IND.DBC.2018.0.D,ventas diarias,catalog: Índice de ventas diarias de comercio minorista | IVDCM; experimental statistics; 28-day moving average F034.VDCM.IPM28D.DBC.2018.0.D
 ipv,House price index (IPV),housing,BDE,F034.IPV.FLU.BCCH.2008.0.T,precios de vivienda,"catalog: IPV General | IPV General, casas y departamentos"
