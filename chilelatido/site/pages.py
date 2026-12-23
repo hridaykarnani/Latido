@@ -544,13 +544,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "netas de acciones y bonos chilenos por no residentes) es dinero que entra; uno positivo de activos (inversión "
               "de cartera de los fondos de pensiones en el exterior, reservas) es dinero que residentes ponen afuera. La "
               "posición de inversión internacional neta son los activos menos los pasivos con el exterior al cierre de cada "
-              "trimestre, como porcentaje del PIB que calcula el Banco Central.",
+              "trimestre, como porcentaje del PIB que calcula el Banco Central; la deuda externa bruta, la parte de los "
+              "pasivos que es deuda. Una verificación suma los flujos mensuales de 12 meses y los compara con las cifras "
+              "trimestrales del Banco Central.",
               "Capital flows: the Banco Central's monthly balance-of-payments financial account, as 12-month sums. It follows "
               "the IMF's sixth manual: a positive flow of liabilities (foreign direct investment in Chile, non-residents' net "
               "purchases of Chilean shares and bonds) is money coming in; a positive flow of assets (pension funds' portfolio "
               "investment abroad, reserves) is money residents put abroad. The net international investment position is "
               "assets minus liabilities with the rest of the world at the end of each quarter, as the Banco Central's share "
-              "of GDP."),
+              "of GDP; gross external debt is the part of the liabilities that is debt. A check adds up 12 months of the "
+              "monthly flows and compares them with the Banco Central's quarterly figures."),
         ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
             t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "
