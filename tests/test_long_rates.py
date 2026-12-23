@@ -88,19 +88,21 @@ def test_without_the_treasury_there_is_no_section(tmp_path):
     assert long_rates_section(Data(tmp_path / "series"), F(ES)) is None
 
 
-def test_gap_and_dollar_view_shows_two_charts_on_one_button(tmp_path):
-    from chilelatido.site.long_rates import long_rates_section
+def test_gap_and_dollar_share_one_chart_and_one_axis(tmp_path):
+    from chilelatido.site.long_rates import long_rates, long_rates_section
 
     write_yields(tmp_path)
-    es = long_rates_section(Data(tmp_path / "series"), F(ES))
+    d = Data(tmp_path / "series")
+    es = long_rates_section(d, F(ES))
     switch = es.panels[1].charts[0]
-    assert switch.labels == ["Tasas", "Diferencia", "Diferencia y dólar"]
-    assert switch.view_groups == [0, 1, 2, 2]
-    assert switch.view_labels[-2:] == ["Diferencia y dólar", "Diferencia y dólar"]
-    assert switch.shown.id == "es-chart-10y-us"
-    assert "la correlación entre el cambio en 12 meses de la diferencia y el del dólar fue de " in es.panels[1].reading
-    gap, dollar = switch.views[2], switch.views[3]
-    assert gap.spec["view"] == dollar.spec["view"]  # the two charts open on the same dates
+    assert switch.labels == ["Tasas", "Diferencia", "Diferencia y dólar"] and switch.view_groups == [0, 1, 2]
+    both = switch.views[2]
+    assert [s["slot"] for s in both.spec["series"]] == [1, 2] and both.spec["y"]["unit"] == ""
+    r = long_rates(d)
+    # Standard deviations from the mean: each line has mean 0 and deviation 1 over the months both have.
+    assert abs(r.together.mean()).max() < 1e-9 and (r.together.std() - 1).abs().max() < 1e-9
+    assert "la correlación entre la diferencia y la variación del dólar en 12 meses fue de " in es.panels[1].reading
+    assert "una desviación son " in es.panels[1].footnote
 
 
 def test_switch_without_groups_keeps_one_chart_per_button():
