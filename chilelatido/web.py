@@ -131,15 +131,28 @@ def summarize_html(text: str, max_chars: int, find: list[str]) -> list[str]:
     return out
 
 
+def _delimiter(line: str) -> str:
+    return max([";", ",", "\t", "\\", "|"], key=line.count)
+
+
 def summarize_zip(data: bytes) -> list[str]:
+    """Members, with small text files in full and every column of large ones."""
     out = []
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         for info in archive.infolist()[:30]:
             out.append(f"member {info.filename} ({info.file_size:,} bytes)")
-            if info.filename.lower().endswith((".csv", ".txt")):
-                with archive.open(info) as handle:
-                    head = _decode(handle.read(4000)).splitlines()[:6]
-                out += [f"  | {line[:400]}" for line in head]
+            if not info.filename.lower().endswith((".csv", ".txt")):
+                continue
+            with archive.open(info) as handle:
+                if info.file_size <= 64_000:
+                    lines = _decode(handle.read()).splitlines()[:300]
+                    out += [f"  | {line[:300]}" for line in lines]
+                    continue
+                head = _decode(handle.read(200_000)).splitlines()
+            columns = head[0].split(_delimiter(head[0]))
+            out.append(f"  columns ({len(columns)}, separated by {_delimiter(head[0])!r}): {', '.join(columns)}")
+            for line in head[1:4]:
+                out.append(f"  | {line[:1500]}")
     return out
 
 
