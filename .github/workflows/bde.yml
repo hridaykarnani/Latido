@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020)."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality."
         type: choice
         options:
           - pull
@@ -26,6 +26,7 @@ on:
           - sp
           - cpi
           - cmf
+          - ene
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -79,7 +80,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -168,6 +169,21 @@ jobs:
           echo "::${level} title=INE CPI by product::$(sed 's/%/%25/g' cpi.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # INE's ENE tables (underutilization SU1-SU4, informality): checked with the morning pull;
+      # INE updates them with each monthly employment release.
+      - name: Update INE's ENE tables
+        if: always() && (env.TASK == 'ene' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_ine_ene.py > ene.txt 2>&1
+          status=$?
+          set -e
+          cat ene.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=INE ENE tables::$(sed 's/%/%25/g' ene.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       # The IPSA index fund's daily value from the CMF, for the daily IPSA estimate: every pull.
       - name: Update the IPSA fund's daily value (CMF)
         if: always() && (env.TASK == 'cmf' || env.TASK == 'pull')
@@ -220,7 +236,7 @@ jobs:
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -248,7 +264,7 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

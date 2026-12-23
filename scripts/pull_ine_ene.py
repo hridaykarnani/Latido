@@ -1,0 +1,118 @@
+"""Download INE's ENE tables on labor underutilization and informality, archive them, and write tidy CSVs.
+
+Usage:  python scripts/pull_ine_ene.py
+Runs in the bde workflow with the morning pull (and task ene). Writes, for the whole country:
+  data/ine/ene_underutilization.csv  month (end of the moving quarter), levels in thousands (labor force,
+                                     employed, unemployed, available starters, involuntary part-time,
+                                     potential and extended labor force) and INE's rates (unemployment,
+                                     labor pressure, SU1 to SU4), in percent
+  data/ine/ene_informality.csv       month, formal and informal employment in thousands (total, men,
+                                     women) and the informal employment rates
+  data/ine/ene_source.json           which files they came from
+A workbook is not parsed again when it has not changed. Unadjusted moving quarters: compare a
+quarter with the same quarter a year earlier.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import requests  # noqa: E402
+
+from chilelatido.ine import (  # noqa: E402
+    INFORMALITY_COLUMNS,
+    UNDERUTILIZATION_COLUMNS,
+    LayoutError,
+    ene_file_url,
+    read_moving_quarters,
+    underutilization_rates,
+)
+from chilelatido.vintage import VintageStore  # noqa: E402
+from chilelatido.web import USER_AGENT, check_url  # noqa: E402
+
+OUT = ROOT / "data" / "ine"
+STATE = OUT / "ene_source.json"
+TABLES = {
+    "underutilization": (UNDERUTILIZATION_COLUMNS, OUT / "ene_underutilization.csv"),
+    "informality": (INFORMALITY_COLUMNS, OUT / "ene_informality.csv"),
+}
+
+
+def check(key: str, frame) -> list[str]:
+    """Consistency checks within INE's own table; returns problems (empty when fine)."""
+    problems = []
+    if key == "underutilization":
+        rebuilt = underutilization_rates(frame)
+        for rate in ("unemployment_rate", "su1", "su2", "su3", "su4"):
+            gap = (rebuilt[rate] - frame[rate]).abs().max()
+            if not gap < 0.01:
+                problems.append(f"{rate} rebuilt from the levels differs from INE's by up to {gap:.3f} pp")
+    else:
+        rate = frame["informal"] / (frame["formal"] + frame["informal"]) * 100
+        gap = (rate - frame["informality_rate"]).abs().max()
+        if not gap < 0.01:
+            problems.append(f"informality rate rebuilt from the levels differs from INE's by up to {gap:.3f} pp")
+    return problems
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    store = VintageStore(ROOT / "data" / "vintages")
+    session = requests.Session()
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    status = 0
+    for key, (columns, path) in TABLES.items():
+        url = check_url(ene_file_url(key, session, store))
+        try:
+            response = session.get(url, timeout=120, headers={"User-Agent": USER_AGENT})
+        except requests.RequestException as error:
+            print(f"{key}: download failed ({type(error).__name__}) from {url}")
+            status = 1
+            continue
+        if response.status_code != 200 or len(response.content) < 10_000:
+            print(f"{key}: download failed: status {response.status_code}, {len(response.content):,} bytes from {url}")
+            status = 1
+            continue
+        digest = hashlib.sha256(response.content).hexdigest()
+        previous = state.get(key, {})
+        if previous.get("sha256") == digest and path.exists():
+            print(f"{key}: unchanged since {previous.get('retrieved_at', '?')} (latest {previous.get('last_month', '?')}).")
+            continue
+        store.save_bytes("web", f"ine_ene_{key}", response.content, meta={"url": url, "status": response.status_code})
+        try:
+            frame = read_moving_quarters(response.content, columns)
+        except LayoutError as error:
+            print(f"{key}: the table's layout changed: {error}")
+            status = 1
+            continue
+        problems = check(key, frame)
+        for problem in problems:
+            print(f"{key}: {problem}")
+        if problems:
+            status = 1
+            continue
+        out = frame.copy()
+        out["month"] = out["month"].dt.strftime("%Y-%m-%d")
+        out.round(4).to_csv(path, index=False)
+        latest = frame.iloc[-1]
+        state[key] = {
+            "url": url, "sha256": digest, "bytes": len(response.content),
+            "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "first_month": frame["month"].iloc[0].strftime("%Y-%m-%d"),
+            "last_month": latest["month"].strftime("%Y-%m-%d"), "rows": len(frame),
+        }
+        shown = {k: round(float(v), 2) for k, v in latest.items() if k != "month"}
+        print(f"{key}: {len(frame)} moving quarters, {frame['month'].iloc[0]:%Y-%m} to {latest['month']:%Y-%m}; latest {shown}")
+    STATE.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

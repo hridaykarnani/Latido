@@ -316,3 +316,149 @@ def underlying(products: pd.DataFrame, trim: float = 0.10, threshold: float = 3.
                      "skew": mean - median})
     return pd.DataFrame(rows, columns=["month", "products", "mean", "median", "trimmed_mean", "share_above_threshold",
                                        "dispersion", "skew"])
+
+
+# ---------------------------------------------------------------- ENE tables
+
+# The ENE's statistical tables (CUADROS ESTADÍSTICOS on the employment and informality pages) are
+# workbooks with one sheet per region and sex; the national sheet for both sexes is "AS". Rows are
+# moving quarters: "Año" is the year of the quarter's middle month (Nov - Ene 2010 is November 2010
+# to January 2011) and every value has a "nota" column beside it (a: not very reliable, b: not
+# reliable). Levels are in thousands of people and rates in percent. Quarters are dated here by
+# their last month, as the BDE dates the ENE series it republishes.
+ENE_PAGE = "https://www.ine.gob.cl/estadisticas-por-tema/mercado-laboral/ocupacion-y-desocupacion"
+ENE_TABLES_FOLDER = "0aa7885f-6806-4ddc-a6b5-77bd3b2e0257"
+INFORMALITY_PAGE = "https://www.ine.gob.cl/estadisticas-por-tema/mercado-laboral/informalidad-laboral"
+INFORMALITY_TABLES_FOLDER = "d10ec6a1-0473-4ae4-99d8-6202b978455d"
+ENE_FILES = {
+    # key: (page, folder, title as INE lists it, folder in the file's address, known address)
+    "underutilization": (ENE_PAGE, ENE_TABLES_FOLDER, "Serie: Indicadores complementarios a la tasa de desocupación",
+                         "series-vigentes",
+                         "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/"
+                         "series-vigentes/complementarios.xlsx"),
+    "informality": (INFORMALITY_PAGE, INFORMALITY_TABLES_FOLDER, "Serie: Informalidad laboral y tasa de ocupación informal",
+                    "proyecciones_censo_2017",
+                    "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/"
+                    "proyecciones_censo_2017/informalidad_tasas.xlsx"),
+}
+# Column headers (folded: lower case, no accents, spaces collapsed) by prefix, most specific first.
+UNDERUTILIZATION_COLUMNS = [
+    ("fuerza de trabajo (ft)", "labor_force"),
+    ("personas ocupadas (o)", "employed"),
+    ("personas desocupadas (do)", "unemployed"),
+    ("personas iniciadoras disponibles", "available_starters"),
+    ("personas ocupados/as que trabajan a tiempo parcial", "involuntary_part_time"),
+    ("personas ocupados/as que buscaron", "employed_searching"),
+    ("fuerza de trabajo potencial", "potential_labor_force"),
+    ("fuerza de trabajo ampliada", "extended_labor_force"),
+    ("tasa de desocupacion con iniciadores", "su1"),
+    ("tasa de desocupacion", "unemployment_rate"),
+    ("tasa de presion laboral", "labor_pressure_rate"),
+    ("tasa combinada de desocupacion y tiempo", "su2"),
+    ("tasa combinada de desocupacion y fuerza", "su3"),
+    ("tasa global de subutilizacion", "su4"),
+]
+INFORMALITY_COLUMNS = [
+    ("ambos sexos (formales)", "formal"),
+    ("ambos sexos (informales)", "informal"),
+    ("hombres (formales)", "formal_men"),
+    ("hombres (informales)", "informal_men"),
+    ("mujeres (formales)", "formal_women"),
+    ("mujeres (informales)", "informal_women"),
+    ("ambos sexos tasa de ocupacion informal", "informality_rate"),
+    ("hombres tasa de ocupacion informal", "informality_rate_men"),
+    ("mujeres tasa de ocupacion informal", "informality_rate_women"),
+]
+
+
+class LayoutError(ValueError):
+    """An INE table no longer looks the way the reader expects."""
+
+
+def ene_file_url(key: str, session: requests.Session, store: VintageStore | None = None) -> str:
+    """The current address of one ENE workbook, as INE lists it; the known address if the listing fails."""
+    page, folder, title, path_part, known = ENE_FILES[key]
+    try:
+        files = list_folder(page, folder, session, store)["documento"]
+    except (requests.RequestException, ValueError):
+        return known
+    wanted = _fold_name(title)
+    for item in files:
+        url = item.get("Url") or ""
+        if _fold_name(item.get("Titulo", "")) == wanted and f"/{path_part}/" in url:
+            return https(url)
+    return known
+
+
+def _fold_header(text) -> str:
+    return re.sub(r"\s+", " ", _fold_name("" if pd.isna(text) else text)).strip()
+
+
+def quarter_end(year, quarter: str) -> pd.Timestamp:
+    """Last month of a moving quarter labelled like INE's ENE tables ("Nov - Ene" in 2010 ends in January 2011)."""
+    first = MONTHS.get(_fold_name(str(quarter)).split("-")[0].strip())
+    if first is None:
+        raise LayoutError(f"unknown quarter label {quarter!r}")
+    middle = pd.Timestamp(year=int(year), month=first % 12 + 1, day=1)
+    return middle + pd.DateOffset(months=1)
+
+
+def read_moving_quarters(data: bytes, columns: list[tuple[str, str]], sheet: str = "AS") -> pd.DataFrame:
+    """One ENE sheet as a frame: month (end of the moving quarter) and one column per known header.
+
+    Raises LayoutError if the header row, any expected column, or the dates are not where they should be.
+    """
+    raw = pd.read_excel(io.BytesIO(data), sheet_name=sheet, header=None)
+    first = raw.iloc[:, 0].map(_fold_header)
+    header_rows = first.index[first == "ano"]
+    if len(header_rows) == 0:
+        raise LayoutError(f"sheet {sheet!r}: no header row starting with 'Año'")
+    header = int(header_rows[0])
+    names = [_fold_header(v) for v in raw.iloc[header]]
+    units = [_fold_header(v) for v in raw.iloc[header + 1]] if header + 1 < len(raw) else []
+    picked: dict[str, int] = {}
+    for prefix, key in columns:
+        for i, name in enumerate(names):
+            if i >= 2 and name.startswith(prefix) and i + 1 not in picked.values():
+                # Each header spans a "nota" column and the value column to its right.
+                if i + 1 >= len(units) or units[i] != "nota" or units[i + 1] not in ("en miles", "tasa (%)"):
+                    raise LayoutError(f"sheet {sheet!r}: column {prefix!r} is not a 'nota' and value pair")
+                picked[key] = i + 1
+                break
+        else:
+            raise LayoutError(f"sheet {sheet!r}: no column starting with {prefix!r}")
+    body = raw.iloc[header + 2:]
+    years = pd.to_numeric(body.iloc[:, 0], errors="coerce")
+    labels = body.iloc[:, 1].astype(str)
+    rows = body[years.notna() & labels.str.contains("-")]
+    if rows.empty:
+        raise LayoutError(f"sheet {sheet!r}: no data rows")
+    out = pd.DataFrame({"month": [quarter_end(y, q) for y, q in zip(rows.iloc[:, 0], rows.iloc[:, 1])]})
+    for key, i in picked.items():
+        out[key] = pd.to_numeric(rows.iloc[:, i], errors="coerce").to_numpy()
+    if out["month"].duplicated().any() or not out["month"].is_monotonic_increasing:
+        raise LayoutError(f"sheet {sheet!r}: quarters are not in order")
+    gaps = out["month"].diff().dropna().dt.days
+    if (gaps > 31).any():
+        raise LayoutError(f"sheet {sheet!r}: a month is missing")
+    return out.reset_index(drop=True)
+
+
+def underutilization_rates(levels: pd.DataFrame) -> pd.DataFrame:
+    """INE's four underutilization rates rebuilt from the levels (thousands of people).
+
+    SU1 adds available starters to the unemployed (over the labor force plus starters); SU2 adds
+    involuntary part-time workers; SU3 adds the potential labor force (over the extended labor force,
+    which is the labor force plus starters and the potential labor force); SU4 adds both.
+    """
+    do, ids = levels["unemployed"], levels["available_starters"]
+    ft, fta = levels["labor_force"], levels["extended_labor_force"]
+    tpi, ftp = levels["involuntary_part_time"], levels["potential_labor_force"]
+    return pd.DataFrame({
+        "month": levels["month"],
+        "unemployment_rate": do / ft * 100,
+        "su1": (do + ids) / (ft + ids) * 100,
+        "su2": (do + ids + tpi) / (ft + ids) * 100,
+        "su3": (do + ids + ftp) / fta * 100,
+        "su4": (do + ids + tpi + ftp) / fta * 100,
+    })
