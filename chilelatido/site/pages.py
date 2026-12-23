@@ -454,6 +454,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "prices by effective weekly hours worked (people who reported hours times their average effective hours, absent "
               "workers included) or by the number employed, in the calendar quarter; it is not adjusted for the composition of "
               "employment, which explains the jump in 2020 and 2021, when mostly low-productivity jobs were lost."),
+            t("Tasas ajustadas por edad: la tasa de participación (u ocupación) de cada tramo de edad de la ENE (15–24, 25–34, "
+              "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019, como "
+              "hace Econvitals con su ajuste por edad. La diferencia con la tasa observada mide el efecto de la composición "
+              "por edad; una verificación comprueba que los seis tramos reproducen la tasa nacional.",
+              "Age-adjusted rates: each ENE age group's participation (or employment) rate (15–24, 25–34, 35–44, 45–54, "
+              "55–64, 65 and over) weighted by its average share of the population aged 15 and over in 2019, as Econvitals "
+              "does with its age adjustment. The gap with the actual rate measures the effect of the age mix; a check "
+              "confirms that the six groups reproduce the national rate."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "
