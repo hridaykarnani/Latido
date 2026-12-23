@@ -58,10 +58,12 @@ def main(argv: list[str] | None = None) -> int:
     token = next(
         (os.environ[v].strip() for v in TOKEN_ENV_VARS if os.environ.get(v, "").strip()), ""
     )
-    if not token:
+    # The CEN key travels in URLs too: check for it the same way when the run has it.
+    secrets = [s for s in (token, os.environ.get("CEN_SIP_KEY", "").strip()) if s]
+    if not secrets:
         print("No token in the environment; nothing to check.")
         return 0
-    hits = find_token(paths, token)
+    hits = sorted({path for secret in secrets for path in find_token(paths, secret)})
     for path in hits:
         print(f"Token found in {path}")
     if hits:

@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020). ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API."
         type: choice
         options:
           - pull
@@ -28,6 +28,7 @@ on:
           - cmf
           - ene
           - flows
+          - cen
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -82,7 +83,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -234,6 +235,22 @@ jobs:
           echo "::${level} title=INE CPI microdata::$(sed 's/%/%25/g' ine.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # The CEN key: which secret name holds it (names only, never values) and whether the SIP API accepts it.
+      - name: Check the CEN key
+        if: env.TASK == 'cen'
+        env:
+          CEN_SIP_KEY: ${{ secrets.CEN_SIP_KEY || secrets.CEN_API_KEY || secrets.CNE_API_KEY || secrets.CEN_KEY || secrets.CNE_KEY || secrets.CNE_API || secrets.CEN_API || secrets.COORDINADOR_API_KEY }}
+          SECRET_NAMES: "${{ secrets.CEN_SIP_KEY != '' && 'CEN_SIP_KEY ' || '' }}${{ secrets.CEN_API_KEY != '' && 'CEN_API_KEY ' || '' }}${{ secrets.CNE_API_KEY != '' && 'CNE_API_KEY ' || '' }}${{ secrets.CEN_KEY != '' && 'CEN_KEY ' || '' }}${{ secrets.CNE_KEY != '' && 'CNE_KEY ' || '' }}${{ secrets.CNE_API != '' && 'CNE_API ' || '' }}${{ secrets.CEN_API != '' && 'CEN_API ' || '' }}${{ secrets.COORDINADOR_API_KEY != '' && 'COORDINADOR_API_KEY ' || '' }}"
+        run: |
+          set +e
+          { echo "Secrets found among the expected names: ${SECRET_NAMES:-none}"; python scripts/check_cen.py; } > cen.txt 2>&1
+          status=$?
+          set -e
+          cat cen.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=CEN key::$(sed 's/%/%25/g' cen.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          { echo '### CEN key'; echo '```'; cat cen.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Inspect official sources
         if: env.TASK == 'inspect'
         env:
@@ -259,7 +276,8 @@ jobs:
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt
+          CEN_SIP_KEY: ${{ secrets.CEN_SIP_KEY || secrets.CEN_API_KEY || secrets.CNE_API_KEY || secrets.CEN_KEY || secrets.CNE_KEY || secrets.CNE_API || secrets.CEN_API || secrets.COORDINADOR_API_KEY }}
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.

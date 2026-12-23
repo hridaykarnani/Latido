@@ -27,6 +27,7 @@ OFFICIAL_HOSTS = {
     "www.dipres.gob.cl",
     "www.cmfchile.cl",
     "www.coordinador.cl",
+    "estadisticas.bcrp.gob.pe",  # Peru's central bank, which republishes JP Morgan's EMBIG spreads (Chile's included)
 }
 USER_AGENT = "ChileLatido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"
