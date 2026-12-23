@@ -108,14 +108,16 @@ def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):
     from chilelatido.site.demand import DEMAND, demand_section
 
     root = tmp_path / "series"
-    for key, *_ in DEMAND:
+    for key, original, *_ in DEMAND:
         growth = 1.02 if key == "investment_sa" else 1.01  # synthetic: 2% a quarter for investment, 1% for the rest
         write_series(key, quarterly([100 * growth ** i for i in range(9)]), root)
+        write_series(original, quarterly([100.0] * 4 + [103.0] * 4 + [105.06]), root)  # original series: +2% a year
     section = demand_section(Data(root), F(ES))
     reading = section.panels[0].reading
-    assert reading.startswith("En el 1er trim. 2026, la demanda interna desestacionalizada varió +4,1% a tasa anualizada "
-                              "(+4,1% frente a un año antes), y el PIB +4,1%.")
-    assert "la inversión +8,2%" in reading
+    assert reading == ("En el 1er trim. 2026, la demanda interna varió +2,0% frente al mismo trimestre del año anterior y el "
+                       "PIB +2,0%; el consumo privado varió +2,0% y la inversión +2,0%. Desestacionalizada, la demanda "
+                       "interna varió +4,1% a tasa anualizada respecto del trimestre anterior.")
+    assert section.grids[0].rows[6][1:] == ["+8,2%", "+2,0%"]  # investment: 2% a quarter, annualized
     rows = section.grids[0].rows
     assert rows[0][0] == "Demanda interna" and rows[2][0] == "\u2003\u2003Bienes durables" and rows[-1][0] == "PIB"
 
