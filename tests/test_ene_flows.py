@@ -44,3 +44,24 @@ def test_pairs_are_three_months_apart():
     pairs = pick_pairs(files, quarters=3)
     assert pairs[-1] == ((2026, 6), (2026, 9))  # the latest pair
     assert ((2025, 11), (2026, 2)) in pairs and ((2026, 5), (2026, 8)) in pairs and len(pairs) == 4
+
+
+def test_flows_section_reads_the_latest_pair(tmp_path):
+    from chilelatido.site.data import Data
+    from chilelatido.site.fmt import ES, F
+    from chilelatido.site.labor_panels import flows_section
+
+    ine = tmp_path / "ine"
+    ine.mkdir()
+    pd.DataFrame([  # synthetic rates, %
+        {"month": "2025-10-01", "from_month": "2025-07-01", "e_to_u": 2.0, "e_to_n": 4.0, "u_to_e": 40.0, "u_to_n": 20.0,
+         "n_to_e": 5.0, "n_to_u": 3.0, "matched_share": 80.0, "people_matched": 50000},
+        {"month": "2026-10-01", "from_month": "2026-07-01", "e_to_u": 2.6, "e_to_n": 4.4, "u_to_e": 35.0, "u_to_n": 21.0,
+         "n_to_e": 4.5, "n_to_u": 3.5, "matched_share": 79.0, "people_matched": 49000},
+    ]).to_csv(ine / "ene_flows.csv", index=False)
+    (tmp_path / "series").mkdir()
+    section = flows_section(Data(tmp_path / "series"), F(ES))
+    assert section.panels[0].reading == (
+        "Entre may–jul 2026 y ago–oct 2026, 2,6% de los ocupados quedó desocupado y 4,4% salió de la fuerza de trabajo, "
+        "mientras 35,0% de los desocupados encontró empleo. Un año antes, entre may–jul 2025 y ago–oct 2025, esas tasas "
+        "fueron 2,0% y 40,0%.")

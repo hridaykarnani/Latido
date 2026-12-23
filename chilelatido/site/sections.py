@@ -578,6 +578,13 @@ def jobs_page(d: Data, f: F) -> Page:
         ids = [sec.id for sec in sections]
         at = ids.index("sectores") + 1 if "sectores" in ids else (ids.index("datos") if "datos" in ids else len(sections))
         sections.insert(at, groups)
+    from chilelatido.site.labor_panels import flows_section
+
+    flows = flows_section(d, f)
+    if flows is not None:
+        ids = [sec.id for sec in sections]
+        at = ids.index("grupos") + 1 if "grupos" in ids else (ids.index("datos") if "datos" in ids else len(sections))
+        sections.insert(at, flows)
 
     # Participation beside its age-adjusted version, the unemployment rate beside its rise from the low, then the
     # prime-age employment rate.

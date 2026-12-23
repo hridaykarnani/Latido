@@ -508,3 +508,55 @@ def prime_age_panel(d: Data, f: F) -> Panel | None:
           "ChileLatido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54), like the "
           "prime-age employment rate Econvitals follows. Compare the same quarters of different years."),
     )
+
+
+def flows_section(d: Data, f: F) -> Section | None:
+    """Flows between employment, unemployment and inactivity from INE's ENE microdata (data/ine/ene_flows.csv,
+    written by scripts/pull_ine_ene_flows.py): the same people three months apart."""
+    t = f.t
+    table = d.ine("ene_flows")
+    if table is None or table.empty:
+        return None
+    table = table.assign(month=pd.to_datetime(table["month"]), from_month=pd.to_datetime(table["from_month"])).sort_values("month")
+    latest = table.iloc[-1]
+    q0, q1 = f.rolling_quarter(latest["from_month"]), f.rolling_quarter(latest["month"])
+    year_before = table[table["month"] == latest["month"] - pd.DateOffset(years=1)]
+    before_es = before_en = ""
+    if not year_before.empty:
+        prior = year_before.iloc[-1]
+        before_es = (f" Un año antes, entre {f.rolling_quarter(prior['from_month'])} y {f.rolling_quarter(prior['month'])}, "
+                     f"esas tasas fueron {f.pct(prior['e_to_u'], 1)} y {f.pct(prior['u_to_e'], 1)}.")
+        before_en = (f" A year earlier, between {f.rolling_quarter(prior['from_month'])} and "
+                     f"{f.rolling_quarter(prior['month'])}, those rates were {f.pct(prior['e_to_u'], 1)} and "
+                     f"{f.pct(prior['u_to_e'], 1)}.")
+    calendar = table.set_index("month")
+    loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
+            (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]
+    finding = [(t("De desocupado a ocupado", "Unemployed to employed"), calendar["u_to_e"], 1),
+               (t("De fuera de la fuerza de trabajo a ocupado", "Out of the labor force to employed"), calendar["n_to_e"], 2)]
+    panel = Panel(
+        t("Flujos del mercado laboral", "Labor market flows"),
+        t(f"Entre {q0} y {q1}, {f.pct(latest['e_to_u'], 1)} de los ocupados quedó desocupado y {f.pct(latest['e_to_n'], 1)} "
+          f"salió de la fuerza de trabajo, mientras {f.pct(latest['u_to_e'], 1)} de los desocupados encontró empleo."
+          + before_es,
+          f"Between {q0} and {q1}, {f.pct(latest['e_to_u'], 1)} of the employed became unemployed and "
+          f"{f.pct(latest['e_to_n'], 1)} left the labor force, while {f.pct(latest['u_to_e'], 1)} of the unemployed found "
+          f"a job." + before_en),
+        [chart(f, "chart-flows-loss", t("Ocupados que tres meses después estaban desocupados o fuera de la fuerza de trabajo, %",
+                                        "Employed who three months later were unemployed or out of the labor force, %"),
+               loss, since="2020-01-01", rows=12),
+         chart(f, "chart-flows-finding", t("Desocupados e inactivos que tres meses después tenían empleo, %",
+                                           "Unemployed and inactive people who had a job three months later, %"),
+               finding, since="2020-01-01", rows=12)],
+        t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
+          f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
+          f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más; las tasas no corrigen esa pérdida de "
+          f"muestra, así que sus cambios dicen más que sus niveles.",
+          f"ChileLatido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
+          f"three months apart, weighted with the first one's factor. {f.pct(latest['matched_share'], 0)} of people aged 15 "
+          f"and over were found again; the rates are not corrected for that loss of sample, so their changes say more than "
+          f"their levels."),
+    )
+    return Section("flujos", t("Flujos", "Flows"), t(
+        "Quiénes pierden y quiénes encuentran empleo, siguiendo a las mismas personas de un trimestre a otro.",
+        "Who loses and who finds a job, following the same people from one quarter to the next."), [panel])
