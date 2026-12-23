@@ -170,3 +170,61 @@ def test_regional_informality_reads_every_region(tmp_path):
     table, text = informality_by_region(Data(tmp_path / "series"), F(ES))
     assert table is not None and len(table.rows) == 16
     assert "Arica y Parinacota" in text  # region 0 has the highest synthetic rate
+
+
+SECTOR_NAMES = ["Agricultura, ganadería, silvicultura y pesca", "Explotación de minas y canteras", "Industrias manufactureras",
+                "Suministro de electricidad, gas, vapor y aire acondicionado", "Suministro de agua", "Construcción",
+                "Comercio al por mayor y al por menor", "Transporte y almacenamiento",
+                "Actividades de alojamiento y de servicio de comidas", "Información y comunicaciones",
+                "Actividades financieras y de seguros", "Actividades inmobiliarias",
+                "Actividades profesionales, científicas y técnicas", "Actividades de servicios administrativos y de apoyo",
+                "Administración pública y defensa", "Enseñanza",
+                "Actividades de atención de la salud humana y de asistencia social",
+                "Actividades artísticas, de entretenimiento y recreativas", "Otras actividades de servicios",
+                "Actividades de los hogares como empleadores", "Actividades de organizaciones y órganos extraterritoriales",
+                "No sabe / No responde"]
+
+
+def test_sector_table_reads_every_section_and_adds_up():
+    import importlib.util
+    from pathlib import Path
+
+    from chilelatido.ine import read_sector_table
+
+    headers = (["Total de personas ocupadas (formales)"] + [f"{n} (formales)" for n in SECTOR_NAMES]
+               + ["Total de personas ocupadas (informales)"] + [f"{n} (informales)" for n in SECTOR_NAMES])
+    rows = []
+    for i, (year, quarter) in enumerate([(2026, "Jul - Sep"), (2026, "Ago - Oct")]):
+        formal = [100.0 + i] * 21 + ["flag"]  # synthetic; the last sector has no figure ("-" in INE's file)
+        informal = [40.0 - i] * 21 + ["flag"]
+        rows.append((year, quarter, [sum(formal[:21])] + formal + [sum(informal[:21])] + informal))
+    data = workbook({"AS": (headers, rows)})
+    frame = read_sector_table(data)
+    assert frame["sector"].nunique() == 23 and frame["month"].max() == pd.Timestamp("2026-10-01")
+    commerce = frame[(frame["sector"] == "commerce") & (frame["month"] == pd.Timestamp("2026-10-01"))].iloc[0]
+    assert commerce["formal"] == 101.0 and commerce["informal"] == 39.0
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("pull_ine_ene", root / "scripts" / "pull_ine_ene.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.check("sectors", frame) == []
+    broken = workbook({"AS": ([h for h in headers if not h.startswith("Enseñanza")],
+                              [(y, q, v[:16] + v[17:]) for y, q, v in rows])})
+    with pytest.raises(LayoutError):
+        read_sector_table(broken)
+
+
+def test_hours_columns():
+    from chilelatido.ine import HOURS_COLUMNS
+
+    headers = ["Población ocupada [2]", "Personas ocupadas que trabajaron entre 1 y 30 horas habituales",
+               "Personas ocupadas que declararon horas trabajadas",
+               "Promedio de horas efectivas trabajadas a la semana (incluyendo personas ocupadas ausentes) [7]",
+               "Promedio de horas efectivas trabajadas a la semana (excluyendo personas ocupadas ausentes) [8]",
+               "Promedio de horas habitualmente  trabajadas a la semana"]
+    rows = [(2026, "Jul - Sep", [9300.0, 1500.0, 9290.0, 36.1, 39.2, 40.5]),
+            (2026, "Ago - Oct", [9350.0, 1510.0, 9340.0, 36.4, 39.5, 40.6])]  # synthetic
+    frame = read_moving_quarters(workbook({"AS": (headers, rows)}), HOURS_COLUMNS)
+    assert list(frame.columns) == ["month", "employed", "employed_reporting_hours", "hours_effective",
+                                   "hours_effective_present", "hours_usual"]
+    assert frame["hours_effective"].iloc[-1] == 36.4

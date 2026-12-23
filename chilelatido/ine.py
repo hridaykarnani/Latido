@@ -340,6 +340,13 @@ ENE_FILES = {
                     "proyecciones_censo_2017",
                     "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/"
                     "proyecciones_censo_2017/informalidad_tasas.xlsx"),
+    "sectors": (INFORMALITY_PAGE, INFORMALITY_TABLES_FOLDER,
+                "Serie: Informalidad laboral por rama de actividad económica de la empresa que paga", "proyecciones_censo_2017",
+                "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/"
+                "proyecciones_censo_2017/informalidad_rama.xlsx"),
+    "hours": (ENE_PAGE, ENE_TABLES_FOLDER, "Serie: Indicadores relacionados con horas trabajadas", "series-vigentes",
+              "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/"
+              "series-vigentes/horas.xlsx"),
 }
 # Column headers (folded: lower case, no accents, spaces collapsed) by prefix, most specific first.
 UNDERUTILIZATION_COLUMNS = [
@@ -374,6 +381,14 @@ INFORMALITY_COLUMNS = [
 # Sheet codes of the regional tables (ISO 3166-2:CL, as INE names the tabs), north to south.
 ENE_REGION_SHEETS = ["AP", "TA", "AN", "AT", "CO", "VA", "RM", "LI", "ML", "NB", "BI", "AR", "LR", "LL", "AI", "MA"]
 
+HOURS_COLUMNS = [
+    ("poblacion ocupada", "employed"),
+    ("personas ocupadas que declararon horas", "employed_reporting_hours"),
+    ("promedio de horas efectivas trabajadas a la semana (incluyendo", "hours_effective"),
+    ("promedio de horas efectivas trabajadas a la semana (excluyendo", "hours_effective_present"),
+    ("promedio de horas habitualmente", "hours_usual"),
+]
+
 
 class LayoutError(ValueError):
     """An INE table no longer looks the way the reader expects."""
@@ -407,11 +422,8 @@ def quarter_end(year, quarter: str) -> pd.Timestamp:
     return middle + pd.DateOffset(months=1)
 
 
-def read_moving_quarters(data: bytes, columns: list[tuple[str, str]], sheet: str = "AS") -> pd.DataFrame:
-    """One ENE sheet as a frame: month (end of the moving quarter) and one column per known header.
-
-    Raises LayoutError if the header row, any expected column, or the dates are not where they should be.
-    """
+def _ene_sheet(data: bytes, sheet: str):
+    """(raw sheet, header row, folded header names, folded units) of one ENE sheet."""
     raw = pd.read_excel(io.BytesIO(data), sheet_name=sheet, header=None)
     first = raw.iloc[:, 0].map(_fold_header)
     header_rows = first.index[first == "ano"]
@@ -420,32 +432,107 @@ def read_moving_quarters(data: bytes, columns: list[tuple[str, str]], sheet: str
     header = int(header_rows[0])
     names = [_fold_header(v) for v in raw.iloc[header]]
     units = [_fold_header(v) for v in raw.iloc[header + 1]] if header + 1 < len(raw) else []
-    picked: dict[str, int] = {}
-    for prefix, key in columns:
-        for i, name in enumerate(names):
-            if i >= 2 and name.startswith(prefix) and i + 1 not in picked.values():
-                # Each header spans a "nota" column and the value column to its right.
-                if i + 1 >= len(units) or units[i] != "nota" or units[i + 1] not in ("en miles", "tasa (%)"):
-                    raise LayoutError(f"sheet {sheet!r}: column {prefix!r} is not a 'nota' and value pair")
-                picked[key] = i + 1
-                break
-        else:
-            raise LayoutError(f"sheet {sheet!r}: no column starting with {prefix!r}")
+    return raw, header, names, units
+
+
+def _value_column(names, units, i: int, sheet: str, what: str) -> int:
+    """Each header spans a "nota" column and the value column to its right."""
+    if i + 1 >= len(units) or units[i] != "nota" or units[i + 1] not in ("en miles", "tasa (%)", "en horas"):
+        raise LayoutError(f"sheet {sheet!r}: column {what!r} is not a 'nota' and value pair")
+    return i + 1
+
+
+def _quarter_rows(raw: pd.DataFrame, header: int, sheet: str) -> tuple[pd.DataFrame, list[pd.Timestamp]]:
     body = raw.iloc[header + 2:]
     years = pd.to_numeric(body.iloc[:, 0], errors="coerce")
     labels = body.iloc[:, 1].astype(str)
     rows = body[years.notna() & labels.str.contains("-")]
     if rows.empty:
         raise LayoutError(f"sheet {sheet!r}: no data rows")
-    out = pd.DataFrame({"month": [quarter_end(y, q) for y, q in zip(rows.iloc[:, 0], rows.iloc[:, 1])]})
+    months = [quarter_end(y, q) for y, q in zip(rows.iloc[:, 0], rows.iloc[:, 1])]
+    stamps = pd.Series(months)
+    if stamps.duplicated().any() or not stamps.is_monotonic_increasing:
+        raise LayoutError(f"sheet {sheet!r}: quarters are not in order")
+    if (stamps.diff().dropna().dt.days > 31).any():
+        raise LayoutError(f"sheet {sheet!r}: a month is missing")
+    return rows, months
+
+
+def read_moving_quarters(data: bytes, columns: list[tuple[str, str]], sheet: str = "AS") -> pd.DataFrame:
+    """One ENE sheet as a frame: month (end of the moving quarter) and one column per known header.
+
+    Raises LayoutError if the header row, any expected column, or the dates are not where they should be.
+    """
+    raw, header, names, units = _ene_sheet(data, sheet)
+    picked: dict[str, int] = {}
+    for prefix, key in columns:
+        for i, name in enumerate(names):
+            if i >= 2 and name.startswith(prefix) and i + 1 not in picked.values():
+                picked[key] = _value_column(names, units, i, sheet, prefix)
+                break
+        else:
+            raise LayoutError(f"sheet {sheet!r}: no column starting with {prefix!r}")
+    rows, months = _quarter_rows(raw, header, sheet)
+    out = pd.DataFrame({"month": months})
     for key, i in picked.items():
         out[key] = pd.to_numeric(rows.iloc[:, i], errors="coerce").to_numpy()
-    if out["month"].duplicated().any() or not out["month"].is_monotonic_increasing:
-        raise LayoutError(f"sheet {sheet!r}: quarters are not in order")
-    gaps = out["month"].diff().dropna().dt.days
-    if (gaps > 31).any():
-        raise LayoutError(f"sheet {sheet!r}: a month is missing")
-    return out.reset_index(drop=True)
+    return out
+
+
+# Sections of CIIU Rev. 4 as the informality-by-sector table names them (folded prefixes), with short labels.
+SECTORS = [
+    ("agricultura", "agriculture", "Agropecuario y pesca", "Agriculture and fishing"),
+    ("explotacion de minas", "mining", "Minería", "Mining"),
+    ("industrias manufactureras", "manufacturing", "Industria manufacturera", "Manufacturing"),
+    ("suministro de electricidad", "electricity", "Electricidad y gas", "Electricity and gas"),
+    ("suministro de agua", "water", "Agua y residuos", "Water and waste"),
+    ("construccion", "construction", "Construcción", "Construction"),
+    ("comercio", "commerce", "Comercio", "Retail and wholesale trade"),
+    ("transporte", "transport", "Transporte y almacenamiento", "Transport and storage"),
+    ("actividades de alojamiento", "accommodation", "Alojamiento y comidas", "Accommodation and food"),
+    ("informacion y comunicaciones", "information", "Información y comunicaciones", "Information and communications"),
+    ("actividades financieras", "finance", "Finanzas y seguros", "Finance and insurance"),
+    ("actividades inmobiliarias", "real_estate", "Inmobiliarias", "Real estate"),
+    ("actividades profesionales", "professional", "Servicios profesionales", "Professional services"),
+    ("actividades de servicios administrativos", "administrative", "Servicios administrativos", "Administrative services"),
+    ("administracion publica", "public_administration", "Administración pública", "Public administration"),
+    ("ensenanza", "education", "Enseñanza", "Education"),
+    ("actividades de atencion de la salud", "health", "Salud y asistencia social", "Health and social work"),
+    ("actividades artisticas", "arts", "Arte y entretenimiento", "Arts and recreation"),
+    ("otras actividades de servicios", "other_services", "Otros servicios", "Other services"),
+    ("actividades de los hogares", "households", "Hogares como empleadores", "Households as employers"),
+    ("actividades de organizaciones", "extraterritorial", "Organismos extraterritoriales", "Extraterritorial bodies"),
+    ("no sabe", "unknown", "No sabe o no responde", "Not known"),
+    ("total de personas ocupadas", "total", "Total", "Total"),
+]
+
+
+def read_sector_table(data: bytes, sheet: str = "AS") -> pd.DataFrame:
+    """INE's informality-by-sector table, long: month, sector (a key of SECTORS), formal and informal employed
+    in thousands. Raises LayoutError if a sector is missing or unknown."""
+    raw, header, names, units = _ene_sheet(data, sheet)
+    found: dict[tuple[str, str], int] = {}
+    for i, name in enumerate(names):
+        match = re.match(r"^(.*?)\s*\((formales|informales)\)", name)
+        if i < 2 or not match:
+            continue
+        label, kind = match.group(1), "formal" if match.group(2) == "formales" else "informal"
+        key = next((k for prefix, k, _, _ in SECTORS if label.startswith(prefix)), None)
+        if key is None:
+            raise LayoutError(f"sheet {sheet!r}: unknown sector {label!r}")
+        found[(key, kind)] = _value_column(names, units, i, sheet, label)
+    missing = [(k, kind) for _, k, _, _ in SECTORS for kind in ("formal", "informal") if (k, kind) not in found]
+    if missing:
+        raise LayoutError(f"sheet {sheet!r}: missing sector columns {missing[:4]}")
+    rows, months = _quarter_rows(raw, header, sheet)
+    frames = []
+    for _, key, _, _ in SECTORS:
+        frames.append(pd.DataFrame({
+            "month": months, "sector": key,
+            "formal": pd.to_numeric(rows.iloc[:, found[(key, "formal")]], errors="coerce").to_numpy(),
+            "informal": pd.to_numeric(rows.iloc[:, found[(key, "informal")]], errors="coerce").to_numpy(),
+        }))
+    return pd.concat(frames, ignore_index=True)
 
 
 def underutilization_rates(levels: pd.DataFrame) -> pd.DataFrame:
