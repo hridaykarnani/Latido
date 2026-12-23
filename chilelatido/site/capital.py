@@ -53,14 +53,18 @@ def flows_panel(d: Data, f: F) -> Panel | None:
     if debt is not None and equity is not None and when in debt.index and when in equity.index:
         b, e = float(debt[when]), float(equity[when])
         if abs(b + e - portfolio) <= max(1.0, 0.01 * abs(portfolio)):  # the two parts add up to the total
-            sign = 1 if portfolio >= 0 else -1  # the parts in the headline's direction (purchases or sales)
-            b, e = sign * b, sign * e
+            def part_es(value, what):
+                return f"en {what}, {'compras' if value >= 0 else 'ventas'} netas por {money(f, abs(value))}"
+
+            def part_en(value, what):
+                return f"net {'purchases' if value >= 0 else 'sales'} of {money(f, abs(value))} of {what}"
+
             reading_es = reading_es.replace(
                 " de acciones y bonos chilenos,",
-                f" de acciones y bonos chilenos (bonos {money(f, b)}, acciones y cuotas de fondos {money(f, e)}),", 1)
+                f" de acciones y bonos chilenos ({part_es(b, 'bonos')}; {part_es(e, 'acciones y cuotas de fondos')}),", 1)
             reading_en = reading_en.replace(
                 " of Chilean shares and bonds,",
-                f" of Chilean shares and bonds (bonds {money(f, b)}, shares and fund units {money(f, e)}),", 1)
+                f" of Chilean shares and bonds ({part_en(b, 'bonds')} and {part_en(e, 'shares and fund units')}),", 1)
     reserves = sums.get("fa_reserves")
     if reserves is not None and when in reserves.index and _ok(reserves[when]):
         r = float(reserves[when])

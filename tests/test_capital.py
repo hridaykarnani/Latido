@@ -62,5 +62,5 @@ def test_portfolio_split_into_bonds_and_shares(tmp_path):
     write_series("fa_portfolio_liab_debt", pd.Series(-70.0, index=months), tmp_path / "series")  # synthetic
     write_series("fa_portfolio_liab_equity", pd.Series(-30.0, index=months), tmp_path / "series")
     reading = capital_section(Data(tmp_path / "series"), F(ES)).panels[0].reading
-    assert ("vendieron US$ 1.200 millones netos de acciones y bonos chilenos (bonos US$ 840 millones, acciones y "
-            "cuotas de fondos US$ 360 millones)") in reading
+    assert ("vendieron US$ 1.200 millones netos de acciones y bonos chilenos (en bonos, ventas netas por US$ 840 "
+            "millones; en acciones y cuotas de fondos, ventas netas por US$ 360 millones)") in reading
