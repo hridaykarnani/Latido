@@ -1592,19 +1592,20 @@ def stocks_section(d: Data, f: F) -> Section | None:
                         f"The IPSA closed at {f.num(value, 0)} points on {f.day(when)}: {over_year} over a year and "
                         f"{f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, cierre diario", "IPSA, points, daily close")
-            note = t("Cierres diarios publicados por findic.cl, que los toma del Banco Central hasta el 31 de agosto de 2026 y "
-                     "de otro proveedor desde entonces. Desde el 1 de septiembre de 2026 el índice lo calcula MSCI, en "
-                     "reemplazo de S&P Dow Jones Indices; como son datos de un índice con licencia, se muestran pero no se "
-                     "ofrecen para descarga, como hace Econvitals con el S&P 500." + check,
-                     "Daily closes published by findic.cl, which takes them from the Banco Central until August 31, 2026 and "
-                     "from another provider since. Since September 1, 2026 MSCI calculates the index, replacing S&P Dow "
-                     "Jones Indices; as licensed index data, they are shown but not offered for download, as Econvitals does "
-                     "with the S&P 500." + check)
+            first = daily.index[0]
+            note = t(f"Cierres oficiales del boletín diario de la Bolsa de Santiago, dueña del índice, desde el {f.day(first)}; "
+                     "antes, promedios mensuales del Banco Central. Desde el 1 de septiembre de 2026 el índice lo calcula "
+                     "MSCI, en reemplazo de S&P Dow Jones Indices; como son datos de un índice con licencia, se muestran "
+                     "pero no se ofrecen para descarga, como hace Econvitals con el S&P 500." + check,
+                     f"Official closes from the daily bulletin of the Santiago exchange, which owns the index, since "
+                     f"{f.day(first)}; before that, the Banco Central's monthly averages. Since September 1, 2026 MSCI "
+                     "calculates the index, replacing S&P Dow Jones Indices; as licensed index data, they are shown but not "
+                     "offered for download, as Econvitals does with the S&P 500." + check)
         return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
             t("IPSA", "IPSA"), reading,
             [level_change(
                 f,
-                chart(f, "chart-ipsa", title, [("IPSA", daily, 1)],
+                chart(f, "chart-ipsa", title, [("IPSA", d.ipsa_history() if d.ipsa_source() == "bolsa" else daily, 1)],
                       since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0,
                       download=d.ipsa_source() == "cmf"),  # licensed closes may be shown, not passed on
                 chart(f, "chart-ipsa-change", t("IPSA, variación frente al mismo día de un año antes, %",

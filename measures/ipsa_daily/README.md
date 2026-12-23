@@ -1,7 +1,7 @@
 # Daily IPSA (IPSA diario)
 
-The IPSA's daily level and its change over a year. From the daily closes the build reads from
-findic.cl's public API (`data/licensed/ipsa_daily.csv`, written by `scripts/pull_ipsa.py`; like Econvitals with
+The IPSA's daily level and its change over a year. From the official daily closes in the Santiago exchange's
+daily bulletins (`data/licensed/ipsa_daily.csv`, written by `scripts/pull_ipsa.py`; like Econvitals with
 the S&P 500, shown on the site but never committed, since index data are licensed: MSCI since
 September 1, 2026, S&P Dow Jones Indices before). Otherwise, from the CMF's daily values of the
 ETF It Now MSCI IPSA fund (`data/cmf/ipsa_fund.csv`, `scripts/pull_cmf_ipsa.py`), scaled each month so

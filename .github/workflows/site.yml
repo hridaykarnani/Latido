@@ -48,8 +48,9 @@ jobs:
       - name: Install
         run: pip install -e .
 
-      # The IPSA's daily closes are licensed index data: read from findic.cl's public API at build time,
-      # kept between runs in the workflow cache, shown on the site and never committed.
+      # The IPSA's daily closes are licensed index data: read from the Santiago exchange's daily bulletins at build
+      # time (a few minutes at most per run, so a missing file fills in over a few runs), kept between runs in the
+      # workflow cache, shown on the site and never committed.
       - name: Restore the licensed market data
         uses: actions/cache/restore@v4
         with:
@@ -57,9 +58,9 @@ jobs:
           key: licensed-${{ github.run_id }}
           restore-keys: licensed-
 
-      - name: Read the IPSA's daily closes (findic.cl)
+      - name: Read the IPSA's daily closes (Bolsa de Santiago)
         continue-on-error: true
-        run: python scripts/pull_ipsa.py
+        run: python scripts/pull_ipsa.py --seconds 300
 
       - name: Keep the licensed market data for the next run
         if: always() && hashFiles('data/licensed/ipsa_daily.csv') != ''

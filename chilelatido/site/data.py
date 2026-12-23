@@ -66,16 +66,17 @@ class Data:
         return self._cache[key]
 
     def ipsa_daily(self) -> pd.Series | None:
-        """The IPSA day by day: the daily closes the build read from findic.cl (data/licensed/, not
-        committed; chilelatido.markets), else the estimate from the CMF's index-fund values scaled to the
-        Banco Central's monthly averages (data/cmf/ipsa_fund.csv), else None. See ipsa_source()."""
+        """The IPSA day by day: the official closes the build read from the Santiago exchange's daily bulletins
+        (data/licensed/, not committed; chilelatido.bolsa), else the estimate from the CMF's index-fund values scaled to
+        the Banco Central's monthly averages (data/cmf/ipsa_fund.csv), else None. See ipsa_source(). A closes file
+        from an earlier source (findic.cl, Yahoo) is ignored."""
         if "_ipsa_daily" not in self._cache:
+            from chilelatido.bolsa import SOURCE
             from chilelatido.cmf import scale_to_monthly
             from chilelatido.markets import read_closes, read_meta
 
             path = self.root.parent / "licensed" / "ipsa_daily.csv"
-            series = read_closes(path)
-            source = "findic" if read_meta(path).get("source", "findic.cl") == "findic.cl" else "yahoo"
+            series, source = (read_closes(path), "bolsa") if read_meta(path).get("source") == SOURCE else (None, None)
             if series is None:
                 fund = read_closes(self.root.parent / "cmf" / "ipsa_fund.csv", column="value")
                 monthly = self("ipsa")
@@ -85,10 +86,19 @@ class Data:
         return self._cache["_ipsa_daily"]
 
     def ipsa_source(self) -> str | None:
-        """Where ipsa_daily() comes from: "findic" (daily closes), "cmf" (the estimate), "yahoo" (an older closes file)
-        or None."""
+        """Where ipsa_daily() comes from: "bolsa" (the exchange's closes), "cmf" (the estimate) or None."""
         self.ipsa_daily()
         return self._ipsa_source
+
+    def ipsa_history(self) -> pd.Series | None:
+        """ipsa_daily() with the Banco Central's monthly averages before its first day (dated on the 1st), for a long
+        chart of levels: the exchange's bulletins reach back to December 2020, the monthly series to 1990."""
+        daily, monthly = self.ipsa_daily(), self("ipsa")
+        if daily is None or monthly is None:
+            return daily
+        first = daily.index[0]
+        before = monthly[monthly.index < pd.Timestamp(first.year, first.month, 1)]
+        return pd.concat([before, daily]).sort_index() if len(before) else daily
 
     def embig(self) -> pd.DataFrame | None:
         """EMBIG sovereign spreads in basis points (data/bcrp/embig.csv): one column per country or group, by day."""

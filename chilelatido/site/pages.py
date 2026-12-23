@@ -213,10 +213,12 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
                           "Use the left and right arrow keys to read values; the data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero y Banco Central de Reserva del Perú (EMBIG). Las transformaciones son de Latido.",
+                             "el Mercado Financiero, Bolsa de Santiago (IPSA) y Banco Central de Reserva del Perú (EMBIG). Las "
+                             "transformaciones son de Latido.",
                              "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero and Banco Central de Reserva del Perú (EMBIG). Transformations are Latido's own."),
+                             "el Mercado Financiero, the Santiago exchange (IPSA) and Banco Central de Reserva del Perú (EMBIG). "
+                             "Transformations are Latido's own."),
         "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
                             "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
@@ -428,6 +430,12 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
                        f"se publica a mediados del año siguiente; leído el {read_on(dipres.get('retrieved_at', ''))}).",
                        f"Budget office (Dipres), structural balance: through {dipres['last_year']} (a closing figure "
                        f"published around the middle of the next year; read on {read_on(dipres.get('retrieved_at', ''))})."))
+    if d.ipsa_source() == "bolsa":
+        closes = d.ipsa_daily()
+        items.append(t(f"Bolsa de Santiago, cierre oficial del IPSA: del {f.day(closes.index[0].date())} al "
+                       f"{f.day(closes.index[-1].date())}.",
+                       f"Santiago exchange, the IPSA's official close: from {f.day(closes.index[0].date())} to "
+                       f"{f.day(closes.index[-1].date())}."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -514,26 +522,26 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "(unemployment-insurance contributors) and unemployment-insurance claims from the Superintendencia de "
               "Pensiones. The structural balance by year comes from the chart workbook of the budget office's (Dipres) yearly "
               "report on the cyclically adjusted balance, and the fiscal targets from the fiscal policy decrees."),
-            t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios vienen de la API "
-              "pública de findic.cl, un sitio chileno de indicadores económicos cuyos datos son «de libre uso»: la serie diaria "
-              "del Banco Central del 2 de enero de 1989 al 31 de agosto de 2026 y, desde entonces, la de otro proveedor. El "
-              "índice tiene licencia (de MSCI desde el 1 de septiembre de 2026; antes, de S&P Dow Jones Indices), así que, como "
-              "hace Econvitals con el S&P 500, los cierres se muestran pero no se publican en el repositorio ni se ofrecen para "
-              "descarga. Cada actualización compara su promedio mensual con el IPSA mensual del Banco Central. Si findic.cl no "
-              "responde, el sitio usa una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al "
-              "índice y que publica la Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el "
-              "IPSA mensual del Banco Central. La página dice cuál de las dos muestra. Yahoo Finance, la primera fuente que se "
-              "probó, no responde a los servidores de GitHub.",
-              "The Banco Central publishes the IPSA in its database as a monthly average. The daily closes come from the public "
-              "API of findic.cl, a Chilean site of economic indicators whose data are \"free to use\": the Banco Central's "
-              "daily series from January 2, 1989 to August 31, 2026 and another provider's since. The index is licensed "
-              "(MSCI's since September 1, 2026; S&P Dow Jones Indices' before), so, as Econvitals does with the S&P 500, the "
-              "closes are shown but neither published in the repository nor offered for download. Each update compares their "
-              "monthly average with the Banco Central's monthly IPSA. If findic.cl does not answer, the site uses a house "
-              "estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the "
-              "Comisión para el Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's "
-              "monthly IPSA. The page says which of the two it shows. Yahoo Finance, the first source tried, does not answer "
-              "GitHub's servers."),
+            t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios son los "
+              "oficiales que la Bolsa de Santiago, dueña del índice, publica cada día hábil en su boletín «Resumen de "
+              "Mercado»; el sitio los lee desde diciembre de 2020 y usa los promedios mensuales del Banco Central para los "
+              "años anteriores. Cada cierre se compara con la variación diaria que el boletín imprime a su lado, y cada mes, "
+              "su promedio con el IPSA mensual del Banco Central. El índice tiene licencia (de MSCI desde el 1 de septiembre "
+              "de 2026; antes, de S&P Dow Jones Indices), así que, como hace Econvitals con el S&P 500, los cierres se "
+              "muestran pero no se publican en el repositorio ni se ofrecen para descarga. Si los boletines no están, el sitio "
+              "usa una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice y que "
+              "publica la Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el IPSA "
+              "mensual del Banco Central. La página dice cuál de las dos muestra.",
+              "The Banco Central publishes the IPSA in its database as a monthly average. The daily closes are the official ones "
+              "that the Santiago exchange, which owns the index, publishes every trading day in its \"Resumen de Mercado\" "
+              "bulletin; the site reads them from December 2020 and uses the Banco Central's monthly averages for earlier "
+              "years. Each close is checked against the daily change the bulletin prints beside it, and each month their "
+              "average against the Banco Central's monthly IPSA. The index is licensed (MSCI's since September 1, 2026; S&P "
+              "Dow Jones Indices' before), so, as Econvitals does with the S&P 500, the closes are shown but neither published "
+              "in the repository nor offered for download. Without the bulletins, the site uses a house estimate: the daily "
+              "share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the Comisión para el "
+              "Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's monthly IPSA. The page "
+              "says which of the two it shows."),
             t("Los spreads soberanos (EMBIG de JP Morgan) los publica el Banco Central de Reserva del Perú en BCRPData, que "
               "permite reproducir sus datos citando la fuente. No hay una fuente pública de los CDS soberanos de Chile: son "
               "datos comerciales.",

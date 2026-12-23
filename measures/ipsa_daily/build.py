@@ -1,5 +1,6 @@
-"""The IPSA day by day and its change over a year. From the daily closes the build reads from
-findic.cl's public API (data/licensed/ipsa_daily.csv, not committed: scripts/pull_ipsa.py); otherwise
+"""The IPSA day by day and its change over a year. From the official daily closes the build reads from
+the Santiago exchange's daily bulletins (data/licensed/ipsa_daily.csv, not committed: scripts/pull_ipsa.py;
+a file from an earlier source, named in the JSON beside it, is ignored); otherwise
 from the CMF's daily values of the ETF It Now MSCI IPSA fund (data/cmf/ipsa_fund.csv), scaled each
 month so that the fund's average over its trading days equals the Banco Central's monthly IPSA
 (data/series/ipsa.csv), with the last month's factor carried forward. Trading days: weekdays on which
@@ -46,8 +47,18 @@ def cmf_estimate(root: Path) -> pd.Series:
     return (days * per_day).dropna()
 
 
+def licensed_closes(root: Path) -> pd.Series:
+    """The exchange's closes, or nothing when the file is missing or comes from another source."""
+    import json
+
+    path = Path(root) / "licensed" / "ipsa_daily.csv"
+    meta = path.with_suffix(".json")
+    source = json.loads(meta.read_text(encoding="utf-8")).get("source") if meta.exists() else None
+    return _read(path, "close") if source == "Bolsa de Santiago" else pd.Series(dtype=float)
+
+
 def closes(root: Path) -> pd.Series:
-    licensed = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close")
+    licensed = licensed_closes(root)
     return licensed if len(licensed) else cmf_estimate(root)
 
 
@@ -65,7 +76,7 @@ def build(root: Path) -> dict:
 
 def benchmarks(root: Path) -> list:
     # Only the daily closes are an independent check; the CMF estimate matches the monthly IPSA by construction.
-    daily, monthly = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close"), series(root, "ipsa")
+    daily, monthly = licensed_closes(root), series(root, "ipsa")
     if daily.empty or monthly.empty:
         return []
     averages = daily.groupby(daily.index.to_period("M")).mean()

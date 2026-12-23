@@ -171,7 +171,7 @@ def tiles(d: Data, f: F) -> list[Tile]:
         out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.day(when),
                         f.t(f"{'estimado' if estimated else 'cierre'} · {f.pct(ipsa_yoy, signed=True)} en un año",
                             f"{'estimate' if estimated else 'close'} · {f.pct(ipsa_yoy, signed=True)} in a year"),
-                        f.t("CMF y BCCh" if estimated else "findic.cl", "CMF and BCCh" if estimated else "findic.cl"),
+                        f.t("CMF y BCCh" if estimated else "Bolsa de Santiago", "CMF and BCCh" if estimated else "Santiago exchange"),
                         sparkline(daily, 250)))
     else:
         ipsa = d("ipsa")
@@ -761,8 +761,8 @@ def market_rows(d: Data, f: F) -> list[Row]:
 
 
 def ipsa_row(d: Data, f: F) -> Row:
-    """The IPSA's latest daily close (findic.cl), the CMF estimate, or, without either, the Banco Central's monthly
-    average."""
+    """The IPSA's latest daily close (the Santiago exchange's bulletin), the CMF estimate, or, without either, the Banco
+    Central's monthly average."""
     t = f.t
     daily = d.ipsa_daily()
     if daily is None:
@@ -776,7 +776,8 @@ def ipsa_row(d: Data, f: F) -> Row:
                  "index fund (CMF) scaled to the Banco Central's monthly average")
     else:
         name = t("Índice IPSA, cierre", "IPSA stock index, close")
-        note = t("cierre diario publicado por findic.cl", "daily close published by findic.cl")
+        note = t("cierre oficial del boletín diario de la Bolsa de Santiago",
+                 "official close in the Santiago exchange's daily bulletin")
     return Row(name, f.num(value, 0), f.day(when), f"{f.pct(change, 1, signed=True)} {t('en un año', 'in a year')}",
                note, d.released(f, "ipsa_daily", when))
 

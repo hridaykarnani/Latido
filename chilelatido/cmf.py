@@ -1,7 +1,7 @@
 """A daily estimate of the IPSA from an index fund's daily value published by the CMF.
 
-The Banco Central publishes the IPSA only as a monthly average. The site reads the daily closes from
-findic.cl (chilelatido.markets) and falls back on this estimate when that source does not answer. The CMF (Comisión para el Mercado Financiero) publishes every
+The Banco Central publishes the IPSA only as a monthly average. The site reads the official daily closes from
+the Santiago exchange's daily bulletins (chilelatido.bolsa) and falls back on this estimate without them. The CMF (Comisión para el Mercado Financiero) publishes every
 mutual fund's daily value of a share ("valor cuota": Estadísticas > Fondos Mutuos > Patrimonio,
 rentabilidad, partícipes y valor de la cuota), and its site allows reproducing its information
 with the source named. The "ETF IT NOW MSCI IPSA" fund (Itaú, RUN 9019-0) follows the IPSA, so its
