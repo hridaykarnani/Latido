@@ -9,7 +9,8 @@ from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok, last
 from chilelatido.site.home import Panel
 from chilelatido.site.sections import Section, bar_table
-from chilelatido.site.trackers import CONTRIBUTIONS, gdp_tracker, imacec_contributions, job_ads_per_unemployed
+from chilelatido.site.trackers import (CONTRIBUTIONS, beveridge, gdp_tracker, imacec_contributions,
+                                       job_ads_per_unemployed)
 
 
 def sectors_section(d: Data, f: F) -> Section | None:
@@ -119,6 +120,49 @@ def tightness_panel(d: Data, f: F) -> Panel | None:
           "A slack measure like the vacancies-to-unemployed ratio Econvitals follows: the internet job-ads index (3-month "
           "average) over the seasonally adjusted number of unemployed (employed times the unemployment rate). Higher means a "
           "tighter labor market."),
+    )
+
+
+def beveridge_panel(d: Data, f: F) -> Panel | None:
+    """The Beveridge curve: job ads per person in the labor force against the unemployment rate, month by month."""
+    from chilelatido.site.charts import xy_chart
+
+    t = f.t
+    curve = beveridge(d)
+    if curve is None or len(curve) < 36:
+        return None
+    when = curve.index[-1]
+    u, v = curve["unemployment"].iloc[-1], curve["ads"].iloc[-1]
+    ago = curve.loc[: when - pd.DateOffset(years=1)]
+    u0, v0 = (ago["unemployment"].iloc[-1], ago["ads"].iloc[-1]) if len(ago) else (float("nan"), float("nan"))
+    u2019 = curve.loc[curve.index.year == 2019, "unemployment"].mean()
+    month = f.period(when, "MONTHLY")
+    first_year = curve.index[0].year
+    periods = [(t(f"{first_year}–2019", f"{first_year}–2019"), curve.index[0], "2019-12-31", 1),
+               (t("2020–2021", "2020–2021"), "2020-01-01", "2021-12-31", 2),
+               (t("Desde 2022", "Since 2022"), "2022-01-01", None, 3)]
+    return Panel(
+        t("La curva de Beveridge", "The Beveridge curve"),
+        t(f"En {month}, la tasa de desocupación era {f.pct(u, 1)} y los avisos laborales por persona en la fuerza de trabajo "
+          f"estaban en {f.num(v, 0)} (2019 = 100). Un año antes eran {f.pct(u0, 1)} y {f.num(v0, 0)}. En 2019, con avisos en "
+          f"100, la desocupación promedió {f.pct(u2019, 1)}.",
+          f"In {month}, the unemployment rate was {f.pct(u, 1)} and job ads per person in the labor force stood at "
+          f"{f.num(v, 0)} (2019 = 100). A year earlier they were {f.pct(u0, 1)} and {f.num(v0, 0)}. In 2019, with ads at 100, "
+          f"unemployment averaged {f.pct(u2019, 1)}."),
+        [xy_chart(f, "chart-beveridge", t("Avisos laborales por persona en la fuerza de trabajo (2019 = 100) frente a la tasa "
+                                          "de desocupación", "Job ads per person in the labor force (2019 = 100) against the "
+                                          "unemployment rate"),
+                  curve["unemployment"], curve["ads"], periods,
+                  x_label=t("Tasa de desocupación", "Unemployment rate"),
+                  y_label=t("Avisos por persona en la fuerza de trabajo", "Job ads per person in the labor force"))],
+        t("Cada punto es un mes: la tasa de desocupación desestacionalizada del INE (eje horizontal) y el índice de avisos "
+          "laborales de internet del Banco Central (promedio de 3 meses) por persona en la fuerza de trabajo (eje vertical). "
+          "Moverse hacia abajo y a la derecha es un mercado laboral más holgado; un desplazamiento de la curva sugiere "
+          "cambios en cómo se encuentran empresas y trabajadores.",
+          "Each point is a month: INE's seasonally adjusted unemployment rate (horizontal axis) and the Banco Central's "
+          "internet job-ads index (3-month average) per person in the labor force (vertical axis). Moving down and to the "
+          "right is a looser labor market; a shift of the whole curve suggests changes in how firms and workers find each "
+          "other."),
     )
 
 

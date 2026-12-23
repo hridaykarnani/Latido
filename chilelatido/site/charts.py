@@ -145,3 +145,58 @@ def csv_text(f: F, frames: dict[str, pd.Series | None]) -> str:
     joined.index = pd.DatetimeIndex(joined.index).strftime("%Y-%m-%d")
     joined.index.name = f.t("fecha", "date")
     return joined.round(6).to_csv(lineterminator="\n")
+
+
+def xy_chart(
+    f: F,
+    cid: str,
+    title: str,
+    x: pd.Series,
+    y: pd.Series,
+    periods: list[tuple],
+    *,
+    x_label: str,
+    y_label: str,
+    x_unit: str = "%",
+    y_unit: str = "",
+    x_decimals: int = 1,
+    y_decimals: int = 0,
+    xfmt: str = "month",
+    rows: int = 24,
+) -> Chart:
+    """A path through dated (x, y) points, as in a Beveridge curve: both series on the same dates. ``periods`` are
+    (name, start, end, slot) tuples; each draws its points from start to end (inclusive) and starts from the previous
+    period's last point, so the path stays continuous. The data table and CSV list the dates with both values."""
+    both = pd.concat([x.rename("x"), y.rename("y")], axis=1, sort=True).dropna()
+    series_spec, previous, shown = [], None, []
+    for name, start, end, slot in periods:
+        if slot not in SLOTS:
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}; the palette has slots {SLOTS}")
+        part = both.loc[pd.Timestamp(start):pd.Timestamp(end)] if end else both.loc[pd.Timestamp(start):]
+        if part.empty:
+            continue
+        pts = [[t.strftime("%Y-%m-%d"), round(float(r["x"]), 4), round(float(r["y"]), 4)] for t, r in part.iterrows()]
+        item = {"name": name, "slot": slot, "points": ([previous] if previous else []) + pts}
+        if previous:
+            item["bridge"] = True
+        series_spec.append(item)
+        previous = pts[-1]
+        shown.append(part)
+    data = pd.concat(shown) if shown else both.iloc[0:0]
+    parts = {"xy": {"x": {"unit": x_unit, "decimals": x_decimals, "label": x_label},
+                    "y": {"unit": y_unit, "decimals": y_decimals, "label": y_label}},
+             "xfmt": xfmt, "series": series_spec}
+    fx = (lambda v: f.pct(v, x_decimals)) if x_unit == "%" else (lambda v: f.num(v, x_decimals))
+    fy = (lambda v: f.pct(v, y_decimals)) if y_unit == "%" else (lambda v: f.num(v, y_decimals))
+    recent = data.tail(rows).iloc[::-1]
+    head = [f.t("Período", "Period"), y_label, x_label]
+    body = [[f.period(t, "MONTHLY" if xfmt == "month" else "QUARTERLY"), fy(r["y"]), fx(r["x"])]
+            for t, r in recent.iterrows()]
+    csv = ""
+    if not data.empty:
+        frame = data.rename(columns={"x": x_label, "y": y_label})[[y_label, x_label]]
+        frame.index = pd.DatetimeIndex(frame.index).strftime("%Y-%m-%d")
+        frame.index.name = f.t("fecha", "date")
+        csv = frame.round(6).to_csv(lineterminator="\n")
+    return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body, csv)
+

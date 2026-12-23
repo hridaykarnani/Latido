@@ -566,7 +566,7 @@ def jobs_page(d: Data, f: F) -> Page:
         if extra is not None:
             sections.insert(at, extra)
             at += 1
-    from chilelatido.site.tracker_panels import regions_section, tightness_panel
+    from chilelatido.site.tracker_panels import beveridge_panel, regions_section, tightness_panel
 
     regions = regions_section(d, f)
     if regions is not None:
@@ -599,11 +599,12 @@ def jobs_page(d: Data, f: F) -> Page:
             if sec.id == "desocupacion":
                 sec.panels.insert(len(sec.panels) if at is None else at, extra)
                 break
-    tight = tightness_panel(d, f)
-    if tight is not None:
+    for extra in (tightness_panel(d, f), beveridge_panel(d, f)):
+        if extra is None:
+            continue
         for sec in sections:
             if sec.id == "avisos":
-                sec.panels.append(tight)
+                sec.panels.append(extra)
                 break
     return Page("empleo", t("Empleo", "Jobs"), t(
         "¿Cuán débil está el mercado laboral? Desocupación, empleo formal, avisos de trabajo y salarios.",

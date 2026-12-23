@@ -188,6 +188,8 @@ main { padding-top: 20px; }
 .bar-mark { stroke: var(--surface-1); stroke-width: 1; }
 .dot-mark { stroke: var(--surface-1); stroke-width: 2; }
 .crosshair { stroke: var(--axis); stroke-width: 1; }
+.hover-ring { fill: none; stroke: var(--text-primary); stroke-width: 1.5; }
+.chart-body .axis-name { fill: var(--text-secondary); font-style: italic; }
 .tooltip { position: absolute; pointer-events: none; z-index: 2; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   padding: 8px 10px; font-size: 12.5px; min-width: 150px; }

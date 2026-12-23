@@ -92,6 +92,24 @@ def imacec_contributions(d: Data) -> tuple[pd.Timestamp | None, list[tuple[str, 
     return when, rows, value
 
 
+def beveridge(d: Data) -> pd.DataFrame | None:
+    """The Beveridge curve's two axes by month: the seasonally adjusted unemployment rate (x) and job ads (IALI, 3-month
+    average) per person in the labor force, 2019 average = 100 (y). Labor force = employed / (1 − u), with INE's
+    seasonally adjusted employment and rate, so both axes refer to the same moving quarters."""
+    ads, employed, rate = d("iali"), d("employed_sa"), d("unemployment")
+    if ads is None or employed is None or rate is None:
+        return None
+    frame = pd.concat([ads.rolling(3, min_periods=3).mean().rename("ads"), employed.rename("e"), rate.rename("u")],
+                      axis=1, sort=True).dropna()
+    if frame.empty:
+        return None
+    per_worker = frame["ads"] / (frame["e"] / (1 - frame["u"] / 100))
+    base = per_worker[per_worker.index.year == 2019]
+    if base.empty:
+        return None
+    return pd.DataFrame({"unemployment": frame["u"], "ads": per_worker / base.mean() * 100})
+
+
 def job_ads_per_unemployed(d: Data) -> pd.Series | None:
     """Job ads (IALI, 3-month average) per seasonally adjusted unemployed person, 2019 average = 100.
 

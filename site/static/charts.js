@@ -1,6 +1,7 @@
 /* ChileLatido charts and language. Each figure carries a JSON spec; this draws it as SVG at the
    container's width. Kinds: line, step (policy rates), bars (rounded at the data end, square at
-   zero), dots (survey medians) and segments (swap-implied path). One y-axis, a legend for two or
+   zero), dots (survey medians) and segments (swap-implied path); specs with "xy" are x-y paths
+   through dated points (a Beveridge curve). One y-axis, a legend for two or
    more series, end labels, dashed reference lines, and a crosshair with a tooltip on hover and on
    keyboard focus. Names are inserted with textContent only. */
 (function () {
@@ -108,10 +109,146 @@
            "H" + (x1 - r) + "Q" + x1 + "," + yValue + " " + x1 + "," + (yValue - r) + "V" + yZero + "Z";
   }
 
+  // An x-y chart (a Beveridge curve): each series is a path through dated points, in time order; x and y are both
+  // values. Hover or arrow keys move through the points; the tooltip gives the date and both values.
+  function drawXY(figure, spec, body, legend) {
+    var lang = spec.lang || "en";
+    var ax = spec.xy.x, ay = spec.xy.y;
+    var series = spec.series.map(function (s) {
+      return { name: s.name, slot: s.slot, bridge: !!s.bridge,
+               pts: s.points.map(function (p) { return { t: parse(p[0]), x: p[1], y: p[2] }; }) };
+    }).filter(function (s) { return s.pts.length > 0; });
+    if (!series.length) return;
+    var width = Math.max(body.clientWidth, 260);
+    var height = 260, m = { top: 14, right: 24, bottom: 42, left: 46 };
+    var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
+    var xs = [], ys = [];
+    series.forEach(function (s) { s.pts.forEach(function (p) { xs.push(p.x); ys.push(p.y); }); });
+    var tx = niceTicks(Math.min.apply(null, xs), Math.max.apply(null, xs), Math.max(3, Math.floor(plotW / 80)));
+    var ty = niceTicks(Math.min.apply(null, ys), Math.max.apply(null, ys), 4);
+    var xa = tx[0], xb = tx[tx.length - 1], ya = ty[0], yb = ty[ty.length - 1];
+    function X(v) { return m.left + (v - xa) / (xb - xa || 1) * plotW; }
+    function Y(v) { return m.top + (yb - v) / (yb - ya || 1) * plotH; }
+    var svg = el("svg", { viewBox: "0 0 " + width + " " + height, height: height, "aria-hidden": "true" }, body);
+    var axisY = { unit: ay.unit, decimals: niceDecimals(ty) }, axisX = { unit: ax.unit, decimals: niceDecimals(tx) };
+    ty.forEach(function (v) {
+      el("line", { x1: m.left, x2: m.left + plotW, y1: Y(v), y2: Y(v), "class": "grid-line" }, svg);
+      var label = el("text", { x: m.left - 8, y: Y(v) + 4, "text-anchor": "end" }, svg);
+      label.textContent = fmtVal(v, axisY, lang, true);
+    });
+    tx.forEach(function (v) {
+      el("line", { x1: X(v), x2: X(v), y1: m.top, y2: m.top + plotH, "class": "grid-line" }, svg);
+      var label = el("text", { x: X(v), y: m.top + plotH + 16, "text-anchor": "middle" }, svg);
+      label.textContent = fmtVal(v, axisX, lang, true);
+    });
+    el("line", { x1: m.left, x2: m.left + plotW, y1: m.top + plotH, y2: m.top + plotH, "class": "base-line" }, svg);
+    var xname = el("text", { x: m.left + plotW, y: height - 4, "text-anchor": "end", "class": "axis-name" }, svg);
+    xname.textContent = ax.label;
+
+    var all = [];
+    series.forEach(function (s) {
+      var d = "";
+      s.pts.forEach(function (p, i) { d += (i ? "L" : "M") + X(p.x).toFixed(1) + "," + Y(p.y).toFixed(1); });
+      el("path", { d: d, "class": "series-line slot-" + s.slot }, svg);
+      // No mark on every month (a ring around each would cut the line); hover shows the point.
+      s.pts.forEach(function (p, i) {
+        if (s.bridge && i === 0) return; // the previous period's last point, counted there
+        all.push({ t: p.t, x: p.x, y: p.y, slot: s.slot, name: s.name });
+      });
+    });
+    all.sort(function (a, b) { return a.t - b.t; });
+    // The first and the latest points carry their dates.
+    [all[0], all[all.length - 1]].forEach(function (p, i) {
+      el("circle", { cx: X(p.x), cy: Y(p.y), r: 4.5, "class": "dot-mark fill-" + p.slot }, svg);
+      var right = X(p.x) > m.left + plotW * 0.75;
+      var tl = el("text", { x: X(p.x) + (right ? -8 : 8), y: Y(p.y) - 8,
+                            "text-anchor": right ? "end" : "start", "class": "end-label" }, svg);
+      tl.textContent = fmtDate(p.t, spec.xfmt, lang);
+    });
+
+    if (series.length > 1) {
+      series.forEach(function (s) {
+        var item = document.createElement("span");
+        item.className = "legend-item";
+        var key = document.createElement("span");
+        key.className = "legend-key key-" + s.slot;
+        var name = document.createElement("span");
+        name.textContent = s.name;
+        item.appendChild(key);
+        item.appendChild(name);
+        legend.appendChild(item);
+      });
+    }
+
+    var ring = el("circle", { r: 7, "class": "hover-ring", visibility: "hidden" }, svg);
+    var hit = el("rect", { x: m.left, y: m.top, width: plotW, height: plotH, fill: "transparent" }, svg);
+    var tip = document.createElement("div");
+    tip.className = "tooltip";
+    tip.hidden = true;
+    body.appendChild(tip);
+    var current = -1;
+    function show(index) {
+      if (index < 0 || index >= all.length) return;
+      current = index;
+      var p = all[index];
+      ring.setAttribute("cx", X(p.x));
+      ring.setAttribute("cy", Y(p.y));
+      ring.setAttribute("visibility", "visible");
+      tip.textContent = "";
+      var head = document.createElement("div");
+      head.className = "tt-date";
+      head.textContent = fmtDate(p.t, spec.xfmt, lang);
+      tip.appendChild(head);
+      [[ay.label, p.y, ay], [ax.label, p.x, ax]].forEach(function (row) {
+        var r = document.createElement("div");
+        r.className = "tt-row";
+        var strong = document.createElement("strong");
+        strong.textContent = fmtVal(row[1], row[2], lang);
+        var name = document.createElement("span");
+        name.textContent = row[0];
+        r.appendChild(strong);
+        r.appendChild(name);
+        tip.appendChild(r);
+      });
+      tip.hidden = false;
+      var left = X(p.x) + 14, tipW = tip.offsetWidth || 180;
+      if (left + tipW > width) left = Math.max(0, X(p.x) - tipW - 14);
+      tip.style.left = left + "px";
+      tip.style.top = m.top + "px";
+    }
+    function hide() { ring.setAttribute("visibility", "hidden"); tip.hidden = true; }
+    hit.addEventListener("pointermove", function (ev) {
+      var box = svg.getBoundingClientRect();
+      var px = (ev.clientX - box.left) * (width / box.width), py = (ev.clientY - box.top) * (height / box.height);
+      var best = 0, gap = Infinity;
+      all.forEach(function (p, i) {
+        var g = Math.pow(X(p.x) - px, 2) + Math.pow(Y(p.y) - py, 2);
+        if (g < gap) { gap = g; best = i; }
+      });
+      show(best);
+    });
+    hit.addEventListener("pointerleave", hide);
+    body.onfocus = function () { show(current >= 0 ? current : all.length - 1); };
+    body.onblur = hide;
+    body.onkeydown = function (ev) {
+      var jump = ev.shiftKey ? 12 : 1;
+      if (ev.key === "ArrowLeft") { show(Math.max(0, current - jump)); ev.preventDefault(); }
+      else if (ev.key === "ArrowRight") { show(Math.min(all.length - 1, current + jump)); ev.preventDefault(); }
+      else if (ev.key === "Escape") { hide(); }
+    };
+  }
+
   function draw(figure) {
     var body = figure.querySelector(".chart-body");
     var legend = figure.querySelector(".chart-legend");
     var spec = JSON.parse(figure.querySelector(".chart-spec").textContent);
+    if (spec.xy) {
+      if (!body.clientWidth) return;
+      body.textContent = "";
+      legend.textContent = "";
+      drawXY(figure, spec, body, legend);
+      return;
+    }
     var series = normalize(spec);
     if (!body.clientWidth) return; // hidden: drawn when its language is shown
     body.textContent = "";

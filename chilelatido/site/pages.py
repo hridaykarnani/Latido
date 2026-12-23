@@ -586,6 +586,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "vacancies-to-unemployed ratio. Regional unemployment rates are unadjusted rolling quarters with more sampling "
               "error than the national one. Homes against wages divides the Banco Central's house price index by INE's wage "
               "index."),
+            t("La curva de Beveridge pone cada mes en un plano: la tasa de desocupación desestacionalizada en el eje horizontal "
+              "y, en el vertical, el mismo índice de avisos (promedio de 3 meses) dividido por la fuerza de trabajo "
+              "desestacionalizada (ocupados / (1 − tasa)), con 2019 = 100. Dividir por la fuerza de trabajo y no por los "
+              "desocupados deja los dos ejes independientes, como en la curva de vacantes y desempleo. El trazo se separa en "
+              "2017–2019, 2020–2021 y desde 2022; cada tramo empieza donde termina el anterior.",
+              "The Beveridge curve places each month on a plane: the seasonally adjusted unemployment rate on the horizontal axis "
+              "and, on the vertical one, the same job-ads index (3-month average) over the seasonally adjusted labor force "
+              "(employed / (1 − rate)), 2019 = 100. Dividing by the labor force rather than by the unemployed keeps the two axes "
+              "independent, as in the vacancy and unemployment curve. The path is split into 2017–2019, 2020–2021 and since "
+              "2022; each part starts where the one before ends."),
             t("Subutilización e informalidad vienen de los cuadros estadísticos de la ENE en el sitio del INE (indicadores "
               "complementarios a la tasa de desocupación e informalidad laboral), que ChileLatido descarga cada mañana. Con DO "
               "desocupados, ID iniciadores disponibles, FT fuerza de trabajo, TPI ocupados a tiempo parcial involuntario y FTP "
