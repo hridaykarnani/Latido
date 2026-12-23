@@ -846,6 +846,11 @@ def markets_page(d: Data, f: F) -> Page:
     stocks = stocks_section(d, f)
     if stocks is not None:
         sections.append(stocks)
+    from chilelatido.site.fiscal import credit_section
+
+    credit = credit_section(d, f)
+    if credit is not None:
+        sections.append(credit)
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
     return Page("mercados", t("Mercados", "Markets"), t(
@@ -930,10 +935,11 @@ def international_page(d: Data, f: F) -> Page:
 
 
 def section_pages(d: Data, f: F) -> list[Page]:
+    from chilelatido.site.fiscal import fiscal_page
     from chilelatido.site.trade import trade_page
 
     return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), trade_page(d, f),
-            international_page(d, f)]
+            fiscal_page(d, f), international_page(d, f)]
 
 
 def ipsa_check(d: Data, months: int = 6) -> tuple[int, float]:

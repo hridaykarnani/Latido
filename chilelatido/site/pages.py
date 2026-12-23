@@ -30,6 +30,7 @@ NAV = [
     ("inflacion", "Inflación", "Inflation"),
     ("mercados", "Mercados", "Markets"),
     ("comercio", "Comercio", "Trade"),
+    ("fiscal", "Fiscal", "Fiscal"),
     ("internacional", "Internacional", "International"),
     ("calendario", "Calendario", "Calendar"),
     ("metodos", "Métodos", "Methods"),
