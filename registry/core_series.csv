@@ -251,6 +251,11 @@ iali,Internet job ads index (IALI),labor,BDE,F049.AVS.IND.BCC1.01.M,avisos labor
 ivdcm,Daily retail sales index (e-receipts),activity,BDE,F034.VDCM.IND.DBC.2018.0.D,ventas diarias,catalog: Índice de ventas diarias de comercio minorista | IVDCM; experimental statistics; 28-day moving average F034.VDCM.IPM28D.DBC.2018.0.D
 ipv,House price index (IPV),housing,BDE,F034.IPV.FLU.BCCH.2008.0.T,precios de vivienda,"catalog: IPV General | IPV General, casas y departamentos"
 home_sales,"Home sales index, 2008 = 100 (SII)",housing,BDE,F034.CVV.FLU.BCCH.Z.NOP.T,,"catalog: Número total de operaciones de compraventa | Indicadores de ventas efectivas de viviendas, SII; quarterly; effective sales recorded by the tax service (SII), compiled by the Banco Central"
+permits_dwellings,"Dwellings authorized in new works, number (building permits)",housing,BDE,F034.CVN.FLU.INE.Z.0.M,,"catalog: Número de viviendas autorizadas en obras nuevas, total país | INE"
+permits_area_total,"Total floor area authorized in new works, m2 (building permits)",housing,BDE,F034.CST.FLU.INE.Z.0.M,,"catalog: Superficie total autorizada en obras nuevas, total país | INE"
+permits_area_housing,"Housing floor area authorized in new works, m2",housing,BDE,F034.CVS.FLU.INE.Z.0.M,,"catalog: Superficie en vivienda autorizada en obras nuevas, total país | INE"
+permits_area_industry,"Industry, commerce and finance floor area authorized in new works, m2",housing,BDE,F034.CSNH.FLU.INE.Z.0.M,,"catalog: Superficie en industria, comercio y establecimientos financieros autorizada en obras nuevas, total país | INE"
+permits_area_services,"Services floor area authorized in new works, m2",housing,BDE,F034.CSS.FLU.INE.Z.0.M,,"catalog: Superficie en servicios autorizada en obras nuevas, total país | INE"
 trade_weekly,Weekly exports and imports,external,BCCh web,,,ICS page at si3.bcentral.cl/webcoyunturasemanal
 cpi_microdata,CPI price microdata (outlet level),prices,INE,,,INE IPC page > Bases de datos > Formato CSV
 ene_microdata,ENE microdata,labor,INE,,,INE ENE page
