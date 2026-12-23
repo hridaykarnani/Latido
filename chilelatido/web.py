@@ -34,6 +34,8 @@ OFFICIAL_HOSTS = {
     "fred.stlouisfed.org",  # the St. Louis Fed's FRED: the S&P 500 (licensed), Treasury yields and the dollar index
     "api.exchange.coinbase.com",  # Coinbase Exchange's public market data: bitcoin's daily candles
     "www.imf.org",  # the IMF's DataMapper API: the World Economic Outlook by country
+    "dt.gob.cl",  # the Dirección del Trabajo: monthly reports on contract terminations (dismissal letters)
+    "www.dt.gob.cl",
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"
