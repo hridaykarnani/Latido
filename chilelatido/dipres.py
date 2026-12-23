@@ -189,9 +189,9 @@ def _value(frame: pd.DataFrame, i: int, j: int) -> float:
 
 
 def balance_projections(frame: pd.DataFrame) -> dict | None:
-    """From an annex table "Balance cíclicamente ajustado del Gobierno Central total <year>": the year, the actual and
-    structural balances and the cyclical adjustment, % of GDP, and whether it is a projection ("(p)" in the title).
-    Raises ValueError when the balances do not add up; None for any other table."""
+    """From an annex table "Balance cíclicamente ajustado del Gobierno Central total <year>": the year and the actual and
+    structural balances, % of GDP, checked against the cyclical adjustment. Raises ValueError when the balances do not
+    add up; None for any other table."""
     title = _title(frame)
     match = _BALANCE_TITLE.search(title)
     header, column = _gdp_column(frame)
@@ -212,8 +212,7 @@ def balance_projections(frame: pd.DataFrame) -> dict | None:
         raise ValueError(f"the {match.group(1)} balances do not add up: {found}")
     if any(abs(v) > 30 for v in found.values()):
         raise ValueError(f"implausible balances for {match.group(1)}: {found}")
-    return {"year": int(match.group(1)), "actual": found["actual"], "structural": found["structural"],
-            "kind": "projection" if "(P)" in title else "preliminary"}
+    return {"year": int(match.group(1)), "actual": found["actual"], "structural": found["structural"]}
 
 
 def debt_projections(frame: pd.DataFrame) -> dict[int, float] | None:
@@ -239,6 +238,18 @@ def debt_projections(frame: pd.DataFrame) -> dict[int, float] | None:
     return out
 
 
+def kind(report: str, year: int) -> str:
+    """What a report's figure for ``year`` is: "close" for an earlier year (the first-quarter report has the definitive
+    close of the year before), "preliminary" for its own year in a fourth-quarter report (published in the next
+    year's first months), "projection" otherwise."""
+    quarter, report_year = int(report[-4]), 2000 + int(report[-2:])
+    if year < report_year:
+        return "close"
+    if year == report_year and quarter == 4:
+        return "preliminary"
+    return "projection"
+
+
 def read_ifp(data: bytes, url: str = "") -> pd.DataFrame:
     """A report's projections as rows (report, year, measure, value, kind, url): the structural and actual balances of
     each year its annex covers (the current year and, in the third-quarter report, the budget year) and gross debt by
@@ -250,7 +261,7 @@ def read_ifp(data: bytes, url: str = "") -> pd.DataFrame:
         balance = balance_projections(frame)
         if balance:
             for measure in ("structural", "actual"):
-                rows.append((report, balance["year"], measure, balance[measure], balance["kind"], url))
+                rows.append((report, balance["year"], measure, balance[measure], kind(report, balance["year"]), url))
         debt = debt_projections(frame)
         if debt:
             rows += [(report, year, "gross_debt", value, "projection", url) for year, value in debt.items()]

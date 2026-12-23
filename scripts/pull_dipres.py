@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.dipres import (COLUMNS, FALLBACK, IFP_PAGE, PAGE, PROJECTION_COLUMNS, ifp_workbooks,  # noqa: E402
+from chilelatido.dipres import (COLUMNS, FALLBACK, IFP_PAGE, PAGE, PROJECTION_COLUMNS, ifp_workbooks, kind,  # noqa: E402
                                 latest_projections, read_ifp, read_workbook, workbook_links)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
@@ -78,6 +78,11 @@ def update_projections(store: VintageStore, session: requests.Session) -> None:
         changed = True
         print(f"{report} ({url.rsplit('/', 1)[-1]}): " + ", ".join(
             f"{r.year} {r.measure} {r.value:+.2f}" for r in rows.itertuples()))
+    if len(table):
+        kinds = [kind(r, int(y)) for r, y in zip(table["report"], table["year"])]
+        if list(table["kind"]) != kinds:
+            table = table.assign(kind=kinds)
+            changed = True
     keep = {r for r in table["report"].unique()} if len(table) else set()
     if len(keep) > REPORTS:
         order = sorted(keep, key=lambda r: (int(r[-2:]), int(r[4])))
@@ -85,6 +90,7 @@ def update_projections(store: VintageStore, session: requests.Session) -> None:
         changed = True
     if changed:
         PROJECTIONS.parent.mkdir(parents=True, exist_ok=True)
+        table = table.assign(value=pd.to_numeric(table["value"]), year=table["year"].astype(int))
         table[PROJECTION_COLUMNS].round({"value": 6}).to_csv(PROJECTIONS, index=False, lineterminator="\n")
     report, latest = latest_projections(table)
     if report is not None:

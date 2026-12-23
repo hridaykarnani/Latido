@@ -151,6 +151,13 @@ def test_read_ifp_takes_the_annex_balances_and_the_debt_path():
     assert set(rows[rows.measure == "structural"]["kind"]) == {"projection"}
 
 
+def test_kind_of_figure_by_report_and_year():
+    from chilelatido.dipres import kind
+
+    assert kind("IFP 4T25", 2025) == "preliminary" and kind("IFP 4T25", 2026) == "projection"
+    assert kind("IFP 1T26", 2025) == "close" and kind("IFP 3T26", 2027) == "projection"
+
+
 def test_read_ifp_refuses_balances_that_do_not_add_up():
     with pytest.raises(ValueError, match="do not add up"):
         read_ifp(synthetic_ifp(break_2026=True))
