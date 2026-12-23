@@ -296,13 +296,14 @@ def activity_page(d: Data, f: F) -> Page:
         )]))
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Actividad", "Activity"), activity_rows(d, f))]))
-    from chilelatido.site.tracker_panels import house_price_panel, sectors_section, tracker_section
+    from chilelatido.site.tracker_panels import home_sales_panel, house_price_panel, sectors_section, tracker_section
 
-    homes = house_price_panel(d, f)
-    if homes is not None:
+    for extra in (house_price_panel(d, f), home_sales_panel(d, f)):
+        if extra is None:
+            continue
         for sec in sections:
             if sec.id == "vivienda":
-                sec.panels.append(homes)
+                sec.panels.append(extra)
                 break
 
     ids = [sec.id for sec in sections]
