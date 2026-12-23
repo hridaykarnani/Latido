@@ -383,6 +383,19 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "vacancies-to-unemployed ratio. Regional unemployment rates are unadjusted rolling quarters with more sampling "
               "error than the national one. Homes against wages divides the Banco Central's house price index by INE's wage "
               "index."),
+            t("Subutilización e informalidad vienen de los cuadros estadísticos de la ENE en el sitio del INE (indicadores "
+              "complementarios a la tasa de desocupación e informalidad laboral), que ChileLatido descarga cada mañana. Con DO "
+              "desocupados, ID iniciadores disponibles, FT fuerza de trabajo, TPI ocupados a tiempo parcial involuntario y FTP "
+              "fuerza de trabajo potencial: SU1 = (DO + ID) / (FT + ID); SU2 suma TPI al numerador; SU3 = (DO + ID + FTP) / "
+              "(FT + ID + FTP); SU4 suma TPI y FTP. La tasa de ocupación informal divide a los ocupados informales por todos los "
+              "ocupados. Una verificación recalcula las tasas con los niveles y compara la desocupación del cuadro con la que "
+              "publica la BDE para el mismo trimestre.",
+              "Underutilization and informality come from the ENE's statistical tables on INE's website (complementary "
+              "indicators to the unemployment rate, and labor informality), which ChileLatido downloads every morning. With DO "
+              "unemployed, ID available starters, FT labor force, TPI involuntary part-time workers and FTP potential labor force: "
+              "SU1 = (DO + ID) / (FT + ID); SU2 adds TPI to the numerator; SU3 = (DO + ID + FTP) / (FT + ID + FTP); SU4 adds TPI "
+              "and FTP. The informal employment rate divides informal employment by all employment. A check rebuilds the rates "
+              "from the levels and compares the table's unemployment rate with the one the BDE publishes for the same quarter."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "

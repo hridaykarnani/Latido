@@ -41,6 +41,16 @@ def thousands(f: F, value: float) -> str:
     return f"{f.num(value, 0, signed=True)} {f.t('mil', 'thousand')}"
 
 
+def people(f: F, value: float, noun_es: str, noun_en: str) -> tuple[str, str]:
+    """A level in thousands of people as words: ('1,04 millones de personas desocupadas', '1.04 million unemployed')
+    or ('682 mil personas ...', '682 thousand ...')."""
+    if not _ok(value):
+        return DASH, DASH
+    if value >= 1000:
+        return f"{f.num(value / 1000, 2)} millones de {noun_es}", f"{f.num(value / 1000, 2)} million {noun_en}"
+    return f"{f.num(value, 0)} mil {noun_es}", f"{f.num(value, 0)} thousand {noun_en}"
+
+
 def changed_by(f: F, value: float) -> tuple[str, str]:
     """('aumentó en 85 mil personas', 'rose by 85 thousand') or the fall or no change."""
     if not _ok(value):
@@ -91,14 +101,14 @@ def underutilization_section(d: Data, f: F) -> Section | None:
     moves = {key: row[key] - year_ago(table, key, when) for key, _, _ in groups}
     es_moves = ", ".join(f"{es.lower()} {thousands(f, moves[key])}" for key, es, _ in groups)
     en_moves = ", ".join(f"{en.lower()} {thousands(f, moves[key])}" for key, _, en in groups)
-    people = Panel(
+    u_es, u_en = people(f, row["unemployed"], "personas desocupadas", "unemployed")
+    p_es, p_en = people(f, row["involuntary_part_time"], "personas ocupadas a tiempo parcial que querían trabajar más horas",
+                        "part-time workers who wanted more hours")
+    f_es, f_en = people(f, row["potential_labor_force"], "personas en la fuerza de trabajo potencial", "in the potential labor force")
+    count = Panel(
         t("Cuántas personas", "How many people"),
-        t(f"En {rq} había {f.num(row['unemployed'], 0)} mil personas desocupadas, {f.num(row['involuntary_part_time'], 0)} mil "
-          f"ocupadas a tiempo parcial que querían trabajar más horas y {f.num(row['potential_labor_force'], 0)} mil en la fuerza "
-          f"de trabajo potencial. En un año: {es_moves}.",
-          f"In {rq} there were {f.num(row['unemployed'], 0)} thousand unemployed, {f.num(row['involuntary_part_time'], 0)} "
-          f"thousand part-time workers who wanted more hours and {f.num(row['potential_labor_force'], 0)} thousand in the "
-          f"potential labor force. Over the year: {en_moves}."),
+        t(f"En {rq} había {u_es}, {p_es} y {f_es}. En un año: {es_moves}.",
+          f"In {rq} there were {u_en}, {p_en} and {f_en}. Over the year: {en_moves}."),
         [chart(f, "chart-underutilization-people", t("Miles de personas, sin desestacionalizar", "Thousands of people, unadjusted"),
                [(t(es, en), table[key], i + 1) for i, (key, es, en) in enumerate(groups)], since="2018-01-01", unit="",
                decimals=0)],
@@ -108,7 +118,7 @@ def underutilization_section(d: Data, f: F) -> Section | None:
     return Section("subutilizacion", t("Subutilización", "Underutilization"), t(
         "La tasa de desocupación deja fuera a quienes trabajan menos horas de las que quieren y a quienes dejaron de buscar.",
         "The unemployment rate leaves out people who work fewer hours than they want and people who stopped looking."),
-        [rates, people])
+        [rates, count])
 
 
 def informality_section(d: Data, f: F) -> Section | None:
