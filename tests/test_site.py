@@ -77,7 +77,14 @@ def test_page_uses_the_series_it_finds(tmp_path):
     meta["changed_at"] = "2026-12-23T00:08:00+00:00"
     write_meta(meta.set_index("key"), root)
     page = site.build(root, tmp_path / "out", now=NOW).read_text()
-    assert '<p class="tile-value">4.8%</p>' in page and '<p class="tile-value">4,8%</p>' in page
+    # A change carries what it is measured against, small beside the number, with the words on hover.
+    assert ('<p class="tile-value">4.8%<abbr class="tile-basis" title="against the same month a year earlier">y/y</abbr>'
+            '</p>') in page
+    assert ('<p class="tile-value">4,8%<abbr class="tile-basis" title="frente al mismo mes del año anterior">a/a</abbr>'
+            '</p>') in page
+    assert "<span>+0,6% m/m</span>" in page and "<span>+0.6% m/m</span>" in page
+    assert "a/a: frente al mismo período del año anterior." in page and "y/y: against the same period a year earlier." in page
+    assert '<p class="tile-value">4,75%</p>' in page  # a level, not a change: no mark
     assert "+25 bp, effective Dec 16, 2026" in page
     assert "+25 pb, vigente desde el 16 dic 2026" in page
     assert "Data as of Dec 23, 2026, 00:08 UTC" in page and "Datos al 23 dic 2026, 00:08 UTC" in page

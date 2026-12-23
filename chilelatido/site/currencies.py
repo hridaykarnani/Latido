@@ -90,8 +90,14 @@ def currencies_section(d: Data, f: F) -> Section | None:
           "dollars is the inverse of that quote, so a rise is a stronger currency. Each currency's quote may be taken at a "
           "different time of day."),
     )
+    from chilelatido.site.peso_drivers import peso_panel  # imports the home page's Panel too
+
+    drivers = peso_panel(d, f)
     return Section("monedas", t("Monedas", "Currencies"), t(
-        "Cuánto valen en dólares el peso chileno y las monedas de sus vecinos y de las grandes economías.",
-        "What the Chilean peso and the currencies of its neighbors and the large economies are worth in dollars."),
-        [panel], bars=[bar_table(f, t("Cambio en 12 meses frente al dólar", "12-month change against the dollar"), items,
-                                 head=[t("Moneda", "Currency"), t("Cambio", "Change"), t("Hasta", "To")])])
+        "Cuánto valen en dólares el peso chileno y las monedas de sus vecinos y de las grandes economías, y qué movió "
+        "al peso.",
+        "What the Chilean peso and the currencies of its neighbors and the large economies are worth in dollars, and "
+        "what moved the peso."),
+        [panel] + ([drivers] if drivers is not None else []), bars=[bar_table(f, t("Cambio en 12 meses frente al dólar", "12-month change against the dollar"), items,
+                                 head=[t("Moneda", "Currency"), t("Cambio", "Change"), t("Hasta", "To")])],
+        side=True)  # the chart on one half, the table on the other

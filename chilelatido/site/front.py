@@ -353,10 +353,10 @@ def how_to(f: F) -> tuple[str, str, str]:
     """The front page's opening: (a heading for screen readers, what the page holds, how to use the site)."""
     return (f.t("Qué hay en esta página y cómo usarla", "What this page holds and how to use it"),
             f.t("Esta página resume la economía chilena con los datos públicos más recientes: lo que se publicó en la "
-                "semana, las cifras principales, cuatro preguntas sobre inflación, empleo, actividad y la tasa de "
-                "política, un mapa de actividad e inflación y tablas con los últimos datos.",
+                "semana, las cifras principales, cómo van la inflación, el empleo, la actividad y la tasa de política, "
+                "un mapa de actividad e inflación y tablas con los últimos datos.",
                 "This page sums up Chile's economy with the latest public data: what came out this week, the headline "
-                "numbers, four questions on inflation, jobs, activity and the policy rate, a map of activity against "
+                "numbers, how inflation, jobs, activity and the policy rate are doing, a map of activity against "
                 "inflation and tables with the latest readings."),
             f.t("El menú de arriba lleva a cada tema en detalle y el buscador (o la tecla /) encuentra cualquier "
                 "indicador. En cada gráfico, los botones cambian el período o pasan de nivel a variación, y bajo él están "

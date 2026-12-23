@@ -27,6 +27,8 @@ class Tile:
     detail: str = ""
     note: str = ""
     spark: Markup = field(default_factory=lambda: Markup(""))
+    basis: str = ""  # what a change is measured against, small beside the number: "a/a", "t/t", "m/m"
+    basis_title: str = ""  # the same in words, shown on hover
 
 
 @dataclass
@@ -94,22 +96,52 @@ def nominal_gdp_sums(d: Data) -> pd.Series | None:
     return q.sort_index().rolling(4).sum().dropna() if q is not None and len(q) >= 4 else None
 
 
-def nominal_gdp(d: Data) -> tuple:
-    """(last quarter, four-quarter GDP in CLP thousand millions, its change against the four quarters a year
-    earlier in %, the same GDP in US$ thousand millions at the average observed dollar of those quarters)."""
+@dataclass
+class NominalGDP:
+    """The latest quarter of GDP at current prices against the same quarter a year earlier, split into volume (real
+    GDP, chained) and prices (the implicit deflator), with the size of the economy over the last four quarters."""
+
+    when: pd.Timestamp | None = None
+    growth: float = float("nan")  # %, at current prices
+    volume: float = float("nan")  # %, real GDP
+    prices: float = float("nan")  # %, the implicit deflator: (1 + growth) / (1 + volume) - 1
+    four_quarters: float = float("nan")  # CLP thousand millions
+    dollars: float = float("nan")  # US$ thousand millions, at the average observed dollar of those four quarters
+    yearly: pd.Series | None = None  # the change at current prices, by quarter, for the sparkline
+
+
+def nominal_gdp(d: Data) -> NominalGDP:
+    nominal, real = d("gdp_nominal_q"), d("gdp_q")
+    if nominal is None or real is None or len(nominal.dropna()) < 5:
+        return NominalGDP()
+    nominal = nominal.dropna().sort_index()
+    yearly = (nominal / nominal.shift(4) - 1).dropna() * 100
+    when = yearly.index[-1]
+    growth = float(yearly.iloc[-1])
+    volume = float("nan")
+    real = real.dropna()
+    before = when - pd.DateOffset(months=12)
+    if when in real.index and before in real.index:
+        volume = (float(real[when]) / float(real[before]) - 1) * 100
+    prices = ((1 + growth / 100) / (1 + volume / 100) - 1) * 100 if _ok(volume) else float("nan")
+    out = NominalGDP(when, growth, volume, prices, yearly=yearly)
     sums = nominal_gdp_sums(d)
-    when, value = last(sums)
-    if when is None:
-        return None, float("nan"), float("nan"), float("nan")
-    before = sums.get(when - pd.DateOffset(months=12))
-    growth = (value / before - 1) * 100 if before else float("nan")
-    usd = d("usd_observed")
-    dollars = float("nan")
-    if usd is not None:
-        window = usd[(usd.index >= when - pd.DateOffset(months=9)) & (usd.index < when + pd.DateOffset(months=3))]
-        if len(window) > 150:  # most trading days of the four quarters
-            dollars = value / float(window.mean())
-    return when, value, growth, dollars
+    if sums is not None and when in sums.index:
+        out.four_quarters = float(sums[when])
+        usd = d("usd_observed")
+        if usd is not None:
+            window = usd[(usd.index >= when - pd.DateOffset(months=9)) & (usd.index < when + pd.DateOffset(months=3))]
+            if len(window) > 150:  # most trading days of the four quarters
+                out.dollars = out.four_quarters / float(window.mean())
+    return out
+
+
+def yearly_basis(f: F, freq: str = "MONTHLY") -> dict:
+    """The small mark after a change against a year earlier, and its explanation (Tile.basis, Tile.basis_title)."""
+    quarter = freq == "QUARTERLY"
+    return {"basis": f.t("a/a", "y/y"),
+            "basis_title": f.t("frente al mismo trimestre del año anterior" if quarter else "frente al mismo mes del año anterior",
+                               "against the same quarter a year earlier" if quarter else "against the same month a year earlier")}
 
 
 # ---------------------------------------------------------------- tiles
@@ -122,32 +154,31 @@ def tiles(d: Data, f: F) -> list[Tile]:
     when, value = last(im_yoy)
     mom = f.pct(month_change(d, "imacec_sa"), signed=True)
     out.append(Tile(f.t("Imacec", "IMACEC"), f.pct(value, signed=True), f.period(when, "MONTHLY"),
-                    f.t(f"variación en 12 meses · mes desest. {mom}", f"12-month change · s.a. month {mom}"),
-                    "BCCh", sparkline(im_yoy)))
+                    f.t(f"desest. {mom} m/m", f"s.a. {mom} m/m"), "BCCh", sparkline(im_yoy), **yearly_basis(f)))
 
     nm_yoy = yoy_series(d, "imacec_nonmining")
     when, value = last(nm_yoy)
     mom = f.pct(month_change(d, "imacec_nonmining_sa"), signed=True)
     out.append(Tile(f.t("Imacec no minero", "Non-mining IMACEC"), f.pct(value, signed=True), f.period(when, "MONTHLY"),
-                    f.t(f"variación en 12 meses · mes desest. {mom}", f"12-month change · s.a. month {mom}"),
-                    "BCCh", sparkline(nm_yoy)))
+                    f.t(f"desest. {mom} m/m", f"s.a. {mom} m/m"), "BCCh", sparkline(nm_yoy), **yearly_basis(f)))
 
     gdp_yoy = yoy_series(d, "gdp_q")
     when, value = last(gdp_yoy)
     nm_q = f.pct(month_change(d, "gdp_nonmining_sa"), signed=True)
     out.append(Tile(f.t("PIB real", "Real GDP"), f.pct(value, signed=True), f.period(when, "QUARTERLY"),
-                    f.t(f"variación en 12 meses · no minero, trim. desest. {nm_q}",
-                        f"12-month change · non-mining s.a. quarter {nm_q}"),
-                    "BCCh", sparkline(gdp_yoy, 12)))
+                    f.t(f"no minero desest. {nm_q} t/t", f"non-mining s.a. {nm_q} q/q"),
+                    "BCCh", sparkline(gdp_yoy, 12), **yearly_basis(f, "QUARTERLY")))
 
-    when, value, growth, dollars = nominal_gdp(d)
-    sums = nominal_gdp_sums(d)
-    out.append(Tile(f.t("PIB nominal", "Nominal GDP"), f.pct(growth, signed=True), f.period(when, "QUARTERLY"),
-                    f.t(f"cuatro trimestres frente a un año antes · ${f.num(value / 1000, 1)} billones · "
-                        f"US$ {f.num(dollars, 0)} mil millones",
-                        f"four quarters against a year earlier · CLP {f.num(value / 1000, 1)} trillion · "
-                        f"US${f.num(dollars, 0)} billion"),
-                    "BCCh", sparkline(year_change(sums, "QUARTERLY") if sums is not None else None, 20)))
+    # Nominal GDP on the same basis as real GDP, split into prices and volume: in 2026 export prices pushed it up
+    # while output fell, so the split says why the two tiles differ.
+    g = nominal_gdp(d)
+    out.append(Tile(f.t("PIB nominal", "Nominal GDP"), f.pct(g.growth, signed=True), f.period(g.when, "QUARTERLY"),
+                    f.t(f"precios {f.pct(g.prices, signed=True)}, volumen {f.pct(g.volume, signed=True)} · "
+                        f"${f.num(g.four_quarters / 1000, 1)} billones en cuatro trimestres · "
+                        f"US$ {f.num(g.dollars, 0)} mil millones",
+                        f"prices {f.pct(g.prices, signed=True)}, volume {f.pct(g.volume, signed=True)} · "
+                        f"CLP {f.num(g.four_quarters / 1000, 1)} trillion over four quarters · US${f.num(g.dollars, 0)} billion"),
+                    "BCCh", sparkline(g.yearly, 12), **yearly_basis(f, "QUARTERLY")))
 
     u = d("unemployment")
     when, value = last(u)
@@ -162,18 +193,15 @@ def tiles(d: Data, f: F) -> list[Tile]:
     when, value = last(cpi)
     _, mom = last(d("cpi_var"))
     out.append(Tile(f.t("Inflación (IPC)", "CPI inflation"), f.pct(value), f.period(when, "MONTHLY"),
-                    f.t(f"variación en 12 meses · mes {f.pct(mom, signed=True)}",
-                        f"12-month change · month {f.pct(mom, signed=True)}"),
-                    "INE", sparkline(cpi)))
+                    f"{f.pct(mom, signed=True)} m/m", "INE", sparkline(cpi), **yearly_basis(f)))
 
     core = d("cpi_core_sv_yoy")
     when, value = last(core)
     prev, prev_when = (core.iloc[-2], core.index[-2]) if core is not None and len(core) > 1 else (float("nan"), None)
     since = f.since(f.short_period(prev_when, "MONTHLY"))
     out.append(Tile(f.t("IPC sin volátiles", "CPI excluding volatile items"), f.pct(value), f.period(when, "MONTHLY"),
-                    f.t(f"variación en 12 meses · {f.pp(value - prev)} {since}",
-                        f"12-month change · {f.pp(value - prev)} {since}"),
-                    f.t("empalme BCCh", "BCCh splice"), sparkline(core)))
+                    f"{f.pp(value - prev)} {since}", f.t("empalme BCCh", "BCCh splice"), sparkline(core),
+                    **yearly_basis(f)))
 
     from chilelatido.site.sections import real_wages
 
@@ -181,9 +209,8 @@ def tiles(d: Data, f: F) -> list[Tile]:
     when, value = last(real)
     _, nominal_now = last(nominal)
     out.append(Tile(f.t("Remuneraciones reales", "Real wages"), f.pct(value, signed=True), f.period(when, "MONTHLY"),
-                    f.t(f"variación en 12 meses · nominal {f.pct(nominal_now, signed=True)}",
-                        f"12-month change · nominal {f.pct(nominal_now, signed=True)}"),
-                    "INE", sparkline(real)))
+                    f.t(f"nominal {f.pct(nominal_now, signed=True)} a/a", f"nominal {f.pct(nominal_now, signed=True)} y/y"),
+                    "INE", sparkline(real), **yearly_basis(f)))
 
     tpm = d("tpm")
     when, value = last(tpm)

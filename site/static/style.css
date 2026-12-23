@@ -262,6 +262,10 @@ main:focus { outline: none; }
 .tile-label { grid-area: label; font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
 .tile-value { grid-area: value; margin-top: 6px !important; font-size: 40px; line-height: 1; font-stretch: 66%; font-weight: 650;
   font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; letter-spacing: -0.005em; }
+/* What a change is measured against (a/a, t/t, m/m), small beside the number. */
+.tile-basis { margin-left: 5px; font-size: 14px; font-stretch: 100%; font-weight: 500; letter-spacing: 0; color: var(--slate);
+  text-decoration: none; cursor: help; }
+.ledger-key { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--slate); }
 .tile .spark { grid-area: spark; width: 88px; height: 30px; margin-bottom: 4px; overflow: visible; }
 .tile-period { grid-area: period; margin-top: 8px !important; font-size: 13.5px; color: var(--ink); }
 .tile-source { color: var(--slate); margin-left: 8px; }
@@ -420,7 +424,10 @@ main:focus { outline: none; }
 .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .side-main, .side-table { min-width: 0; }
 .side-table { padding-top: 20px; border-top: 1px solid var(--rule); }
-@media (max-width: 900px) { .side-grid { grid-template-columns: minmax(0, 1fr); } .side-table { border-top: 0; padding-top: 8px; } }
+/* Beside two charts stacked, the table stays in view while the reader scrolls past them, as the questions' text does. */
+.side-grid.tall .side-table { position: sticky; top: 76px; }
+@media (max-width: 900px) { .side-grid { grid-template-columns: minmax(0, 1fr); } .side-table { border-top: 0; padding-top: 8px; }
+  .side-grid.tall .side-table { position: static; } }
 .t-card h3 { font-size: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-strong); margin: 0; }
 .scroll-x { overflow-x: auto; }
 .readings, .grid, .bars { border-collapse: collapse; width: 100%; font-size: 14.5px; }
@@ -555,6 +562,7 @@ main:focus { outline: none; }
     grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
     grid-template-areas: "label spark value" "period spark value" "detail detail detail"; }
   .tile-value { font-size: 32px; margin: 0 !important; text-align: right; }
+  .tile-basis { font-size: 12.5px; margin-left: 4px; }
   .tile .spark { width: 60px; height: 24px; margin: 0; }
   .tile-label { font-size: 15.5px; }
   .tile-period { margin-top: 2px !important; }

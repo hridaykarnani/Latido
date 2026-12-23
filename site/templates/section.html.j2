@@ -20,7 +20,7 @@
   <div class="block-head"><h2 id="{{ v.anchor }}h-{{ s.id }}">{{ s.title }}</h2></div>
   {% if s.intro %}<p class="section-intro">{{ s.intro }}</p>{% endif %}
   {% if s.side and s.panels and s.bars %}
-  <div class="side-grid">
+  <div class="side-grid{% if s.panels|length > 1 %} tall{% endif %}">
     <div class="side-main">
     {% for panel in s.panels %}{{ m.panel(panel, v, prefix, pid=v.anchor ~ s.id ~ "-" ~ loop.index) }}{% endfor %}
     </div>

@@ -127,39 +127,39 @@ def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None) ->
     )
 
 
-def gold_bitcoin_panel(f: F, gold: pd.Series | None, bitcoin: pd.Series | None) -> Panel | None:
+def gold_panel(f: F, gold: pd.Series | None) -> Panel | None:
     t = f.t
-    if gold is None and bitcoin is None:
+    if gold is None:
         return None
-    parts_es, parts_en, charts = [], [], []
-    if gold is not None:
-        when, value = last(gold)
-        change = pct_year(gold)
-        parts_es.append(f"El oro se cotizaba en US$ {f.num(value, 0)} la onza el {f.day(when)}"
-                        + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."))
-        parts_en.append(f"Gold traded at US${f.num(value, 0)} an ounce on {f.day(when)}"
-                        + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
-        charts.append(prices_switch(f, "chart-gold", t("Oro, US$ por onza troy", "Gold, US$ per troy ounce"),
-                                    t("Oro, variación en 12 meses, %", "Gold, 12-month change, %"), t("Oro", "Gold"), gold,
-                                    when, decimals=0, start="2008-12-01"))
-    if bitcoin is not None:
-        when, value = last(bitcoin)
-        change = pct_year(bitcoin)
-        parts_es.append(f"Un bitcoin valía US$ {f.num(value, 0)} al cierre del {f.day(when)}"
-                        + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."))
-        parts_en.append(f"One bitcoin was worth US${f.num(value, 0)} at the close of {f.day(when)}"
-                        + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
-        charts.append(prices_switch(f, "chart-bitcoin", t("Bitcoin, US$, cierre diario", "Bitcoin, US$, daily close"),
-                                    t("Bitcoin, variación en 12 meses, %", "Bitcoin, 12-month change, %"), "Bitcoin",
-                                    bitcoin, when, decimals=0, start="2015-07-01", download=False))
-    notes = ([t("Oro: precio que publica el Banco Central de Chile.", "Gold: the price the Banco Central de Chile "
-                                                                     "publishes.")] if gold is not None else []) + (
-        [t("Bitcoin: Coinbase, cierre a medianoche UTC. Es un dato de mercado con licencia: se muestra pero no se ofrece "
-           "para descarga.", "Bitcoin: Coinbase, close at midnight UTC. Licensed market data: shown but not offered for "
-                             "download.")] if bitcoin is not None else [])
-    title = (t("Oro y bitcoin", "Gold and bitcoin") if gold is not None and bitcoin is not None
-             else t("Oro", "Gold") if gold is not None else "Bitcoin")
-    return Panel(title, " ".join(parts_es) if f.es else " ".join(parts_en), charts, " ".join(notes))
+    when, value = last(gold)
+    change = pct_year(gold)
+    reading = t(f"El oro se cotizaba en US$ {f.num(value, 0)} la onza el {f.day(when)}"
+                + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."),
+                f"Gold traded at US${f.num(value, 0)} an ounce on {f.day(when)}"
+                + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
+    return Panel(t("Oro", "Gold"), reading, [
+        prices_switch(f, "chart-gold", t("Oro, US$ por onza troy", "Gold, US$ per troy ounce"),
+                      t("Oro, variación en 12 meses, %", "Gold, 12-month change, %"), t("Oro", "Gold"), gold, when,
+                      decimals=0, start="2008-12-01")],
+        t("Precio que publica el Banco Central de Chile.", "The price the Banco Central de Chile publishes."))
+
+
+def bitcoin_panel(f: F, bitcoin: pd.Series | None) -> Panel | None:
+    t = f.t
+    if bitcoin is None:
+        return None
+    when, value = last(bitcoin)
+    change = pct_year(bitcoin)
+    reading = t(f"Un bitcoin valía US$ {f.num(value, 0)} al cierre del {f.day(when)}"
+                + (f" ({f.pct(change, 1, signed=True)} en un año)." if _ok(change) else "."),
+                f"One bitcoin was worth US${f.num(value, 0)} at the close of {f.day(when)}"
+                + (f" ({f.pct(change, 1, signed=True)} over a year)." if _ok(change) else "."))
+    return Panel("Bitcoin", reading, [
+        prices_switch(f, "chart-bitcoin", t("Bitcoin, US$, cierre diario", "Bitcoin, US$, daily close"),
+                      t("Bitcoin, variación en 12 meses, %", "Bitcoin, 12-month change, %"), "Bitcoin", bitcoin, when,
+                      decimals=0, start="2015-07-01", download=False)],
+        t("Coinbase, cierre a medianoche UTC. Es un dato de mercado con licencia: se muestra pero no se ofrece para "
+          "descarga.", "Coinbase, close at midnight UTC. Licensed market data: shown but not offered for download."))
 
 
 def world_rows(f: F, s: dict) -> list[Row]:
@@ -192,8 +192,9 @@ def world_rows(f: F, s: dict) -> list[Row]:
 def world_markets_section(d: Data, f: F) -> Section | None:
     t = f.t
     s = world_series(d)
+    # Two by two on wide screens: risk and US rates on the first row, gold and bitcoin side by side on the second.
     panels = [p for p in (risk_panel(f, s["vix"], s["sp500"]), us_rates_panel(f, s["us_10y"], s["usd_broad"]),
-                          gold_bitcoin_panel(f, s["gold"], s["bitcoin"])) if p is not None]
+                          gold_panel(f, s["gold"]), bitcoin_panel(f, s["bitcoin"])) if p is not None]
     rows = world_rows(f, s)
     if not panels and not rows:
         return None

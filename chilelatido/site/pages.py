@@ -208,7 +208,11 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "full_calendar": f.t("Calendario completo", "Full calendar"),
         "subscribe": f.t("Suscribirse a las publicaciones que actualizan el sitio (.ics, para Google, Apple u Outlook)",
                          "Subscribe to the releases that update the site (.ics, for Google, Apple or Outlook)"),
-        "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
+        "four_questions": f.t("Cómo va la economía", "How the economy is doing"),
+        "ledger_key": f.t("a/a: frente al mismo período del año anterior. t/t: frente al trimestre anterior. m/m: frente "
+                          "al mes anterior. desest.: desestacionalizado. pp: puntos porcentuales.",
+                          "y/y: against the same period a year earlier. q/q: against the previous quarter. m/m: against "
+                          "the previous month. s.a.: seasonally adjusted. pp: percentage points."),
         "expected": f.t("Esperado", "Expected"),
         "latest": f.t("Últimos datos", "Latest readings"),
         "data_table": f.t("Tabla de datos", "Data table"),
@@ -628,6 +632,24 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "the euro area) are the IMF's. The IMF's figures may differ from each country's official ones, such as the "
               "Banco Central's or INE's elsewhere on the site. The IMF allows its statistical data to be published with "
               "the IMF cited as the source."),
+            t("Qué movió el peso (Internacional, Monedas) es una estimación del sitio. Las variaciones semanales del "
+              "valor del peso en dólares (el dólar observado) se explican con las del índice amplio del dólar de la "
+              "Reserva Federal y las del precio del cobre, por mínimos cuadrados en los tres años previos a cada fecha. "
+              "La parte de cada factor es su coeficiente por su variación en las últimas 52 semanas, el resto queda como "
+              "otros factores, y las partes se reescalan para sumar la variación porcentual del peso. El Banco Central "
+              "fecha el dólar observado y el cobre al día hábil siguiente al del mercado, así que el sitio los lleva al "
+              "día del mercado antes de compararlos. El diferencial de tasas a dos años con Estados Unidos se probó y "
+              "quedó fuera: en casi nueve de cada diez ventanas de tres años su efecto semanal estimado tiene el signo "
+              "contrario al esperado, porque las tasas se mueven con el peso más que antes que él.",
+              "What moved the peso (International, Currencies) is the site's estimate. Weekly changes in the peso's "
+              "value in dollars (the observed rate) are explained by those of the Federal Reserve's broad dollar index "
+              "and of the copper price, by least squares over the three years before each date. Each factor's part is "
+              "its coefficient times its change over the last 52 weeks, the rest is other factors, and the parts are "
+              "rescaled to add up to the peso's percentage change. The Banco Central dates the observed rate and copper "
+              "on the business day after the market's, so the site moves them back to the market's day before comparing "
+              "them. The two-year rate gap with the United States was tested and left out: in almost nine of every ten "
+              "three-year windows its estimated weekly effect has the unexpected sign, because rates move with the "
+              "peso rather than ahead of it."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "Latido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are Latido's, "

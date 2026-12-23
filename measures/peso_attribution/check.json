@@ -1,0 +1,14 @@
+{
+  "title_es": "Qué movió el peso",
+  "title_en": "What moved the peso",
+  "page": "internacional",
+  "tolerance": 1e-06,
+  "measures": [
+    "peso_52w_change",
+    "peso_part_dollar",
+    "peso_part_copper",
+    "peso_part_other",
+    "peso_beta_dollar",
+    "peso_beta_copper"
+  ]
+}

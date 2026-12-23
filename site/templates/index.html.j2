@@ -31,13 +31,14 @@
     {% for t in h.tiles %}
       <li class="tile">
         <p class="tile-label">{{ t.label }}</p>
-        <p class="tile-value">{{ t.value }}</p>
+        <p class="tile-value">{{ t.value }}{% if t.basis %}<abbr class="tile-basis" title="{{ t.basis_title }}">{{ t.basis }}</abbr>{% endif %}</p>
         {{ t.spark }}
         <p class="tile-period">{{ t.period }}<span class="tile-source">{{ t.note }}</span></p>
         {% if t.detail %}<p class="tile-detail">{% for part in t.detail.split(" · ") %}<span>{{ part }}</span>{% endfor %}</p>{% endif %}
       </li>
     {% endfor %}
     </ul>
+    <p class="ledger-key">{{ v.s.ledger_key }}</p>
   </section>
 </div>
 

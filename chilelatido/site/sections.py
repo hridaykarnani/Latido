@@ -1422,7 +1422,7 @@ def international_page(d: Data, f: F) -> Page:
               "Reserva Federal. La diferencia entre ambas es uno de los factores que pesan en el tipo de cambio.",
               "Policy rates in force each day: the Banco Central de Chile's TPM and the upper end of the Federal Reserve's "
               "range. The gap between them is one of the factors that bear on the exchange rate."),
-        )]))
+        )], side=True))  # with the region's rates (below), the charts on one half and the real-rate table on the other
 
     peers = peer_rates_panel(d, f, names)
     if peers is not None:
