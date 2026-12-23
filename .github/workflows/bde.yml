@@ -126,6 +126,12 @@ jobs:
           { echo '### Pull'; echo '```'; cat pull.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      # A series that stops updating usually means the source discontinued it or changed its code.
+      - name: Check for stale series
+        if: always() && env.TASK == 'pull'
+        continue-on-error: true
+        run: python scripts/check_staleness.py
+
       # Once a day is enough for the calendar: the morning run and runs started by hand.
       - name: Update the release calendar
         if: always() && env.TASK == 'pull' && github.event.schedule != '17 0 * * *'
