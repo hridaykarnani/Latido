@@ -475,7 +475,7 @@ def invoices_panel(d: Data, f: F):
     lines = [(t("Compraventas (nominal)", "Purchases and sales (nominal)"), yoy, 1)]
     cpi_es = cpi_en = ""
     if cpi is not None and when in cpi.index:
-        lines.append((t("Inflación (IPC)", "Inflation (CPI)"), cpi, 2))
+        lines.append((t("Inflación (IPC)", "Inflation (CPI)"), cpi[cpi.index <= when], 2))
         cpi_es = f", con una inflación de {f.pct(float(cpi[when]), 1)} en el mismo período"
         cpi_en = f", with inflation at {f.pct(float(cpi[when]), 1)} over the same period"
     items = []
