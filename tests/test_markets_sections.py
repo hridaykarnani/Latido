@@ -1,0 +1,81 @@
+"""Offline tests for sections built from BDE series on Mercados, Inflación, Empleo and Internacional.
+Every series here is synthetic."""
+
+import pandas as pd
+
+from chilelatido.site.data import Data
+from chilelatido.site.fmt import EN, ES, F
+from chilelatido.tidy import write_series
+
+
+def quarterly(values, start="2024-01-01"):
+    return pd.Series(values, index=pd.date_range(start, periods=len(values), freq="QS"), dtype=float)
+
+
+def monthly(values, start="2024-01-01"):
+    return pd.Series(values, index=pd.date_range(start, periods=len(values), freq="MS"), dtype=float)
+
+
+def test_lending_survey_reads_positive_as_easier(tmp_path):
+    from chilelatido.site.fiscal import lending_survey_panel
+
+    root = tmp_path / "series"
+    for group, value in (("consumer", -9.0), ("mortgage", 30.0), ("sme", 0.0), ("large", 7.7)):
+        write_series(f"bls_standards_{group}", quarterly([0.0, 0.0, value]), root)
+        write_series(f"bls_demand_{group}", quarterly([0.0, 0.0, 9.0 if group == "consumer" else -10.0]), root)
+    panel = lending_survey_panel(Data(root), F(EN))
+    assert "consumer loans tighter (−9)" in panel.reading and "mortgages easier (+30)" in panel.reading
+    assert "small and medium firms unchanged (0)" in panel.reading
+    assert "stronger demand for consumer loans (+9)" in panel.reading and "weaker demand for mortgages (−10)" in panel.reading
+
+
+def test_stress_section_puts_the_latest_day_in_its_history(tmp_path):
+    from chilelatido.site.sections import stress_section
+
+    root = tmp_path / "series"
+    days = pd.date_range("2020-01-01", periods=800, freq="D")
+    fx = pd.Series([0.1] * 799 + [0.3], index=days)
+    sovereign = pd.Series([0.1] * 799 + [0.2], index=days)
+    write_series("stress_fx", fx, root)
+    write_series("stress_sovereign", sovereign, root)
+    write_series("stress_local", fx + sovereign, root)
+    section = stress_section(Data(root), F(ES))
+    reading = section.panels[0].reading
+    assert "marcó 0,50" in reading and "(0,30 del tipo de cambio y 0,20 de la tasa soberana)" in reading
+    assert "más alto que en el 100% de los días" in reading
+
+
+def test_tradables_and_wages_by_sector(tmp_path):
+    from chilelatido.site.sections import WAGE_SECTORS, components_section, wages_by_sector
+
+    root = tmp_path / "series"
+    write_series("cpi_tradables", monthly([100 * 1.05 ** (i / 12) for i in range(26)]), root)
+    write_series("cpi_nontradables", monthly([100 * 1.03 ** (i / 12) for i in range(26)]), root)
+    for i, key in enumerate(WAGE_SECTORS):
+        write_series(f"wages_{key}", monthly([100 * (1 + (5 + i / 10) / 100) ** (j / 12) for j in range(26)]), root)
+    d = Data(root)
+    section = components_section(d, F(EN))
+    tradables = next(p for p in section.panels if p.title == "Tradables and non-tradables")
+    assert "Tradable prices rose 5.0%" in tradables.reading and "non-tradable prices 3.0%" in tradables.reading
+    table = wages_by_sector(d, F(EN))
+    assert len(table.rows) == len(WAGE_SECTORS) and table.rows[0].label == "Finance and insurance"
+
+
+def test_peer_policy_rates_leave_china_out(tmp_path):
+    from chilelatido.site.sections import international_page
+
+    root = tmp_path / "series"
+    days = pd.date_range("2026-01-01", periods=30, freq="D")
+    write_series("tpm", pd.Series(4.75, index=days), root)
+    write_series("us_policy_rate", pd.Series(4.25, index=days), root)
+    write_series("cpi_yoy", monthly([4.0, 4.8], "2026-10-01"), root)
+    for code, rate, cpi in (("per", 4.5, 2.0), ("col", 9.0, 5.0), ("mex", 7.0, 4.0), ("bra", 14.0, 5.0), ("eur", 2.0, 2.0),
+                            ("chn", 4.35, 0.5), ("usa", 0, 3.0)):
+        if code != "usa":
+            write_series(f"intl_policy_{code}", pd.Series(rate, index=days), root)
+        write_series(f"intl_cpi_{code}", monthly([cpi, cpi], "2026-10-01"), root)
+    page = international_page(Data(root), F(ES))
+    rates = next(s for s in page.sections if s.id == "tasas")
+    table = rates.bars[0]
+    labels = [r.label for r in table.rows]
+    assert "China" not in labels and labels[0] == "Brasil" and len(labels) == 7
