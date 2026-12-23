@@ -216,6 +216,9 @@ rer,Real exchange rate index (TCR),markets,BDE,F073.TCR.IND.199101.M,,catalog: �
 stress_local,Local financial stress index (BCCh),markets,BDE,F029.ISL.IND.TOT.D,,catalog: Índice de Stress Local; daily; Banco Central de Chile's local stress index
 stress_fx,Local financial stress index: exchange rate component,markets,BDE,F029.ISLTC.IND.DES.D,,catalog: Índice de Stress Local: Tipo de cambio
 stress_sovereign,Local financial stress index: sovereign rate component,markets,BDE,F029.ISLTS.IND.DES.D,,catalog: Índice de Stress Local: Tasa soberana
+idie,"Daily economic uncertainty index (IDIE, Banco Central)",markets,BDE,F029.IDIE.IND.TOT.D,,catalog: Índice diario de incertidumbre económica | IDIE; uncertainty indicators in the BDE
+epu_chile,"Economic policy uncertainty index, Chile",markets,BDE,F019.EPU.IND.91.M,,catalog: Índice de Incertidumbre de Política Económica - Chile; uncertainty indicators in the BDE
+epu_global,"Economic policy uncertainty index, global",markets,BDE,F019.EPU.IND.90.M,,catalog: Índice de Incertidumbre de Política Económica - Global; uncertainty indicators in the BDE
 ipec,IPEC consumer perceptions,sentiment,BDE,F089.IPE.IND.75M2.M,percepcion de la economia,"catalog: Índice de percepción de la economía (Ipec), Adimark"
 imce,"IMCE business confidence, total",sentiment,BDE,G089.IME.IND.A0.M,,"catalog: IMCE:  Total  ; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
 imce_nonmining,"IMCE business confidence, excluding mining",sentiment,BDE,G089.IME.IND.A04.M,,"catalog: IMCE:  Sin Minería; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
