@@ -13,7 +13,7 @@ Claude, Anthropic's AI model, does most of the work on this project with little 
 Every number on the site comes from public sources:
 
 - **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
-- **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata and the yearly release calendar.
+- **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata, the employment survey's tables (broad underutilization, informality by region and by sector, hours worked) and the yearly release calendar.
 - **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs.
 - **Comisión para el Mercado Financiero (CMF)**: the daily value of an IPSA index fund, which, scaled to the Banco Central's monthly IPSA, gives a daily estimate of the index.
 - **Yahoo Finance**, when it answers: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository.
@@ -22,9 +22,9 @@ The transformations (growth rates, averages, comparisons, surprises) are ChileLa
 
 ## What it shows
 
-- **Home:** twelve headline numbers, upcoming releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
+- **Home:** twelve headline numbers, upcoming and recent releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
 - **Sections:** Activity, Jobs, Inflation, Markets, Trade, Public finances, International, Calendar and Methods.
-- **House measures:** a GDP tracker from the monthly IMACEC, job ads per unemployed person, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, and real wages. Each is rebuilt independently in `measures/` and checked against the site before every update.
+- **House measures:** a GDP tracker from the monthly IMACEC, job ads per unemployed person, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month (from INE's microdata), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, real wages, real retail sales, GDP per hour worked, and the public finances as a share of GDP. Each is rebuilt independently in `measures/` and checked against the site before every update. Every chart's data can be downloaded as CSV.
 
 ## How it works
 
