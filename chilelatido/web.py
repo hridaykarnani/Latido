@@ -133,10 +133,26 @@ def summarize_zip(data: bytes) -> list[str]:
     return out
 
 
-def summarize(fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None) -> str:
+def grep_raw(text: str, patterns: list[str], context: int = 220, limit: int = 8) -> list[str]:
+    """Matches of each regex in the raw document (scripts included), with context."""
+    out = []
+    for pattern in patterns:
+        hits = list(re.finditer(pattern, text, re.I))
+        out.append(f"grep {pattern!r}: {len(hits)} match(es)")
+        for hit in hits[:limit]:
+            start, end = max(0, hit.start() - context), min(len(text), hit.end() + context)
+            out.append("  ~ " + re.sub(r"\s+", " ", text[start:end]))
+    return out
+
+
+def summarize(
+    fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None, grep: list[str] | None = None
+) -> str:
     kind = fetched.content_type.lower()
     out = [f"== {fetched.url}", f"status {fetched.status}, {fetched.content_type or 'no content type'}, {len(fetched.content):,} bytes"]
     data = fetched.content
+    if grep and data[:2] != b"PK":
+        out += grep_raw(_decode(data), grep)
     if data[:2] == b"PK":
         out += summarize_zip(data)
     elif "html" in kind or data.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):

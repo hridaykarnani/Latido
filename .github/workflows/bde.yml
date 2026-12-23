@@ -32,7 +32,7 @@ on:
         type: string
         default: ""
       find:
-        description: "inspect only: texts to locate in the HTML, separated by |"
+        description: "inspect only: texts to locate in the HTML, separated by |; then regexes to show in the raw document after ### , separated by ||"
         type: string
         default: ""
   schedule:
@@ -125,8 +125,12 @@ jobs:
         if: env.TASK == 'inspect'
         env:
           INSPECT_URLS: ${{ inputs.urls }}
-          INSPECT_FIND: ${{ inputs.find }}
+          INSPECT_FIND_ALL: ${{ inputs.find }}
         run: |
+          INSPECT_FIND="${INSPECT_FIND_ALL%%###*}"
+          INSPECT_GREP=""
+          case "$INSPECT_FIND_ALL" in *"###"*) INSPECT_GREP="${INSPECT_FIND_ALL#*###}";; esac
+          export INSPECT_FIND INSPECT_GREP
           set +e
           python scripts/inspect_source.py --max-chars 40000 > inspect.txt 2>&1
           status=$?

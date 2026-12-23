@@ -60,3 +60,10 @@ def test_zip_summary_lists_members_and_first_lines():
         archive.writestr("base.csv", "a;b\n1;2\n")
     text = summarize(Fetched("https://www.ine.gob.cl/z.zip", 200, "application/zip", buffer.getvalue()))
     assert "member base.csv" in text and "| a;b" in text
+
+
+def test_grep_shows_script_context():
+    html = '<html><body><div data-folder="abc"></div><script>load("/api/docs?folder=" + id)</script></body></html>'
+    text = summarize(Fetched("https://www.ine.gob.cl/x", 200, "text/html", html.encode()), grep=[r"/api/\w+"])
+    assert "grep '/api/\\\\w+': 1 match(es)" in text
+    assert 'load("/api/docs?folder="' in text

@@ -26,11 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("urls", nargs="*")
     parser.add_argument("--find", action="append", default=[])
+    parser.add_argument("--grep", action="append", default=[], help="regex to show in the raw document")
     parser.add_argument("--max-chars", type=int, default=6000)
     parser.add_argument("--vintages", default=str(ROOT / "data" / "vintages"))
     args = parser.parse_args(argv)
     urls = args.urls or os.environ.get("INSPECT_URLS", "").split()
     find = args.find or [f for f in os.environ.get("INSPECT_FIND", "").split("|") if f.strip()]
+    grep = args.grep or [g for g in os.environ.get("INSPECT_GREP", "").split("||") if g.strip()]
     if not urls:
         print("No URLs given.")
         return 1
@@ -40,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     for url in urls:
         try:
             check_url(url)
-            print(summarize(fetch(url, store, session), args.max_chars, find))
+            print(summarize(fetch(url, store, session), args.max_chars, find, grep))
         except (ValueError, requests.RequestException) as exc:
             failures += 1
             print(f"== {url}\nfailed: {type(exc).__name__}: {str(exc)[:300]}")
