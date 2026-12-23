@@ -97,3 +97,89 @@ def test_a_titled_link_does_not_borrow_its_neighbors_title():
 
 def test_workbook_links_finds_nothing_on_an_unrelated_page():
     assert workbook_links("<html><body><a href='x.xlsx'>Ejecución presupuestaria</a></body></html>") == []
+
+
+# ---------------------------------------------------------------- the quarterly public finance report (IFP)
+
+from chilelatido.dipres import (debt_projections, ifp_workbooks, latest_projections, read_ifp)  # noqa: E402
+
+
+def annex_sheet(ws, year: int, actual: float, cyclical: float, projection: bool = True, error: float = 0.0):
+    """Laid out like the IFP's annex table A.I.4 (made-up numbers); ``error`` makes the structural balance differ from
+    the actual balance minus the cyclical adjustment."""
+    ws.append([f"Cuadro A.I.{year - 2022}"])
+    ws.append([f"Balance cíclicamente ajustado del Gobierno Central total {year}" + (" (p)" if projection else "")])
+    ws.append([f"(millones de pesos {year} y % del PIB)"])
+    ws.append([])
+    ws.append([None, f"MM${year}", "% del PIB"])
+    ws.append(["(1) Balance efectivo", actual * 3.6e6, actual])
+    ws.append(["(2) Ajuste cíclico", cyclical * 3.6e6, cyclical])
+    ws.append(["(2.1) Ingresos tributarios no mineros", -1.0e6, -0.3])
+    ws.append(["(3)= (1-2) Balance cíclicamente ajustado", (actual - cyclical) * 3.6e6, actual - cyclical + error])
+    ws.append(["(7) = (3-4+5) Balance primario cíclicamente ajustado", -4.0e6, -1.1])
+    ws.append(["(p) Proyección."])
+
+
+def synthetic_ifp(break_2026: bool = False) -> bytes:
+    """A made-up "Cuadros Consolidados" workbook of an IFP 3T26: two annex balance tables and the debt table."""
+    wb = Workbook()
+    index = wb.active
+    index.title = "Índice"
+    index.append(["Índice"])
+    index.append(["Cuadro I.4.2", "Balance del Gobierno Central total 2026 (p)"])
+    annex_sheet(wb.create_sheet("C A.I.4"), 2026, -1.8, 0.5, error=1.0 if break_2026 else 0.0)
+    annex_sheet(wb.create_sheet("C A.I.8"), 2027, -1.75, 0.05)
+    debt = wb.create_sheet("C III.9.1")
+    for row in (["Cuadro III.9.1"], ["Stock de deuda bruta 2026-2030 (p)"],
+                ["Descomposición diferencias IFP 3T26 – 2T26"], ["(% del PIB)"], [],
+                [None, 2026, 2027, 2028, 2029, 2030], ["IFP 2T26", 42.6, 43.5, 44.5, 45.2, 45.4],
+                ["Valorización(1)", 0.1, -0.1, 0.0, 0.0, 0.0], ["IFP 3T26", 42.7, 42.5, 43.5, 44.0, 43.9],
+                ["(p) Proyección."]):
+        debt.append(row)
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def test_read_ifp_takes_the_annex_balances_and_the_debt_path():
+    rows = read_ifp(synthetic_ifp(), "https://www.dipres.gob.cl/598/articles-433299_Version_Excel.xlsx")
+    assert set(rows["report"]) == {"IFP 3T26"}
+    get = lambda year, measure: rows[(rows.year == year) & (rows.measure == measure)]["value"].iloc[0]  # noqa: E731
+    assert get(2026, "structural") == pytest.approx(-2.3) and get(2026, "actual") == pytest.approx(-1.8)
+    assert get(2027, "structural") == pytest.approx(-1.8)
+    assert get(2030, "gross_debt") == pytest.approx(43.9)  # the report's own row, not the one before
+    assert set(rows[rows.measure == "structural"]["kind"]) == {"projection"}
+
+
+def test_read_ifp_refuses_balances_that_do_not_add_up():
+    with pytest.raises(ValueError, match="do not add up"):
+        read_ifp(synthetic_ifp(break_2026=True))
+
+
+def test_ifp_workbooks_are_the_cuadros_consolidados_newest_first():
+    html = """<div>
+      <a href="articles-433299_Informe_PDF.pdf?ts=1">Informe de Finanzas Públicas Tercer Trimestre</a>
+      <a href="articles-433299_Version_Excel.xlsx?ts=2">Cuadros Consolidados Informe de Finanzas Públicas Tercer Tri</a>
+      <a href="articles-433299_version_excel_graficos.xlsx?ts=3">Compilado de gráficos Informe Tercer Trimestre</a>
+      <a href="articles-404483_Version_Excel_cuadros.xlsx?ts=4">Cuadros Consolidados Informe Cuarto Trimestre</a>
+    </div>"""
+    assert ifp_workbooks(html) == [
+        (433299, "https://www.dipres.gob.cl/598/articles-433299_Version_Excel.xlsx?ts=2"),
+        (404483, "https://www.dipres.gob.cl/598/articles-404483_Version_Excel_cuadros.xlsx?ts=4")]
+
+
+def test_latest_projections_compare_reports_by_year_then_quarter():
+    import pandas as pd
+
+    table = pd.DataFrame({"report": ["IFP 4T25", "IFP 1T26", "IFP 3T25"], "year": [2026] * 3,
+                          "measure": ["structural"] * 3, "value": [-2.7, -2.6, -2.2], "kind": ["projection"] * 3,
+                          "url": ["a", "b", "c"]})
+    report, rows = latest_projections(table)
+    assert report == "IFP 1T26" and list(rows["value"]) == [-2.6]
+    assert latest_projections(table.iloc[0:0]) == (None, None)
+
+
+def test_debt_projections_ignore_other_tables():
+    import pandas as pd
+
+    assert debt_projections(pd.DataFrame([["Cuadro I.1.1"], ["Supuestos macroeconómicos 2026 (p)"]])) is None

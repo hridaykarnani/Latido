@@ -8,7 +8,8 @@ from pathlib import Path
 import pandas as pd
 
 from chilelatido.web import Fetched
-from test_dipres import synthetic_workbook
+from chilelatido.dipres import IFP_PAGE
+from test_dipres import synthetic_ifp, synthetic_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE_HTML = b"""<html><body>
@@ -33,6 +34,7 @@ def load_script(tmp_path, monkeypatch, answers: dict):
     monkeypatch.setattr(module, "fetch", fake_fetch)
     monkeypatch.setattr(module, "OUT", tmp_path / "structural.csv")
     monkeypatch.setattr(module, "STATE", tmp_path / "source.json")
+    monkeypatch.setattr(module, "PROJECTIONS", tmp_path / "projections.csv")
     monkeypatch.setattr(module, "FALLBACK", {2023: "https://www.dipres.gob.cl/598/articles-0_doc_xls.xlsx"})
     return module, calls
 
@@ -41,7 +43,7 @@ def test_takes_the_newest_linked_workbook(tmp_path, monkeypatch):
     module, calls = load_script(tmp_path, monkeypatch, {module_page(): PAGE_HTML, NEW: synthetic_workbook(),
                                                         OLD: synthetic_workbook()})
     assert module.main([]) == 0
-    assert calls == [module_page(), NEW]
+    assert calls == [IFP_PAGE, module_page(), NEW]
     frame = pd.read_csv(tmp_path / "structural.csv").set_index("year")
     assert frame.index[0] == 2001 and frame.index[-1] == 2025
     state = json.loads((tmp_path / "source.json").read_text())
@@ -52,7 +54,7 @@ def test_falls_back_when_a_workbook_is_unusable(tmp_path, monkeypatch):
     module, calls = load_script(tmp_path, monkeypatch, {module_page(): PAGE_HTML, NEW: b"not a workbook",
                                                         OLD: synthetic_workbook()})
     assert module.main([]) == 0
-    assert calls == [module_page(), NEW, OLD]
+    assert calls == [IFP_PAGE, module_page(), NEW, OLD]
     assert json.loads((tmp_path / "source.json").read_text())["url"] == OLD
 
 
@@ -75,3 +77,21 @@ def module_page() -> str:
     from chilelatido.dipres import PAGE
 
     return PAGE
+
+
+IFP_HTML = b"""<html><body>
+<a href="articles-433299_Version_Excel.xlsx?ts=2">Cuadros Consolidados Informe de Finanzas Publicas Tercer Trimestre</a>
+</body></html>"""
+IFP_XLSX = "https://www.dipres.gob.cl/598/articles-433299_Version_Excel.xlsx?ts=2"
+
+
+def test_reads_each_new_report_once(tmp_path, monkeypatch):
+    answers = {IFP_PAGE: IFP_HTML, IFP_XLSX: synthetic_ifp(), module_page(): PAGE_HTML, NEW: synthetic_workbook()}
+    module, calls = load_script(tmp_path, monkeypatch, answers)
+    assert module.main([]) == 0
+    assert calls[:2] == [IFP_PAGE, IFP_XLSX]
+    table = pd.read_csv(tmp_path / "projections.csv")
+    assert set(table["report"]) == {"IFP 3T26"} and len(table[table.measure == "structural"]) == 2
+    calls.clear()
+    assert module.main([]) == 0
+    assert IFP_XLSX not in calls  # already read

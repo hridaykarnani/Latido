@@ -430,6 +430,12 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
                        f"se publica a mediados del año siguiente; leído el {read_on(dipres.get('retrieved_at', ''))}).",
                        f"Budget office (Dipres), structural balance: through {dipres['last_year']} (a closing figure "
                        f"published around the middle of the next year; read on {read_on(dipres.get('retrieved_at', ''))})."))
+    from chilelatido.site.fiscal_parts import projections, report_title
+
+    report, _ = projections(d)
+    if report:
+        items.append(t(f"Dirección de Presupuestos, proyecciones fiscales: {report_title(f, report)}.",
+                       f"Budget office (Dipres), fiscal projections: {report_title(f, report)}."))
     if d.ipsa_source() == "bolsa":
         closes = d.ipsa_daily()
         items.append(t(f"Bolsa de Santiago, cierre oficial del IPSA: del {f.day(closes.index[0].date())} al "
@@ -852,14 +858,20 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "en su tendencia y el cobre y el litio a sus precios de referencia. Cada año es la cifra de cierre que la Dipres "
               "publicó con la metodología y las cuentas nacionales de su momento, no una reestimación de toda la historia. Las "
               "metas son las de los decretos de política fiscal vigentes en cada año, con su fuente en "
-              "registry/fiscal_targets.csv; el ancla de deuda bruta de 45% del PIB, la del Decreto N°486 de 2026. Los fondos "
+              "registry/fiscal_targets.csv; el ancla de deuda bruta de 45% del PIB, la del Decreto N°486 de 2026. Para los años "
+              "sin cifra de cierre, el sitio muestra las proyecciones del último Informe de Finanzas Públicas trimestral: "
+              "el balance efectivo y el estructural de las tablas de su anexo I (el año en curso y, en el informe del tercer "
+              "trimestre, el del presupuesto) y la deuda bruta de mediano plazo. Los fondos "
               "soberanos y los demás activos del Tesoro son valores de mercado a fin de mes en dólares, del reporte de activos "
               "consolidados del Tesoro Público.",
               "Fiscal rule: the structural (cyclically adjusted) balance estimates the balance the treasury would have with GDP "
               "at its trend and copper and lithium at their reference prices. Each year is the closing figure Dipres published "
               "with the methodology and national accounts of its time, not a re-estimate of the whole history. The targets are "
               "those of the fiscal policy decrees in force each year, with their source in registry/fiscal_targets.csv; the "
-              "45% of GDP anchor for gross debt is Decree No. 486 of 2026's. The sovereign funds and the Treasury's other "
+              "45% of GDP anchor for gross debt is Decree No. 486 of 2026's. For the years without a closing figure, the site "
+              "shows the projections of the latest quarterly public finance report: the actual and structural balances from "
+              "its annex I tables (the current year and, in the third-quarter report, the budget year) and medium-term gross "
+              "debt. The sovereign funds and the Treasury's other "
               "assets are month-end market values in dollars, from the report on the Treasury's consolidated assets."),
             t("Crédito: saldos de colocaciones de los bancos por tipo de deudor, deflactados por el IPC, y tasas promedio de los "
               "créditos nuevos del mes (la de vivienda es real, en UF).",

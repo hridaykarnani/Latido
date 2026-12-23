@@ -17,7 +17,7 @@ import pandas as pd
 
 from chilelatido.site.charts import chart
 from chilelatido.site.data import ROOT, Data
-from chilelatido.site.fmt import F, _ok, last
+from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import Panel, Row
 from chilelatido.site.trade import money as usd_millions
 from chilelatido.site.trade import monthly, rolling12
@@ -172,6 +172,36 @@ def structural(d: Data) -> pd.DataFrame | None:
     return frame if not frame.empty else None
 
 
+QUARTERS = {"es": ["primer", "segundo", "tercer", "cuarto"], "en": ["first", "second", "third", "fourth"]}
+
+
+def projections(d: Data) -> tuple[str | None, pd.DataFrame | None]:
+    """The newest public finance report's projections (data/dipres/projections.csv): its name ("IFP 3T26") and rows
+    (year, measure, value, kind)."""
+    from chilelatido.dipres import latest_projections
+
+    path = d.root.parent / "dipres" / "projections.csv"
+    if not path.exists():
+        return None, None
+    return latest_projections(pd.read_csv(path))
+
+
+def report_title(f: F, report: str) -> str:
+    """'IFP 3T26' -> 'el Informe de Finanzas Públicas del tercer trimestre de 2026' / 'the public finance report for the
+    third quarter of 2026'."""
+    quarter, year = int(report[-4]), 2000 + int(report[-2:])
+    return f.t(f"el Informe de Finanzas Públicas del {QUARTERS['es'][quarter - 1]} trimestre de {year}",
+               f"the public finance report for the {QUARTERS['en'][quarter - 1]} quarter of {year}")
+
+
+def projected(rows: pd.DataFrame | None, measure: str, after: int | None = None) -> pd.Series:
+    """One measure of the projections by year (only years after ``after``)."""
+    if rows is None:
+        return pd.Series(dtype=float)
+    out = rows[rows["measure"] == measure].set_index("year")["value"].astype(float).sort_index()
+    return out[out.index > after] if after is not None else out
+
+
 def rule_panel(d: Data, f: F) -> Panel | None:
     t = f.t
     history, targets = structural(d), read_targets()
@@ -206,8 +236,20 @@ def rule_panel(d: Data, f: F) -> Panel | None:
                      f" The Finance Ministry's Decree No. {number.replace('.', ',')} of {year} sets targets from "
                      f"{f.pct(float(first['target']), 1, signed=True)} in {ahead.index[0]} to "
                      f"{f.pct(float(end['target']), 1, signed=True)} in {ahead.index[-1]}.")
+    report, rows = projections(d)
+    ahead_structural = projected(rows, "structural", after=last_year)
+    if len(ahead_structural):
+        parts = [(int(y), float(v)) for y, v in ahead_structural.items()]
+        es = " y ".join(f"{f.pct(v, 1, signed=True)} para {y}" for y, v in parts)
+        en = " and ".join(f"{f.pct(v, 1, signed=True)} for {y}" for y, v in parts)
+        title = report_title(f, report)
+        reading += t(f" En {title}, la Dirección de Presupuestos proyecta un balance estructural de {es}.",
+                     f" In {title}, the budget office projects a structural balance of {en}.")
     years = lambda s: pd.Series(s.to_numpy(dtype=float), index=pd.to_datetime([f"{y}-01-01" for y in s.index]))  # noqa: E731
     lines = [(t("Balance estructural", "Structural balance"), years(history["structural"]), 1, "bars")]
+    if len(ahead_structural):
+        lines.append((t(f"Proyección de la Dipres ({report})", f"Dipres's projection ({report})"), years(ahead_structural),
+                      3, "bars"))
     if "actual" in history:
         lines.append((t("Balance efectivo", "Actual balance"), years(history["actual"]), 2, "points"))
     lines.append((t("Meta", "Target"), years(targets["target"]), 4, "points"))
@@ -221,11 +263,13 @@ def rule_panel(d: Data, f: F) -> Panel | None:
           "cobre y el litio a sus precios de referencia; desde 2001 la política fiscal se fija una meta para él. Cifras de "
           "cierre del informe anual de la Dirección de Presupuestos sobre el balance cíclicamente ajustado. Metas: las de "
           "los decretos de política fiscal vigentes en cada año (N°1.387 de 2024 para 2024, N°542 de 2025 para 2025, "
-          "N°486 de 2026 desde 2026).",
+          "N°486 de 2026 desde 2026). Proyecciones: las del último Informe de Finanzas Públicas (IFP) trimestral para los "
+          "años sin cifra de cierre.",
           "The structural (cyclically adjusted) balance is the one the treasury would have with GDP at its trend and copper "
           "and lithium at their reference prices; since 2001 fiscal policy sets a target for it. Closing figures from the "
           "budget office's (Dipres) yearly report on the cyclically adjusted balance. Targets: those of the fiscal policy "
-          "decrees in force each year (No. 1,387 of 2024 for 2024, No. 542 of 2025 for 2025, No. 486 of 2026 from 2026)."),
+          "decrees in force each year (No. 1,387 of 2024 for 2024, No. 542 of 2025 for 2025, No. 486 of 2026 from 2026). "
+          "Projections: those of the latest quarterly public finance report (IFP) for the years without a closing figure."),
     )
 
 
@@ -251,6 +295,25 @@ def debt_anchor_panel(d: Data, f: F) -> Panel | None:
                      f"{f.period(n_when, 'QUARTERLY')}.",
                      f" Net debt, which subtracts the Treasury's financial assets, was {f.pct(n_value)} of GDP at "
                      f"{f.period(n_when, 'QUARTERLY')}.")
+    report, rows = projections(d)
+    path = projected(rows, "gross_debt")
+    if len(path) >= 2:
+        first, last_year = int(path.index[0]), int(path.index[-1])
+        peak_year = int(path.round(1).idxmax())
+        title = report_title(f, report)
+        side_es, side_en = ("bajo", "below") if path.max() < DEBT_ANCHOR else ("sobre", "above")
+        anchor = f.pct(DEBT_ANCHOR, 0)
+        if peak_year == first:
+            reading += t(f" En {title}, la Dirección de Presupuestos proyecta una deuda bruta de {f.pct(path.iloc[0])} del "
+                         f"PIB al cierre de {first}, su nivel más alto hasta {last_year}, {side_es} el ancla de {anchor}.",
+                         f" In {title}, the budget office projects gross debt at {f.pct(path.iloc[0])} of GDP at the end of "
+                         f"{first}, its highest level through {last_year}, {side_en} the {anchor} anchor.")
+        else:
+            reading += t(f" En {title}, la Dirección de Presupuestos proyecta una deuda bruta de {f.pct(path.iloc[0])} del "
+                         f"PIB al cierre de {first}, con un máximo de {f.pct(path.max())} en {peak_year}, {side_es} el ancla "
+                         f"de {anchor}.",
+                         f" In {title}, the budget office projects gross debt at {f.pct(path.iloc[0])} of GDP at the end of "
+                         f"{first}, peaking at {f.pct(path.max())} in {peak_year}, {side_en} the {anchor} anchor.")
     lines = [(t("Deuda bruta", "Gross debt"), gross, 1)]
     if net is not None:
         lines.append((t("Deuda neta", "Net debt"), net, 2))
@@ -356,6 +419,15 @@ def rule_rows(d: Data, f: F) -> list[Row]:
         rows.append(Row(t("Balance estructural, % del PIB", "Structural balance, % of GDP"), f.pct(value, 1, signed=True),
                         str(year), t(f"meta {f.pct(target, 1, signed=True)}", f"target {f.pct(target, 1, signed=True)}")
                         if _ok(target) else "", "Dipres", d.dipres_seen(f, year)))
+        report, projection_rows = projections(d)
+        ahead = projected(projection_rows, "structural", after=year)
+        if len(ahead):
+            p_year, p_value = int(ahead.index[0]), float(ahead.iloc[0])
+            p_target = float(targets.loc[p_year, "target"]) if p_year in targets.index else float("nan")
+            rows.append(Row(t("Balance estructural proyectado, % del PIB", "Projected structural balance, % of GDP"),
+                            f.pct(p_value, 1, signed=True), str(p_year),
+                            t(f"meta {f.pct(p_target, 1, signed=True)}", f"target {f.pct(p_target, 1, signed=True)}")
+                            if _ok(p_target) else "", f"Dipres, {report}", DASH))
     return rows
 
 

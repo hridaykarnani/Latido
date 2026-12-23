@@ -1,4 +1,5 @@
-"""Update data/dipres/structural.csv, Chile's structural and actual balances by year since 2001, from Dipres.
+"""Update data/dipres/structural.csv, Chile's structural and actual balances by year since 2001, and
+data/dipres/projections.csv, the projections of the quarterly public finance reports, from Dipres.
 
 Usage:  python scripts/pull_dipres.py [--url URL]
 Runs with the morning pull and task dipres. Reads Dipres's page on the cyclically adjusted balance, takes the newest
@@ -6,7 +7,11 @@ Runs with the morning pull and task dipres. Reads Dipres's page on the cyclicall
 page and the workbook under data/vintages/web/ before reading them, checks sheet BE (chilelatido/dipres.py) and
 writes the file only when it changes. It never replaces the file with one that ends in an earlier year.
 data/dipres/source.json records the workbook's address and digest, and when its latest year first appeared.
-Exit codes: 0 updated or unchanged, 1 no usable workbook (the file is left as it was).
+Then it reads the page of the quarterly public finance reports (IFP) and, for each of the newest reports not read yet
+(or whose workbook was replaced), the "Cuadros Consolidados" workbook: the projected structural and actual balances of
+the current year (and of the budget year in the third-quarter report) and gross debt by year
+(chilelatido.dipres.read_ifp). A failure there is reported and leaves both files as they were.
+Exit codes: 0 updated or unchanged, 1 no usable workbook for the structural balance (the file is left as it was).
 """
 
 from __future__ import annotations
@@ -24,12 +29,67 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.dipres import COLUMNS, FALLBACK, PAGE, read_workbook, workbook_links  # noqa: E402
+from chilelatido.dipres import (COLUMNS, FALLBACK, IFP_PAGE, PAGE, PROJECTION_COLUMNS, ifp_workbooks,  # noqa: E402
+                                latest_projections, read_ifp, read_workbook, workbook_links)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
 
 OUT = ROOT / "data" / "dipres" / "structural.csv"
 STATE = ROOT / "data" / "dipres" / "source.json"
+PROJECTIONS = ROOT / "data" / "dipres" / "projections.csv"
+REPORTS = 4  # the newest reports kept: a year of projections
+
+
+def update_projections(store: VintageStore, session: requests.Session) -> None:
+    """The newest public finance reports' projections (data/dipres/projections.csv), each workbook read once."""
+    try:
+        page = fetch(IFP_PAGE, store, session)
+    except requests.RequestException as exc:
+        print(f"IFP page: {type(exc).__name__}; projections left as they were.")
+        return
+    if page.status != 200:
+        print(f"IFP page: HTTP {page.status}; projections left as they were.")
+        return
+    links = ifp_workbooks(_decode(page.content))[:REPORTS]
+    if not links:
+        print("IFP page: no \"Cuadros Consolidados\" workbook linked; projections left as they were.")
+        return
+    table = pd.read_csv(PROJECTIONS) if PROJECTIONS.exists() else pd.DataFrame(columns=PROJECTION_COLUMNS)
+    done = set(table["url"]) if len(table) else set()
+    changed = False
+    for article, url in reversed(links):  # oldest first, so a newer report's rows come last
+        if url in done:
+            continue
+        try:
+            got = fetch(url, store, session, timeout=120)
+        except requests.RequestException as exc:
+            print(f"{url}: {type(exc).__name__}")
+            continue
+        if got.status != 200:
+            print(f"{url}: HTTP {got.status}")
+            continue
+        try:
+            rows = read_ifp(got.content, url)
+        except ValueError as exc:
+            print(f"::warning title=IFP projections::{url}: {exc}")
+            continue
+        report = rows["report"].iloc[0]
+        table = pd.concat([table[table["report"] != report], rows], ignore_index=True)
+        changed = True
+        print(f"{report} ({url.rsplit('/', 1)[-1]}): " + ", ".join(
+            f"{r.year} {r.measure} {r.value:+.2f}" for r in rows.itertuples()))
+    keep = {r for r in table["report"].unique()} if len(table) else set()
+    if len(keep) > REPORTS:
+        order = sorted(keep, key=lambda r: (int(r[-2:]), int(r[4])))
+        table = table[table["report"].isin(order[-REPORTS:])]
+        changed = True
+    if changed:
+        PROJECTIONS.parent.mkdir(parents=True, exist_ok=True)
+        table[PROJECTION_COLUMNS].round({"value": 6}).to_csv(PROJECTIONS, index=False, lineterminator="\n")
+    report, latest = latest_projections(table)
+    if report is not None:
+        print(f"Latest projections, {report}: " + ", ".join(
+            f"{r.year} {r.measure} {r.value:+.2f}" for r in latest.itertuples()))
 
 
 def candidates(store: VintageStore, session: requests.Session) -> list[tuple[int | None, str]]:
@@ -58,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     store = VintageStore(ROOT / "data" / "vintages")
     session = requests.Session()
+    if not args.url:
+        update_projections(store, session)
     tries = [(None, args.url)] if args.url else candidates(store, session)
     before = pd.read_csv(OUT).set_index("year") if OUT.exists() else None
     for title_year, url in tries:

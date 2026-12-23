@@ -131,3 +131,140 @@ def check(frame: pd.DataFrame) -> None:
         bad = gap[gap > TOLERANCE]
         if len(bad):
             raise ValueError(f"the {name} balance is not revenue minus spending in {list(bad.index)}")
+
+
+# ---------------------------------------------------------------- projections in the quarterly public finance report
+
+IFP_PAGE = "https://www.dipres.gob.cl/598/w3-propertyvalue-24862.html"
+_ARTICLE = re.compile(r"articles-(\d+)_", re.I)
+_REPORT = re.compile(r"\bIFP\s*([1-4])\s*T\s*(\d{2})\b", re.I)
+_BALANCE_TITLE = re.compile(r"BALANCE CICLICAMENTE AJUSTADO DEL GOBIERNO CENTRAL TOTAL (\d{4})")
+_DEBT_TITLE = re.compile(r"STOCK DE DEUDA BRUTA (\d{4})\s*[-–]\s*(\d{4})")
+PROJECTION_COLUMNS = ["report", "year", "measure", "value", "kind", "url"]
+
+
+def ifp_workbooks(html: str, base: str = IFP_PAGE) -> list[tuple[int, str]]:
+    """The "Cuadros Consolidados" workbooks of the quarterly public finance reports (IFP) the page links to, newest
+    first (by the article number in their address, which grows with each report)."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    found: dict[int, str] = {}
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        article = _ARTICLE.search(href)
+        if article and _WORKBOOK.search(href) and _plain(a.get_text(" ", strip=True)).startswith("CUADROS CONSOLIDADOS"):
+            found.setdefault(int(article.group(1)), urljoin(base, href))
+    return sorted(found.items(), reverse=True)
+
+
+def report_name(sheets: dict[str, pd.DataFrame]) -> str:
+    """The report a workbook belongs to: the latest "IFP nTyy" it mentions (its tables compare with the one before)."""
+    seen = set()
+    for frame in sheets.values():
+        for value in frame.to_numpy().ravel():
+            if isinstance(value, str):
+                seen.update((int(y), int(q)) for q, y in _REPORT.findall(value))
+    if not seen:
+        raise ValueError("no IFP named in the workbook")
+    year, quarter = max(seen)
+    return f"IFP {quarter}T{year:02d}"
+
+
+def _title(frame: pd.DataFrame, rows: int = 4) -> str:
+    return " ".join(_plain(v) for v in frame.iloc[:rows, :2].to_numpy().ravel() if isinstance(v, str))
+
+
+def _gdp_column(frame: pd.DataFrame) -> tuple[int, int] | tuple[None, None]:
+    """The row and column of the header "% del PIB" (not the unit line under the title, which also says it)."""
+    for i, row in frame.head(8).iterrows():
+        for j, value in row.items():
+            if isinstance(value, str) and _plain(value).startswith("% DEL PIB"):
+                return i, j
+    return None, None
+
+
+def _value(frame: pd.DataFrame, i: int, j: int) -> float:
+    return float(pd.to_numeric(pd.Series([frame.iat[i, j]]), errors="coerce").iloc[0])
+
+
+def balance_projections(frame: pd.DataFrame) -> dict | None:
+    """From an annex table "Balance cíclicamente ajustado del Gobierno Central total <year>": the year, the actual and
+    structural balances and the cyclical adjustment, % of GDP, and whether it is a projection ("(p)" in the title).
+    Raises ValueError when the balances do not add up; None for any other table."""
+    title = _title(frame)
+    match = _BALANCE_TITLE.search(title)
+    header, column = _gdp_column(frame)
+    if not match or column is None:
+        return None
+    found: dict[str, float] = {}
+    for i in range(header + 1, len(frame)):
+        label = " ".join(_plain(v) for v in frame.iloc[i, :column].to_numpy() if isinstance(v, str))
+        if "PRIMARIO" in label:
+            continue
+        name = ("actual" if "BALANCE EFECTIVO" in label else "structural" if "BALANCE CICLICAMENTE AJUSTADO" in label
+                else "cyclical" if label.startswith("(2) AJUSTE CICLICO") else None)
+        if name and name not in found:
+            found[name] = _value(frame, i, column)
+    if not {"actual", "structural"} <= found.keys():
+        return None
+    if "cyclical" in found and abs(found["actual"] - found["cyclical"] - found["structural"]) > TOLERANCE:
+        raise ValueError(f"the {match.group(1)} balances do not add up: {found}")
+    if any(abs(v) > 30 for v in found.values()):
+        raise ValueError(f"implausible balances for {match.group(1)}: {found}")
+    return {"year": int(match.group(1)), "actual": found["actual"], "structural": found["structural"],
+            "kind": "projection" if "(P)" in title else "preliminary"}
+
+
+def debt_projections(frame: pd.DataFrame) -> dict[int, float] | None:
+    """From the table "Stock de deuda bruta <year>-<year>": gross debt by year, % of GDP, in the report's own row (the
+    last one named "IFP ..."). None for any other table."""
+    title = _title(frame)
+    if not _DEBT_TITLE.search(title) or "% DEL PIB" not in title:
+        return None
+    header, years = None, {}
+    for i in range(min(len(frame), 10)):
+        found = {j: _year(v) for j, v in frame.iloc[i].items()}
+        found = {j: y for j, y in found.items() if y is not None}
+        if len(found) >= 3:
+            header, years = i, found
+            break
+    rows = [i for i in range(len(frame)) if isinstance(frame.iat[i, 0], str) and _REPORT.search(frame.iat[i, 0])]
+    if header is None or not rows:
+        return None
+    out = {year: _value(frame, rows[-1], j) for j, year in years.items()}
+    out = {y: v for y, v in out.items() if v == v}
+    if any(not 0 < v < 150 for v in out.values()):
+        raise ValueError(f"implausible gross debt projections: {out}")
+    return out
+
+
+def read_ifp(data: bytes, url: str = "") -> pd.DataFrame:
+    """A report's projections as rows (report, year, measure, value, kind, url): the structural and actual balances of
+    each year its annex covers (the current year and, in the third-quarter report, the budget year) and gross debt by
+    year. Raises ValueError when the workbook has neither."""
+    sheets = pd.read_excel(io.BytesIO(data), sheet_name=None, header=None)
+    report = report_name(sheets)
+    rows = []
+    for frame in sheets.values():
+        balance = balance_projections(frame)
+        if balance:
+            for measure in ("structural", "actual"):
+                rows.append((report, balance["year"], measure, balance[measure], balance["kind"], url))
+        debt = debt_projections(frame)
+        if debt:
+            rows += [(report, year, "gross_debt", value, "projection", url) for year, value in debt.items()]
+    if not any(r[2] == "structural" for r in rows):
+        raise ValueError(f"{report}: no table of the cyclically adjusted balance")
+    out = pd.DataFrame(rows, columns=PROJECTION_COLUMNS).drop_duplicates(["report", "year", "measure"], keep="first")
+    return out.sort_values(["year", "measure"]).reset_index(drop=True)
+
+
+def latest_projections(table: pd.DataFrame) -> tuple[str, pd.DataFrame] | tuple[None, None]:
+    """The newest report's rows (reports compared by year, then quarter)."""
+    if table is None or table.empty:
+        return None, None
+    order = table["report"].str.extract(r"IFP\s*([1-4])T(\d{2})").astype(int)
+    key = order[1] * 10 + order[0]
+    newest = table.loc[key.idxmax(), "report"]
+    return newest, table[table["report"] == newest]

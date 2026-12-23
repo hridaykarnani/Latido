@@ -137,3 +137,34 @@ def test_funds_panel_in_dollars(tmp_path):
     row = [r for r in rule_rows(d, F(ES)) if r.label.startswith("Fondos soberanos")][0]
     assert (row.value, row.period) == ("14.650", "oct 2026")
     assert row.change.startswith("+4,3%")  # 14,650 against 14,050
+
+
+def write_projections(data_root):
+    """Synthetic projections file: an IFP 3T26 and an older IFP 2T26 (made-up numbers)."""
+    rows = [("IFP 2T26", 2026, "structural", -2.6), ("IFP 3T26", 2026, "structural", -2.3),
+            ("IFP 3T26", 2026, "actual", -1.8), ("IFP 3T26", 2027, "structural", -1.8),
+            ("IFP 3T26", 2026, "gross_debt", 42.7), ("IFP 3T26", 2029, "gross_debt", 44.0),
+            ("IFP 3T26", 2030, "gross_debt", 43.9)]
+    frame = pd.DataFrame(rows, columns=["report", "year", "measure", "value"]).assign(kind="projection", url="")
+    (data_root / "dipres").mkdir(parents=True, exist_ok=True)
+    frame.to_csv(data_root / "dipres" / "projections.csv", index=False)
+
+
+def test_projections_join_the_rule_and_the_debt_readings(tmp_path):
+    write_structural(tmp_path)
+    write_projections(tmp_path)
+    quarters = pd.date_range("2024-01-01", "2026-07-01", freq="QS")
+    write_series("fiscal_debt_gdp", pd.Series(44.7, index=quarters), tmp_path / "series")
+    d = Data(tmp_path / "series")
+    rule = rule_panel(d, F(ES))
+    assert rule.reading.endswith("En el Informe de Finanzas Públicas del tercer trimestre de 2026, la Dirección de "
+                                 "Presupuestos proyecta un balance estructural de −2,3% para 2026 y −1,8% para 2027.")
+    names = [series["name"] for series in rule.charts[0].spec["series"]]
+    assert "Proyección de la Dipres (IFP 3T26)" in names
+    english = rule_panel(d, F(EN)).reading
+    assert "In the public finance report for the third quarter of 2026, the budget office projects" in english
+    debt = debt_anchor_panel(d, F(ES)).reading
+    assert debt.endswith("proyecta una deuda bruta de 42,7% del PIB al cierre de 2026, con un máximo de 44,0% en 2029, "
+                         "bajo el ancla de 45%.")
+    row = [r for r in rule_rows(d, F(ES)) if r.label.startswith("Balance estructural proyectado")][0]
+    assert (row.value, row.period, row.change, row.note) == ("−2,3%", "2026", "meta −2,6%", "Dipres, IFP 3T26")
