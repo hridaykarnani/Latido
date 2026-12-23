@@ -212,7 +212,8 @@ def summarize_excel(data: bytes, rows: int = 60) -> list[str]:
     for name, frame in sheets.items():
         out.append(f"-- sheet {name!r}: {frame.shape[0]} rows x {frame.shape[1]} columns")
         for i, row in frame.head(rows).iterrows():
-            cells = ["" if pd.isna(v) else str(v)[:40] for v in row.tolist()]
+            width = 200 if i < 8 else 40  # headers in full, data cells short
+            cells = ["" if pd.isna(v) else str(v)[:width] for v in row.tolist()]
             while cells and cells[-1] == "":
                 cells.pop()
             if cells:
