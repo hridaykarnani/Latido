@@ -1,0 +1,10 @@
+{
+  "title_es": "Precios rígidos y flexibles",
+  "title_en": "Sticky and flexible prices",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_sticky_yoy",
+    "cpi_flexible_yoy"
+  ]
+}

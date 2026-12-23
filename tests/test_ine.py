@@ -133,3 +133,34 @@ def test_product_frequency_pools_comparable_quotes():
     assert product_code({"DIVISION": "01", "GRUPO": "2", "CLASE": "3", "SUBCLASE": "1", "PRODUCTO": "04"}) == "1.2.3.1.4"
     assert product_code({"DIVISION": "x", "GRUPO": "2", "CLASE": "3", "SUBCLASE": "1", "PRODUCTO": "4"}) == ""
     assert STICKY_MONTHS == 4.3
+
+
+def test_sticky_and_flexible_split_the_covered_basket(tmp_path):
+    from chilelatido.site.data import Data
+    from chilelatido.site.fmt import ES, F
+    from chilelatido.site.sticky import classify, sticky_flexible, sticky_panel
+
+    ine = tmp_path / "ine"
+    ine.mkdir()
+    months = pd.date_range("2024-01-01", "2025-12-01", freq="MS")
+    rows = []
+    for i, month in enumerate(months):  # synthetic: a sticky product rising 2% a year, a flexible one 6%, rent uncovered
+        rows += [{"month": month.strftime("%Y-%m-%d"), "code": "1.1.1.1.1", "name": "ARROZ", "weight": 3.0, "index": 100 * 1.06 ** (i / 12)},
+                 {"month": month.strftime("%Y-%m-%d"), "code": "6.1.1.1.1", "name": "CONSULTA MEDICA", "weight": 1.0, "index": 100 * 1.02 ** (i / 12)},
+                 {"month": month.strftime("%Y-%m-%d"), "code": "4.1.1.1.1", "name": "ARRIENDO", "weight": 6.0, "index": 100.0}]
+    pd.DataFrame(rows).to_csv(ine / "cpi_products.csv", index=False)
+    pd.DataFrame([{"code": "1.1.1.1.1", "name": "ARROZ", "quotes": 900, "frequency": 40.0, "duration_months": 1.958},
+                  {"code": "", "name": "Consulta medica", "quotes": 300, "frequency": 10.0, "duration_months": 9.491}]
+                 ).to_csv(ine / "cpi_product_frequency.csv", index=False)
+    (tmp_path / "series").mkdir()
+    d = Data(tmp_path / "series")
+    table = classify(d.ine("cpi_products"), d.ine("cpi_product_frequency")).set_index("code")
+    assert table.loc["1.1.1.1.1", "group"] == "flexible" and table.loc["6.1.1.1.1", "group"] == "sticky"  # matched by name
+    assert table.loc["4.1.1.1.1", "group"] == "uncovered"
+    changes, _ = sticky_flexible(d)
+    assert abs(changes["flexible"].iloc[-1] - 6.0) < 1e-9 and abs(changes["sticky"].iloc[-1] - 2.0) < 1e-9
+    panel = sticky_panel(d, F(ES))
+    assert panel.reading == ("En dic 2025, los precios rígidos (los que duran en promedio más de 4,3 meses sin cambiar) "
+                             "subieron 2,0% en 12 meses y los flexibles 6,0%. Los rígidos pesan 25% de la parte de la canasta "
+                             "que cubren los microdatos (40% del IPC). El resto de la canasta, sin microdatos (arriendos, "
+                             "servicios básicos, educación, telecomunicaciones y otros), subió 0,0%.")

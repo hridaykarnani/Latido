@@ -595,6 +595,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "comparable when it was collected in two consecutive months, with a price in both, no non-comparable replacement, "
               "and the same quantity and unit. Each month counts the share of comparable quotes that rose, fell or changed, "
               "and the median absolute change among those that changed. It is not weighted by the basket."),
+            t("Precios rígidos y flexibles: para cada producto se calcula la proporción de sus cotizaciones comparables que "
+              "cambió de precio de un mes al siguiente, sumando todos los meses desde 2024, y la duración implícita de un "
+              "precio, −1/ln(1 − frecuencia) meses. Como en el IPC de precios rígidos de la Fed de Atlanta, los productos cuyo "
+              "precio dura más de 4,3 meses son rígidos y el resto flexibles; cada grupo se agrega con las ponderaciones de la "
+              "canasta 2023 y los índices por producto del INE. Los productos sin microdatos quedan fuera.",
+              "Sticky and flexible prices: for each product, the share of its comparable quotes whose price changed from one "
+              "month to the next, pooling all months since 2024, and the implied duration of a price, −1/ln(1 − frequency) "
+              "months. As in the Atlanta Fed's sticky-price CPI, products whose prices last more than 4.3 months are sticky and "
+              "the rest flexible; each group is aggregated with the 2023 basket weights and INE's indices by product. Products "
+              "without microdata are left out."),
         ]),
         Topic("ipc", t("Dos historias del IPC", "Two CPI histories"), [
             t("El INE y el Banco Central empalman de forma distinta las canastas anteriores del IPC. Cada gráfico indica cuál usa: "

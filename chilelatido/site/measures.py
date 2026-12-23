@@ -113,6 +113,13 @@ def site_measures(d: Data) -> dict[str, dict]:
     for key, (when, value) in productivity_value(d).items():
         out[key] = _entry(when, value)
 
+    from chilelatido.site.sticky import sticky_flexible
+
+    changes, _ = sticky_flexible(d)
+    if changes is not None:
+        for group, name in (("sticky", "cpi_sticky_yoy"), ("flexible", "cpi_flexible_yoy")):
+            if group in changes:
+                out[name] = _last(changes[group])
     from chilelatido.site.households import real_income_growth
 
     out["household_real_income_4q"] = _last(real_income_growth(d("hh_disposable_income"), d("consumption_deflator")))

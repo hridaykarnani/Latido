@@ -912,6 +912,11 @@ def inflation_page(d: Data, f: F) -> Page:
             t(*PRICE_SETTING_NOTE) + t(f" Los microdatos llegan hasta {month}; el INE los publica con rezago.",
                                        f" The microdata run to {month}; INE publishes them with a lag."),
         )], [g for g in (recent, division_price_changes(d, f)) if g is not None]))
+        from chilelatido.site.sticky import sticky_panel
+
+        sticky = sticky_panel(d, f)
+        if sticky is not None:
+            sections[-1].panels.append(sticky)
 
     surprises = cpi_surprise_table(d)
     if surprises is not None and not surprises.empty:
