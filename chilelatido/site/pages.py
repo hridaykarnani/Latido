@@ -215,12 +215,13 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
                           "Use the left and right arrow keys to read values. The data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, Bolsa de Santiago (IPSA) y Banco Central de Reserva del Perú (EMBIG). Las "
-                             "transformaciones son de Latido.",
+                             "el Mercado Financiero, Bolsa de Santiago (IPSA), Banco Central de Reserva del Perú (EMBIG), Cboe (VIX), "
+                             "FRED del Banco de la Reserva Federal de St. Louis y Coinbase (bitcoin). Las transformaciones son "
+                             "de Latido.",
                              "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
                              "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, the Santiago exchange (IPSA) and Banco Central de Reserva del Perú (EMBIG). "
-                             "Transformations are Latido's own."),
+                             "el Mercado Financiero, the Santiago exchange (IPSA), Banco Central de Reserva del Perú (EMBIG), Cboe "
+                             "(VIX), the St. Louis Fed's FRED and Coinbase (bitcoin). Transformations are Latido's own."),
         "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
                             "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
@@ -444,6 +445,17 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
                        f"{f.day(closes.index[-1].date())}.",
                        f"Santiago exchange, the IPSA's official close: from {f.day(closes.index[0].date())} to "
                        f"{f.day(closes.index[-1].date())}."))
+    from chilelatido.site.world import world_series
+
+    world = world_series(d)
+    for key, es, en in (("vix", "Cboe, VIX", "Cboe, VIX"), ("sp500", "FRED, S&P 500", "FRED, S&P 500"),
+                        ("us_10y", "FRED, Tesoro a 10 años", "FRED, 10-year Treasury"),
+                        ("usd_broad", "FRED, dólar amplio", "FRED, broad dollar"), ("bitcoin", "Coinbase, bitcoin",
+                                                                                     "Coinbase, bitcoin")):
+        series = world.get(key)
+        if series is not None and not series.empty:
+            day = f.day(series.index[-1].date())
+            items.append(t(f"{es}: hasta el {day}.", f"{en}: through {day}."))
     cmf = _source(root / "cmf" / "source.json")
     if cmf.get("last_day"):
         day = f.day(pd.Timestamp(cmf["last_day"]).date())
@@ -478,6 +490,9 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
      "EPU: economic policy uncertainty index, built from newspaper coverage."),
     ("FBCF: formación bruta de capital fijo, la inversión en construcción y en maquinaria y equipo.",
      "FBCF (GFCF): gross fixed capital formation, investment in construction and in machinery and equipment."),
+    ("ICCE: indicadores de crédito comercial entre empresas, con facturas electrónicas (estadística experimental del "
+     "Banco Central).",
+     "ICCE: indicators of trade credit between firms, from electronic invoices (an experimental Banco Central statistic)."),
     ("IDIE: índice diario de incertidumbre económica del Banco Central.",
      "IDIE: the Banco Central's daily economic uncertainty index."),
     ("Imacec: índice mensual de actividad económica del Banco Central, que anticipa el PIB.",
@@ -505,6 +520,8 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
     ("TPM: tasa de política monetaria, que fija el Banco Central.", "TPM: the monetary policy rate set by the Banco Central."),
     ("UF: unidad de fomento, una unidad de cuenta reajustada por la inflación. Las tasas en UF son reales.",
      "UF: unidad de fomento, a unit of account indexed to inflation. Rates in UF are real."),
+    ("VIX: índice de volatilidad de Cboe, la que las opciones sobre el S&P 500 anticipan para los próximos 30 días.",
+     "VIX: Cboe's volatility index, the volatility options on the S&P 500 price in for the next 30 days."),
 ]
 
 
@@ -558,6 +575,21 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Sovereign spreads (JP Morgan's EMBIG) are published by Peru's central bank in BCRPData, which allows its data "
               "to be reproduced with the source cited. There is no public source for Chile's sovereign CDS: they are "
               "commercial data."),
+            t("Los mercados globales vienen de quienes los publican: el VIX, de Cboe, que lo calcula. El S&P 500, el "
+              "rendimiento del bono del Tesoro de Estados Unidos a 10 años y el índice amplio del dólar de la Reserva "
+              "Federal, de FRED, la base de datos del Banco de la Reserva Federal de St. Louis. El bitcoin, de las velas "
+              "diarias públicas de Coinbase (cierre a medianoche UTC). El oro, el petróleo y el cobre, del Banco Central. "
+              "El VIX, el S&P 500 y el bitcoin tienen licencia, así que se muestran pero no se publican en el repositorio "
+              "ni se ofrecen para descarga. El Banco Central fecha el cobre y el oro por el día hábil en que rigen en su "
+              "cuadro de indicadores, que suele ser el siguiente al del mercado, y el sitio no muestra un precio fechado "
+              "después del día de hoy en Santiago.",
+              "World markets come from their publishers: the VIX from Cboe, which calculates it. The S&P 500, the 10-year "
+              "US Treasury yield and the Federal Reserve's broad dollar index from FRED, the St. Louis Fed's database. "
+              "Bitcoin from Coinbase's public daily candles (close at midnight UTC). Gold, oil and copper from the Banco "
+              "Central. The VIX, the S&P 500 and bitcoin are licensed, so they are shown but neither published in the "
+              "repository nor offered for download. The Banco Central dates copper and gold by the business day they "
+              "apply in its table of indicators, usually the one after the market's, and the site shows no price dated "
+              "after today in Santiago."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "Latido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are Latido's, "
@@ -834,6 +866,22 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "assets minus liabilities with the rest of the world at the end of each quarter, as the Banco Central's share "
               "of GDP. Gross external debt is the part of the liabilities that is debt. A check adds up 12 months of the "
               "monthly flows and compares them with the Banco Central's quarterly figures."),
+            t("Crédito comercial entre empresas: los indicadores experimentales del Banco Central basados en las facturas "
+              "electrónicas de ventas dentro de Chile reparten las ventas entre empresas por tramo de plazo, los días entre "
+              "la emisión de la factura y su vencimiento (al contado, 1 a 30, 31 a 60, 61 a 90 y más de 90), con el plazo "
+              "promedio de cada tramo. El sitio suma 12 meses de ventas para mostrar qué parte fue al contado y qué parte a "
+              "más de 30 días, y pondera el plazo de cada tramo por sus ventas para el plazo promedio de las ventas a "
+              "crédito. El vencimiento es el pactado, no la fecha en que se pagó. Para 2022, el método da 59,9% de las "
+              "ventas a 30 días o menos y 76,0% con algún plazo, frente al 60% y 77% de la nota técnica del Banco Central "
+              "(noviembre de 2023), con los datos revisados desde entonces.",
+              "Trade credit between firms: the Banco Central's experimental indicators from the electronic invoices of sales "
+              "within Chile split sales between firms by credit tranche, the days between the invoice's issue and its due "
+              "date (on the spot, 1 to 30, 31 to 60, 61 to 90 and more than 90), with each tranche's average term. The site "
+              "adds up 12 months of sales to show the share paid on the spot and the share at more than 30 days, and weights "
+              "each tranche's term by its sales for the average term of sales on credit. The due date is the agreed one, not "
+              "the day the invoice was paid. For 2022 the method gives 59.9% of sales at 30 days or less and 76.0% with some "
+              "credit, against the 60% and 77% in the Banco Central's technical note (November 2023), with the data revised "
+              "since."),
         ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
             t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "

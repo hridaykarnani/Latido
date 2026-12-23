@@ -4,11 +4,13 @@
 
 **Site:** https://hridaykarnani.github.io/Latido/
 
+Latido is a project by [Hriday Karnani](https://hridaykarnani.com), a PhD student in Economics at Harvard University.
+
 ## Built mostly by Claude
 
 Claude, Anthropic's AI model, does most of the work on this project with little human supervision: it writes the code, pulls and checks the data, designs the charts and drafts the text on the site. A person sets the direction and looks over the results from time to time. Mistakes are possible; when in doubt, the official source wins.
 
-## Public data only
+## Public data
 
 Every number on the site comes from public sources:
 
@@ -18,15 +20,16 @@ Every number on the site comes from public sources:
 - **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs, and the claims for its benefits accepted each month.
 - **Comisión para el Mercado Financiero (CMF)**: the daily value of an IPSA index fund, which, scaled to the Banco Central's monthly IPSA, gives a daily estimate of the index.
 - **Banco Central de Reserva del Perú**: JP Morgan's EMBIG sovereign spreads for Chile and its neighbors, from its public statistics API.
-- **Bolsa de Santiago** (part of nuam), which owns the IPSA: the index's official daily closes from its daily bulletin (since December 2020; the Banco Central's monthly averages before). Index data are licensed (MSCI calculates the IPSA since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository.
+- **Bolsa de Santiago** (part of nuam), which owns the IPSA: the index's official daily closes from its daily bulletin (since December 2020; the Banco Central's monthly averages before). Index data are licensed (MSCI calculates the IPSA since September 2026), so they are shown on the site but not published in this repository.
+- **World markets**: the VIX from Cboe, which calculates it; the S&P 500, the 10-year US Treasury yield and the Federal Reserve's broad dollar index from the St. Louis Fed's FRED; bitcoin from Coinbase's public daily candles. The VIX, the S&P 500 and bitcoin are licensed market data: shown on the site, not published in this repository.
 
 The transformations (growth rates, averages, comparisons, surprises) are Latido's own, not those of the institutions that publish the data.
 
 ## What it shows
 
-- **Home:** the day's UF, dollar, euro and UTM; a note on the week's releases; twelve headline numbers; four questions (inflation, jobs, activity and the central bank); a map of activity against inflation; and the latest readings with their release dates.
-- **Sections:** Activity, Jobs, Inflation, Markets, Trade, Public finances, International, Calendar (with upcoming and recent releases) and Methods. Public finances opens with the fiscal rule: the structural balance against its targets and gross debt against its 45% of GDP anchor.
-- **House measures:** a GDP tracker from the monthly IMACEC, GDP growth by region, job ads per unemployed person, the rise in unemployment from its 12-month low (in the spirit of the Sahm rule), age-adjusted participation, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month and sticky against flexible prices (from INE's microdata), households' real disposable income, flows between employment, unemployment and inactivity (from INE's survey microdata, adjusted for the people the survey loses between quarters), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, real wages, real retail sales, GDP per hour worked, the public finances as a share of GDP, and what drives real tax revenue and spending. Each is rebuilt independently in `measures/` and checked against the site before every update, except the two built from microdata files too large to keep (price changes and labor flows).
+- **Home:** the day's UF, dollar, euro and UTM; a note on the week's releases; fourteen headline numbers; a short guide to the site; four questions (inflation, jobs, activity and the central bank); a map of activity against inflation; and the latest readings with their release dates.
+- **Sections:** Activity, Jobs, Inflation, Markets, Trade, Public finances, International, Calendar (with upcoming and recent releases), Methods and About. Trade includes trade credit (between firms, from electronic invoices, and banks' foreign trade loans) and International the world markets that move Chile's (the VIX, US rates and the dollar, gold and bitcoin). Public finances opens with the fiscal rule: the structural balance against its targets and gross debt against its 45% of GDP anchor.
+- **House measures:** a GDP tracker from the monthly IMACEC, GDP growth by region, job ads per unemployed person, the rise in unemployment from its 12-month low (in the spirit of the Sahm rule), age-adjusted participation, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month and sticky against flexible prices (from INE's microdata), households' real disposable income, flows between employment, unemployment and inactivity (from INE's survey microdata, adjusted for the people the survey loses between quarters), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, real wages, real retail sales, GDP per hour worked, the public finances as a share of GDP, what drives real tax revenue and spending, and trade credit between firms. Each is rebuilt independently in `measures/` and checked against the site before every update, except the two built from microdata files too large to keep (price changes and labor flows).
 - **Reuse:** every chart's data can be downloaded as CSV, and the release calendar can be added to Google, Apple or Outlook calendars (`calendario/chilelatido.ics`).
 
 ## How it works
@@ -35,4 +38,4 @@ GitHub Actions pull the data several times a day, store each raw response before
 
 ## En español
 
-Latido, Indicadores Económicos de Chile, sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Dirección de Presupuestos, de la Superintendencia de Pensiones, de la CMF y del Banco Central de Reserva del Perú (más los cierres diarios del IPSA que publica la Bolsa de Santiago, que se muestran pero no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+Latido, Indicadores Económicos de Chile, sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Dirección de Presupuestos, de la Superintendencia de Pensiones, de la CMF y del Banco Central de Reserva del Perú (más los cierres diarios del IPSA que publica la Bolsa de Santiago y los mercados globales de Cboe, FRED y Coinbase, que se muestran pero no se republican), en castellano e inglés. Es un proyecto de [Hriday Karnani](https://hridaykarnani.com), estudiante de doctorado en Economía en la Universidad de Harvard. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.

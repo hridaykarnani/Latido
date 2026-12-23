@@ -6,12 +6,13 @@ How Latido runs and how to maintain it. The plan is in `docs/plan.md`; instructi
 
 1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE three times a day (09:17, 11:47 and 21:17 in Santiago in summer; the 11:47 run is a backup, because GitHub delays or drops some scheduled runs), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
 2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
-3. **Pages.** Inicio, Actividad, Empleo, Inflación, Mercados, Comercio, Fiscal, Internacional, Calendario and Métodos, in Spanish by default with an English button.
+3. **Pages.** Inicio, Actividad, Empleo, Inflación, Mercados, Comercio, Fiscal, Internacional, Calendario, Métodos and Acerca de, in Spanish by default with an English button.
 4. **Watch for stale series.** After each pull, `scripts/check_staleness.py` warns (an annotation on the run) about any series whose latest observation is older than its usual lag: the sign that a source discontinued a series or changed its code. Fix it by finding the new code in the catalog (`scripts/find_series.py`), never by guessing.
-5. **Check and publish.** When data change, the `site` workflow first rebuilds each house measure on its own (`measures/`, `scripts/check_measures.py`) and compares it with what the site computes; mismatches become warnings in the run and show on the Métodos page. Then it builds the site (`scripts/build_site.py`) and publishes it with GitHub Pages: the home page and nine section pages, each in Spanish by default with a button for English (`?lang=en` links straight to it).
-6. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar, INE's yearly calendar (a PDF) and INE's agenda page. INE publishes next year's calendar at the end of December (the 2026 one on December 30, 2025); until then the calendar page says INE's dates for that year are missing, and from December 31 the run warns if they still are. It also checks INE's CPI table by product, the ENE tables on underutilization (SU1 to SU4) and informality, and the pension regulator's files (formal jobs, accepted unemployment-insurance claims and the trigger for the extra payments of the Fondo de Cesantía Solidario), and rewrites their outputs in `data/ine/` and `data/sp/` only when a file changed. A layout change in the claims or trigger files is reported in the run's annotations and leaves the other outputs alone. The morning pull also checks the list of ENE databases and, when INE has published a new one, recomputes the labor market flows (`data/ine/ene_flows.csv`; task `flows` does only that). Pairs whose files have not changed are kept, so a new month downloads two databases of about 38 MB; nothing is archived but each file's SHA-256. Bumping `FORMAT` in `scripts/pull_ine_ene_flows.py` recomputes every pair (about 30 files, half an hour). On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`.
+5. **Check and publish.** When data change, the `site` workflow first rebuilds each house measure on its own (`measures/`, `scripts/check_measures.py`) and compares it with what the site computes; mismatches become warnings in the run and show on the Métodos page. Then it builds the site (`scripts/build_site.py`) and publishes it with GitHub Pages: the home page and ten more pages, each in Spanish by default with a button for English (`?lang=en` links straight to it).
+6. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar, INE's yearly calendar (a PDF) and INE's agenda page. INE publishes next year's calendar at the end of December (the 2026 one on December 30, 2025); until then the calendar page says INE's dates for that year are missing, and from December 31 the run warns if they still are. It also checks INE's CPI table by product, the ENE tables on underutilization (SU1 to SU4) and informality, and the pension regulator's files (formal jobs, accepted unemployment-insurance claims and the trigger for the extra payments of the Fondo de Cesantía Solidario), and rewrites their outputs in `data/ine/` and `data/sp/` only when a file changed. A layout change in the claims or trigger files is reported in the run's annotations and leaves the other outputs alone. The morning pull also checks the list of ENE databases and, when INE has published a new one, recomputes the labor market flows (`data/ine/ene_flows.csv`; task `flows` does only that). Pairs whose files have not changed are kept, so a new month downloads two databases of about 38 MB; nothing is archived but each file's SHA-256. Bumping `FORMAT` in `scripts/pull_ine_ene_flows.py` recomputes every pair (about 30 files, half an hour). On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`. The morning pull also reads two public-domain Federal Reserve series from FRED, the 10-year Treasury yield and the broad dollar index (`data/fred/`; task `global` does only that).
+7. **Licensed market data.** Before each build, the `site` workflow reads the IPSA's official closes from the Santiago exchange's bulletins and the world markets whose owners license their data, the VIX (Cboe), the S&P 500 (FRED) and bitcoin (Coinbase), with `scripts/pull_ipsa.py` and `scripts/pull_global.py --licensed`. They go to `data/licensed/`, kept between runs in the workflow cache and never committed: the site shows them but offers no download.
 
-The site shows a curated set: twelve tiles, the four questions, section pages and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
+The site shows a curated set: fourteen headline figures, the four questions, section pages and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
 
 ## One-time setup on GitHub
 
@@ -24,7 +25,7 @@ The site shows a curated set: twelve tiles, the four questions, section pages an
 
 ## Running things by hand
 
-- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata), `cpi` (INE's CPI by product), `ene` (INE's ENE tables), `sp` (formal jobs), `cmf` (the IPSA index fund's daily value) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
+- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata), `cpi` (INE's CPI by product), `ene` (INE's ENE tables), `sp` (formal jobs), `cmf` (the IPSA index fund's daily value), `global` (the FRED series) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
 - Actions > site > Run workflow: rebuild and publish the site.
 - Runs share one concurrency group, so they never overlap. GitHub keeps only one waiting run: starting a third run while one runs and one waits cancels the waiting one. Start them one at a time.
 - Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
@@ -70,11 +71,13 @@ The site shows a curated set: twelve tiles, the four questions, section pages an
 chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
                     tidy.py (data/series files), metrics.py (growth rates, labels), calendar.py (release
                     calendars), releases.py (release dates), surprises.py (forecast surprises),
-                    ine.py (INE listings, CPI microdata), web.py (official pages)
+                    ine.py (INE listings, CPI microdata), web.py (official pages), globalmarkets.py (VIX, S&P 500,
+                    bitcoin, FRED)
 chilelatido/site/   fmt.py (languages and formats), data.py, charts.py, home.py, sections.py, trade.py, fiscal.py,
-                    trackers.py, tracker_panels.py, labor_panels.py, sentiment.py, measures.py, pages.py
+                    trackers.py, tracker_panels.py, labor_panels.py, sentiment.py, trade_credit.py, world.py,
+                    measures.py, pages.py
 scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_calendar,
-                    pull_ine_cpi, pull_ine_cpi_products, pull_ine_ene, pull_sp, pull_ipsa, pull_cmf_ipsa,
+                    pull_ine_cpi, pull_ine_cpi_products, pull_ine_ene, pull_sp, pull_ipsa, pull_cmf_ipsa, pull_global,
                     check_measures, check_staleness, build_site, inspect_source, gh_notice, check_no_secrets
 measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md
 site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js
@@ -83,7 +86,8 @@ data/series/        tidy CSV per registry key plus _meta.csv (committed by the b
 data/ine/           CPI by product and its trend measures, the microdata price changes, the ENE tables
                     (underutilization, informality) and the source records
 data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate
-data/licensed/      the IPSA's official daily closes from the Santiago exchange's bulletins (gitignored; site workflow cache)
+data/fred/          the 10-year Treasury yield and the broad dollar index (public domain, FRED)
+data/licensed/      the IPSA's official daily closes, the VIX, the S&P 500 and bitcoin (gitignored; site workflow cache)
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
 .github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
 tests/              offline tests and synthetic fixtures
