@@ -531,7 +531,7 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
             items.append((name, float("nan"), "", code == "13"))
             continue
         four, yoy = rows[code]
-        share = f" · {f.pct(shares[code], 1)}" if code in shares else ""
+        share = f" ({f.pct(shares[code], 1)})" if code in shares else ""
         items.append((name, four, f"{f.pct(yoy, 1, True)}{share}", code == "13"))
     ranked = sorted(rows.items(), key=lambda kv: kv[1][0])
     low, high = ranked[0], ranked[-1]
@@ -558,7 +558,7 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
         rm_es = f" La Región Metropolitana{weight_es} {es}."
         rm_en = f" The Metropolitan Region{weight_en} {en}."
     head = [t("Región", "Region"), t("Cuatro trimestres", "Four quarters"),
-            t("Último trimestre · peso", "Latest quarter · share")]
+            t("Último trimestre (peso)", "Latest quarter (share)")]
     share_note_es = (f" Peso: PIB a precios corrientes de {year} sobre la suma de las regiones." if year else "")
     share_note_en = (f" Share: {year} GDP at current prices over the sum of the regions." if year else "")
     table = bar_table(f, t(f"PIB por región, cuatro trimestres hasta el {quarter}, %",

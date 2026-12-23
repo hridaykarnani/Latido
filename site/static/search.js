@@ -161,7 +161,12 @@
         where.className = "sr-where";
         var kind = kinds[KIND_ORDER.indexOf(it[0])] || "";
         var place = lang === "en" ? it[6] : it[5];
-        where.textContent = kind + (place ? " · " + place : "");
+        // The kind of result, then where it sits ("Gráfico   Mercados › Peso y cobre"), set apart by space, not a symbol.
+        var kindLabel = document.createElement("span");
+        kindLabel.className = "sr-kind";
+        kindLabel.textContent = kind;
+        where.appendChild(kindLabel);
+        if (place) where.appendChild(document.createTextNode(place));
         a.appendChild(title);
         a.appendChild(where);
         a.addEventListener("click", function () { closeAll(); });

@@ -101,7 +101,7 @@ def test_regional_gdp_compares_four_quarters_with_the_four_before(tmp_path):
     assert "La Región Metropolitana, que pesa 40% del PIB regional, creció 2,0%." in reading  # 400 of 1,000 at current prices
     rows = {row.label: row for row in section.bars[0].rows}
     assert rows["Antofagasta"].value == "+10,0%" and rows["Metropolitana"].highlight
-    assert rows["Metropolitana"].period == "+2,0% · 40,0%"
+    assert rows["Metropolitana"].period == "+2,0% (40,0%)"
 
 
 def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):
