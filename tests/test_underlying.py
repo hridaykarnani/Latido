@@ -34,9 +34,16 @@ def test_gaps_bring_each_measure_to_the_headline_trend(tmp_path):
     assert shifted.shape[1] == 9
 
 
+def noisy(series, seed):
+    """A little month-to-month noise (0.005%): a perfectly smooth series leaves the robust STL fit only rounding errors
+    to weigh, and those differ from one processor to another."""
+    return series * np.exp(np.random.default_rng(seed).normal(0, 0.00005, len(series)))
+
+
 def test_the_median_ignores_one_measure_running_away(tmp_path):
-    write_measures(tmp_path)
-    sae = steady(3.5)
+    write_series("cpi_index", noisy(steady(4.0), 1), tmp_path)
+    write_series("cpi_core_sv", noisy(steady(4.1), 2), tmp_path)
+    sae = noisy(steady(3.5), 3)
     sae[sae.index >= "2026-01-01"] *= np.exp(np.arange((sae.index >= "2026-01-01").sum()) * 0.01)  # SAE jumps in 2026
     write_series("cpi_sae", sae, tmp_path)
     median, shifted, _ = underlying_median(Data(tmp_path))
