@@ -13,6 +13,7 @@
     "long_change_real_bp",
     "long_change_compensation_bp",
     "long_change_us_bp",
-    "long_change_spread_bp"
+    "long_change_spread_bp",
+    "long_gap_dollar_corr"
   ]
 }

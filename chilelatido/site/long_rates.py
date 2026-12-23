@@ -39,6 +39,10 @@ class LongRates:
     change: dict  # bp over the year: nominal, real, compensation, us, spread
     parts: pd.DataFrame  # monthly averages over the days both Chilean yields traded: nominal, real, compensation
     gap: pd.Series  # monthly average of the gap to the Treasury, bp
+    gap_change: pd.Series | None = None  # the gap's change over 12 months, bp, by month
+    dollar_change: pd.Series | None = None  # the observed dollar's monthly average, % change over 12 months
+    correlation: float = float("nan")  # of the two changes over the last CORRELATION_MONTHS months they share
+    corr_span: tuple | None = None  # (first month, last month) of that window
 
 
 def joint(*series: pd.Series | None) -> pd.DataFrame | None:
@@ -73,9 +77,33 @@ def long_rates(d: Data) -> LongRates | None:
     parts = chile.resample("MS").mean().dropna()
     pair = joint(nominal, us)
     gap = ((pair.iloc[:, 0] - pair.iloc[:, 1]) * 100).resample("MS").mean().dropna()
-    return LongRates(when, before.index[-1], float(now["nominal"]), float(now["real"]),
-                     float(now["nominal"] - now["real"]), float(now["us"]),
-                     float((now["nominal"] - now["us"]) * 100), {k: float(v) for k, v in change.items()}, parts, gap)
+    out = LongRates(when, before.index[-1], float(now["nominal"]), float(now["real"]),
+                    float(now["nominal"] - now["real"]), float(now["us"]),
+                    float((now["nominal"] - now["us"]) * 100), {k: float(v) for k, v in change.items()}, parts, gap)
+    gap_change, dollar_change, corr, span = gap_and_dollar(gap, d("usd_observed"))
+    out.gap_change, out.dollar_change, out.correlation, out.corr_span = gap_change, dollar_change, corr, span
+    return out
+
+
+CORRELATION_MONTHS = 120  # ten years of months
+
+
+def gap_and_dollar(gap: pd.Series, dollar: pd.Series | None):
+    """The gap's change over 12 months (bp), the observed dollar's monthly average change over 12 months (%), and
+    their correlation over the last CORRELATION_MONTHS months both have, with that window's first and last month."""
+    prior = gap.copy()
+    prior.index = prior.index + pd.DateOffset(months=12)
+    gap_change = (gap - prior.reindex(gap.index)).dropna()
+    if dollar is None or dollar.dropna().empty:
+        return gap_change, None, float("nan"), None
+    monthly = dollar.dropna().resample("MS").mean().dropna()
+    year_ago = monthly.copy()
+    year_ago.index = year_ago.index + pd.DateOffset(months=12)
+    dollar_change = ((monthly / year_ago.reindex(monthly.index) - 1) * 100).dropna()
+    both = pd.concat([gap_change, dollar_change], axis=1, join="inner").dropna().iloc[-CORRELATION_MONTHS:]
+    if len(both) < 24:
+        return gap_change, dollar_change, float("nan"), None
+    return gap_change, dollar_change, float(both.iloc[:, 0].corr(both.iloc[:, 1])), (both.index[0], both.index[-1])
 
 
 def long_rates_measures(d: Data) -> dict:
@@ -87,7 +115,10 @@ def long_rates_measures(d: Data) -> dict:
     out = {"long_nominal_10y": r.nominal, "long_real_10y": r.real, "long_compensation_10y": r.compensation,
            "long_us_10y": r.us, "long_spread_us_bp": r.spread}
     out.update({f"long_change_{k}_bp": v for k, v in r.change.items()})
-    return {k: {"date": day, "value": float(v)} for k, v in out.items()}
+    values = {k: {"date": day, "value": float(v)} for k, v in out.items()}
+    if r.corr_span is not None and _ok(r.correlation):
+        values["long_gap_dollar_corr"] = {"date": r.corr_span[1].strftime("%Y-%m-%d"), "value": r.correlation}
+    return values
 
 
 def long_rates_section(d: Data, f: F) -> Section | None:
@@ -130,6 +161,37 @@ def long_rates_section(d: Data, f: F) -> Section | None:
                                             "Chilean yield minus the US yield, monthly average, bp"),
                    [(t("Diferencia", "Gap"), r.gap, 1)], since=f"{since}-01-01", start="2005-01-01", decimals=0,
                    unit=t(" pb", " bp"), refs=[{"name": "", "value": 0}])
+    views, labels, groups = [levels, spread], [t("Tasas", "Yields"), t("Diferencia", "Gap")], [0, 1]
+    corr_es = corr_en = ""
+    if r.dollar_change is not None and r.corr_span is not None and _ok(r.correlation):
+        start = r.corr_span[0].strftime("%Y-%m-%d")  # the charts open on the correlation's window
+        views += [
+            chart(f, "chart-10y-us-gap-change", t("Diferencia de tasas: cambio en 12 meses, pb",
+                                                  "Rate gap: change over 12 months, bp"),
+                  [(t("Diferencia", "Gap"), r.gap_change, 1)], since=start, start="2005-01-01", decimals=0,
+                  unit=t(" pb", " bp"), signed=True, refs=[{"name": "", "value": 0}]),
+            chart(f, "chart-10y-us-dollar-change", t("Dólar observado: variación en 12 meses del promedio mensual, % "
+                                                     "(positivo: peso más débil)",
+                                                     "Observed dollar: 12-month change of the monthly average, % "
+                                                     "(positive: a weaker peso)"),
+                  [(t("Dólar observado", "Observed dollar"), r.dollar_change, 2)], since=start, start="2005-01-01",
+                  signed=True, refs=[{"name": "", "value": 0}])]
+        labels.append(t("Diferencia y dólar", "Gap and dollar"))
+        groups += [2, 2]
+        first, last_month = f.period(r.corr_span[0], "MONTHLY"), f.period(r.corr_span[1], "MONTHLY")
+        c = r.correlation
+        if abs(c) < 0.1:
+            how_es, how_en = "casi no se movieron juntos", "they hardly moved together"
+        elif c > 0:
+            how_es = "cuando la diferencia subió, el dólar tendió a subir también (un peso más débil)"
+            how_en = "when the gap rose, the dollar tended to rise too (a weaker peso)"
+        else:
+            how_es = "cuando la diferencia subió, el dólar tendió a bajar (un peso más fuerte)"
+            how_en = "when the gap rose, the dollar tended to fall (a stronger peso)"
+        corr_es = (f" Entre {first} y {last_month}, la correlación entre el cambio en 12 meses de la diferencia y el del "
+                   f"dólar fue de {f.num(c, 2)}: {how_es}.")
+        corr_en = (f" Between {first} and {last_month}, the correlation between the 12-month change in the gap and in "
+                   f"the dollar was {f.num(c, 2)}: {how_en}.")
     us_panel = Panel(
         t("Frente al Tesoro de Estados Unidos", "Against the US Treasury"),
         t(f"La tasa chilena a 10 años {'superaba' if above else 'estaba bajo'} la del Tesoro de Estados Unidos "
@@ -140,13 +202,18 @@ def long_rates_section(d: Data, f: F) -> Section | None:
           f"The Chilean 10-year yield was {f.num(abs(r.spread), 0)} bp {'above' if above else 'below'} the US Treasury's "
           f"({f.pct(r.us, 2)}), against {f.num(r.spread - r.change['spread'], 0)} bp a year earlier. Of its "
           f"{f.num(abs(r.change['nominal']), 0)} bp {'rise' if up else 'fall'} over the year, the US yield accounted "
-          f"for {f.bp(from_us)} and the gap for {f.bp(r.change['spread'])}."),
-        [Switch([levels, spread], [t("Tasas", "Yields"), t("Diferencia", "Gap")], 0)],
+          f"for {f.bp(from_us)} and the gap for {f.bp(r.change['spread'])}.") + t(corr_es, corr_en),
+        [Switch(views, labels, 0, groups)],
         t("Tesoro: rendimiento a 10 años de la Reserva Federal (H.15), por medio de FRED. La diferencia mezcla la "
           "depreciación esperada del peso, la diferencia de inflación y premios por riesgo: es una comparación, no una "
-          "medida de riesgo.",
+          "medida de riesgo. Diferencia y dólar muestra los dos cambios en 12 meses en gráficos separados, con las "
+          "mismas fechas, porque tienen unidades distintas. La correlación usa esos cambios mes a mes, que se "
+          "traslapan: describe cómo se movieron juntos, no qué causa qué.",
           "Treasury: the Federal Reserve's 10-year yield (H.15), through FRED. The gap mixes the peso's expected "
-          "depreciation, the inflation difference and risk premia: it is a comparison, not a measure of risk."))
+          "depreciation, the inflation difference and risk premia: it is a comparison, not a measure of risk. Gap and "
+          "dollar shows the two 12-month changes in separate charts on the same dates, since their units differ. The "
+          "correlation uses those changes month by month, which overlap: it describes how they moved together, not "
+          "what causes what."))
     return Section("tasas-largas", t("Tasas largas", "Long rates"), t(
         "De qué se compone la tasa a 10 años y cómo se compara con la de Estados Unidos.",
         "What the 10-year yield is made of and how it compares with the US one."), [parts_panel, us_panel])

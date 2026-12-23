@@ -751,6 +751,7 @@
       var setWin = function (w) {
         figure._win = w;
         redrawSoon(figure);
+        linkedFigures(figure).forEach(function (other) { other._win = w.slice(); redrawSoon(other); });
       };
       presets.addEventListener("click", function (ev) {
         var b = ev.target.closest("button[data-years]");
@@ -941,18 +942,36 @@
 
   // Levels and changes: a switch holds one figure per view and buttons that show one of them. Both language versions of
   // a chart follow the reader's choice, and a figure is drawn when it is shown (a hidden one has no width).
+  // A view can hold more than one figure (small multiples on the same dates): each figure names its view in data-view.
+  function viewOf(fig, k) {
+    var v = fig.getAttribute("data-view");
+    return v === null ? k : +v;
+  }
   function showView(key, index) {
     var groups = document.querySelectorAll('.chart-switch[data-key="' + key + '"]');
     for (var g = 0; g < groups.length; g++) {
       var figs = groups[g].querySelectorAll("figure.chart");
       var buttons = groups[g].querySelectorAll(".view-buttons button");
-      if (index < 0 || index >= figs.length) continue;
+      if (index < 0 || index >= (buttons.length || figs.length)) continue;
       // The view shown next keeps the period the reader chose on the other one.
-      for (var k = 0; k < figs.length; k++) if (!figs[k].hidden && figs[k]._win && k !== index) figs[index]._win = figs[k]._win.slice();
-      for (var i = 0; i < figs.length; i++) figs[i].hidden = i !== index;
+      var win = null;
+      for (var k = 0; k < figs.length; k++) if (!figs[k].hidden && figs[k]._win && viewOf(figs[k], k) !== index) win = figs[k]._win;
+      var shown = [];
+      for (var i = 0; i < figs.length; i++) {
+        var on = viewOf(figs[i], i) === index;
+        figs[i].hidden = !on;
+        if (on) { if (win) figs[i]._win = win.slice(); shown.push(figs[i]); }
+      }
       for (var j = 0; j < buttons.length; j++) buttons[j].setAttribute("aria-pressed", j === index ? "true" : "false");
-      try { draw(figs[index]); } catch (err) { /* the data table stays as the fallback */ }
+      shown.forEach(function (fig) { try { draw(fig); } catch (err) { /* the data table stays as the fallback */ } });
     }
+  }
+  // The other figures shown with this one in a view of small multiples: they move their period with it.
+  function linkedFigures(figure) {
+    var group = figure.closest ? figure.closest(".chart-switch") : null, view = figure.getAttribute("data-view");
+    if (!group || view === null) return [];
+    return Array.prototype.filter.call(group.querySelectorAll('figure.chart[data-view="' + view + '"]'),
+                                       function (f) { return f !== figure; });
   }
   var switches = document.querySelectorAll(".chart-switch");
   for (var w = 0; w < switches.length; w++) {
@@ -973,7 +992,7 @@
     var group = figure ? figure.closest(".chart-switch") : null;
     if (group && figure.hidden) {
       var figs = group.querySelectorAll("figure.chart");
-      for (var i = 0; i < figs.length; i++) if (figs[i] === figure) showView(group.getAttribute("data-key"), i);
+      for (var i = 0; i < figs.length; i++) if (figs[i] === figure) showView(group.getAttribute("data-key"), viewOf(figure, i));
     }
     return target;
   }

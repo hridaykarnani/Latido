@@ -56,7 +56,7 @@ def test_site_renders_both_views_and_their_files(tmp_path):
     assert '<div class="view-buttons" role="group" aria-label="Ver como" hidden>' in html
     assert re.search(r'<button type="button" data-view="0" aria-pressed="true">Nivel</button>', html)
     assert re.search(r'<button type="button" data-view="1" aria-pressed="false">Variación en 12 meses</button>', html)
-    assert '<figure class="chart">' in html and '<figure class="chart" hidden>' in html
+    assert '<figure class="chart" data-view="0">' in html and '<figure class="chart" data-view="1" hidden>' in html
     for name in ("es-chart-imacec-levels", "es-chart-imacec-changes", "en-chart-imacec-levels", "en-chart-imacec-changes"):
         assert (tmp_path / "out" / "actividad" / "datos" / f"{name}.csv").exists()
     changes = (tmp_path / "out" / "actividad" / "datos" / "en-chart-imacec-changes.csv").read_text().splitlines()

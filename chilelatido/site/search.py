@@ -29,7 +29,7 @@ def _chart_entries(slug: str, es, en, where: tuple[str, str]) -> list[list[str]]
         if getattr(c_es, "is_picker", False):
             continue
         if c_es.is_switch:
-            views = zip(c_es.views, c_en.views, c_es.labels, c_en.labels)
+            views = zip(c_es.views, c_en.views, c_es.view_labels, c_en.view_labels)
         else:
             views = [(c_es, c_en, "", "")]
         for v_es, v_en, label_es, label_en in views:

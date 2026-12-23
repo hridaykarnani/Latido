@@ -12,6 +12,11 @@ States.
 - The latest values use the last day the three yields share, and each change over a year uses the last day they share
   a year earlier or before, so the parts add up exactly: the change in the peso yield is the real yield's change plus
   compensation's, and also the Treasury's change plus the gap's.
+- **Gap and dollar:** the 12-month change in the gap (monthly averages over the days both yields have a value, bp)
+  and the 12-month change in the observed dollar's monthly average (%), charted on the same dates, and their
+  correlation over the last ten years of months (0.31 from January 2017 to December 2026: the gap and the dollar
+  tended to rise together, a weaker peso). The changes overlap month to month, so the correlation describes, it does
+  not test.
 - The UF follows the CPI with a lag of about a month and a half. At ten years that moves the compensation by a few
   basis points, so it is not corrected.
 

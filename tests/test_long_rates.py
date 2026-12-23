@@ -20,13 +20,16 @@ def write_yields(root: Path):
     n = len(days)
     real = pd.Series(np.linspace(2.0, 2.7, n), index=days)
     compensation = pd.Series(np.linspace(3.0, 3.3, n), index=days)
-    us = pd.Series(np.linspace(4.0, 5.0, n), index=days)
+    us = pd.Series(np.linspace(4.0, 5.0, n) + 0.3 * np.sin(np.arange(n) / 70.0), index=days)
     # The UF bond does not trade every day: every third day is missing, as thin trading leaves gaps.
     write_series("bcu_10y", real[np.arange(n) % 3 != 1], root / "series")
     write_series("bcp_10y", (real + compensation).round(6), root / "series")
     fred = root / "fred"
     fred.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"date": days.strftime("%Y-%m-%d"), "value": us.round(6)}).to_csv(fred / "dgs10.csv", index=False)
+    # A dollar that wobbles with a yearly cycle, so its 12-month change and the gap's are not constant.
+    wobble = np.sin(np.arange(n) / 40.0)
+    write_series("usd_observed", pd.Series(900 + 60 * wobble, index=days), root / "series")
 
 
 def load_rebuild():
@@ -55,7 +58,7 @@ def test_site_and_rebuild_agree(tmp_path):
     write_yields(tmp_path)
     site = long_rates_measures(Data(tmp_path / "series"))
     rebuilt = load_rebuild().build(tmp_path)
-    assert set(site) == set(rebuilt) and len(site) == 10
+    assert set(site) == set(rebuilt) and len(site) == 11 and "long_gap_dollar_corr" in site
     for key in site:
         assert site[key]["date"] == rebuilt[key]["date"]
         assert site[key]["value"] == pytest.approx(rebuilt[key]["value"], abs=1e-9), key
@@ -83,3 +86,25 @@ def test_without_the_treasury_there_is_no_section(tmp_path):
     write_yields(tmp_path)
     (tmp_path / "fred" / "dgs10.csv").unlink()
     assert long_rates_section(Data(tmp_path / "series"), F(ES)) is None
+
+
+def test_gap_and_dollar_view_shows_two_charts_on_one_button(tmp_path):
+    from chilelatido.site.long_rates import long_rates_section
+
+    write_yields(tmp_path)
+    es = long_rates_section(Data(tmp_path / "series"), F(ES))
+    switch = es.panels[1].charts[0]
+    assert switch.labels == ["Tasas", "Diferencia", "Diferencia y dólar"]
+    assert switch.view_groups == [0, 1, 2, 2]
+    assert switch.view_labels[-2:] == ["Diferencia y dólar", "Diferencia y dólar"]
+    assert switch.shown.id == "es-chart-10y-us"
+    assert "la correlación entre el cambio en 12 meses de la diferencia y el del dólar fue de " in es.panels[1].reading
+    gap, dollar = switch.views[2], switch.views[3]
+    assert gap.spec["view"] == dollar.spec["view"]  # the two charts open on the same dates
+
+
+def test_switch_without_groups_keeps_one_chart_per_button():
+    from chilelatido.site.charts import Switch
+
+    s = Switch(["a", "b"], ["Nivel", "Variación"], 1)
+    assert s.view_groups == [0, 1] and s.view_labels == ["Nivel", "Variación"] and s.shown == "b"

@@ -1,5 +1,5 @@
-{% macro figure(c, v, hidden=False) %}
-<figure class="chart"{% if hidden %} hidden{% endif %}>
+{% macro figure(c, v, hidden=False, view=None) %}
+<figure class="chart"{% if view is not none %} data-view="{{ view }}"{% endif %}{% if hidden %} hidden{% endif %}>
   <figcaption>{{ c.title }}</figcaption>
   <div class="chart-legend"></div>
   <div class="chart-body" id="{{ c.id }}" tabindex="0" role="img" aria-label="{{ c.title }}. {{ v.s.chart_hint }}"></div>
@@ -24,7 +24,7 @@
   <div class="view-buttons" role="group" aria-label="{{ v.s.view_label }}" hidden>
   {% for label in c.labels %}<button type="button" data-view="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.index0 == c.default else 'false' }}">{{ label }}</button>{% endfor %}
   </div>
-  {% for view in c.views %}{{ figure(view, v, hidden=loop.index0 != c.default) }}{% endfor %}
+  {% for view in c.views %}{% set group = c.view_groups[loop.index0] %}{{ figure(view, v, hidden=group != c.default, view=group) }}{% endfor %}
 </div>
 {% endmacro %}
 

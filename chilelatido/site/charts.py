@@ -120,11 +120,23 @@ class Switch:
     views: list[Chart]  # always in the same order: levels, then changes
     labels: list[str]
     default: int = 0  # the view shown first
+    # The button each chart belongs to, when a view shows more than one chart (small multiples of measures in
+    # different units, stacked on the same dates). None: one chart per button.
+    groups: list[int] | None = None
     is_switch = True
 
     @property
+    def view_groups(self) -> list[int]:
+        return list(self.groups) if self.groups is not None else list(range(len(self.views)))
+
+    @property
+    def view_labels(self) -> list[str]:
+        """Each chart's button label (the search box names the view a chart is in)."""
+        return [self.labels[g] for g in self.view_groups]
+
+    @property
     def shown(self) -> Chart:
-        return self.views[self.default]
+        return self.views[self.view_groups.index(self.default)]
 
     @property
     def id(self) -> str:

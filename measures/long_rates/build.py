@@ -1,6 +1,7 @@
 """Long rates: the 10-year yield in pesos (bcp_10y) as the 10-year yield in UF (bcu_10y, real) plus inflation
 compensation, and against the 10-year Treasury yield (data/fred/dgs10.csv), on the last day the three share, with each
-change over a year from the last day they share a year earlier or before (in basis points).
+change over a year from the last day they share a year earlier or before (in basis points). Also the correlation, over
+the last ten years of months, between the 12-month change in the gap to the Treasury and in the observed dollar.
 
 Rebuilt with plain pandas from the committed files."""
 
@@ -50,7 +51,27 @@ def build(root: Path) -> dict:
         "long_change_compensation_bp": ((now["nominal"] - now["real"]) - (before["nominal"] - before["real"])) * 100,
         "long_change_spread_bp": ((now["nominal"] - now["us"]) - (before["nominal"] - before["us"])) * 100,
     }
-    return {k: entry(today, float(v)) for k, v in out.items()}
+    values = {k: entry(today, float(v)) for k, v in out.items()}
+    corr = gap_dollar_correlation(nominal, us, series(root, "usd_observed"))
+    if corr is not None:
+        values["long_gap_dollar_corr"] = entry(corr[0], corr[1])
+    return values
+
+
+def gap_dollar_correlation(nominal: pd.Series, us: pd.Series, dollar: pd.Series, months: int = 120):
+    """(last month, correlation) of the 12-month change in the monthly average gap (peso yield minus Treasury, bp)
+    with the 12-month % change in the observed dollar's monthly average, over the last ``months`` months both have."""
+    if dollar.empty:
+        return None
+    days = nominal.index.intersection(us.index)
+    gap = ((nominal[days] - us[days]) * 100).groupby(days.to_period("M")).mean()
+    usd = dollar.groupby(dollar.index.to_period("M")).mean()
+    gap_change = gap - gap.reindex(gap.index - 12).set_axis(gap.index)
+    usd_change = (usd / usd.reindex(usd.index - 12).set_axis(usd.index) - 1) * 100
+    both = pd.concat([gap_change, usd_change], axis=1, join="inner").dropna().iloc[-months:]
+    if len(both) < 24:
+        return None
+    return both.index[-1].to_timestamp(), float(both.iloc[:, 0].corr(both.iloc[:, 1]))
 
 
 if __name__ == "__main__":
