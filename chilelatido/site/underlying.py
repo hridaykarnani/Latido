@@ -90,12 +90,12 @@ def underlying_panel(d: Data, f: F):
     sae_gap, sv_gap = gaps.get("cpi_sae", float("nan")), gaps.get("cpi_core_sv", float("nan"))
     note = t(
         f"Como la medida «ecuménica» de Econvitals. Los 3 y 6 meses, desestacionalizados (ajuste propio, STL) y "
-        f"anualizados. Cada medida se corrige por su diferencia promedio con el IPC en 2010–2019 (SAE "
+        f"anualizados. Cada medida se corrige por su diferencia promedio con el IPC en 2010–2019 (sin alimentos ni energía, SAE, "
         f"{f.num(-sae_gap, 2, signed=True)} pp, sin volátiles {f.num(-sv_gap, 2, signed=True)} pp), para que todas estimen "
-        f"la tendencia del IPC. IPC y SAE: series empalmadas del INE; sin volátiles: empalme de la canasta 2023 del Banco "
+        f"la tendencia del IPC. IPC y SAE: series empalmadas del INE; IPC sin volátiles: empalme de la canasta 2023 del Banco "
         f"Central.",
         f"Like Econvitals' \"ecumenical\" measure. The 3- and 6-month readings are seasonally adjusted (a house STL "
-        f"adjustment) and annualized. Each measure is corrected by its average gap to the CPI in 2010-2019 (SAE "
+        f"adjustment) and annualized. Each measure is corrected by its average gap to the CPI in 2010-2019 (excluding food and energy, SAE, "
         f"{f.num(-sae_gap, 2, signed=True)} pp, excluding volatile items {f.num(-sv_gap, 2, signed=True)} pp), so that "
         f"all estimate the CPI's trend. CPI and SAE: INE's spliced series; excluding volatile items: the Banco Central's "
         f"2023-basket splice.")

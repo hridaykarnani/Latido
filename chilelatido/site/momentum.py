@@ -11,7 +11,7 @@ from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok
 
 MEASURES = [  # registry key, slot, Spanish, English
-    ("cpi_core_sv", 1, "Sin volátiles", "Excluding volatile items"),
+    ("cpi_core_sv", 1, "IPC sin volátiles", "CPI excluding volatile items"),
     ("cpi_services_sv_index", 2, "Servicios sin volátiles", "Services excluding volatile items"),
     ("cpi_goods_sv_index", 3, "Bienes sin volátiles", "Goods excluding volatile items"),
 ]

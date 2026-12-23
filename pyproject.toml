@@ -21,8 +21,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-# Only the site workflow needs it, to try Yahoo Finance for the IPSA.
-market = ["yfinance>=0.2.50"]
 
 [tool.setuptools]
 packages = ["chilelatido"]

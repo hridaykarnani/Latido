@@ -236,17 +236,10 @@ main:focus { outline: none; }
 
 
 /* ---------------------------------------------------------------- front page */
-/* The note and its record on the left, the agenda in a rail on the right, then the ledger across the page. */
-.front { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 56px; align-items: start;
-  grid-template-areas: "note up" "recent up" "headline headline"; grid-template-rows: auto 1fr auto; }
-.week-note { grid-area: note; }
-.recent { grid-area: recent; margin-top: 44px; }
-.recent .block-head h2, .upcoming .block-head h2 { font-size: 24px; }
-.upcoming { grid-area: up; }
-.headline { grid-area: headline; margin-top: 56px; }
-.week-text { margin: 0 0 14px; font-size: 19px; line-height: 1.5; max-width: 62ch; }
-.upcoming .footnote { margin-top: 12px; }
-.upcoming .more { margin-top: 8px; }
+/* The week's note across the page, its items set in two columns like a paper's briefs; then the ledger. */
+.week-body { columns: 2; column-gap: 56px; }
+.week-text { break-inside: avoid; margin: 0 0 16px; font-size: 19px; line-height: 1.5; }
+.headline { margin-top: 56px; }
 
 /* The headline indicators: a ruled ledger, four across. */
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -464,9 +457,8 @@ main:focus { outline: none; }
   .toc { position: static; max-height: none; overflow: visible; padding-top: 16px; }
   .toc ul { border-left: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
   .toc a { display: inline; padding: 0; font-size: 15px; border-bottom: 1px solid var(--axis); }
-  .front { grid-template-columns: minmax(0, 1fr); grid-template-areas: "note" "headline" "up" "recent"; grid-template-rows: none; }
-  .headline, .upcoming { margin-top: 48px; }
-  .recent { margin-top: 36px; }
+  .week-body { columns: 1; }
+  .headline { margin-top: 48px; }
   .q-row { display: block; }
   .q-row .q-text { position: static; }
   .q-row .q-figures { margin-top: 6px; }

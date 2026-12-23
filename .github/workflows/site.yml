@@ -46,9 +46,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install
-        run: pip install -e ".[market]"
+        run: pip install -e .
 
-      # The IPSA's daily closes are licensed index data: read from Yahoo Finance at build time,
+      # The IPSA's daily closes are licensed index data: read from findic.cl's public API at build time,
       # kept between runs in the workflow cache, shown on the site and never committed.
       - name: Restore the licensed market data
         uses: actions/cache/restore@v4
@@ -57,7 +57,7 @@ jobs:
           key: licensed-${{ github.run_id }}
           restore-keys: licensed-
 
-      - name: Read the IPSA's daily closes (Yahoo Finance)
+      - name: Read the IPSA's daily closes (findic.cl)
         continue-on-error: true
         run: python scripts/pull_ipsa.py
 

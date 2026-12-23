@@ -146,8 +146,13 @@ def test_readings_say_when_each_figure_was_released(tmp_path):
     assert re.search(r'IPC, variación en 12 meses.*?<td class="released" data-label="Publicado:">7 dic</td>', spanish, re.S)
     assert re.search(r'CPI, 12-month change.*?<td class="released" data-label="Released:">Dec 7</td>', english, re.S)
     assert re.search(r'Policy rate \(TPM\)</th>.*?<td class="released" data-label="Released:">daily</td>', english, re.S)
-    # "Just out" lists the figures released in the last three weeks, not the daily ones.
-    just_out = spanish[spanish.index("Recién publicado"):spanish.index("La economía en cuatro preguntas")]
+    # The front page carries the week's note and no release lists (Hriday, December 23); "Just out" moved to the calendar,
+    # where it lists the figures released in the last three weeks, not the daily ones.
+    assert "Recién publicado" not in spanish and "Próximas publicaciones" not in spanish
+    assert "subió la tasa de política monetaria de 4,50% a 4,75%" in spanish
+    assert spanish.index('class="week-note"') < spanish.index("Cifras principales")
+    calendar = (tmp_path / "out" / "calendario" / "index.html").read_text().split('<div class="lang-version" lang="en" hidden>')[0]
+    just_out = calendar[calendar.index("Recién publicado"):calendar.index("Diciembre 2026") if "Diciembre 2026" in calendar else None]
     assert "lun 7 dic" in just_out and "IPC, variación en 12 meses" in just_out and "TPM" not in just_out
     # The CPI surprise: November's 0.6% against the 0.4% traders expected on November 11, as bars.
     inflation = (tmp_path / "out" / "inflacion" / "index.html").read_text()
@@ -245,9 +250,9 @@ def test_every_release_the_site_uses_links_to_a_page(tmp_path):
     pd.DataFrame([{"date": "2026-12-28", "time": "", "source": "BCCh", "category": "", "url": "",
                    "release": "IMACEC - noviembre 2026"}]).to_csv(cal, index=False)
     site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=cal)
-    home = (tmp_path / "out" / "index.html").read_text()
-    assert '<a href="actividad/">IMACEC - noviembre 2026</a>' in home
-    assert '<a href="actividad/?lang=en">IMACEC - noviembre 2026</a>' in home
+    calendar = (tmp_path / "out" / "calendario" / "index.html").read_text()
+    assert '<a href="../actividad/">IMACEC - noviembre 2026</a>' in calendar
+    assert '<a href="../actividad/?lang=en">IMACEC - noviembre 2026</a>' in calendar
 
 
 def test_calendar_ics_lists_the_sites_releases(tmp_path):

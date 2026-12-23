@@ -1,5 +1,5 @@
-"""The IPSA day by day and its change over a year. From Yahoo Finance's daily closes when the
-build could read them (data/licensed/ipsa_daily.csv, not committed: scripts/pull_ipsa.py); otherwise
+"""The IPSA day by day and its change over a year. From the daily closes the build reads from
+findic.cl's public API (data/licensed/ipsa_daily.csv, not committed: scripts/pull_ipsa.py); otherwise
 from the CMF's daily values of the ETF It Now MSCI IPSA fund (data/cmf/ipsa_fund.csv), scaled each
 month so that the fund's average over its trading days equals the Banco Central's monthly IPSA
 (data/series/ipsa.csv), with the last month's factor carried forward. Trading days: weekdays on which
@@ -47,8 +47,8 @@ def cmf_estimate(root: Path) -> pd.Series:
 
 
 def closes(root: Path) -> pd.Series:
-    yahoo = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close")
-    return yahoo if len(yahoo) else cmf_estimate(root)
+    licensed = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close")
+    return licensed if len(licensed) else cmf_estimate(root)
 
 
 def build(root: Path) -> dict:
@@ -64,7 +64,7 @@ def build(root: Path) -> dict:
 
 
 def benchmarks(root: Path) -> list:
-    # Only Yahoo's closes are an independent check; the CMF estimate matches the monthly IPSA by construction.
+    # Only the daily closes are an independent check; the CMF estimate matches the monthly IPSA by construction.
     daily, monthly = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close"), series(root, "ipsa")
     if daily.empty or monthly.empty:
         return []

@@ -7,6 +7,18 @@
   <p class="cal-tools"><button type="button" class="cal-filter" aria-pressed="false" hidden data-on="{{ v.s.show_all }}" data-off="{{ v.s.only_site }}">{{ v.s.only_site }}</button> <a class="cal-ics" href="chilelatido.ics">{{ v.s.subscribe }}</a></p>
 </header>
 
+{% if p.recent %}
+<section class="page-section cal-recent" aria-labelledby="{{ v.anchor }}cal-recent">
+  <div class="block-head"><h2 id="{{ v.anchor }}cal-recent">{{ v.s.just_out }}</h2></div>
+  <ul class="up-list">
+  {% for r in p.recent %}
+    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a><span class="up-meta">{{ r.period }}{% if r.expect %}; {{ r.expect }}{% endif %}</span></span><strong class="rec-value">{{ r.value }}</strong></li>
+  {% endfor %}
+  </ul>
+  <p class="footnote">{{ v.s.just_out_note }}</p>
+</section>
+{% endif %}
+
 {% for month in p.months %}
 <section class="page-section cal-month" aria-labelledby="{{ v.anchor }}cal-{{ loop.index }}">
   <div class="block-head"><h2 id="{{ v.anchor }}cal-{{ loop.index }}">{{ month.label }}</h2></div>

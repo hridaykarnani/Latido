@@ -66,14 +66,16 @@ class Data:
         return self._cache[key]
 
     def ipsa_daily(self) -> pd.Series | None:
-        """The IPSA day by day: Yahoo Finance's closes when the build could read them (data/licensed/,
-        not committed), else the estimate from the CMF's index-fund values scaled to the Banco
-        Central's monthly averages (data/cmf/ipsa_fund.csv), else None. See ipsa_source()."""
+        """The IPSA day by day: the daily closes the build read from findic.cl (data/licensed/, not
+        committed; chilelatido.markets), else the estimate from the CMF's index-fund values scaled to the
+        Banco Central's monthly averages (data/cmf/ipsa_fund.csv), else None. See ipsa_source()."""
         if "_ipsa_daily" not in self._cache:
             from chilelatido.cmf import scale_to_monthly
-            from chilelatido.markets import read_closes
+            from chilelatido.markets import read_closes, read_meta
 
-            series, source = read_closes(self.root.parent / "licensed" / "ipsa_daily.csv"), "yahoo"
+            path = self.root.parent / "licensed" / "ipsa_daily.csv"
+            series = read_closes(path)
+            source = "findic" if read_meta(path).get("source", "findic.cl") == "findic.cl" else "yahoo"
             if series is None:
                 fund = read_closes(self.root.parent / "cmf" / "ipsa_fund.csv", column="value")
                 monthly = self("ipsa")
@@ -83,7 +85,8 @@ class Data:
         return self._cache["_ipsa_daily"]
 
     def ipsa_source(self) -> str | None:
-        """Where ipsa_daily() comes from: "yahoo", "cmf" or None."""
+        """Where ipsa_daily() comes from: "findic" (daily closes), "cmf" (the estimate), "yahoo" (an older closes file)
+        or None."""
         self.ipsa_daily()
         return self._ipsa_source
 

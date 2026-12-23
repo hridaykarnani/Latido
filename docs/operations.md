@@ -83,7 +83,7 @@ data/series/        tidy CSV per registry key plus _meta.csv (committed by the b
 data/ine/           CPI by product and its trend measures, the microdata price changes, the ENE tables
                     (underutilization, informality) and the source records
 data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate
-data/licensed/      the IPSA's daily closes from Yahoo Finance when readable (gitignored; site workflow cache)
+data/licensed/      the IPSA's daily closes from findic.cl (gitignored; site workflow cache)
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
 .github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
 tests/              offline tests and synthetic fixtures

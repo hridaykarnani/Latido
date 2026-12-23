@@ -130,7 +130,7 @@ def tiles(d: Data, f: F) -> list[Tile]:
     when, value = last(core)
     prev, prev_when = (core.iloc[-2], core.index[-2]) if core is not None and len(core) > 1 else (float("nan"), None)
     since = f.since(f.short_period(prev_when, "MONTHLY"))
-    out.append(Tile(f.t("IPC sin volátiles", "Core CPI (sin volátiles)"), f.pct(value), f.period(when, "MONTHLY"),
+    out.append(Tile(f.t("IPC sin volátiles", "CPI excluding volatile items"), f.pct(value), f.period(when, "MONTHLY"),
                     f.t(f"variación en 12 meses · {f.pp(value - prev)} {since}",
                         f"12-month change · {f.pp(value - prev)} {since}"),
                     f.t("empalme BCCh", "BCCh splice"), sparkline(core)))
@@ -171,8 +171,8 @@ def tiles(d: Data, f: F) -> list[Tile]:
         out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.day(when),
                         f.t(f"{'estimado' if estimated else 'cierre'} · {f.pct(ipsa_yoy, signed=True)} en un año",
                             f"{'estimate' if estimated else 'close'} · {f.pct(ipsa_yoy, signed=True)} in a year"),
-                        f.t("CMF y BCCh" if estimated else "Bolsa de Santiago vía Yahoo",
-                            "CMF and BCCh" if estimated else "Santiago exchange via Yahoo"), sparkline(daily, 250)))
+                        f.t("CMF y BCCh" if estimated else "findic.cl", "CMF and BCCh" if estimated else "findic.cl"),
+                        sparkline(daily, 250)))
     else:
         ipsa = d("ipsa")
         when, value = last(ipsa)
@@ -384,7 +384,7 @@ def q_inflation(d: Data, f: F) -> Panel:
         f"({f.period(t_e, 'MONTHLY')}) expect {f.pct(v_e)} two years out. The target is 3%.",
     ) + pace_sentence(d, f) + cpi_surprise_sentence(d, f)
     charts = [chart(f, "chart-inflation", f.t("Variación en 12 meses, %", "12-month change, %"),
-                    [(f.t("IPC", "CPI"), cpi, 1), (f.t("IPC sin volátiles", "Core (sin volátiles)"), core, 2)],
+                    [(f.t("IPC", "CPI"), cpi, 1), (f.t("IPC sin volátiles", "CPI excluding volatile items"), core, 2)],
                     since="2018-01-01", refs=[{"name": f.t("Meta", "Target"), "value": 3}])]
     setting = price_setting_chart(d, f)
     if setting is not None:
@@ -702,7 +702,7 @@ def price_rows(d: Data, f: F) -> list[Row]:
     rows = [
         _row_level(d, f, "cpi_yoy", t("IPC, variación en 12 meses", "CPI, 12-month change"), change="month", note=inei),
         _row_level(d, f, "cpi_var", t("IPC, variación mensual", "CPI, monthly change"), change="", note="INE", signed=True),
-        _row_level(d, f, "cpi_core_sv_yoy", t("IPC sin volátiles, variación en 12 meses", "Core CPI (sin volátiles), 12-month change"),
+        _row_level(d, f, "cpi_core_sv_yoy", t("IPC sin volátiles, variación en 12 meses", "CPI excluding volatile items, 12-month change"),
                    change="month", note=t("empalme BCCh", "BCCh splice")),
         _row_growth(d, f, "cpi_sae", t("IPC sin alimentos ni energía (SAE), variación en 12 meses",
                                        "CPI excluding food and energy (SAE), 12-month change"), note=inei, signed=False),
@@ -761,7 +761,8 @@ def market_rows(d: Data, f: F) -> list[Row]:
 
 
 def ipsa_row(d: Data, f: F) -> Row:
-    """The IPSA's latest daily close (Yahoo Finance) or, without it, the Banco Central's monthly average."""
+    """The IPSA's latest daily close (findic.cl), the CMF estimate, or, without either, the Banco Central's monthly
+    average."""
     t = f.t
     daily = d.ipsa_daily()
     if daily is None:
@@ -775,7 +776,7 @@ def ipsa_row(d: Data, f: F) -> Row:
                  "index fund (CMF) scaled to the Banco Central's monthly average")
     else:
         name = t("Índice IPSA, cierre", "IPSA stock index, close")
-        note = t("Bolsa de Santiago vía Yahoo Finance", "Santiago exchange via Yahoo Finance")
+        note = t("cierre diario publicado por findic.cl", "daily close published by findic.cl")
     return Row(name, f.num(value, 0), f.day(when), f"{f.pct(change, 1, signed=True)} {t('en un año', 'in a year')}",
                note, d.released(f, "ipsa_daily", when))
 

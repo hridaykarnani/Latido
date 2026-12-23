@@ -914,10 +914,10 @@ def inflation_page(d: Data, f: F) -> Page:
                  metrics.pct_change(sae_index, 1) if sae_index is not None else None, sae),
          measure(t("IPC sin volátiles", "CPI excluding volatile items"),
                  metrics.pct_change(d("cpi_core_sv"), 1) if d("cpi_core_sv") is not None else None, core)],
-        t("IPC y SAE: series empalmadas del INE. Sin volátiles: empalme de la canasta 2023 del Banco Central. "
-          "Variaciones mensuales sin desestacionalizar.",
-          "CPI and SAE: INE's spliced series. Excluding volatile items: the Banco Central's 2023-basket splice. "
-          "Monthly changes are not seasonally adjusted."),
+        t("IPC e IPC sin alimentos ni energía (SAE): series empalmadas del INE. IPC sin volátiles: empalme de la canasta "
+          "2023 del Banco Central. Variaciones mensuales sin desestacionalizar.",
+          "CPI and CPI excluding food and energy (SAE): INE's spliced series. CPI excluding volatile items: the Banco "
+          "Central's 2023-basket splice. Monthly changes are not seasonally adjusted."),
     )
     sections.append(Section("subyacente", t("IPC y subyacente", "CPI and core"), t(
         "La meta del Banco Central es 3% en 12 meses, en un horizonte de dos años.",
@@ -928,10 +928,15 @@ def inflation_page(d: Data, f: F) -> Page:
           f"The CPI rose {f.pct(c_v)} in the 12 months to {f.period(c_when, 'MONTHLY')}. Excluding food and energy, "
           f"{f.pct(sae_v)}; excluding volatile items, {f.pct(core_v)}."),
         [chart(f, "chart-inflation-core", t("Variación en 12 meses, %", "12-month change, %"),
-               [(t("IPC", "CPI"), cpi, 1), (t("Sin volátiles", "Excl. volatile"), core, 2), (t("SAE", "Excl. food and energy"), sae, 3)],
+               [(t("IPC", "CPI"), cpi, 1), (t("IPC sin volátiles", "CPI excluding volatile items"), core, 2),
+                (t("IPC sin alimentos ni energía (SAE)", "CPI excluding food and energy (SAE)"), sae, 3)],
                since="2018-01-01", refs=[{"name": t("Meta", "Target"), "value": 3}])],
-        t("Cada serie usa su propia historia: el INE y el Banco Central empalman distinto las canastas anteriores.",
-          "Each series uses its own history: INE and the Banco Central splice earlier baskets differently."),
+        t("El IPC sin volátiles excluye los precios más volátiles: parte de los alimentos, la energía y otros productos; "
+          "el SAE excluye todos los alimentos y la energía. Cada serie usa su propia historia: el INE y el Banco Central "
+          "empalman distinto las canastas anteriores.",
+          "The CPI excluding volatile items leaves out the most volatile prices: some foods, energy and other products; the "
+          "SAE leaves out all food and energy. Each series uses its own history: INE and the Banco Central splice earlier "
+          "baskets differently."),
     )] + [p for p in [momentum_panel(d, f), underlying_panel(d, f)] if p is not None] + trend_panels(d, f, cpi), [grid]))
 
     components = components_section(d, f)
@@ -1587,23 +1592,25 @@ def stocks_section(d: Data, f: F) -> Section | None:
                         f"The IPSA closed at {f.num(value, 0)} points on {f.day(when)}: {over_year} over a year and "
                         f"{f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, cierre diario", "IPSA, points, daily close")
-            note = t("Cierres diarios de la Bolsa de Santiago leídos de Yahoo Finance, como hace Econvitals con el S&P 500; por "
-                     "los términos de uso, el archivo no se republica. Desde el 1 de septiembre de 2026 el índice lo calcula "
-                     "MSCI, en reemplazo de S&P Dow Jones Indices." + check,
-                     "Daily closes of the Santiago exchange read from Yahoo Finance, as Econvitals does for the S&P 500; under "
-                     "its terms the file is not passed on. Since September 1, 2026 MSCI calculates the index, replacing S&P "
-                     "Dow Jones Indices." + check)
+            note = t("Cierres diarios publicados por findic.cl, que los toma del Banco Central hasta el 31 de agosto de 2026 y "
+                     "de otro proveedor desde entonces. Desde el 1 de septiembre de 2026 el índice lo calcula MSCI, en "
+                     "reemplazo de S&P Dow Jones Indices; como son datos de un índice con licencia, se muestran pero no se "
+                     "ofrecen para descarga, como hace Econvitals con el S&P 500." + check,
+                     "Daily closes published by findic.cl, which takes them from the Banco Central until August 31, 2026 and "
+                     "from another provider since. Since September 1, 2026 MSCI calculates the index, replacing S&P Dow "
+                     "Jones Indices; as licensed index data, they are shown but not offered for download, as Econvitals does "
+                     "with the S&P 500." + check)
         return Section("acciones", t("Acciones", "Stocks"), "", [Panel(
             t("IPSA", "IPSA"), reading,
             [level_change(
                 f,
                 chart(f, "chart-ipsa", title, [("IPSA", daily, 1)],
                       since=f"{when.year - 2}-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0,
-                      download=d.ipsa_source() != "yahoo"),  # Yahoo's closes may be shown, not passed on
+                      download=d.ipsa_source() == "cmf"),  # licensed closes may be shown, not passed on
                 chart(f, "chart-ipsa-change", t("IPSA, variación frente al mismo día de un año antes, %",
                                                 "IPSA, change from the same day a year earlier, %"),
                       [("IPSA", year_change(daily, "DAILY"), 1)], since=f"{when.year - 2}-01-01", xfmt="day",
-                      frequency="DAILY", signed=True, download=d.ipsa_source() != "yahoo"))],
+                      frequency="DAILY", signed=True, download=d.ipsa_source() == "cmf"))],
             note,
         )])
     if monthly is None:

@@ -72,6 +72,7 @@ class CalendarPage:
     intro: str
     months: list[CalendarMonth]
     note: str
+    recent: list = field(default_factory=list)  # figures on the site released in the last three weeks
 
 
 @dataclass
@@ -181,8 +182,10 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "search_kinds": f.t("Gráfico|Panel|Tabla|Sección|Página|Cifra", "Chart|Panel|Table|Section|Page|Figure"),
         "coming_up": f.t("Próximas publicaciones", "Coming up"),
         "just_out": f.t("Recién publicado", "Just out"),
-        "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
-                             "Figures on this site released in the last three weeks, as the tables' Released column dates them."),
+        "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas. "
+                             "«Esperado»: la mediana de la EEE para el Imacec y de la EOF para el IPC.",
+                             "Figures on this site released in the last three weeks, as the tables' Released column dates them. "
+                             "“Expected”: the EEE's median for the IMACEC and the EOF's for the CPI."),
         "coming_note": f.t("Publicaciones de los próximos 14 días que actualizan cifras de este sitio, según los calendarios del "
                            "Banco Central y del INE (hora de Santiago cuando la fuente la informa). Esperado: la mediana de "
                            "la encuesta del Banco Central que pregunta por esa cifra, la EEE para el Imacec y la EOF para el IPC.",
@@ -249,12 +252,12 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | No
         if not months or months[-1].label != label:
             months.append(CalendarMonth(label, []))
         months[-1].items.append(item)
-    intro = f.t(f"Todas las publicaciones del Banco Central y del INE de los próximos {days} días. Las marcadas «en el sitio» "
-                "actualizan cifras de Latido: son las que aparecen en «Próximas publicaciones» de la portada, que mira "
-                "14 días hacia adelante. Las demás son estadísticas que el sitio todavía no sigue.",
-                f"Every Banco Central and INE release in the next {days} days. Those marked “on this site” update numbers on "
-                "Latido: they are the ones in “Coming up” on the home page, which looks 14 days ahead. The rest are "
-                "statistics the site does not follow yet.")
+    intro = f.t(f"Las cifras de este sitio publicadas en las últimas tres semanas y todas las publicaciones del Banco Central y "
+                f"del INE de los próximos {days} días. Las marcadas «en el sitio» actualizan cifras de Latido; las demás son "
+                "estadísticas que el sitio todavía no sigue.",
+                f"The figures on this site released in the last three weeks, and every Banco Central and INE release in the next "
+                f"{days} days. Those marked “on this site” update numbers on Latido; the rest are statistics the site does not "
+                "follow yet.")
     for year in ine_missing_years(calendar_path, today, days):
         intro += f.t(f" El INE aún no publica su calendario {year} (suele hacerlo a fines de diciembre); sus fechas de "
                      f"{year} aparecerán aquí cuando lo haga.",
@@ -268,6 +271,7 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | No
             "Los nombres de las publicaciones quedan en castellano.",
             "Banco Central: statistical calendar (no times). INE: yearly calendar and the month's agenda, in Santiago time. "
             "Release names stay in Spanish."),
+        recent_releases(d, f, pd.Timestamp(today)) if d is not None else [],
     )
 
 
@@ -502,18 +506,26 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
               "(unemployment-insurance contributors) and unemployment-insurance claims from the Superintendencia de "
               "Pensiones."),
-            t("El Banco Central publica el IPSA como promedio mensual. Para seguirlo día a día, el sitio intenta leer sus cierres "
-              "de Yahoo Finance, como hace Econvitals con el S&P 500 (son datos de un índice con licencia, de MSCI desde el 1 de "
-              "septiembre de 2026, así que se muestran pero no se publican en el repositorio). Cuando Yahoo no responde, usa "
-              "una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice y que publica la "
-              "Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el IPSA mensual del Banco "
-              "Central. La página dice cuál de las dos muestra.",
-              "The Banco Central publishes the IPSA as a monthly average. To follow it day by day, the site tries to read its "
-              "closes from Yahoo Finance, as Econvitals does for the S&P 500 (licensed index data, MSCI's since September 1, "
-              "2026, so they are shown but not published in the repository). When Yahoo does not answer, it uses a house "
+            t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios vienen de la API "
+              "pública de findic.cl, un sitio chileno de indicadores económicos cuyos datos son «de libre uso»: la serie diaria "
+              "del Banco Central del 2 de enero de 1989 al 31 de agosto de 2026 y, desde entonces, la de otro proveedor. El "
+              "índice tiene licencia (de MSCI desde el 1 de septiembre de 2026; antes, de S&P Dow Jones Indices), así que, como "
+              "hace Econvitals con el S&P 500, los cierres se muestran pero no se publican en el repositorio ni se ofrecen para "
+              "descarga. Cada actualización compara su promedio mensual con el IPSA mensual del Banco Central. Si findic.cl no "
+              "responde, el sitio usa una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al "
+              "índice y que publica la Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el "
+              "IPSA mensual del Banco Central. La página dice cuál de las dos muestra. Yahoo Finance, la primera fuente que se "
+              "probó, no responde a los servidores de GitHub.",
+              "The Banco Central publishes the IPSA in its database as a monthly average. The daily closes come from the public "
+              "API of findic.cl, a Chilean site of economic indicators whose data are \"free to use\": the Banco Central's "
+              "daily series from January 2, 1989 to August 31, 2026 and another provider's since. The index is licensed "
+              "(MSCI's since September 1, 2026; S&P Dow Jones Indices' before), so, as Econvitals does with the S&P 500, the "
+              "closes are shown but neither published in the repository nor offered for download. Each update compares their "
+              "monthly average with the Banco Central's monthly IPSA. If findic.cl does not answer, the site uses a house "
               "estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the "
               "Comisión para el Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's "
-              "monthly IPSA. The page says which of the two it shows."),
+              "monthly IPSA. The page says which of the two it shows. Yahoo Finance, the first source tried, does not answer "
+              "GitHub's servers."),
             t("Los spreads soberanos (EMBIG de JP Morgan) los publica el Banco Central de Reserva del Perú en BCRPData, que "
               "permite reproducir sus datos citando la fuente. No hay una fuente pública de los CDS soberanos de Chile: son "
               "datos comerciales.",
@@ -527,11 +539,11 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con toda la "
               "historia que trae el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
               "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de Latido. Los "
-              "cierres diarios del IPSA leídos de Yahoo Finance no se ofrecen para descarga.",
+              "cierres diarios del IPSA no se ofrecen para descarga.",
               "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the whole history "
               "the chart carries. When reusing them, cite the original source given in the chart's note (for example the Banco "
-              "Central de Chile or INE) and say that the transformations are Latido's. The IPSA's daily closes read from "
-              "Yahoo Finance are not offered for download."),
+              "Central de Chile or INE) and say that the transformations are Latido's. The IPSA's daily closes are not "
+              "offered for download."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
             t("Un proceso automático consulta las fuentes tres veces al día (cerca de las 12:15, 14:45 y 00:15 UTC: 9:15, "
@@ -1077,10 +1089,8 @@ def build(
     from chilelatido.site.front import daily_values, week_note
 
     local = santiago(now).date()  # the masthead's values and the week's note follow Santiago's calendar
-    homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f, d=d),
-                        [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
-                        recent_releases(d, f, pd.Timestamp(now.date())),
-                        [p for p in [compass_panel(d, f)] if p is not None],
+    homes = {code: Home(tiles(d, f), [], [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
+                        [], [p for p in [compass_panel(d, f)] if p is not None],
                         daily_values(d, f, local), week_note(d, f, local)) for code, f in fs.items()}
     methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
 
