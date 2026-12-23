@@ -100,7 +100,7 @@ def job_ads_per_unemployed(d: Data) -> pd.Series | None:
     if ads is None or employed is None or rate is None:
         return None
     frame = pd.concat([ads.rolling(3, min_periods=3).mean().rename("ads"), employed.rename("e"), rate.rename("u")],
-                      axis=1).dropna()
+                      axis=1, sort=True).dropna()
     if frame.empty:
         return None
     unemployed = frame["e"] * frame["u"] / (100 - frame["u"])

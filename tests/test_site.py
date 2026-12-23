@@ -176,3 +176,20 @@ def test_division_contributions_add_up_to_the_headline(tmp_path):
     headline = headline_from_divisions(d)
     assert sum(r[3] for r in rows) == pytest.approx(headline.iloc[-1], abs=1e-9)
     assert rows[12][2] > rows[0][2]  # division 13 grew fastest
+
+
+def test_build_with_the_committed_data(tmp_path):
+    """The whole site from the data files in the repository (offline): every page builds in both languages."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    series = root / "data" / "series"
+    if not (series / "_meta.csv").exists():
+        pytest.skip("no committed data")
+    calendar = root / "registry" / "calendar.csv"
+    site.build(series, tmp_path / "out", now=NOW, calendar_path=calendar if calendar.exists() else None)
+    for slug in ["", *PAGES, "comercio", "fiscal"]:
+        page = (tmp_path / "out" / slug / "index.html").read_text()
+        assert 'lang="es"' in page and 'lang="en"' in page
+        for spec in re.findall(r'<script type="application/json" class="chart-spec">(.*?)</script>', page, re.S):
+            json.loads(spec)

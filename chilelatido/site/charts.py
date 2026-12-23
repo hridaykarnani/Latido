@@ -74,7 +74,7 @@ def table(f: F, frames: dict[str, pd.Series | None], frequency: str, rows: int, 
     head = [f.t("Período", "Period")]
     if not present:
         return head, []
-    joined = pd.concat(present, axis=1).sort_index()
+    joined = pd.concat(present, axis=1, sort=True).sort_index()
     label_freq = frequency
     if frequency == "DAILY":
         joined = joined.groupby(joined.index.to_period("M")).last()
