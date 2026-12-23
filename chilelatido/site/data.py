@@ -45,12 +45,26 @@ class Data:
         return pd.read_csv(path) if path.exists() else None
 
     def ipsa_daily(self) -> pd.Series | None:
-        """The IPSA's daily closes (data/licensed/ipsa_daily.csv, read from Yahoo Finance and not committed), or None."""
+        """The IPSA day by day: Yahoo Finance's closes when the build could read them (data/licensed/,
+        not committed), else the estimate from the CMF's index-fund values scaled to the Banco
+        Central's monthly averages (data/cmf/ipsa_fund.csv), else None. See ipsa_source()."""
         if "_ipsa_daily" not in self._cache:
+            from chilelatido.cmf import scale_to_monthly
             from chilelatido.markets import read_closes
 
-            self._cache["_ipsa_daily"] = read_closes(self.root.parent / "licensed" / "ipsa_daily.csv")
+            series, source = read_closes(self.root.parent / "licensed" / "ipsa_daily.csv"), "yahoo"
+            if series is None:
+                fund = read_closes(self.root.parent / "cmf" / "ipsa_fund.csv", column="value")
+                monthly = self("ipsa")
+                estimate = scale_to_monthly(fund, monthly)[0] if fund is not None and monthly is not None else None
+                series, source = (estimate, "cmf") if estimate is not None and len(estimate) > 1 else (None, None)
+            self._cache["_ipsa_daily"], self._ipsa_source = series, source
         return self._cache["_ipsa_daily"]
+
+    def ipsa_source(self) -> str | None:
+        """Where ipsa_daily() comes from: "yahoo", "cmf" or None."""
+        self.ipsa_daily()
+        return self._ipsa_source
 
     def sp(self) -> pd.DataFrame | None:
         """Formal jobs (data/sp/contributors.csv): total and by contract type, indexed by month."""

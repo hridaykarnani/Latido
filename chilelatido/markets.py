@@ -72,12 +72,12 @@ def fetch_closes(symbol: str = SYMBOL, first_day: str = FIRST_DAY, session: requ
     raise RuntimeError(f"Yahoo Finance failed for {symbol}: {type(error).__name__}: {str(error)[:200]}")
 
 
-def read_closes(path: str | Path) -> pd.Series | None:
+def read_closes(path: str | Path, column: str = "close") -> pd.Series | None:
     path = Path(path)
     if not path.exists():
         return None
     frame = pd.read_csv(path, parse_dates=["date"])
-    series = pd.to_numeric(frame["close"], errors="coerce").set_axis(frame["date"]).dropna().sort_index()
+    series = pd.to_numeric(frame[column], errors="coerce").set_axis(frame["date"]).dropna().sort_index()
     return series if len(series) else None
 
 

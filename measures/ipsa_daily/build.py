@@ -1,5 +1,9 @@
-"""The IPSA's daily close and its change over a year, from the daily closes read from Yahoo
-Finance (data/licensed/ipsa_daily.csv, which is not committed: run scripts/pull_ipsa.py first).
+"""The IPSA day by day and its change over a year. From Yahoo Finance's daily closes when the
+build could read them (data/licensed/ipsa_daily.csv, not committed: scripts/pull_ipsa.py); otherwise
+from the CMF's daily values of the ETF It Now MSCI IPSA fund (data/cmf/ipsa_fund.csv), scaled each
+month so that the fund's average over its trading days equals the Banco Central's monthly IPSA
+(data/series/ipsa.csv), with the last month's factor carried forward. Trading days: weekdays on which
+the fund's value moved at least 0.003 percent (a holiday only accrues fees).
 
 12-month change: the latest close against the last close on or before the same day a year
 earlier (365 days). Benchmark: the average of the daily closes in the latest month that both
@@ -19,12 +23,32 @@ import pandas as pd  # noqa: E402
 from _common import benchmark, entry, series  # noqa: E402
 
 
-def closes(root: Path) -> pd.Series:
-    path = Path(root) / "licensed" / "ipsa_daily.csv"
+def _read(path: Path, column: str) -> pd.Series:
     if not path.exists():
         return pd.Series(dtype=float)
     frame = pd.read_csv(path, parse_dates=["date"])
-    return pd.to_numeric(frame["close"], errors="coerce").set_axis(frame["date"]).dropna().sort_index()
+    return pd.to_numeric(frame[column], errors="coerce").set_axis(frame["date"]).dropna().sort_index()
+
+
+def cmf_estimate(root: Path) -> pd.Series:
+    fund, monthly = _read(Path(root) / "cmf" / "ipsa_fund.csv", "value"), series(root, "ipsa")
+    if fund.empty or monthly.empty:
+        return pd.Series(dtype=float)
+    weekdays = fund[fund.index.dayofweek < 5]
+    step = (weekdays / weekdays.shift(1) - 1).abs() * 100
+    days = weekdays[(step >= 0.003) | step.isna()]
+    by_month = days.groupby(days.index.to_period("M")).mean()
+    official = monthly.groupby(monthly.index.to_period("M")).last()
+    factor = (official / by_month).dropna()
+    if factor.empty:
+        return pd.Series(dtype=float)
+    per_day = pd.Series([factor.get(p, float("nan")) for p in days.index.to_period("M")], index=days.index).ffill()
+    return (days * per_day).dropna()
+
+
+def closes(root: Path) -> pd.Series:
+    yahoo = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close")
+    return yahoo if len(yahoo) else cmf_estimate(root)
 
 
 def build(root: Path) -> dict:
@@ -40,7 +64,8 @@ def build(root: Path) -> dict:
 
 
 def benchmarks(root: Path) -> list:
-    daily, monthly = closes(root), series(root, "ipsa")
+    # Only Yahoo's closes are an independent check; the CMF estimate matches the monthly IPSA by construction.
+    daily, monthly = _read(Path(root) / "licensed" / "ipsa_daily.csv", "close"), series(root, "ipsa")
     if daily.empty or monthly.empty:
         return []
     averages = daily.groupby(daily.index.to_period("M")).mean()

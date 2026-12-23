@@ -99,3 +99,22 @@ def test_trend_rebuild_matches_the_pipeline(tmp_path):
     status = {r["key"]: r["status"] for r in report["results"]}
     assert status["cpi_trend_median"] == "ok" and status["cpi_trend_trimmed_mean"] == "ok"
     assert status["cpi_trend_share_above_3"] == "ok"
+
+
+def test_ipsa_estimate_rebuild_matches_the_site(tmp_path):
+    """Synthetic fund values and monthly IPSA: the site's estimate and the rebuild agree."""
+    import numpy as np
+
+    data = synthetic_data(tmp_path / "data")
+    days = pd.date_range("2025-01-01", "2026-12-21", freq="D")
+    rng = np.random.default_rng(3)
+    values = 4000 * np.cumprod(1 + rng.normal(0.0004, 0.01, len(days)))
+    values[days.dayofweek >= 5] = np.nan  # the fund repeats Friday less fees on weekends
+    fund = pd.Series(values, index=days).ffill() * (1 - 0.000001 * (days.dayofweek >= 5))
+    (data / "cmf").mkdir(parents=True, exist_ok=True)
+    fund.rename("value").rename_axis("date").to_frame().to_csv(data / "cmf" / "ipsa_fund.csv", date_format="%Y-%m-%d")
+    months = pd.date_range("2025-01-01", "2026-11-01", freq="MS")
+    write_series("ipsa", pd.Series(np.linspace(9000, 11000, len(months)), index=months), data / "series")
+    report = check_measures.check(data)
+    status = {r["key"]: r["status"] for r in report["results"]}
+    assert status["ipsa_close"] == "ok" and status["ipsa_yoy"] == "ok"

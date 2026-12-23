@@ -254,12 +254,18 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
               "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
               "(unemployment-insurance contributors) from the Superintendencia de Pensiones."),
-            t("Los cierres diarios del IPSA se leen de Yahoo Finance, como hace Econvitals con el S&P 500. Son datos de un índice "
-              "con licencia (de MSCI desde el 1 de septiembre de 2026; antes, de S&P Dow Jones Indices): se muestran aquí pero el "
-              "archivo no se publica en el repositorio. Su promedio mensual se compara con el IPSA mensual del Banco Central.",
-              "The IPSA's daily closes are read from Yahoo Finance, as Econvitals does for the S&P 500. They are licensed index "
-              "data (MSCI's since September 1, 2026; S&P Dow Jones Indices' before): shown here, but the file is not published in "
-              "the repository. Their monthly average is checked against the Banco Central's monthly IPSA."),
+            t("El Banco Central publica el IPSA como promedio mensual. Para seguirlo día a día, el sitio intenta leer sus cierres "
+              "de Yahoo Finance, como hace Econvitals con el S&P 500 (son datos de un índice con licencia, de MSCI desde el 1 de "
+              "septiembre de 2026, así que se muestran pero no se publican en el repositorio). Cuando Yahoo no responde, usa "
+              "una estimación propia: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice y que publica la "
+              "Comisión para el Mercado Financiero (CMF), escalado cada mes para que su promedio sea el IPSA mensual del Banco "
+              "Central. La página dice cuál de las dos muestra.",
+              "The Banco Central publishes the IPSA as a monthly average. To follow it day by day, the site tries to read its "
+              "closes from Yahoo Finance, as Econvitals does for the S&P 500 (licensed index data, MSCI's since September 1, "
+              "2026, so they are shown but not published in the repository). When Yahoo does not answer, it uses a house "
+              "estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, published by the "
+              "Comisión para el Mercado Financiero (CMF), scaled each month so that its average is the Banco Central's "
+              "monthly IPSA. The page says which of the two it shows."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "ChileLatido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "

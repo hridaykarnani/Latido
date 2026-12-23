@@ -76,7 +76,9 @@ measures/           one folder per house measure: build.py (independent rebuild)
 site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js
 registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv
 data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
-data/ine/           cpi_price_changes.csv and the source record of the microdata it came from
+data/ine/           CPI by product and its trend measures, the microdata price changes, and the source records
+data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA estimate
+data/licensed/      the IPSA's daily closes from Yahoo Finance when readable (gitignored; site workflow cache)
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
 .github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
 tests/              offline tests and synthetic fixtures

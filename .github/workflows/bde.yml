@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020)."
         type: choice
         options:
           - pull
@@ -25,6 +25,7 @@ on:
           - ine
           - sp
           - cpi
+          - cmf
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -167,6 +168,20 @@ jobs:
           echo "::${level} title=INE CPI by product::$(sed 's/%/%25/g' cpi.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # The IPSA index fund's daily value from the CMF, for the daily IPSA estimate: every pull.
+      - name: Update the IPSA fund's daily value (CMF)
+        if: always() && (env.TASK == 'cmf' || env.TASK == 'pull')
+        continue-on-error: true
+        run: |
+          set +e
+          if [ "${{ inputs.full }}" = "true" ]; then python scripts/pull_cmf_ipsa.py --full > cmf.txt 2>&1; else python scripts/pull_cmf_ipsa.py > cmf.txt 2>&1; fi
+          status=$?
+          set -e
+          cat cmf.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=IPSA fund (CMF)::$(sed 's/%/%25/g' cmf.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Pull INE's CPI microdata
         if: always() && (env.TASK == 'ine' || github.event.schedule == '43 6 * * 0')
         continue-on-error: true
@@ -205,7 +220,7 @@ jobs:
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/cmf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -233,11 +248,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then

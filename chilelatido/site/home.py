@@ -164,9 +164,12 @@ def tiles(d: Data, f: F) -> list[Tile]:
     if daily is not None:
         when, value = last(daily)
         ipsa_yoy = (value / metrics.value_days_ago(daily, 365) - 1) * 100
+        estimated = d.ipsa_source() == "cmf"
         out.append(Tile(f.t("IPSA", "IPSA stocks"), f.num(value, 0), f.day(when),
-                        f.t(f"cierre · {f.pct(ipsa_yoy, signed=True)} en un año", f"close · {f.pct(ipsa_yoy, signed=True)} in a year"),
-                        f.t("Bolsa de Santiago vía Yahoo", "Santiago exchange via Yahoo"), sparkline(daily, 250)))
+                        f.t(f"{'estimado' if estimated else 'cierre'} · {f.pct(ipsa_yoy, signed=True)} en un año",
+                            f"{'estimate' if estimated else 'close'} · {f.pct(ipsa_yoy, signed=True)} in a year"),
+                        f.t("CMF y BCCh" if estimated else "Bolsa de Santiago vía Yahoo",
+                            "CMF and BCCh" if estimated else "Santiago exchange via Yahoo"), sparkline(daily, 250)))
     else:
         ipsa = d("ipsa")
         when, value = last(ipsa)
@@ -675,10 +678,15 @@ def ipsa_row(d: Data, f: F) -> Row:
                           change="year", note=t("Banco Central", "Banco Central"))
     when, value = last(daily)
     change = (value / metrics.value_days_ago(daily, 365) - 1) * 100
-    return Row(t("Índice IPSA, cierre", "IPSA stock index, close"), f.num(value, 0), f.day(when),
-               f"{f.pct(change, 1, signed=True)} {t('en un año', 'in a year')}",
-               t("Bolsa de Santiago vía Yahoo Finance", "Santiago exchange via Yahoo Finance"),
-               d.released(f, "ipsa_daily", when))
+    if d.ipsa_source() == "cmf":
+        name = t("Índice IPSA, estimación diaria", "IPSA stock index, daily estimate")
+        note = t("fondo indexado (CMF) ajustado al promedio mensual del Banco Central",
+                 "index fund (CMF) scaled to the Banco Central's monthly average")
+    else:
+        name = t("Índice IPSA, cierre", "IPSA stock index, close")
+        note = t("Bolsa de Santiago vía Yahoo Finance", "Santiago exchange via Yahoo Finance")
+    return Row(name, f.num(value, 0), f.day(when), f"{f.pct(change, 1, signed=True)} {t('en un año', 'in a year')}",
+               note, d.released(f, "ipsa_daily", when))
 
 
 def tables(d: Data, f: F) -> list[Table]:

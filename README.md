@@ -15,7 +15,8 @@ Every number on the site comes from public sources:
 - **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
 - **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata and the yearly release calendar.
 - **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs.
-- **Yahoo Finance**: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository; their monthly average is checked against the Banco Central's.
+- **Comisión para el Mercado Financiero (CMF)**: the daily value of an IPSA index fund, which, scaled to the Banco Central's monthly IPSA, gives a daily estimate of the index.
+- **Yahoo Finance**, when it answers: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository.
 
 The transformations (growth rates, averages, comparisons, surprises) are ChileLatido's own, not those of the institutions that publish the data.
 
@@ -31,4 +32,4 @@ GitHub Actions pull the data twice a day, store each raw response before transfo
 
 ## En español
 
-ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE y de la Superintendencia de Pensiones (más los cierres diarios del IPSA, que se leen de Yahoo Finance y no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Superintendencia de Pensiones y de la CMF (más, cuando responde, los cierres diarios del IPSA en Yahoo Finance, que no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.

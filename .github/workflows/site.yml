@@ -19,6 +19,7 @@ on:
       - "data/series/**"
       - "data/ine/**"
       - "data/sp/**"
+      - "data/cmf/**"
       - "registry/calendar.csv"
       - ".github/workflows/site.yml"
   workflow_dispatch:
