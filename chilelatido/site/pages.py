@@ -123,10 +123,10 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
             "figure reached the Banco Central's database. Market series are published daily."),
         "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores; la tabla de datos debajo los lista.",
                           "Use the left and right arrow keys to read values; the data table below lists them."),
-        "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica) e "
-                             "Instituto Nacional de Estadísticas. Las transformaciones son de ChileLatido.",
-                             "Sources: Banco Central de Chile (its statistical database, including INE series it republishes) and "
-                             "Instituto Nacional de Estadísticas. Transformations are ChileLatido's own."),
+        "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
+                             "Instituto Nacional de Estadísticas y Superintendencia de Pensiones. Las transformaciones son de ChileLatido.",
+                             "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
+                             "Instituto Nacional de Estadísticas and Superintendencia de Pensiones. Transformations are ChileLatido's own."),
         "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE. Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
                             "Seasonally adjusted series are the Banco Central's and INE's own. Yields in UF are real. Experimental Banco "
@@ -184,10 +184,12 @@ def methods_page(f: F, d: Data | None = None) -> MethodsPage:
         Topic("fuentes", t("Fuentes", "Sources"), [
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
               "con su API. La BDE también publica series del INE, como el IPC y la Encuesta Nacional de Empleo, y datos de "
-              "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE.",
+              "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE, y el empleo "
+              "formal (cotizantes del seguro de cesantía) de la Superintendencia de Pensiones.",
               "Almost every series comes from the Banco Central de Chile's statistical database (BDE), read through its API. "
               "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
-              "The CPI microdata and the yearly release calendar come straight from INE's website."),
+              "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
+              "(unemployment-insurance contributors) from the Superintendencia de Pensiones."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
               "ChileLatido, no de las instituciones que publican los datos.",
               "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "

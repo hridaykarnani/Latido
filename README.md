@@ -14,6 +14,7 @@ Every number on the site comes from public sources:
 
 - **Banco Central de Chile**: its statistical database (BDE), read through its public API, including the INE series and international data it republishes; and its statistical release calendar.
 - **Instituto Nacional de Estadísticas (INE)**: the CPI price microdata and the yearly release calendar.
+- **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs.
 
 The transformations (growth rates, averages, comparisons, surprises) are ChileLatido's own, not those of the institutions that publish the data.
 
@@ -29,4 +30,4 @@ GitHub Actions pull the data twice a day, store each raw response before transfo
 
 ## En español
 
-ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile y del INE, en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE y de la Superintendencia de Pensiones, en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
