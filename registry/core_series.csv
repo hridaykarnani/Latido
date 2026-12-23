@@ -287,6 +287,17 @@ exports_copper_weekly,"Copper exports, weekly flow, US$ millions",trade,BDE,F068
 imports_weekly,"Goods imports, weekly flow, US$ millions",trade,BDE,F068.B1.FLU.Z.0.M.N.0.Z.Z.Z.6.0.D,,"catalog: Balanza de pagos, bienes, importaciones, CIF, flujo semanal"
 current_account,"Current account balance, US$ millions",trade,BDE,F068.A.FLU.Z.0.S.N.Z.Z.Z.Z.6.0.T,,catalog: Cuenta corriente (millones de dólares) 
 current_account_gdp,"Current account, % of GDP, last 12 months",trade,BDE,F068.A.PFA18.Z.0.S.N.Z.Z.Z.Z.6.0.T,,"catalog: Cuenta corriente de la balanza de pagos (porcentaje del PIB, últimos 12 meses), Ratios estadísticas externas, nominal, porcentaje trimestral, no desestacionalizado"
+fa_total,"Financial account, net (assets minus liabilities), US$ millions, monthly",trade,BDE,F068.G.FLU.Z.0.S.N.Z.T.Z.Z.6.0.M,,catalog: Cuenta financiera (millones de dólares) 
+fa_fdi_liabilities,"Direct investment in Chile (liabilities), US$ millions, monthly",trade,BDE,F068.G1.FLU.Z.0.S.P.Z.T.Z.Z.6.0.M,,"catalog: Cuenta Financiera, Inversión directa, pasivos (millones de dólares) "
+fa_fdi_assets,"Direct investment abroad (assets), US$ millions, monthly",trade,BDE,F068.G1.FLU.Z.0.S.A.Z.T.Z.Z.6.0.M,,"catalog: Cuenta Financiera, Inversión directa, activos (millones de dólares) "
+fa_portfolio_liabilities,"Portfolio investment in Chile (liabilities), US$ millions, monthly",trade,BDE,F068.G2.FLU.Z.0.S.P.Z.T.Z.Z.6.0.M,,"catalog: Cuenta Financiera, Inversión de cartera, pasivos (millones de dólares) "
+fa_portfolio_assets,"Portfolio investment abroad (assets), US$ millions, monthly",trade,BDE,F068.G2.FLU.Z.0.S.A.Z.T.Z.Z.6.0.M,,"catalog: Cuenta Financiera, Inversión de cartera, activos (millones de dólares) "
+fa_pension_portfolio,"Pension funds' portfolio investment abroad (assets), US$ millions, monthly",trade,BDE,F068.G2.FLU.Z.P7.S.A.Z.T.Z.Z.6.0.M,,"catalog: Inversión de cartera de los fondos de pensiones, activos de la cuenta financiera (BP)"
+fa_reserves,"Reserve assets, flow, US$ millions, monthly",trade,BDE,F068.G5.FLU.W.0.S.N.Z.T.Z.Z.6.0.M,,"catalog: Cuenta financiera, Activos de Reserva (millones de dólares) "
+niip,"Net international investment position, US$ millions, quarterly",trade,BDE,F068.P.STO.Z.0.S.N.Z.T.Z.Z.6.0.T,,catalog: Posición de inversión internacional neta (millones de dólares) 
+niip_gdp,"Net international investment position, % of GDP, quarterly",trade,BDE,F068.P.PFA18.Z.0.S.N.Z.T.Z.Z.6.0.T,,"catalog: Posición de inversión internacional (porcentaje del PIB), Ratios estadísticas externas, nominal, porcentaje trimestral, no desestacionalizado"
+iip_reserves,"International reserves (IIP), US$ millions, quarterly",trade,BDE,F068.P5.STO.W.0.S.A.Z.T.Z.Z.6.0.T,,"catalog: PII, reservas (millones de dólares) "
+iip_pension_assets,"Pension funds' foreign assets (IIP), US$ millions, quarterly",trade,BDE,F068.P.STO.Z.P7.S.A.Z.T.Z.Z.6.0.T,,"catalog: PII, fondos de pensiones activos (millones de dólares) "
 copper_production,Copper production (Cochilco),trade,BDE,F034.PCUM.FLU.COCHILCO.Z.0.M,,catalog: Producción de cobre | COCHILCO
 copper_exports_volume,Copper exports (Cochilco),trade,BDE,F034.ECUM.FLU.COCHILCO.Z.0.M,,catalog: Exportación de cobre| COCHILCO
 fiscal_revenue,"Central government total revenue, CLP millions",fiscal,BDE,F051.BT02.FLU.C.D.CLP.M,,"catalog: Total ingresos | Operaciones no financieras, Gobierno Central total"

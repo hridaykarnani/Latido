@@ -47,6 +47,7 @@ PPI = Rule("precios de productor")
 TRADE = Rule("comercio exterior -")
 TRADE_WEEKLY = Rule("comercio exterior semanal", "after", 1)
 BALANCE_OF_PAYMENTS = Rule("balanza de pagos")
+FINANCIAL_ACCOUNT = Rule("cuenta financiera y deuda externa")
 MONEY_AND_CREDIT = Rule("estadisticas monetarias y financieras")
 BANK_LENDING_SURVEY = Rule("encuesta de credito bancario")
 REGIONAL_ACCOUNTS = Rule("pib regional trimestral")
@@ -136,7 +137,11 @@ RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports
                                      "imports_total", "imports_fob", "imports_consumer", "imports_intermediate", "imports_energy",
                                      "imports_capital"]})
 RULES.update({key: TRADE_WEEKLY for key in ["exports_weekly", "exports_copper_weekly", "imports_weekly"]})
-RULES.update({key: BALANCE_OF_PAYMENTS for key in ["current_account", "current_account_gdp"]})
+RULES.update({key: BALANCE_OF_PAYMENTS for key in ["current_account", "current_account_gdp", "niip", "niip_gdp",
+                                                    "iip_reserves", "iip_pension_assets"]})
+RULES.update({key: FINANCIAL_ACCOUNT for key in ["fa_total", "fa_fdi_liabilities", "fa_fdi_assets",
+                                                  "fa_portfolio_liabilities", "fa_portfolio_assets", "fa_pension_portfolio",
+                                                  "fa_reserves"]})
 RULES.update({key: MONEY_AND_CREDIT for key in ["loans_total", "loans_business", "loans_consumer", "loans_housing",
                                                 "rate_commercial", "rate_consumer", "rate_housing"]})
 RULES.update({f"bls_{kind}_{group}": BANK_LENDING_SURVEY for kind in ("standards", "demand")
