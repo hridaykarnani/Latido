@@ -2,7 +2,30 @@
 
 A running read on the Chilean economy, modeled on Jason Furman's Econvitals. The plan is in `docs/plan.md`; instructions for Claude Code are in `CLAUDE.md`.
 
-## Quick start on your computer
+## How it runs
+
+1. **Pull.** The `bde` GitHub workflow pulls every series in `registry/core_series.csv` from the Banco Central's BDE twice a day (09:17 and 21:17 in Santiago in summer), with a full refresh on Sundays. Each raw response is archived before it is transformed; tidy files land in `data/series/` and are committed.
+2. **Archive.** New raw responses are pushed to a private repository (`latido-vintages` by default) and also kept as a 90-day run artifact.
+3. **Publish.** When data change, the `site` workflow rebuilds the front page (`scripts/build_site.py`) and publishes it with GitHub Pages.
+
+The front page shows a curated set: twelve tiles, the four questions and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
+
+## One-time setup on GitHub
+
+1. **Token.** Settings > Secrets and variables > Actions > New repository secret, named `BCCHAPI_TOKEN`.
+2. **Private archive.**
+   - Create a private repository named `latido-vintages`, with a README so it is not empty.
+   - Create a fine-grained personal access token (Settings > Developer settings > Personal access tokens > Fine-grained tokens) with access to that repository only and Contents set to Read and write.
+   - Save it in this repository as the secret `VINTAGES_TOKEN`. To use another name for the archive, set the repository variable `VINTAGES_REPO` to `owner/name`.
+3. **Pages.** Settings > Pages > Build and deployment > Source: GitHub Actions. The site appears at `https://<owner>.github.io/Latido/`.
+
+## Running things by hand
+
+- Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token) or `catalog` (rebuild `registry/bde_catalog.csv`).
+- Actions > site > Run workflow: rebuild and publish the page.
+- Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
+
+## On your computer
 
 1. Install (Python 3.11 or later):
 
@@ -19,44 +42,35 @@ A running read on the Chilean economy, modeled on Jason Furman's Econvitals. The
 
    Or copy `.env.example` to `.env` (git ignores it), paste the token there, and run `set -a; source .env; set +a`.
 
-3. Check the token: `python scripts/smoke_test.py` prints the last five values of the observed dollar.
-4. Download the catalog of every BDE series: `python scripts/build_catalog.py` writes `registry/bde_catalog.csv`.
-5. Find codes: `python scripts/find_series.py imacec "no minero"`, then copy them into `registry/core_series.csv`.
-6. Run the offline tests: `pytest -q`.
+3. Useful commands:
 
-## Pulling from GitHub Actions
-
-Use this when the place you work cannot reach `si3.bcentral.cl`, for example a claude.ai account on an organization plan, where only the admin can allow domains.
-
-1. Add the token as a repository secret: on GitHub, Settings > Secrets and variables > Actions > New repository secret, named `BCCHAPI_TOKEN`.
-2. Run the `bde` workflow: Actions > bde > Run workflow, with task `smoke` (check the token) or `catalog` (also rebuild and commit `registry/bde_catalog.csv`).
-3. Results appear as annotations and in the job summary. Raw responses are kept as a 90-day artifact. The run stops before uploading or committing anything if the token appears in an output.
-
-The repository is public, so its run logs are too; GitHub hides the secret's value in them.
-
-## Cloud sessions (Claude Code on the web and project threads)
-
-Edit the session's cloud environment at claude.ai/code:
-
-- **Network access:** Limited, keep "Allow package managers" checked, and add the hosts listed in `CLAUDE.md` to Allowed domains.
-- **Environment variables:** `BCCHAPI_TOKEN=...`. Anyone who uses the environment can read it; a personal environment is only you.
-- **Network secrets** attach keys as request headers, but the BDE expects the token in the URL, so use the variable unless the secret form offers a query-parameter type.
+   ```bash
+   python scripts/smoke_test.py                       # check the token
+   python scripts/pull_registry.py                    # update data/series and the local archive
+   python scripts/build_site.py --out _site           # build the page into _site/index.html
+   python scripts/find_series.py imacec "no minero"   # search the catalog
+   python scripts/add_series.py KEY CODE --indicator "Name" --block activity   # add a registry row
+   pytest -q                                          # offline tests
+   ```
 
 ## Token facts
 
 - Free. Enable the API once in the BDE, then copy the token from Mi Cuenta > Apikey Token.
-- Valid one year from when you enabled the API. "Renovar Token" renews it; "Extender fecha expiración" extends it.
+- Valid one year from when you enabled the API. "Renovar Token" renews it; "Extender fecha expiración" extends it. When it expires, update the `BCCHAPI_TOKEN` secret.
 - Limit: 5 distinct series per second per account, no daily cap.
 - Reuse of the data is allowed with credit to the Banco Central de Chile, stating that transformations are yours.
 
 ## Layout
 
 ```text
-chilelatido/      package: bde.py (API client), vintage.py (raw-response archive)
-scripts/          smoke_test.py, build_catalog.py, find_series.py, check_no_secrets.py
-.github/workflows tests.yml (offline tests), bde.yml (BDE calls from GitHub's machines)
-registry/         core_series.csv (what we track), bde_catalog.csv (generated)
-tests/            offline tests and synthetic fixtures
-docs/plan.md      the plan
-data/vintages/    every raw response, dated (gitignored)
+chilelatido/        bde.py (API client), vintage.py (raw archive), pull.py (registry pull),
+                    tidy.py (data/series files), metrics.py (growth rates, labels), site.py (front page)
+scripts/            smoke_test, build_catalog, find_series, add_series, pull_registry, build_site, check_no_secrets
+site/               templates/index.html.j2, static/style.css, static/charts.js
+registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table)
+data/series/        tidy CSV per registry key plus _meta.csv (committed by the bde workflow)
+data/vintages/      raw responses and run logs (gitignored; archived in the private repository)
+.github/workflows/  tests.yml (offline tests), bde.yml (BDE calls), site.yml (build and publish)
+tests/              offline tests and synthetic fixtures
+docs/plan.md        the plan
 ```

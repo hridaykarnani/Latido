@@ -1,0 +1,75 @@
+name: site
+
+# Builds the front page from data/series and publishes it with GitHub Pages.
+# Runs when code or data change on main, by hand, and after every bde pull that changed
+# data (pushes by the workflow itself do not trigger other workflows, so bde calls this).
+# Pages must be switched on once: Settings > Pages > Build and deployment > Source:
+# GitHub Actions. Until then the page is built and the run notes that Pages is off.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "chilelatido/**"
+      - "scripts/build_site.py"
+      - "data/series/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pages: ${{ steps.pages.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # after a bde pull, include the data it just committed
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Build the page
+        run: python scripts/build_site.py --out _site
+
+      - name: Check that Pages is on
+        id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+
+      - name: Package the page
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Note that Pages is off
+        if: steps.pages.outcome != 'success'
+        run: echo "::warning title=Pages is off::Switch it on once in Settings > Pages > Source - GitHub Actions. The page was built but not published."
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

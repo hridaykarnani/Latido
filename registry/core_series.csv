@@ -48,6 +48,6 @@ trade_weekly,Weekly exports and imports,external,BCCh web,,,ICS page at si3.bcen
 cpi_microdata,CPI price microdata (outlet level),prices,INE,,,INE IPC page > Bases de datos > Formato CSV
 ene_microdata,ENE microdata,labor,INE,,,INE ENE page
 wages_ir,Nominal wage index (IR),labor,BDE,G049.RMM.IND.INE23.NE.M,indice nominal de remuneraciones;empalmada,"catalog: Índice nominal de remuneraciones, serie empalmada, base 2023=100, INE; INE series republished in the BDE; real index G049.RMM.IND.INE23.R.M"
-labor_cost,Hourly labor cost index (ICMO),labor,BDE,F049.CMH.IND.HIST.Z.M,costo de la mano de obra,"catalog: Índice de costo de la mano de obra por hora, nominal, serie histórica; INE series republished in the BDE; no 2023-base labor cost index in the BDE yet"
+labor_cost,Hourly labor cost index (ICMO),labor,BDE,F049.CMH.IND.HIST.Z.M,costo de la mano de obra,"catalog: Índice de costo de la mano de obra por hora, nominal, serie histórica; INE series republished in the BDE; no 2023-base labor cost index in the BDE yet; values look like 12-month % changes, not index levels (5.8 to 10.8 in 2022-2026): check before use"
 formal_jobs,Unemployment-insurance contributors,labor,SP,,,Superintendencia de Pensiones monthly report
 fiscal,Central-government execution,fiscal,DIPRES,,,DIPRES monthly report

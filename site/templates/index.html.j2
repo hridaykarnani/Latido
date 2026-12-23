@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChileLatido: a running read on the Chilean economy</title>
+<meta name="description" content="The Chilean economy at a glance: activity, jobs, inflation and the Banco Central, updated from official data every day.">
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<div class="viz-root page">
+<header class="masthead">
+  <p class="brand"><span class="name">ChileLatido</span><span class="tag">A running read on the Chilean economy</span></p>
+  {% if as_of %}<p class="asof">Data as of {{ as_of }}</p>{% endif %}
+</header>
+
+<main>
+<section aria-labelledby="h-tiles">
+  <h2 id="h-tiles" class="visually-hidden">Headline numbers</h2>
+  <ul class="tiles">
+  {% for t in tiles %}
+    <li class="tile">
+      <p class="tile-label">{{ t.label }}</p>
+      <p class="tile-value">{{ t.value }}</p>
+      <p class="tile-period">{{ t.period }}<span class="tile-source">{{ t.note }}</span></p>
+      {{ t.spark }}
+      <p class="tile-detail">{{ t.detail }}</p>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+
+<section class="questions" aria-labelledby="h-q">
+  <h2 id="h-q">The economy in four questions</h2>
+  <div class="q-grid">
+  {% for q in questions %}
+    <article class="q-card">
+      <h3>{{ q.title }}</h3>
+      <p class="reading">{{ q.reading }}</p>
+      {% for c in q.charts %}
+      <figure class="chart">
+        <figcaption>{{ c.title }}</figcaption>
+        <div class="chart-legend"></div>
+        <div class="chart-body" id="{{ c.id }}" tabindex="0" role="img" aria-label="{{ c.title }}. Use the left and right arrow keys to read values; the data table below lists them."></div>
+        <script type="application/json" class="chart-spec">{{ c.spec_json }}</script>
+        <details class="chart-table">
+          <summary>Data table</summary>
+          <table>
+            <thead><tr>{% for h in c.table_head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for row in c.table_rows %}
+              <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num">{{ cell }}</td>{% endif %}{% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </details>
+      </figure>
+      {% endfor %}
+      <p class="footnote">{{ q.footnote }}</p>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="readings-section" aria-labelledby="h-t">
+  <h2 id="h-t">Latest readings</h2>
+  <div class="t-grid">
+  {% for t in tables %}
+    <div class="t-card">
+      <h3>{{ t.title }}</h3>
+      <table class="readings">
+        <thead><tr><th scope="col">Indicator</th><th scope="col" class="num">Latest</th><th scope="col">Period</th><th scope="col">Change</th></tr></thead>
+        <tbody>
+        {% for r in t.rows %}
+          <tr>
+            <th scope="row">{{ r.label }}{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</th>
+            <td class="num">{{ r.value }}</td>
+            <td>{{ r.period }}</td>
+            <td>{{ r.change }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Source: Banco Central de Chile, Base de Datos Estadísticos (BDE), including INE series that the BDE republishes. Transformations are ChileLatido's own. <span lang="es">Fuente: Banco Central de Chile; las transformaciones son de ChileLatido.</span></p>
+  <p>Seasonally adjusted series are the Banco Central's and INE's own. Yields in UF are real. Experimental Banco Central statistics may be revised significantly. Every data pull is archived so that first prints and revisions can be scored later.</p>
+  <p>Code: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a> · Page built {{ built }}</p>
+</footer>
+</div>
+<script>
+{{ js }}
+</script>
+</body>
+</html>

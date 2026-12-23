@@ -175,3 +175,12 @@ jobs:
             git push -q origin HEAD
             echo "::notice title=Archive::Pushed new vintages to ${VINTAGES_REPO}"
           fi
+
+  site:
+    needs: bde
+    if: always() && needs.bde.outputs.data_changed == 'true'
+    uses: ./.github/workflows/site.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
