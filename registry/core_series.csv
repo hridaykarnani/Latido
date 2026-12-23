@@ -127,6 +127,12 @@ intl_cpi_usa,"CPI 12-month change, United States",international,BDE,F019.IPC.V12
 intl_cpi_eur,"CPI 12-month change, Euro area",international,BDE,F019.IPC.V12.20.M,,"catalog: Inflación Zora Euro (IPC, Variación porcentual con respecto a igual periodo del año anterior); BCCh international table"
 intl_cpi_chn,"CPI 12-month change, China",international,BDE,F019.IPC.V12.31.M,,"catalog: Inflación China (IPC, Variación porcentual con respecto a igual periodo del año anterior); BCCh international table"
 us_policy_rate,"US policy rate, upper bound",international,BDE,F019.TPM.TIN.10.D,,"catalog: Estados Unidos | Tasa de política monetaria, límite superior; Federal funds target range, upper limit"
+intl_policy_per,"Policy rate, Peru",international,BDE,F019.TPM.TIN.PER.D,,"catalog: Tasa de interés externa, política monetaria Perú; daily; BCCh international table"
+intl_policy_col,"Policy rate, Colombia",international,BDE,F019.TPM.TIN.COL.D,,"catalog: Tasa de interés externa, política monetaria Colombia; daily; BCCh international table"
+intl_policy_mex,"Policy rate, Mexico",international,BDE,F019.TPM.TIN.MEX.D,,"catalog: Tasa de interés externa, política monetaria México; daily; BCCh international table"
+intl_policy_bra,"Policy rate, Brazil",international,BDE,F019.TPM.TIN.BRA.D,,"catalog: Tasa de interés externa, política monetaria Brasil; daily; BCCh international table"
+intl_policy_eur,"Policy rate, Euro area",international,BDE,F019.TPM.TIN.20.D,,"catalog: Tasa de interés externa, política monetaria Zona euro; daily; BCCh international table"
+intl_policy_chn,"Policy rate, China",international,BDE,F019.TPM.TIN.CHN.D,,"catalog: Tasa de interés externa, política monetaria China; daily; BCCh international table"
 tcm,Multilateral exchange rate index,markets,BDE,F073.TCM.IND.199502.D,tipo de cambio multilateral,catalog: Tipo de cambio nominal multilateral - TCM
 rer,Real exchange rate index (TCR),markets,BDE,F073.TCR.IND.199101.M,,catalog: Índice de tipo de cambio real - TCR (promedio 1986=100); 1986 = 100; a rise is a real depreciation of the peso
 stress_local,Local financial stress index (BCCh),markets,BDE,F029.ISL.IND.TOT.D,,catalog: Índice de Stress Local; daily; Banco Central de Chile's local stress index
