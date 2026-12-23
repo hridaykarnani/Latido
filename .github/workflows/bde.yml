@@ -143,6 +143,12 @@ jobs:
         continue-on-error: true
         run: python scripts/check_staleness.py
 
+      # The site's IMACEC estimates as they are made (chilelatido.site.nowcast), for a real-time record. Appends only.
+      - name: Record the IMACEC estimates
+        if: always() && env.TASK == 'pull'
+        continue-on-error: true
+        run: python scripts/record_nowcast.py
+
       # Once a day is enough for the calendar: the morning run and runs started by hand.
       - name: Update the release calendar
         if: always() && env.TASK == 'pull' && github.event.schedule != '17 0 * * *'
@@ -373,7 +379,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/nowcast; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then

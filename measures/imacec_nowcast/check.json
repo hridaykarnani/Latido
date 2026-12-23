@@ -1,0 +1,22 @@
+{
+  "title_es": "Próximo Imacec",
+  "title_en": "Next IMACEC",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "nowcast_nonmining_ine_mae",
+    "nowcast_nonmining_early_mae",
+    "nowcast_nonmining_eee_mae",
+    "nowcast_nonmining_ine_last",
+    "nowcast_nonmining_early_last",
+    "nowcast_nonmining_ine_next",
+    "nowcast_nonmining_early_next",
+    "nowcast_total_ine_mae",
+    "nowcast_total_early_mae",
+    "nowcast_total_eee_mae",
+    "nowcast_total_ine_last",
+    "nowcast_total_early_last",
+    "nowcast_total_ine_next",
+    "nowcast_total_early_next"
+  ]
+}

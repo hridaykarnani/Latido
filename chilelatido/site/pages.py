@@ -891,7 +891,45 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "of the weight, leaving out 10% at each end. We also report how much of the basket rose more than 3% over 12 "
               "months, the Banco Central's target."),
         ]),
-        Topic("seguimiento", t("Seguimiento del PIB", "GDP tracker"), [
+        Topic("seguimiento", t("Seguimiento", "Tracking"), [
+            t("Próximo Imacec. El sitio estima la variación en 12 meses del Imacec total y del no minero en dos etapas. "
+              "La temprana, cuando sale la EEE que pregunta por el mes (a mediados del mes siguiente), usa la variación en "
+              "12 meses del Imacec no minero del mes anterior (el último publicado), la diferencia de días hábiles con el "
+              "mismo mes del año anterior (días de semana menos feriados) y la mediana de la EEE. La segunda, cuando el INE "
+              "publica sus índices del mes (al final del mes siguiente, uno o dos días antes de que el Banco Central publique "
+              "el Imacec), agrega los índices de producción minera, manufacturera y de electricidad, gas y agua y el de "
+              "comercio minorista, cada uno en 12 meses por el peso de su sector en el PIB a precios corrientes del año "
+              "anterior (en enero, de dos años antes, porque el cuarto trimestre aún no se publica). El modelo no minero "
+              "deja fuera la minería. Cada etapa se estima por mínimos cuadrados con todos los meses previos, sin marzo de "
+              "2020 a diciembre de 2021.",
+              "Next IMACEC. The site estimates the 12-month change of the total and non-mining IMACEC in two stages. The "
+              "early one, when the EEE that asks about the month comes out (in the middle of the following month), uses "
+              "the non-mining IMACEC's 12-month change in the month before (the last one published), the difference in "
+              "business days from the same month a year earlier (weekdays less holidays) and the EEE median. The second, "
+              "when INE publishes its indices for the month (at the end of the following month, a day or two before the "
+              "Banco Central publishes the IMACEC), adds INE's mining, manufacturing and electricity, gas and water "
+              "production indices and its retail trade index, each over 12 months times its sector's share of GDP at "
+              "current prices in the year before (in January, two years before, since the fourth quarter is not out yet). "
+              "The non-mining model leaves mining out. Each stage is fitted by least squares on all earlier months, "
+              "without March 2020 to December 2021."),
+            t("Cómo se evaluó. Cada estructura se eligió entre pocas alternativas (con o sin la EEE, con o sin los pesos "
+              "sectoriales, con exportaciones de cobre o confianza empresarial) por sus errores de 2013 a 2019. Los errores "
+              "que muestra la página son de enero de 2022 en adelante, meses que no sirvieron para elegirla, y cada mes se "
+              "estima solo con los meses anteriores. Son errores fuera de la muestra con los datos de hoy, que el Banco "
+              "Central y el INE han revisado, no con los que se conocían en cada fecha. Por eso el sitio guarda cada "
+              "estimación cuando la hace, para tener también un registro en tiempo real. La prueba de Diebold y Mariano "
+              "compara los errores al cuadrado con los de la EEE, con varianza de Newey y West. En el total, la estimación "
+              "temprana no se equivoca menos que la EEE, y los índices del INE, sobre todo el minero, son los que bajan el "
+              "error. En el no minero, la temprana ya mejora a la EEE, sobre todo porque la EEE tendió a esperar menos de lo que resultó.",
+              "How it was tested. Each structure was chosen among a few alternatives (with or without the EEE, with or "
+              "without the sector weights, with copper exports or business confidence) by its errors from 2013 to 2019. The "
+              "errors the page shows run from January 2022, months that played no part in the choice, and each month is "
+              "estimated with earlier months only. They are out-of-sample errors on today's data, which the Banco Central "
+              "and INE have revised, not on what was known at each date. That is why the site keeps each estimate when it "
+              "makes it, to build a real-time record too. The Diebold-Mariano test compares squared errors with the "
+              "EEE's, with a Newey-West variance. For the total, the early estimate misses by no less than the EEE, and "
+              "INE's indices, mining above all, are what bring the error down. For non-mining, the early estimate already "
+              "beats the EEE, mostly because the EEE tended to expect less than came out."),
             t("El Imacec desestacionalizado del Banco Central es la mejor guía mensual del PIB. Su promedio trimestral, con los "
               "meses aún no publicados fijados en el último nivel conocido (un arrastre, no un pronóstico), da la variación del "
               "trimestre anualizada y en 12 meses. La página compara esa cifra con el PIB oficial de los trimestres ya "
