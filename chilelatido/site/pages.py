@@ -563,6 +563,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "average of the monthly rate with its low of the past year; since the ENE already averages three months "
               "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
               "reached more often in Chile, so it is shown as a reference, not a forecast."),
+            t("Incertidumbre: el índice diario de incertidumbre económica (IDIE) del Banco Central, en promedio de 30 días y "
+              "comparado con su propia historia, y los índices de incertidumbre de política económica (EPU) de Chile y mundial, "
+              "construidos a partir de noticias de prensa, tal como los publica la BDE.",
+              "Uncertainty: the Banco Central's daily economic uncertainty index (IDIE), as a 30-day average compared with its "
+              "own history, and the economic policy uncertainty (EPU) indices for Chile and the world, built from newspaper "
+              "coverage, as the BDE publishes them."),
             t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
               "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
               "son niveles sin desestacionalizar, comparados con el mismo trimestre móvil del año anterior. Electricidad y "

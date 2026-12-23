@@ -1028,6 +1028,10 @@ def markets_page(d: Data, f: F) -> Page:
         sections.append(stocks)
     stress = stress_section(d, f)
     if stress is not None:
+        uncertain = uncertainty_panel(d, f)
+        if uncertain is not None:
+            stress.panels.append(uncertain)
+            stress.title = t("Estrés e incertidumbre", "Stress and uncertainty")
         sections.append(stress)
     from chilelatido.site.fiscal import credit_section
 
@@ -1122,6 +1126,48 @@ def stress_section(d: Data, f: F) -> Section | None:
           "The Banco Central de Chile's local stress index, daily: the sum of its exchange-rate and sovereign-rate components. "
           "The chart uses weekly averages."),
     )])
+
+
+def uncertainty_panel(d: Data, f: F) -> Panel | None:
+    """The Banco Central's daily economic uncertainty index (IDIE, 30-day average) and the economic policy uncertainty
+    indices for Chile and the world (monthly), as the BDE publishes them."""
+    t = f.t
+    daily = d("idie")
+    if daily is None or len(daily) < 400:
+        return None
+    smooth = daily.sort_index().rolling(30, min_periods=20).mean().dropna()
+    when, value = last(smooth)
+    share = float((smooth <= value).mean() * 100)
+    reading_es = (f"El índice diario de incertidumbre económica del Banco Central promedió {f.num(value, 0)} en los 30 días al "
+                  f"{f.day(when)}: más que en el {f.num(share, 0)}% de los días desde {smooth.index[0].year} (su mediana es "
+                  f"{f.num(float(smooth.median()), 0)}).")
+    reading_en = (f"The Banco Central's daily economic uncertainty index averaged {f.num(value, 0)} in the 30 days to "
+                  f"{f.day(when)}: higher than on {f.num(share, 0)}% of days since {smooth.index[0].year} (its median is "
+                  f"{f.num(float(smooth.median()), 0)}).")
+    charts = [chart(f, "chart-uncertainty-daily", t("Índice diario de incertidumbre económica, promedio de 30 días",
+                                                    "Daily economic uncertainty index, 30-day average"),
+                    [(t("Incertidumbre (IDIE)", "Uncertainty (IDIE)"), smooth.resample("W-FRI").last().dropna(), 1)],
+                    since="2012-01-01", xfmt="day", frequency="DAILY", unit="", decimals=0)]
+    chile, world = d("epu_chile"), d("epu_global")
+    if chile is not None and len(chile) > 24:
+        c_when, c_value = last(chile)
+        reading_es += (f" El índice de incertidumbre de política económica para Chile, basado en noticias de prensa, marcó "
+                       f"{f.num(c_value, 0)} en {f.period(c_when, 'MONTHLY')} (mediana desde {chile.index[0].year}: "
+                       f"{f.num(float(chile.median()), 0)}).")
+        reading_en += (f" The economic policy uncertainty index for Chile, based on newspaper coverage, stood at "
+                       f"{f.num(c_value, 0)} in {f.period(c_when, 'MONTHLY')} (median since {chile.index[0].year}: "
+                       f"{f.num(float(chile.median()), 0)}).")
+        lines = [(t("Chile", "Chile"), chile, 1)] + ([(t("Mundial", "Global"), world, 2)] if world is not None else [])
+        charts.append(chart(f, "chart-uncertainty-policy", t("Incertidumbre de política económica, índice",
+                                                             "Economic policy uncertainty, index"),
+                            lines, since="2015-01-01", unit="", decimals=0))
+    return Panel(
+        t("Incertidumbre", "Uncertainty"), t(reading_es, reading_en), charts,
+        t("Índice diario de incertidumbre económica (IDIE) del Banco Central de Chile; índices de incertidumbre de política "
+          "económica (EPU) de Chile y mundial, que republica la BDE. Más alto, más incertidumbre.",
+          "The Banco Central de Chile's daily economic uncertainty index (IDIE); the economic policy uncertainty (EPU) indices "
+          "for Chile and the world, republished in the BDE. Higher means more uncertainty."),
+    )
 
 
 def real_exchange_rate_panel(d: Data, f: F) -> Panel | None:

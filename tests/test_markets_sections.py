@@ -177,3 +177,16 @@ def test_power_and_construction_keep_their_names(tmp_path):
     panel = power_construction_panel(Data(root), F(EN))
     assert panel.reading == ("Power generation changed +3.0% over 12 months in Sep 2026 and construction activity (IMACON) "
                              "changed −2.0% over 12 months in Aug 2026.")
+
+
+def test_uncertainty_panel_ranks_the_latest_month(tmp_path):
+    from chilelatido.site.sections import uncertainty_panel
+
+    root = tmp_path / "series"
+    days = pd.date_range("2024-01-01", periods=500, freq="D")
+    write_series("idie", pd.Series([100.0] * 470 + [200.0] * 30, index=days), root)  # synthetic: a jump in the last 30 days
+    write_series("epu_chile", monthly([100.0] * 30 + [180.0], start="2024-01-01"), root)
+    panel = uncertainty_panel(Data(root), F(ES))
+    assert panel.reading.startswith("El índice diario de incertidumbre económica del Banco Central promedió 200 en los 30 días "
+                                    "al 14 may 2025: más que en el 100% de los días desde 2024 (su mediana es 100).")
+    assert "marcó 180 en jul 2026 (mediana desde 2024: 100)." in panel.reading
