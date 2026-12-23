@@ -570,9 +570,19 @@ def labor_rows(d: Data, f: F) -> list[Row]:
         _row_growth(d, f, "iali", t("Avisos laborales en internet (IALI), variación en 12 meses", "Internet job ads (IALI), 12-month change")),
         _row_growth(d, f, "wages_ir", t("Remuneraciones nominales (IR), variación en 12 meses", "Nominal wages (IR), 12-month change"), note="INE"),
     ]
+    from chilelatido.site.sections import labor_rates
+
+    employment, _ = labor_rates(d)
+    if employment is not None:
+        e_when, e_v = last(employment)
+        e_ago = employment.get(e_when - pd.DateOffset(months=12), float("nan"))
+        rows.insert(2, Row(t("Tasa de ocupación, sin desest.", "Employment rate, unadjusted"), f.pct(e_v), f.rolling_quarter(e_when),
+                           f"{f.pp(e_v - e_ago)} {t('en un año', 'in a year')}",
+                           t("ocupados sobre la población de 15 años y más", "employed over the population aged 15 and over"),
+                           d.released(f, "employed_nsa", e_when)))
     when, level, change = formal_jobs(d)
     if when is not None:
-        rows.insert(2, Row(
+        rows.insert(3 if employment is not None else 2, Row(
             t("Empleo formal: cotizantes del seguro de cesantía, variación en 12 meses",
               "Formal jobs: unemployment-insurance contributors, 12-month change"),
             f.pct(change, signed=True), f.period(when, "MONTHLY"),
@@ -599,6 +609,8 @@ def price_rows(d: Data, f: F) -> list[Row]:
                                       "Traders' expected CPI change for the survey month (EOF)"),
                    change="", signed=True, note=t("cada encuesta pregunta por su propio mes", "each survey asks about its own month")),
     ]
+    rows.append(_row_growth(d, f, "ppi_total", t("Precios de productor, IPP de Industrias, variación en 12 meses",
+                                                 "Producer prices, industries PPI, 12-month change"), note="INE"))
     comp = breakeven_2y(d)
     if comp is not None:
         when, value = last(comp)
@@ -646,21 +658,6 @@ def tables(d: Data, f: F) -> list[Table]:
 
 # ---------------------------------------------------------------- calendar
 
-KEY_RELEASES = [
-    "imacec",
-    "cuentas nacionales trimestrales",
-    "expectativas economicas",
-    "operadores financieros",
-    "precios de vivienda",
-    "indice de precios al consumidor",
-    "empleo nacional",
-    "remuneraciones",
-    "produccion industrial",
-    "actividad del comercio",
-    "precios de productor",
-]
-
-
 @dataclass
 class Upcoming:
     day: str
@@ -673,8 +670,18 @@ class Upcoming:
     date: str = ""
 
 
+# The releases that update numbers on this site: the calendar patterns of the series it uses
+# (chilelatido.releases.RULES), so the home page's list and the calendar's marks agree.
+def site_release_patterns() -> set[str]:
+    from chilelatido.releases import RULES
+
+    return {rule.pattern for rule in RULES.values()}
+
+
 def is_key(release: str) -> bool:
-    return any(k in _fold(release) for k in KEY_RELEASES)
+    """Whether a release updates numbers on this site."""
+    name = _fold(release)
+    return any(pattern in name for pattern in site_release_patterns())
 
 
 def upcoming(calendar_path: str | Path, today, f: F | None = None, days: int = 14, limit: int | None = 8,

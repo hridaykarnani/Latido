@@ -308,6 +308,25 @@ def real_wages(d: Data) -> tuple[pd.Series | None, pd.Series | None]:
     return nominal.dropna(), real.dropna()
 
 
+AGES = (15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70)
+
+
+def labor_rates(d: Data) -> tuple[pd.Series | None, pd.Series | None]:
+    """Employment and participation rates, % of the working-age population (15 and over).
+
+    The working-age population is the labor force plus everyone outside it (INE's ENE,
+    unadjusted, summed over sex and age groups), as in INE's definitions.
+    """
+    employed, force = d("employed_nsa"), d("labor_force_nsa")
+    inactive = [d(f"inactive_{sex}{age}") for sex in "hm" for age in AGES]
+    if employed is None or force is None or any(s is None for s in inactive):
+        return None, None
+    outside = pd.concat(inactive, axis=1, join="inner").sum(axis=1)
+    frame = pd.concat([employed, force, outside], axis=1, join="inner").dropna()
+    population = frame.iloc[:, 1] + frame.iloc[:, 2]
+    return frame.iloc[:, 0] / population * 100, frame.iloc[:, 1] / population * 100
+
+
 def jobs_page(d: Data, f: F) -> Page:
     t = f.t
     u, u_nsa, ads = d("unemployment"), d("unemployment_nsa"), d("iali")
@@ -315,9 +334,30 @@ def jobs_page(d: Data, f: F) -> Page:
     u_when, u_v = last(u)
     _, nsa_v = last(u_nsa)
     year_ago = u.iloc[-13] if u is not None and len(u) > 12 else float("nan")
-    sections.append(Section("desocupacion", t("Desocupación", "Unemployment"), t(
+    employment, participation = labor_rates(d)
+    rate_panel = []
+    if employment is not None:
+        e_when, e_v = last(employment)
+        _, p_v = last(participation)
+        e_ago = employment.get(e_when - pd.DateOffset(months=12), float("nan"))
+        p_ago = participation.get(e_when - pd.DateOffset(months=12), float("nan"))
+        rate_panel = [Panel(
+            t("Tasas de ocupación y participación", "Employment and participation rates"),
+            t(f"En {f.rolling_quarter(e_when)}, el {f.pct(e_v)} de las personas de 15 años y más tenía empleo "
+              f"({f.pp(e_v - e_ago)} en un año) y el {f.pct(p_v)} estaba en la fuerza de trabajo ({f.pp(p_v - p_ago)}).",
+              f"In {f.rolling_quarter(e_when)}, {f.pct(e_v)} of people aged 15 and over had a job ({f.pp(e_v - e_ago)} on a "
+              f"year) and {f.pct(p_v)} were in the labor force ({f.pp(p_v - p_ago)})."),
+            [chart(f, "chart-employment-rate", t("% de la población de 15 años y más, sin desestacionalizar", "% of the population aged 15 and over, unadjusted"),
+                   [(t("Tasa de participación", "Participation rate"), participation, 1), (t("Tasa de ocupación", "Employment rate"), employment, 2)],
+                   since="2018-01-01")],
+            t("Ocupados y fuerza de trabajo sobre la población en edad de trabajar (fuerza de trabajo más personas fuera de ella), "
+              "con las cifras sin desestacionalizar de la ENE que publica la BDE; compárense meses iguales de años distintos.",
+              "Employed and labor force over the working-age population (the labor force plus those outside it), from the "
+              "unadjusted ENE figures the BDE carries; compare the same months of different years."),
+        )]
+    sections.append(Section("desocupacion", t("Ocupación y desocupación", "Employment and unemployment"), t(
         "La Encuesta Nacional de Empleo (ENE) del INE: trimestres móviles fechados por su último mes.",
-        "INE's National Employment Survey (ENE): rolling quarters dated by their last month."), [Panel(
+        "INE's National Employment Survey (ENE): rolling quarters dated by their last month."), rate_panel + [Panel(
         t("Tasa de desocupación", "Unemployment rate"),
         t(f"La tasa de desocupación desestacionalizada fue {f.pct(u_v)} en {f.rolling_quarter(u_when)}, {f.updown(u_v - year_ago)} "
           f"respecto de un año antes. La tasa sin desestacionalizar, la que destaca el INE, fue {f.pct(nsa_v)}.",
@@ -523,6 +563,79 @@ def components_section(d: Data, f: F) -> Section | None:
         panels, grids, bars)
 
 
+PPI_SECTORS = [  # registry key, Spanish, English
+    ("ppi_total", "IPP de Industrias", "Industries PPI"),
+    ("ppi_mining", "Minería", "Mining"),
+    ("ppi_manufacturing", "Industria manufacturera", "Manufacturing"),
+    ("ppi_utilities", "Electricidad, gas y agua", "Electricity, gas and water"),
+    ("ppi_agriculture", "Agricultura (índice aparte)", "Agriculture (separate index)"),
+]
+
+
+def producer_section(d: Data, f: F) -> Section | None:
+    """Producer prices (INE's IPP) and the prices of what Chile sells and buys abroad (BCCh)."""
+    t = f.t
+    if d("ppi_total") is None:
+        return None
+    yearly = {key: metrics.yoy(d(key), "MONTHLY") for key, _, _ in PPI_SECTORS if d(key) is not None}
+    monthly = {key: metrics.pct_change(d(key), 1) for key, _, _ in PPI_SECTORS if d(key) is not None}
+    when, total = last(yearly.get("ppi_total"))
+    _, mining = last(yearly.get("ppi_mining"))
+    _, manuf = last(yearly.get("ppi_manufacturing"))
+    panels = [Panel(
+        t("Precios de productor", "Producer prices"),
+        t(f"Los precios que reciben los productores de minería, manufactura y electricidad, gas y agua (IPP de Industrias del "
+          f"INE) variaron {f.pct(total, signed=True)} en los 12 meses a {f.period(when, 'MONTHLY')}: minería "
+          f"{f.pct(mining, signed=True)}, industria manufacturera {f.pct(manuf, signed=True)}.",
+          f"Prices received by producers in mining, manufacturing and utilities (INE's industries PPI) changed "
+          f"{f.pct(total, signed=True)} in the 12 months to {f.period(when, 'MONTHLY')}: mining {f.pct(mining, signed=True)}, "
+          f"manufacturing {f.pct(manuf, signed=True)}."),
+        [chart(f, "chart-ppi", t("IPP, variación en 12 meses, %", "PPI, 12-month change, %"),
+               [(t("IPP de Industrias", "Industries PPI"), yearly.get("ppi_total"), 1), (t("Industria manufacturera", "Manufacturing"),
+                 yearly.get("ppi_manufacturing"), 2), (t("Minería", "Mining"), yearly.get("ppi_mining"), 3)],
+               since="2021-01-01", fmt=lambda x: f.pct(x, signed=True))],
+        t("Índice de precios de productor del INE (promedio 2019 = 100), precios de primera venta sin impuestos. El IPP de "
+          "Industrias agrega minería, industria manufacturera y electricidad, gas y agua; el de agricultura es un índice "
+          "aparte. La minería sigue de cerca al cobre.",
+          "INE's producer price index (2019 average = 100), first-sale prices before taxes. The industries PPI combines "
+          "mining, manufacturing and electricity, gas and water; agriculture is a separate index. Mining tracks copper "
+          "closely."),
+    )]
+    grid = Grid(
+        t(f"IPP por sector, {f.period(when, 'MONTHLY')}, %", f"PPI by sector, {f.period(when, 'MONTHLY')}, %"),
+        [t("Sector", "Sector"), t("Mensual", "Month"), t("12 meses", "12 months")],
+        [[t(es, en), f.pct(last(monthly.get(key))[1], signed=True), f.pct(last(yearly.get(key))[1], signed=True)]
+         for key, es, en in PPI_SECTORS if key in yearly],
+    )
+    grids = [grid]
+    exports, imports, tot = d("export_prices"), d("import_prices"), d("terms_of_trade")
+    if exports is not None and imports is not None:
+        ex_y, im_y = metrics.yoy(exports, "QUARTERLY"), metrics.yoy(imports, "QUARTERLY")
+        q_when, ex_v = last(ex_y)
+        _, im_v = last(im_y)
+        _, tot_v = last(metrics.yoy(tot, "QUARTERLY") if tot is not None else None)
+        panels.append(Panel(
+            t("Precios del comercio exterior", "Trade prices"),
+            t(f"En el {f.period(q_when, 'QUARTERLY')}, los precios de las exportaciones de bienes variaron {f.pct(ex_v, signed=True)} "
+              f"en 12 meses y los de las importaciones {f.pct(im_v, signed=True)}; los términos de intercambio, "
+              f"{f.pct(tot_v, signed=True)}.",
+              f"In {f.period(q_when, 'QUARTERLY')}, goods export prices changed {f.pct(ex_v, signed=True)} over 12 months and "
+              f"import prices {f.pct(im_v, signed=True)}; the terms of trade, {f.pct(tot_v, signed=True)}."),
+            [chart(f, "chart-trade-prices", t("Variación en 12 meses, %", "12-month change, %"),
+                   [(t("Exportaciones", "Exports"), ex_y, 1), (t("Importaciones", "Imports"), im_y, 2)],
+                   since="2019-01-01", xfmt="quarter", frequency="QUARTERLY", rows=12, fmt=lambda x: f.pct(x, signed=True))],
+            t("Índices de precios del comercio exterior del Banco Central (2018 = 100), trimestrales. Los precios de importación "
+              "pesan en los costos de las empresas y en los precios de los bienes.",
+              "The Banco Central's trade price indices (2018 = 100), quarterly. Import prices feed into firms' costs and goods "
+              "prices."),
+        ))
+    return Section("productor", t("Productores", "Producers"), t(
+        "Los precios en las etapas previas al consumidor: lo que reciben los productores y lo que se paga y cobra en el "
+        "comercio exterior.",
+        "Prices before they reach consumers: what producers receive, and what is paid and charged in foreign trade."),
+        panels, grids)
+
+
 def division_price_changes(d: Data, f: F) -> Grid | None:
     """INE microdata: how many prices changed in the latest month, by division."""
     frame = d.ine("cpi_price_changes_by_division")
@@ -589,6 +702,9 @@ def inflation_page(d: Data, f: F) -> Page:
     components = components_section(d, f)
     if components is not None:
         sections.append(components)
+    producer = producer_section(d, f)
+    if producer is not None:
+        sections.append(producer)
 
     frame = price_setting(d)
     if frame is not None:

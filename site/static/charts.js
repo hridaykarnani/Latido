@@ -411,6 +411,19 @@
     clearTimeout(timer);
     timer = setTimeout(drawAll, 120);
   }
+  // Calendar: show only the releases that update numbers on this site, or all of them.
+  var filters = document.querySelectorAll(".cal-filter");
+  for (var c = 0; c < filters.length; c++) {
+    filters[c].hidden = false;
+    filters[c].addEventListener("click", function () {
+      var version = this.closest(".lang-version");
+      var on = this.getAttribute("aria-pressed") !== "true";
+      this.setAttribute("aria-pressed", on ? "true" : "false");
+      this.textContent = this.getAttribute(on ? "data-on" : "data-off");
+      if (version) version.classList.toggle("site-only", on);
+    });
+  }
+
   // On narrow screens the menu scrolls sideways: bring the current page's item into view.
   function showCurrentNav() {
     var links = document.querySelectorAll(".lang-version:not([hidden]) .site-nav a[aria-current]");

@@ -43,6 +43,7 @@ JOBS = Rule("empleo nacional")
 WAGES = Rule("remuneraciones")
 EEE = Rule("encuesta de expectativas economicas", "month")
 EOF = Rule("operadores financieros", "after", 0)
+PPI = Rule("precios de productor")
 
 RULES: dict[str, Rule] = {
     "imacec": IMACEC,
@@ -65,6 +66,10 @@ RULES: dict[str, Rule] = {
     "cpi_index_bcch": CPI,
     "unemployment": JOBS,
     "unemployment_nsa": JOBS,
+    "employed_sa": JOBS,
+    "employed_nsa": JOBS,
+    "labor_force_nsa": JOBS,
+    "ppi_total": PPI,
     "wages_ir": WAGES,
     "eee_infl_11m": EEE,
     "eee_infl_23m": EEE,
@@ -74,12 +79,25 @@ RULES: dict[str, Rule] = {
     "eof_tpm": EOF,
     "eof_tpm_12m": EOF,
     "eof_tpm_24m": EOF,
+    # The terms of trade are part of the quarterly national accounts ("Indicadores
+    # macroeconómicos trimestrales").
+    "terms_of_trade": NATIONAL_ACCOUNTS,
     "ivdcm": Rule("ventas diarias del comercio minorista", "after", 1),
     "iali": Rule("avisos laborales de internet", "after"),
     # The IPV appears about four months after its quarter (after the October 30, 2026
     # release the BDE ends in Q2 2026), so search from two months after the quarter.
     "ipv": Rule("indice de precios de vivienda", "after", 60),
 }
+
+# Series that come out with a release already listed: CPI components, divisions and
+# weights; PPI sectors; the inactive population by sex and age (Empleo Nacional).
+RULES.update({key: CPI for key in [
+    "cpi_goods", "cpi_services", "cpi_services_ex_housing", "cpi_food", "cpi_energy",
+    "cpi_goods_sv_yoy", "cpi_services_sv_yoy", "cpi_volatile_yoy",
+    *(f"cpi_div{n:02d}" for n in range(1, 14)), *(f"cpi_w{n:02d}" for n in range(1, 14)),
+]})
+RULES.update({key: PPI for key in ["ppi_mining", "ppi_manufacturing", "ppi_utilities", "ppi_agriculture"]})
+RULES.update({f"inactive_{sex}{age}": JOBS for sex in "hm" for age in range(15, 75, 5)})
 
 # Published every business day: the observation date is the release.
 DAILY = {

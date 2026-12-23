@@ -66,6 +66,13 @@ def main(argv: list[str] | None = None) -> int:
     calendar = merge(read_calendar(OUT), year_events, bcch_years=[], ine_months=[], ine_years=ine_years)
     calendar = merge(calendar, events, bcch_years=bcch_years, ine_months=ine_months)
     calendar.to_csv(OUT, index=False)
+    # INE publishes next year's calendar at the end of December. Flag it in the run's annotations
+    # if it has not been read by then, in case the file moved.
+    ine_dates = calendar.loc[calendar["source"] == "INE", "date"]
+    wanted = today.year + 1 if (today.month, today.day) == (12, 31) else today.year
+    if not ine_dates.str.startswith(str(wanted)).any():
+        print(f"::warning title=INE calendar::No INE releases for {wanted} in the calendar yet; check whether INE "
+              "moved its yearly calendar file.")
     counts = calendar.groupby("source").size().to_dict()
     print(f"Calendar: {len(calendar)} releases ({', '.join(f'{k} {v}' for k, v in counts.items())}); "
           f"BCCh years {bcch_years}, INE year {ine_years} and months {ine_months}")

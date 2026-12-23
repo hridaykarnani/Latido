@@ -11,6 +11,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from chilelatido.calendar import MONTHS as MONTHS_ES
+from chilelatido.calendar import read_calendar
 from chilelatido.site.data import ROOT, Data
 from chilelatido.site.fmt import EN, ES, F
 from chilelatido.site.home import Panel, Tile, Table, Upcoming, q_activity, q_inflation, q_labor, q_policy, tables, tiles, upcoming
@@ -108,8 +109,15 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "on_this_page": f.t("En esta página", "On this page"),
         "headline": f.t("Cifras principales", "Headline numbers"),
         "coming_up": f.t("Próximas publicaciones", "Coming up"),
-        "coming_note": f.t("Del calendario estadístico del Banco Central y la agenda del INE; hora de Santiago cuando la fuente la informa.",
-                           "From the Banco Central's statistical calendar and INE's agenda; times are Santiago time where the source gives them."),
+        "coming_note": f.t("Las publicaciones de los próximos 14 días que actualizan cifras de este sitio, del calendario estadístico "
+                           "del Banco Central y del INE (hora de Santiago cuando la fuente la informa). El calendario completo "
+                           "incluye además las demás publicaciones de ambas instituciones.",
+                           "Releases in the next 14 days that update numbers on this site, from the Banco Central's and INE's "
+                           "calendars (Santiago time where the source gives it). The full calendar also lists both institutions' "
+                           "other releases."),
+        "on_site": f.t("en el sitio", "on this site"),
+        "only_site": f.t("Ver solo las que usa este sitio", "Show only those this site uses"),
+        "show_all": f.t("Ver todas", "Show all"),
         "full_calendar": f.t("Calendario completo", "Full calendar"),
         "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
         "latest": f.t("Últimos datos", "Latest readings"),
@@ -142,6 +150,15 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
 # ---------------------------------------------------------------- calendar and methods
 
 
+def ine_missing_years(calendar_path: Path, today, days: int) -> list[int]:
+    """Years inside the window for which the calendar has no INE release yet."""
+    cal = read_calendar(calendar_path)
+    start = pd.Timestamp(today)
+    years = sorted({start.year, (start + pd.Timedelta(days=days)).year})
+    have = set(cal.loc[cal["source"] == "INE", "date"].str[:4]) if not cal.empty else set()
+    return [y for y in years if str(y) not in have]
+
+
 def calendar_page(calendar_path: Path, today, f: F, days: int = 60) -> CalendarPage:
     items = upcoming(calendar_path, today, f, days=days, limit=None, key_only=False)
     months: list[CalendarMonth] = []
@@ -151,10 +168,20 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60) -> CalendarP
         if not months or months[-1].label != label:
             months.append(CalendarMonth(label, []))
         months[-1].items.append(item)
+    intro = f.t(f"Todas las publicaciones del Banco Central y del INE de los próximos {days} días. Las marcadas «en el sitio» "
+                "actualizan cifras de ChileLatido: son las que aparecen en «Próximas publicaciones» de la portada, que mira "
+                "14 días hacia adelante. Las demás son estadísticas que el sitio todavía no sigue.",
+                f"Every Banco Central and INE release in the next {days} days. Those marked “on this site” update numbers on "
+                "ChileLatido: they are the ones in “Coming up” on the home page, which looks 14 days ahead. The rest are "
+                "statistics the site does not follow yet.")
+    for year in ine_missing_years(calendar_path, today, days):
+        intro += f.t(f" El INE aún no publica su calendario {year} (suele hacerlo a fines de diciembre); sus fechas de "
+                     f"{year} aparecerán aquí cuando lo haga.",
+                     f" INE has not published its {year} calendar yet (it usually does in late December); its {year} "
+                     "dates will appear here when it does.")
     return CalendarPage(
         f.t("Calendario", "Calendar"),
-        f.t(f"Publicaciones de los próximos {days} días. En negrita, las que mueven las cifras de este sitio.",
-            f"Releases in the next {days} days. In bold, the ones that move the numbers on this site."),
+        intro,
         months,
         f.t("Banco Central: calendario estadístico (sin horas). INE: calendario anual y agenda del mes, en hora de Santiago. "
             "Los nombres de las publicaciones quedan en castellano.",
