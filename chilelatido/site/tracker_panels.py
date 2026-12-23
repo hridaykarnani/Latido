@@ -42,7 +42,7 @@ def sectors_section(d: Data, f: F) -> Section | None:
           f"The IMACEC changed {f.pct(total, 1, signed=True)} over 12 months in {month}: {'; '.join(parts_en)}."),
         [chart(f, "chart-imacec-sectors", t("Aporte al crecimiento en 12 meses, puntos porcentuales",
                                             "Contribution to 12-month growth, percentage points"),
-               history, since="2023-01-01", fmt=lambda v: f.pp(v))],
+               history, since="2023-01-01", unit=" pp", decimals=1, fmt=lambda v: f.pp(v))],
         t("El gráfico muestra cuatro de los seis componentes; la tabla, todos.",
           "The chart shows four of the six components; the table, all of them."),
     )], bars=[table])
