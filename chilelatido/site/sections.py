@@ -1025,8 +1025,8 @@ def trend_panels(d: Data, f: F, cpi: pd.Series | None) -> list[Panel]:
                since=frame.index[0].strftime("%Y-%m-%d"), decimals=0)],
         t("Medidas propias con los índices por producto del IPC del INE (canasta 2023). Cada producto pesa según su ponderación "
           "por su índice de hace un año, con lo que el promedio sin recortar es exactamente la variación del IPC. La media "
-          "recortada deja fuera el 10% de la ponderación en cada extremo.",
+          "recortada deja fuera el 10% de la ponderación en cada extremo. IPC: variación en 12 meses publicada por el INE.",
           "House measures from INE's CPI indices by product (2023 basket). Each product weighs its basket weight times its "
           "index a year earlier, so the untrimmed average is exactly the CPI's change. The trimmed mean leaves out 10% of the "
-          "weight at each end."),
+          "weight at each end. CPI: INE's published 12-month change."),
     )]

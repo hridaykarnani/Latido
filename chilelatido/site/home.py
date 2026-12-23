@@ -618,6 +618,16 @@ def price_rows(d: Data, f: F) -> list[Row]:
                                       "Traders' expected CPI change for the survey month (EOF)"),
                    change="", signed=True, note=t("cada encuesta pregunta por su propio mes", "each survey asks about its own month")),
     ]
+    from chilelatido.site.sections import cpi_trend
+
+    trend = cpi_trend(d)
+    if trend is not None and len(trend) > 1:
+        when, now, before = trend.index[-1], trend["trimmed_mean"].iloc[-1], trend["trimmed_mean"].iloc[-2]
+        rows.insert(2, Row(t("Tendencia del IPC: media recortada, 12 meses", "CPI trend: trimmed mean, 12 months"),
+                           f.pct(now), f.period(when, "MONTHLY"),
+                           f"{f.pp(now - before)} {f.since(f.short_period(trend.index[-2], 'MONTHLY'))}",
+                           t("ChileLatido, con los productos del IPC", "ChileLatido, from the CPI's products"),
+                           d.released(f, "cpi_yoy", when)))
     rows.append(_row_growth(d, f, "ppi_total", t("Precios de productor, IPP de Industrias, variación en 12 meses",
                                                  "Producer prices, industries PPI, 12-month change"), note="INE"))
     comp = breakeven_2y(d)
