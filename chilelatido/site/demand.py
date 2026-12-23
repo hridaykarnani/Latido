@@ -174,3 +174,34 @@ def growth_expectations_panel(d: Data, f: F) -> Panel | None:
           "Each line is a year; the axis shows the survey month. The EEE asks academics, consultants and executives or "
           "advisers of financial institutions, and is published around the 10th of each month."),
     )
+
+
+def extra_activity_rows(d: Data, f: F) -> list:
+    """Rows for the Actividad page's latest-readings table beyond the front page's: domestic demand, investment,
+    households and the EEE's growth expectation, each with its release date."""
+    from chilelatido.site.home import _row_growth, _row_level
+
+    t = f.t
+    rows = []
+    if d("demand_domestic") is not None:
+        rows.append(_row_growth(d, f, "demand_domestic", t("Demanda interna, variación en 12 meses",
+                                                           "Domestic demand, 12-month change"),
+                                sa_mom_key="demand_domestic_sa"))
+    if d("investment") is not None:
+        rows.append(_row_growth(d, f, "investment", t("Inversión (FBCF), variación en 12 meses",
+                                                      "Investment (GFCF), 12-month change"), sa_mom_key="investment_sa"))
+    if d("hh_debt_income") is not None:
+        rows.append(_row_level(d, f, "hh_debt_income", t("Deuda de los hogares, % del ingreso disponible",
+                                                         "Household debt, % of disposable income"), 1))
+    if d("hh_saving_rate") is not None:
+        rows.append(_row_level(d, f, "hh_saving_rate", t("Ahorro de los hogares, % del ingreso disponible",
+                                                         "Household saving, % of disposable income"), 1))
+    years = expectation_years(d)
+    if years:
+        survey = max(s.index[-1] for s in years.values())
+        target = survey.year + 1
+        if target in years:
+            rows.append(_row_level(d, f, f"eee_gdp_{target}", t(f"Crecimiento esperado del PIB en {target} (EEE, mediana)",
+                                                                  f"Expected GDP growth in {target} (EEE, median)"),
+                                   1, change="points", note=t("encuesta del Banco Central", "Banco Central survey")))
+    return rows

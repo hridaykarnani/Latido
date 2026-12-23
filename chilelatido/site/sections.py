@@ -295,7 +295,10 @@ def activity_page(d: Data, f: F) -> Page:
               "Houses and apartments, nationwide; nominal. Published about four months after each quarter."),
         )]))
 
-    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Actividad", "Activity"), activity_rows(d, f))]))
+    from chilelatido.site.demand import extra_activity_rows
+
+    sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[
+        Table(t("Actividad", "Activity"), activity_rows(d, f) + extra_activity_rows(d, f))]))
     from chilelatido.site.tracker_panels import home_sales_panel, house_price_panel, sectors_section, tracker_section
 
     for extra in (house_price_panel(d, f), home_sales_panel(d, f)):
