@@ -16,4 +16,5 @@ Métodos page shows. The site workflow runs it before every build; a mismatch is
 run's annotations and on the page.
 
 Not rebuilt here: the price changes from INE's CPI microdata, which need the full microdata
-file (about 6 million rows) that the weekly INE job reads.
+file (about 6 million rows) that the weekly INE job reads, and the labor market flows, which need
+INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records their SHA-256).
