@@ -640,3 +640,57 @@ def claims_panel(d: Data, f: F) -> Panel | None:
           "2021 temporary rules (Law 21,263) eased access. It is the closest Chilean figure to US initial jobless claims."),
     )
 
+
+def extra_payments_panel(d: Data, f: F) -> Panel | None:
+    """Chile's statutory unemployment trigger (art. 25, Ley 19.728): when INE's unemployment rate exceeds its average
+    of the previous four years by a point, people paid from the Fondo de Cesantía Solidario get two extra payments.
+    The Superintendencia de Pensiones publishes the calculation."""
+    t = f.t
+    table = d.sp_trigger()
+    if table is None or len(table) < 2:
+        return None
+    latest = table.iloc[-1]
+    quarter = f.rolling_quarter(table.index[-1])
+    gap = latest["rate"] - latest["threshold"]
+    streak = 0
+    for active in reversed(table["activated"].astype(bool).tolist()):
+        if active != bool(latest["activated"]):
+            break
+        streak += 1
+    since = f.rolling_quarter(table.index[-streak])
+    if latest["activated"]:
+        lead_es = (f"En {quarter}, la tasa de desocupación ({f.pct(latest['rate'], 2)}) superó en {f.num(gap, 2)} puntos la "
+                   f"tasa que activa los giros adicionales del seguro de cesantía ({f.pct(latest['threshold'], 2)}: el "
+                   f"promedio de los cuatro años anteriores, {f.pct(latest['average_4y'], 2)}, más un punto), así que quienes "
+                   f"cobran del Fondo de Cesantía Solidario reciben dos pagos adicionales. Están activados desde el "
+                   f"trimestre {since}.")
+        lead_en = (f"In {quarter}, the unemployment rate ({f.pct(latest['rate'], 2)}) was {f.num(gap, 2)} points above the "
+                   f"rate that triggers the unemployment insurance's extra payments ({f.pct(latest['threshold'], 2)}: the "
+                   f"average of the previous four years, {f.pct(latest['average_4y'], 2)}, plus one point), so people paid "
+                   f"from the Fondo de Cesantía Solidario get two extra payments. They have been on since the {since} "
+                   f"quarter.")
+    else:
+        lead_es = (f"En {quarter}, la tasa de desocupación ({f.pct(latest['rate'], 2)}) estaba {f.num(-gap, 2)} puntos bajo "
+                   f"la tasa que activa los giros adicionales del seguro de cesantía ({f.pct(latest['threshold'], 2)}: el "
+                   f"promedio de los cuatro años anteriores, {f.pct(latest['average_4y'], 2)}, más un punto), así que no "
+                   f"rigen pagos adicionales.")
+        lead_en = (f"In {quarter}, the unemployment rate ({f.pct(latest['rate'], 2)}) was {f.num(-gap, 2)} points below the "
+                   f"rate that triggers the unemployment insurance's extra payments ({f.pct(latest['threshold'], 2)}: the "
+                   f"average of the previous four years, {f.pct(latest['average_4y'], 2)}, plus one point), so no extra "
+                   f"payments apply.")
+    return Panel(
+        t("El gatillo de los giros adicionales", "The extra-payments trigger"),
+        t(lead_es, lead_en),
+        [chart(f, "chart-extra-payments", t("Tasa de desocupación y tasa de activación, %", "Unemployment rate and trigger rate, %"),
+               [(t("Tasa de desocupación (INE)", "Unemployment rate (INE)"), table["rate"], 1),
+                (t("Tasa de activación (promedio de 4 años + 1 punto)", "Trigger rate (4-year average + 1 point)"),
+                 table["threshold"], 2)], since="2020-01-01", decimals=2, rows=12)],
+        t("Superintendencia de Pensiones, cálculo del artículo 25 de la Ley 19.728: cuando la tasa de desocupación "
+          "nacional del INE supera en un punto su promedio de los cuatro años anteriores, quienes reciben pagos del Fondo "
+          "de Cesantía Solidario tienen dos giros adicionales. Trimestres móviles sin desestacionalizar, fechados por su "
+          "último mes.",
+          "Superintendencia de Pensiones, the calculation in article 25 of Law 19,728: when INE's national unemployment "
+          "rate exceeds its average of the previous four years by one point, people paid from the Fondo de Cesantía "
+          "Solidario get two extra payments. Unadjusted moving quarters, dated by their last month."),
+    )
+

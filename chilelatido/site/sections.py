@@ -589,9 +589,10 @@ def jobs_page(d: Data, f: F) -> Page:
 
     # Participation beside its age-adjusted version, the unemployment rate beside its rise from the low, then the
     # prime-age employment rate.
-    from chilelatido.site.labor_panels import prime_age_panel
+    from chilelatido.site.labor_panels import extra_payments_panel, prime_age_panel
 
-    for extra, at in ((age_adjusted_panel(d, f), 1), (unemployment_rise_panel(d, f), None), (prime_age_panel(d, f), None)):
+    for extra, at in ((age_adjusted_panel(d, f), 1), (unemployment_rise_panel(d, f), None),
+                      (extra_payments_panel(d, f), None), (prime_age_panel(d, f), None)):
         if extra is None:
             continue
         for sec in sections:

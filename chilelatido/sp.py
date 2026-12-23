@@ -27,6 +27,9 @@ BY_CONTRACT_URL = BASE + "cotizantes.xls"
 # Accepted claims for unemployment-insurance benefits ("Solicitudes de pago de una prestación por cesantía aceptadas
 # en el mes", Beneficiarios menu). The older solicitudes_aceptadas_por_mes.xls stopped in August 2020.
 CLAIMS_URL = BASE + "solicitudes1.xlsx"
+# The statutory trigger for two extra payments from the Fondo de Cesantía Solidario (art. 25, Ley 19.728): INE's
+# unemployment rate against its average of the last four years plus one point (series in force since February 2020).
+TRIGGER_URL = BASE + "desempleo_4anios-nueva_serie.xls"
 
 # In cotizantes.xls, the column holding each group's total, and a word its header must contain.
 CONTRACT_COLUMNS = {
@@ -103,4 +106,40 @@ def read_claims(data: bytes) -> pd.Series:
     keep.iloc[: header + 1] = False
     series = pd.Series(values[keep].to_numpy(), index=months[keep].dt.to_period("M").dt.to_timestamp(), name="claims")
     return series[~series.index.duplicated(keep="last")].sort_index()
+
+
+def read_trigger(data: bytes) -> pd.DataFrame:
+    """The extra-payments trigger by quarter: INE's unemployment rate, its average over the last four years, the
+    activation rate (that average plus one point) and whether the payments are activated. The sheet dates each row by
+    the month of INE's report; the quarter ends the month before, which is how the site dates quarters."""
+    frame = _sheet(data)
+    header = next((i for i in range(min(10, len(frame)))
+                   if any("activaci" in str(v).lower() for v in frame.iloc[i])), None)
+    if header is None:
+        raise ValueError("desempleo_4anios: no header row with 'activación'")
+    labels = [str(v).lower() for v in frame.iloc[header]]
+
+    def column(*words):
+        found = [j for j, label in enumerate(labels) if all(w in label for w in words)]
+        if len(found) != 1:
+            raise ValueError(f"desempleo_4anios: expected one column with {words}, found {len(found)}")
+        return found[0]
+
+    rate, average, threshold, note = (column("tasa de desempleo", "encuesta"), column("promedio"),
+                                      column("activaci"), column("observaci"))
+    months = _months(frame)
+    out = pd.DataFrame({
+        "rate": pd.to_numeric(frame.iloc[:, rate], errors="coerce"),
+        "average_4y": pd.to_numeric(frame.iloc[:, average], errors="coerce"),
+        "threshold": pd.to_numeric(frame.iloc[:, threshold], errors="coerce"),
+        "activated": frame.iloc[:, note].astype(str).str.lower().str.contains("se activan") &
+                     ~frame.iloc[:, note].astype(str).str.lower().str.contains("no se activan"),
+    })
+    out.index = (months - pd.DateOffset(months=1)).dt.to_period("M").dt.to_timestamp()
+    keep = months.notna().to_numpy() & out["rate"].notna().to_numpy() & out["threshold"].notna().to_numpy()
+    out = out[keep]
+    if not ((out["threshold"] - out["average_4y"]).round(6) == 1).all():
+        raise ValueError("desempleo_4anios: the activation rate is not the four-year average plus one point")
+    out.index.name = "month"
+    return out[~out.index.duplicated(keep="last")].sort_index()
 

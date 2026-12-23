@@ -23,8 +23,8 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.sp import (BY_CONTRACT_URL, CLAIMS_URL, TOTAL_URL, combine, read_by_contract,  # noqa: E402
-                            read_claims, read_total)
+from chilelatido.sp import (BY_CONTRACT_URL, CLAIMS_URL, TOTAL_URL, TRIGGER_URL, combine,  # noqa: E402
+                            read_by_contract, read_claims, read_total, read_trigger)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import fetch  # noqa: E402
 
@@ -66,10 +66,31 @@ def update_claims(store: VintageStore, session: requests.Session) -> None:
     print(recent.to_string())
 
 
+TRIGGER_OUT = ROOT / "data" / "sp" / "extra_payments_trigger.csv"
+
+
+def update_trigger(store: VintageStore, session: requests.Session) -> None:
+    """The extra-payments trigger (data/sp/extra_payments_trigger.csv); a failure here is reported and changes nothing."""
+    got = fetch(TRIGGER_URL, store, session, timeout=120)
+    if got.status != 200 or len(got.content) < 1000:
+        print(f"Extra-payments trigger: download failed, status {got.status}, {len(got.content):,} bytes")
+        return
+    try:
+        table = read_trigger(got.content)
+    except ValueError as exc:
+        print(f"Extra-payments trigger: layout check failed: {exc}")
+        return
+    TRIGGER_OUT.parent.mkdir(parents=True, exist_ok=True)
+    table.reset_index().assign(month=lambda t: t["month"].dt.strftime("%Y-%m-%d")).round(6).to_csv(TRIGGER_OUT, index=False)
+    print(f"Extra-payments trigger: {len(table)} quarters; latest:")
+    print(table.tail(3).round(2).to_string())
+
+
 def main() -> int:
     store = VintageStore(ROOT / "data" / "vintages")
     session = requests.Session()
     update_claims(store, session)
+    update_trigger(store, session)
     files = {}
     for url in (TOTAL_URL, BY_CONTRACT_URL):
         got = fetch(url, store, session, timeout=120)
