@@ -44,11 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     if OUT.exists():
         frame = pd.read_csv(OUT, parse_dates=["date"])
         old = frame.set_index("date")["value"].sort_index()
-    today = date.today()
+    end = date.today() - timedelta(days=1)  # the CMF has no value for today yet
     start = FIRST_DAY if args.full or old is None or old.empty else (old.index[-1] - pd.Timedelta(days=40)).date()
     store, session = VintageStore(ROOT / "data" / "vintages"), requests.Session()
     parts, failures = [], []
-    for first, last in windows(start, today):
+    for first, last in windows(start, end):
         try:
             parts.append(fetch_fund_values(first, last, session, store))
         except (requests.RequestException, ValueError) as exc:
