@@ -1,0 +1,10 @@
+{
+  "title_es": "Flujos de capital y posición de inversión internacional",
+  "title_en": "Capital flows and the international investment position",
+  "page": "comercio",
+  "tolerance": 1e-06,
+  "measures": [
+    "fdi_12m",
+    "niip_gdp"
+  ]
+}

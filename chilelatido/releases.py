@@ -138,7 +138,8 @@ RULES.update({key: TRADE for key in ["exports_total", "exports_mining", "exports
                                      "imports_capital"]})
 RULES.update({key: TRADE_WEEKLY for key in ["exports_weekly", "exports_copper_weekly", "imports_weekly"]})
 RULES.update({key: BALANCE_OF_PAYMENTS for key in ["current_account", "current_account_gdp", "niip", "niip_gdp",
-                                                    "iip_reserves", "iip_pension_assets"]})
+                                                    "iip_reserves", "iip_pension_assets", "fdi_liabilities_12m_q",
+                                                    "fa_ex_reserves_12m_q"]})
 RULES.update({key: FINANCIAL_ACCOUNT for key in ["fa_total", "fa_fdi_liabilities", "fa_fdi_assets",
                                                   "fa_portfolio_liabilities", "fa_portfolio_assets", "fa_pension_portfolio",
                                                   "fa_reserves"]})

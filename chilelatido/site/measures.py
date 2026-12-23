@@ -91,6 +91,11 @@ def site_measures(d: Data) -> dict[str, dict]:
     when, _, change = weekly_change(d("exports_weekly"))
     out["exports_4w_change"] = _entry(when, change)
     out["loans_real_yoy"] = _last(real_yoy(d("loans_total"), d("cpi_index")))
+    from chilelatido.site.capital import twelve_months  # imports the trade page's helpers
+    when, sums = twelve_months(d)
+    if when is not None:
+        out["fdi_12m"] = _entry(when, sums["fa_fdi_liabilities"].get(when, float("nan")))
+    out["niip_gdp"] = _last(d("niip_gdp"))
 
     under, informal = d.ene("underutilization"), d.ene("informality")
     if under is not None:
