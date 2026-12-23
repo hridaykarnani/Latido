@@ -1,6 +1,6 @@
 # House measures
 
-One folder per measure that ChileLatido computes itself rather than copying from a source,
+One folder per measure that Latido computes itself rather than copying from a source,
 following the layout of Econvitals' replication repository (github.com/econvitals/replication):
 
 - `build.py` rebuilds the measure from the data the pipeline commits (`data/series`, `data/sp`)

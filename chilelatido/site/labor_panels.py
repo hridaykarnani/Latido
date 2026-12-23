@@ -255,10 +255,10 @@ def age_adjusted_panel(d: Data, f: F) -> Panel | None:
                [(t("Participación observada", "Participation, actual"), rates["participation"], 1),
                 (t("Con las edades de 2019", "With 2019's ages"), rates["participation_adjusted"], 2)],
                since="2022-01-01")],
-        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE (15–24, 25–34, 35–44, 45–54, 55–64 y 65 "
+        t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE (15–24, 25–34, 35–44, 45–54, 55–64 y 65 "
           "años y más): la tasa de cada tramo, ponderada por su peso promedio en la población de 15 años y más en 2019. Las "
           "personas de 65 años y más participan mucho menos que las de 25 a 54, y su peso en la población crece.",
-          "ChileLatido's calculation from the age-group table of INE's ENE (15–24, 25–34, 35–44, 45–54, 55–64 and 65 and "
+          "Latido's calculation from the age-group table of INE's ENE (15–24, 25–34, 35–44, 45–54, 55–64 and 65 and "
           "over): each group's rate, weighted by its average share of the population aged 15 and over in 2019. People aged "
           "65 and over participate far less than those aged 25 to 54, and their share of the population is growing."),
     )
@@ -318,10 +318,10 @@ def unemployment_rise_panel(d: Data, f: F) -> Panel | None:
                [(t("Alza desde el mínimo", "Rise from the low"), rise, 1)], since="2011-01-01", unit=" pp", rows=24,
                refs=[{"name": t("Umbral de Sahm", "Sahm threshold"), "value": SAHM_THRESHOLD}],
                fmt=lambda x: f.pp(x))],
-        t("Cálculo de ChileLatido con la tasa desestacionalizada del INE (trimestres móviles). La regla de Sahm promedia "
+        t("Cálculo de Latido con la tasa desestacionalizada del INE (trimestres móviles). La regla de Sahm promedia "
           "tres tasas mensuales; la ENE ya promedia tres meses, así que se usa la tasa publicada. El umbral se calibró con "
           "datos de Estados Unidos.",
-          "ChileLatido's calculation with INE's seasonally adjusted rate (moving quarters). The Sahm rule averages three "
+          "Latido's calculation with INE's seasonally adjusted rate (moving quarters). The Sahm rule averages three "
           "monthly rates; the ENE already averages three months, so the published rate is used. The threshold was "
           "calibrated on US data."),
     )
@@ -457,9 +457,9 @@ def unemployment_by_age(d: Data, f: F):
           f"the year), against {f.pct(prime_now, 1)} among people aged 25 to 54."),
         [chart(f, "chart-unemployment-age", t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
                lines, since="2018-01-01")],
-        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE: desocupados (fuerza de trabajo menos "
+        t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE: desocupados (fuerza de trabajo menos "
           "ocupados) sobre la fuerza de trabajo de cada tramo. Compárense trimestres iguales de años distintos.",
-          "ChileLatido's calculation from the age-group table of INE's ENE: unemployed (labor force minus employed) over each "
+          "Latido's calculation from the age-group table of INE's ENE: unemployed (labor force minus employed) over each "
           "group's labor force. Compare the same quarters of different years."),
     )
     return panel, table
@@ -511,9 +511,9 @@ def prime_age_panel(d: Data, f: F) -> Panel | None:
                [(t("De 25 a 54 años", "Aged 25 to 54"), rate, 1)], since="2010-01-01",
                refs=[{"name": t("Promedio 2019", "2019 average"), "value": round(float(rate[rate.index.year == 2019].mean()), 1)}]
                if (rate.index.year == 2019).any() else None)],
-        t("Cálculo de ChileLatido con el cuadro por tramo etario de la ENE del INE (tramos 25–34, 35–44 y 45–54), como la "
+        t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE (tramos 25–34, 35–44 y 45–54), como la "
           "tasa de empleo de 25 a 54 años que sigue Econvitals. Compárense trimestres iguales de años distintos.",
-          "ChileLatido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54), like the "
+          "Latido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54), like the "
           "prime-age employment rate Econvitals follows. Compare the same quarters of different years."),
     )
 
@@ -592,13 +592,13 @@ def flows_section(d: Data, f: F) -> Section | None:
                   [(t("Mujeres", "Women"), calendar["u_to_e_women"].dropna(), 1),
                    (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 2)], since="2019-01-01", rows=12)]
            if sex_es else []),
-        t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
+        t(f"Cálculo de Latido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
           f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}); " + (
               "las tasas están ajustadas a los márgenes, para que reproduzcan las tasas de ocupación y de desocupación "
               "publicadas de ambos trimestres." if adjusted else
               "las tasas no corrigen esa pérdida de muestra, así que sus cambios dicen más que sus niveles."),
-          f"ChileLatido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
+          f"Latido's calculation with INE's ENE databases: the same people (identifier idrph) in two moving quarters "
           f"three months apart, weighted with the first one's factor. {f.pct(latest['matched_share'], 0)} of people aged 15 "
           f"and over were found again ({found_en}); " + (
               "the rates are margin-adjusted, so that they reproduce the published employment and unemployment rates of both "

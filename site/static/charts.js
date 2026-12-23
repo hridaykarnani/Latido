@@ -1,4 +1,4 @@
-/* ChileLatido charts and language. Each figure carries a JSON spec; this draws it as SVG at the
+/* Latido charts and language. Each figure carries a JSON spec; this draws it as SVG at the
    container's width. Kinds: line, step (policy rates), bars (rounded at the data end, square at
    zero), dots (survey medians) and segments (swap-implied path); specs with "xy" are x-y paths
    through dated points (a Beveridge curve). One y-axis, a legend for two or
@@ -974,9 +974,10 @@
     var links = document.querySelectorAll(".lang-version:not([hidden]) .site-nav a[aria-current]");
     for (var i = 0; i < links.length; i++) {
       var list = links[i].closest("ul");
-      if (list && links[i].offsetLeft + links[i].offsetWidth > list.clientWidth - 24) {
-        list.scrollLeft = links[i].offsetLeft - 12;
-      }
+      if (!list) continue;
+      // The item's position inside the scrolling list, whatever element it is measured from.
+      var left = links[i].getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
+      if (left + links[i].offsetWidth > list.clientWidth - 24) list.scrollLeft = left - 4;
     }
   }
   var start = initialLang();

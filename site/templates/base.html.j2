@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }}</title>
-<meta name="claude:search" content="A dashboard of the Chilean economy in Spanish and English, updated from official Banco Central and INE data: headline numbers, upcoming releases, questions on inflation, jobs, activity and monetary policy answered with charts, section pages with a top menu, and tables with release dates. White cards with line and bar charts, like Jason Furman's Econvitals.">
+<meta name="claude:search" content="Latido, economic indicators for Chile in Spanish and English, updated daily from official Banco Central and INE data. A newspaper-style statistics page: a deep lapis-blue masthead carrying the day's UF, dollar, euro and UTM, a note on the week's releases, a ruled ledger of twelve headline numbers with sparklines, questions on inflation, jobs, activity and monetary policy answered with charts, section pages, a release calendar and tables with release dates.">
 <meta name="description" content="{{ description }}">
 <link rel="canonical" href="{{ canonical }}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ canonical }}">
-<meta property="og:site_name" content="ChileLatido">
+<meta property="og:site_name" content="Latido">
 <meta property="og:title" content="{{ title }}">
 <meta property="og:description" content="{{ description }}">
 <meta property="og:locale" content="es_CL">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M4 17h6l3-7 4 13 3-8 2 2h6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#17336f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%2317336f'/%3E%3Cpath d='M4 18h6l3-8 4 14 3-9 2 3h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="{{ prefix }}fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "Archivo"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%;
+  src: url("{{ prefix }}fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Archivo"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%;
+  src: url("{{ prefix }}fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 {{ css }}
 </style>
 </head>
@@ -25,47 +32,73 @@
 <div class="viz-root page">
 {% for v in versions %}
 <div class="lang-version" lang="{{ v.lang }}"{% if not loop.first %} hidden{% endif %}>
-<header class="site-header">
-  <div class="topbar">
-    <a class="name" href="{{ v.home }}">ChileLatido</a>
-    {% if v.s.as_of_short %}<span class="asof-top">{{ v.s.as_of_short }}</span>{% endif %}
-    <button type="button" class="lang-toggle" hidden lang="{{ 'en' if v.lang == 'es' else 'es' }}" data-lang="{{ 'en' if v.lang == 'es' else 'es' }}">{{ 'English' if v.lang == 'es' else 'Español' }}</button>
-  </div>
-  <div class="navrow">
-  <nav class="site-nav" aria-label="{{ v.s.nav_label }}">
-    <ul>
-    {% for n in v.nav %}
-      <li><a href="{{ n.href }}"{% if n.active %} aria-current="page"{% endif %}>{{ n.label }}</a></li>
-    {% endfor %}
-    </ul>
-  </nav>
-  <div class="site-search" role="search" data-lang="{{ v.lang }}" data-root="{{ prefix }}" data-dir-index="" data-none="{{ v.s.search_none }}" data-found="{{ v.s.search_found }}" data-kinds="{{ v.s.search_kinds }}" hidden>
-    <button type="button" class="search-toggle" aria-expanded="false" aria-controls="{{ v.anchor }}search-box" aria-label="{{ v.s.search_label }}">
-      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
-    </button>
-    <div class="search-box" id="{{ v.anchor }}search-box">
-      <label class="search-field">
-        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
-        <span class="visually-hidden">{{ v.s.search_label }}</span>
-        <input type="search" class="search-input" placeholder="{{ v.s.search_placeholder }}" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="{{ v.anchor }}search-status">
-        <kbd class="search-key" aria-hidden="true">/</kbd>
-      </label>
-      <ul class="search-results" hidden></ul>
-      <p class="visually-hidden" id="{{ v.anchor }}search-status" role="status" aria-live="polite"></p>
+<a class="skip-link" href="#{{ v.anchor }}main">{{ v.s.skip }}</a>
+<header class="masthead{% if not front %} slim{% endif %}">
+  <div class="wrap mast-top">
+    <div class="mast-brand">
+      {% if front %}<h1 class="wordmark-title"><a class="wordmark" href="{{ v.home }}">Latido</a></h1>{% else %}<a class="wordmark" href="{{ v.home }}">Latido</a>{% endif %}
+      <p class="mast-sub">{{ v.s.subtitle }}</p>
+      {% if front and v.s.dateline %}<p class="mast-date">{{ v.s.dateline }}</p>{% endif %}
     </div>
-  </div>
+    {% if front and v.page.today %}
+    <section class="today" aria-labelledby="{{ v.anchor }}h-today">
+      <h2 id="{{ v.anchor }}h-today" class="visually-hidden">{{ v.s.today }}</h2>
+      <dl class="today-list">
+      {% for x in v.page.today %}<div><dt>{{ x.label }}</dt><dd>{{ x.value }}<span class="when">{{ x.when }}</span></dd></div>{% endfor %}
+      </dl>
+    </section>
+    {% elif not front and v.s.dateline %}
+    <p class="mast-date">{{ v.s.dateline }}</p>
+    {% endif %}
   </div>
 </header>
+<div class="navbar">
+  <div class="wrap">
+    <nav class="site-nav" aria-label="{{ v.s.nav_label }}">
+      <ul>
+      {% for n in v.nav %}
+        <li><a href="{{ n.href }}"{% if n.active %} aria-current="page"{% endif %}>{{ n.label }}</a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+    <div class="site-search" role="search" data-lang="{{ v.lang }}" data-root="{{ prefix }}" data-dir-index="" data-none="{{ v.s.search_none }}" data-found="{{ v.s.search_found }}" data-kinds="{{ v.s.search_kinds }}" hidden>
+      <button type="button" class="search-toggle" aria-expanded="false" aria-controls="{{ v.anchor }}search-box" aria-label="{{ v.s.search_label }}">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+      </button>
+      <div class="search-box" id="{{ v.anchor }}search-box">
+        <label class="search-field">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+          <span class="visually-hidden">{{ v.s.search_label }}</span>
+          <input type="search" class="search-input" placeholder="{{ v.s.search_placeholder }}" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="{{ v.anchor }}search-status">
+          <kbd class="search-key" aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" hidden></ul>
+        <p class="visually-hidden" id="{{ v.anchor }}search-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <button type="button" class="lang-toggle" hidden lang="{{ 'en' if v.lang == 'es' else 'es' }}" data-lang="{{ 'en' if v.lang == 'es' else 'es' }}">{{ 'English' if v.lang == 'es' else 'Español' }}</button>
+  </div>
+</div>
 
-<main>
+<main id="{{ v.anchor }}main" tabindex="-1">
+<div class="wrap">
 {% block content scoped %}{% endblock %}
+</div>
 </main>
 
-<footer>
-  <p>{{ v.s.footer_source }}</p>
-  <p>{{ v.s.footer_notes }}</p>
-  <p>{{ v.s.footer_claude }}</p>
-  <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a> · {% if v.s.as_of %}{{ v.s.as_of }} · {% endif %}{{ v.s.built }}</p>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-brand">
+      <p class="foot-name">Latido</p>
+      <p class="foot-sub">{{ v.s.subtitle }}</p>
+    </div>
+    <div class="foot-notes">
+      <p>{{ v.s.footer_source }}</p>
+      <p>{{ v.s.footer_notes }}</p>
+      <p>{{ v.s.footer_claude }}</p>
+      <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a>. {% if v.s.as_of %}{{ v.s.as_of }}. {% endif %}{{ v.s.built }}.</p>
+    </div>
+  </div>
 </footer>
 </div>
 {% endfor %}

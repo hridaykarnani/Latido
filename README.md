@@ -1,6 +1,6 @@
-# ChileLatido
+# Latido: Indicadores Económicos de Chile
 
-**ChileLatido** is a running read on the Chilean economy (*el pulso de la economía chilena*), modeled on Jason Furman's [Econvitals](https://econvitals.org). It follows activity, jobs, inflation, the Banco Central, markets, trade and capital flows, the public finances and how Chile compares with its neighbors, in Spanish and English.
+**Latido** (Economic Indicators for Chile) is a daily read on the Chilean economy, modeled on Jason Furman's [Econvitals](https://econvitals.org). It follows activity, jobs, inflation, the Banco Central, markets, trade and capital flows, the public finances and how Chile compares with its neighbors, in Spanish and English.
 
 **Site:** https://hridaykarnani.github.io/Latido/
 
@@ -16,13 +16,14 @@ Every number on the site comes from public sources:
 - **Instituto Nacional de Estadísticas (INE)**: the CPI by product, the CPI price microdata, the employment survey's tables (broad underutilization, informality by region and by sector, hours worked) and the yearly release calendar.
 - **Superintendencia de Pensiones**: contributors to the unemployment insurance, a monthly count of formal jobs, and the claims for its benefits accepted each month.
 - **Comisión para el Mercado Financiero (CMF)**: the daily value of an IPSA index fund, which, scaled to the Banco Central's monthly IPSA, gives a daily estimate of the index.
+- **Banco Central de Reserva del Perú**: JP Morgan's EMBIG sovereign spreads for Chile and its neighbors, from its public statistics API.
 - **Yahoo Finance**, when it answers: the IPSA's daily closes. Index data are licensed (by MSCI since September 2026), so, as Econvitals does with the S&P 500, they are shown on the site but not published in this repository.
 
-The transformations (growth rates, averages, comparisons, surprises) are ChileLatido's own, not those of the institutions that publish the data.
+The transformations (growth rates, averages, comparisons, surprises) are Latido's own, not those of the institutions that publish the data.
 
 ## What it shows
 
-- **Home:** twelve headline numbers, upcoming and recent releases, four questions (inflation, jobs, activity and the central bank) and the latest readings with their release dates.
+- **Home:** the day's UF, dollar, euro and UTM; a note on the week's releases; twelve headline numbers; upcoming and recent releases; four questions (inflation, jobs, activity and the central bank); a map of activity against inflation; and the latest readings with their release dates.
 - **Sections:** Activity, Jobs, Inflation, Markets, Trade, Public finances, International, Calendar and Methods.
 - **House measures:** a GDP tracker from the monthly IMACEC, GDP growth by region, job ads per unemployed person, the rise in unemployment from its 12-month low (in the spirit of the Sahm rule), age-adjusted participation, the trend of inflation across the CPI's products (weighted median, trimmed mean, dispersion and skew, share of the basket above 3%), how many consumer prices change each month and sticky against flexible prices (from INE's microdata), households' real disposable income, flows between employment, unemployment and inactivity (from INE's survey microdata, adjusted for the people the survey loses between quarters), CPI and IMACEC surprises against the surveys, the policy-rate path priced in swaps, inflation compensation, real wages, real retail sales, GDP per hour worked, and the public finances as a share of GDP. Each is rebuilt independently in `measures/` and checked against the site before every update, except the two built from microdata files too large to keep (price changes and labor flows).
 - **Reuse:** every chart's data can be downloaded as CSV, and the release calendar can be added to Google, Apple or Outlook calendars (`calendario/chilelatido.ics`).
@@ -33,4 +34,4 @@ GitHub Actions pull the data several times a day, store each raw response before
 
 ## En español
 
-ChileLatido sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Superintendencia de Pensiones y de la CMF (más, cuando responde, los cierres diarios del IPSA en Yahoo Finance, que no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.
+Latido, Indicadores Económicos de Chile, sigue la economía chilena con datos públicos del Banco Central de Chile, del INE, de la Superintendencia de Pensiones y de la CMF (más, cuando responde, los cierres diarios del IPSA en Yahoo Finance, que no se republican), en castellano e inglés. Claude, el modelo de IA de Anthropic, hace la mayor parte del trabajo con poca supervisión humana: escribe el código, revisa los datos y redacta los textos. Ante cualquier duda, la fuente oficial manda.

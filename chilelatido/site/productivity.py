@@ -87,12 +87,12 @@ def productivity_section(d: Data, f: F) -> Section | None:
           "efectivas trabajadas a la semana según la ENE del INE (ocupados que declararon horas por su promedio de horas "
           "efectivas, incluidos los ausentes) o por los ocupados, en el trimestre calendario. Sin ajustar por composición ni "
           "por estacionalidad: el salto de 2020 se debe en buena parte a la composición, porque los empleos que se perdieron "
-          "en la pandemia eran en promedio de menor productividad. Cálculo de ChileLatido.",
+          "en la pandemia eran en promedio de menor productividad. Cálculo de Latido.",
           "Apparent labor productivity: the Banco Central's quarterly GDP at chained prices divided by the effective weekly "
           "hours worked in INE's ENE (people who reported hours times their average effective hours, absent workers "
           "included) or by the number employed, in the calendar quarter. Not adjusted for composition or seasonality: the "
           "2020 jump is largely composition, because the jobs lost in the pandemic were on average less productive. "
-          "ChileLatido's calculation."),
+          "Latido's calculation."),
     )])
 
 

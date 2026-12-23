@@ -6,7 +6,8 @@
   <h1>{{ p.title }}</h1>
   <p class="lede">{{ p.intro }}</p>
   {% if p.sections|length > 1 %}
-  <nav class="subnav" aria-label="{{ v.s.on_this_page }}">
+  <nav class="subnav" aria-labelledby="{{ v.anchor }}subnav-label">
+    <span class="subnav-label" id="{{ v.anchor }}subnav-label">{{ v.s.on_this_page }}</span>
     <ul>
     {% for s in p.sections %}<li><a href="#{{ v.anchor }}{{ s.id }}">{{ s.title }}</a></li>{% endfor %}
     </ul>
@@ -16,7 +17,7 @@
 
 {% for s in p.sections %}
 <section class="page-section" id="{{ v.anchor }}{{ s.id }}" aria-labelledby="{{ v.anchor }}h-{{ s.id }}">
-  <h2 id="{{ v.anchor }}h-{{ s.id }}">{{ s.title }}</h2>
+  <div class="block-head"><h2 id="{{ v.anchor }}h-{{ s.id }}">{{ s.title }}</h2></div>
   {% if s.intro %}<p class="section-intro">{{ s.intro }}</p>{% endif %}
   {% if s.panels %}
   <div class="q-grid">

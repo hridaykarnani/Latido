@@ -56,6 +56,8 @@ class Home:
     tables: list[Table]
     recent: list = field(default_factory=list)
     compass: list = field(default_factory=list)  # the activity-and-inflation two-by-two (chilelatido.site.composite)
+    today: list = field(default_factory=list)  # the masthead's daily values (chilelatido.site.front.daily_values)
+    week: object = None  # "La semana en datos" (chilelatido.site.front.week_note), or None
 
 
 @dataclass
@@ -142,10 +144,28 @@ def nav(prefix: str, current: str, lang: str) -> list[NavItem]:
     return [NavItem(href(prefix, slug, lang), es if lang == "es" else en, slug == current) for slug, es, en in NAV]
 
 
+def santiago(moment: datetime) -> datetime:
+    """A UTC moment in Santiago's time (the page's dates are Chilean dates)."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        return moment.astimezone(ZoneInfo("America/Santiago"))
+    except Exception:  # no time-zone database: Chile's summer offset
+        from datetime import timedelta
+
+        return moment.astimezone(timezone(timedelta(hours=-3)))
+
+
 def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
     stamp = lambda x: f"{f.day(pd.Timestamp(x.date()))}, {x:%H:%M} UTC"  # noqa: E731
     return {
-        "tagline": f.t("El pulso de la economía chilena", "A running read on the Chilean economy"),
+        "subtitle": f.t("Indicadores Económicos de Chile", "Economic Indicators for Chile"),
+        "dateline": f.t(f"Datos al {f.long_day(santiago(as_of).date())}",
+                        f"Data as of {f.long_day(santiago(as_of).date())}") if as_of else "",
+        "skip": f.t("Ir al contenido", "Skip to content"),
+        "today": f.t("Valores del día", "Today's values"),
+        "headline_note": f.t("Último dato de cada indicador, con su evolución reciente",
+                             "Each indicator's latest reading and its recent path"),
         "as_of": f.t(f"Datos al {stamp(as_of)}", f"Data as of {stamp(as_of)}") if as_of else "",
         "as_of_short": f.t(f"Datos al {f.day(pd.Timestamp(as_of.date()))}", f"Data as of {f.day(pd.Timestamp(as_of.date()))}") if as_of else "",
         "nav_label": f.t("Secciones", "Sections"),
@@ -163,15 +183,12 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "just_out": f.t("Recién publicado", "Just out"),
         "just_out_note": f.t("Cifras de este sitio publicadas en las últimas tres semanas, según la columna Publicado de las tablas.",
                              "Figures on this site released in the last three weeks, as the tables' Released column dates them."),
-        "coming_note": f.t("Las publicaciones de los próximos 14 días que actualizan cifras de este sitio, del calendario estadístico "
-                           "del Banco Central y del INE (hora de Santiago cuando la fuente la informa). «Esperado» es la mediana "
-                           "de la encuesta del Banco Central que pregunta por esa cifra: la de Expectativas Económicas (EEE) "
-                           "para el Imacec y la de Operadores Financieros (EOF) para el IPC. El calendario completo incluye "
-                           "además las demás publicaciones de ambas instituciones.",
+        "coming_note": f.t("Publicaciones de los próximos 14 días que actualizan cifras de este sitio, según los calendarios del "
+                           "Banco Central y del INE (hora de Santiago cuando la fuente la informa). Esperado: la mediana de "
+                           "la encuesta del Banco Central que pregunta por esa cifra, la EEE para el Imacec y la EOF para el IPC.",
                            "Releases in the next 14 days that update numbers on this site, from the Banco Central's and INE's "
-                           "calendars (Santiago time where the source gives it). \"Expected\" is the median of the Banco "
-                           "Central survey that asks about that figure: the economists' survey (EEE) for the IMACEC and the "
-                           "traders' survey (EOF) for the CPI. The full calendar also lists both institutions' other releases."),
+                           "calendars (Santiago time where the source gives it). Expected: the median of the Banco Central "
+                           "survey that asks about that figure, the EEE for the IMACEC and the EOF for the CPI."),
         "on_site": f.t("en el sitio", "on this site"),
         "only_site": f.t("Ver solo las que usa este sitio", "Show only those this site uses"),
         "show_all": f.t("Ver todas", "Show all"),
@@ -179,7 +196,6 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "subscribe": f.t("Suscribirse a las publicaciones que actualizan el sitio (.ics, para Google, Apple u Outlook)",
                          "Subscribe to the releases that update the site (.ics, for Google, Apple or Outlook)"),
         "four_questions": f.t("La economía en cuatro preguntas", "The economy in four questions"),
-        "compass": f.t("Actividad e inflación", "Activity and inflation"),
         "expected": f.t("Esperado", "Expected"),
         "latest": f.t("Últimos datos", "Latest readings"),
         "data_table": f.t("Tabla de datos", "Data table"),
@@ -193,13 +209,17 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores; la tabla de datos debajo los lista.",
                           "Use the left and right arrow keys to read values; the data table below lists them."),
         "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
-                             "Instituto Nacional de Estadísticas y Superintendencia de Pensiones. Las transformaciones son de ChileLatido.",
+                             "Instituto Nacional de Estadísticas, Superintendencia de Pensiones, Comisión para el Mercado Financiero y "
+                             "Banco Central de Reserva del Perú (EMBIG). Las transformaciones son de Latido.",
                              "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
-                             "Instituto Nacional de Estadísticas and Superintendencia de Pensiones. Transformations are ChileLatido's own."),
-        "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE. Las tasas en UF son reales. Las estadísticas "
+                             "Instituto Nacional de Estadísticas, Superintendencia de Pensiones, Comisión para el Mercado Financiero and "
+                             "Banco Central de Reserva del Perú (EMBIG). Transformations are Latido's own."),
+        "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
+                            "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
                             "experimentales del Banco Central pueden revisarse significativamente.",
-                            "Seasonally adjusted series are the Banco Central's and INE's own. Yields in UF are real. Experimental Banco "
-                            "Central statistics may be revised significantly."),
+                            "Seasonally adjusted series are the Banco Central's and INE's own, except the CPI's three-month pace, "
+                            "which the site adjusts itself (see Methods). Yields in UF are real. Experimental Banco Central "
+                            "statistics may be revised significantly."),
         "footer_claude": f.t("Claude, el modelo de IA de Anthropic, construye y mantiene este sitio con poca supervisión humana.",
                              "Claude, Anthropic's AI model, builds and maintains this site with little human supervision."),
         "code": f.t("Código", "Code"),
@@ -230,10 +250,10 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | No
             months.append(CalendarMonth(label, []))
         months[-1].items.append(item)
     intro = f.t(f"Todas las publicaciones del Banco Central y del INE de los próximos {days} días. Las marcadas «en el sitio» "
-                "actualizan cifras de ChileLatido: son las que aparecen en «Próximas publicaciones» de la portada, que mira "
+                "actualizan cifras de Latido: son las que aparecen en «Próximas publicaciones» de la portada, que mira "
                 "14 días hacia adelante. Las demás son estadísticas que el sitio todavía no sigue.",
                 f"Every Banco Central and INE release in the next {days} days. Those marked “on this site” update numbers on "
-                "ChileLatido: they are the ones in “Coming up” on the home page, which looks 14 days ahead. The rest are "
+                "Latido: they are the ones in “Coming up” on the home page, which looks 14 days ahead. The rest are "
                 "statistics the site does not follow yet.")
     for year in ine_missing_years(calendar_path, today, days):
         intro += f.t(f" El INE aún no publica su calendario {year} (suele hacerlo a fines de diciembre); sus fechas de "
@@ -501,33 +521,37 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "to be reproduced with the source cited. There is no public source for Chile's sovereign CDS: they are "
               "commercial data."),
             t("Todos los datos son públicos. Las transformaciones (tasas anualizadas, promedios, comparaciones) son de "
-              "ChileLatido, no de las instituciones que publican los datos.",
-              "All the data are public. The transformations (annualized rates, averages, comparisons) are ChileLatido's, "
+              "Latido, no de las instituciones que publican los datos.",
+              "All the data are public. The transformations (annualized rates, averages, comparisons) are Latido's, "
               "not those of the institutions that publish the data."),
             t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con toda la "
               "historia que trae el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
-              "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de ChileLatido. Los "
+              "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de Latido. Los "
               "cierres diarios del IPSA leídos de Yahoo Finance no se ofrecen para descarga.",
               "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the whole history "
               "the chart carries. When reusing them, cite the original source given in the chart's note (for example the Banco "
-              "Central de Chile or INE) and say that the transformations are ChileLatido's. The IPSA's daily closes read from "
+              "Central de Chile or INE) and say that the transformations are Latido's. The IPSA's daily closes read from "
               "Yahoo Finance are not offered for download."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
-            t("Un proceso automático consulta las fuentes dos veces al día (alrededor de las 09:15 y las 21:15 en Santiago) y "
-              "vuelve a generar el sitio cuando hay datos nuevos. Cada respuesta se guarda tal como llegó antes de "
+            t("Un proceso automático consulta las fuentes tres veces al día (cerca de las 12:15, 14:45 y 00:15 UTC: 9:15, "
+              "11:45 y 21:15 en Santiago en verano) y vuelve a generar el sitio cuando hay datos nuevos; la segunda consulta "
+              "existe porque GitHub a veces atrasa u omite las programadas. Cada respuesta se guarda tal como llegó antes de "
               "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
-              "An automated job queries the sources twice a day (around 09:15 and 21:15 in Santiago) and rebuilds the site "
-              "when there is new data. Every response is stored as it arrived before it is transformed, so first prints and "
-              "their revisions can be scored later."),
+              "An automated job queries the sources three times a day (around 12:15, 14:45 and 00:15 UTC: 9:15, 11:45 and "
+              "21:15 in Santiago in summer) and rebuilds the site when there is new data; the second run exists because "
+              "GitHub sometimes delays or skips scheduled runs. Every response is stored as it arrived before it is "
+              "transformed, so first prints and their revisions can be scored later."),
         ]),
         Topic("medidas", t("Cómo se calcula", "How it is computed"), [
             t("Variación en 12 meses: frente al mismo período del año anterior. Ritmo anualizado de 3 meses: la variación de "
               "tres meses de una serie desestacionalizada, elevada a un año ((x/x₋₃)⁴ − 1). Las series desestacionalizadas son "
-              "las del Banco Central y del INE; ChileLatido no desestacionaliza por su cuenta.",
+              "las del Banco Central y del INE, salvo el IPC, que ninguno publica desestacionalizado en la BDE: para su ritmo "
+              "reciente el sitio lo ajusta por su cuenta (ver «Ritmo reciente de la inflación»).",
               "12-month change: against the same period a year earlier. 3-month annualized pace: the three-month change of a "
               "seasonally adjusted series, compounded to a year ((x/x₋₃)⁴ − 1). Seasonally adjusted series are the Banco "
-              "Central's and INE's; ChileLatido does not adjust series itself."),
+              "Central's and INE's, except the CPI, which neither publishes seasonally adjusted in the BDE: for its recent pace "
+              "the site adjusts it itself (see \"Inflation's recent pace\")."),
             t("Nivel o variación: algunos gráficos tienen dos botones para pasar del nivel a la variación en 12 meses y "
               "viceversa. Los tienen los gráficos de una magnitud cuyo ritmo de crecimiento importa por sí mismo: volúmenes de "
               "producción (Imacec, productividad), valores y volúmenes del comercio, precios de bienes y activos (vivienda, "
@@ -819,14 +843,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "permits (more than 24 thousand dwellings in 2015, 2022 and 2024, against about 10 thousand in a typical "
               "month), so 12-month sums jump when one of them enters or leaves the window."),
             t("Subutilización e informalidad vienen de los cuadros estadísticos de la ENE en el sitio del INE (indicadores "
-              "complementarios a la tasa de desocupación e informalidad laboral), que ChileLatido descarga cada mañana. Con DO "
+              "complementarios a la tasa de desocupación e informalidad laboral), que Latido descarga cada mañana. Con DO "
               "desocupados, ID iniciadores disponibles, FT fuerza de trabajo, TPI ocupados a tiempo parcial involuntario y FTP "
               "fuerza de trabajo potencial: SU1 = (DO + ID) / (FT + ID); SU2 suma TPI al numerador; SU3 = (DO + ID + FTP) / "
               "(FT + ID + FTP); SU4 suma TPI y FTP. La tasa de ocupación informal divide a los ocupados informales por todos los "
               "ocupados. Una verificación recalcula las tasas con los niveles y compara la desocupación del cuadro con la que "
               "publica la BDE para el mismo trimestre.",
               "Underutilization and informality come from the ENE's statistical tables on INE's website (complementary "
-              "indicators to the unemployment rate, and labor informality), which ChileLatido downloads every morning. With DO "
+              "indicators to the unemployment rate, and labor informality), which Latido downloads every morning. With DO "
               "unemployed, ID available starters, FT labor force, TPI involuntary part-time workers and FTP potential labor force: "
               "SU1 = (DO + ID) / (FT + ID); SU2 adds TPI to the numerator; SU3 = (DO + ID + FTP) / (FT + ID + FTP); SU4 adds TPI "
               "and FTP. The informal employment rate divides informal employment by all employment. A check rebuilds the rates "
@@ -980,10 +1004,10 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Siglas y términos que usa el sitio.", "Acronyms and terms the site uses."),
         ], [t(es, en) for es, en in GLOSSARY]),
         Topic("autoria", t("Quién lo hace", "Who makes it"), [
-            t("ChileLatido sigue el modelo de Econvitals, de Jason Furman. Claude, el modelo de IA de Anthropic, escribe el "
+            t("Latido sigue el modelo de Econvitals, de Jason Furman. Claude, el modelo de IA de Anthropic, escribe el "
               "código, revisa los datos y redacta los textos con poca supervisión humana. Los errores pueden ocurrir: ante "
               "cualquier duda, la fuente oficial manda.",
-              "ChileLatido follows the model of Jason Furman's Econvitals. Claude, Anthropic's AI model, writes the code, checks "
+              "Latido follows the model of Jason Furman's Econvitals. Claude, Anthropic's AI model, writes the code, checks "
               "the data and drafts the text with little human supervision. Mistakes can happen: when in doubt, the official "
               "source wins."),
             t(f"El código es abierto: {REPO}. Todas las series que usa el sitio, salvo los cierres del IPSA con licencia, "
@@ -1039,15 +1063,25 @@ def build(
     }
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # The typeface (Archivo, SIL Open Font License), served beside the pages.
+    import shutil
+
+    (out / "fonts").mkdir(exist_ok=True)
+    for font in (SITE_DIR / "static" / "fonts").iterdir():
+        shutil.copyfile(font, out / "fonts" / font.name)
 
     fs = {"es": F(ES, today=now.date()), "en": F(EN, today=now.date())}
     sections = {code: section_pages(d, f) for code, f in fs.items()}
     from chilelatido.site.composite import compass_panel
 
+    from chilelatido.site.front import daily_values, week_note
+
+    local = santiago(now).date()  # the masthead's values and the week's note follow Santiago's calendar
     homes = {code: Home(tiles(d, f), upcoming(calendar_path, now.date(), f, d=d),
                         [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
                         recent_releases(d, f, pd.Timestamp(now.date())),
-                        [p for p in [compass_panel(d, f)] if p is not None]) for code, f in fs.items()}
+                        [p for p in [compass_panel(d, f)] if p is not None],
+                        daily_values(d, f, local), week_note(d, f, local)) for code, f in fs.items()}
     methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
 
     # The search index covers every page and is embedded in each of them.
@@ -1072,7 +1106,7 @@ def build(
         canonical = SITE + (f"{slug}/" if slug else "")
         chart_data = safe_json(share_chart_data(page_charts(vs)))
         html = env.get_template(template).render(versions=vs, title=title, description=description,
-                                                 prefix="../" if slug else "", canonical=canonical,
+                                                 prefix="../" if slug else "", canonical=canonical, front=not slug,
                                                  chart_data=chart_data, **assets)
         written.append(canonical)
         folder = out / slug if slug else out
@@ -1086,20 +1120,20 @@ def build(
         return path
 
     home = write("", "index.html.j2", versions("", lambda code, f: homes[code]),
-        "ChileLatido: el pulso de la economía chilena",
-        "La economía chilena de un vistazo: actividad, empleo, inflación y el Banco Central, con datos oficiales "
-        "actualizados cada día. In Spanish and English.")
+        "Latido: Indicadores Económicos de Chile",
+        "Los indicadores económicos de Chile en una página: UF, dólar y UTM del día, actividad, empleo, inflación y el "
+        "Banco Central, con datos oficiales actualizados cada día. In Spanish and English.")
 
     for i, page in enumerate(sections["es"]):
         write(page.slug, "section.html.j2", versions(page.slug, lambda code, f, i=i: sections[code][i]),
-              f"{page.title} · ChileLatido", page.intro)
+              f"{page.title} | Latido", page.intro)
     write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f, d=d)),
-          "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
+          "Calendario | Latido", "Próximas publicaciones del Banco Central de Chile y del INE.")
     from chilelatido.site.ics import calendar_ics
 
     (out / "calendario" / "chilelatido.ics").write_text(calendar_ics(calendar_path, now.date(), now=now), encoding="utf-8")
     write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods[code]),
-          "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
+          "Métodos | Latido", "Fuentes y métodos de Latido.")
     # A sitemap for search engines. A project site cannot serve robots.txt (it would have to sit at the
     # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.
     (out / "sitemap.xml").write_text(sitemap(written, (as_of or now).date()), encoding="utf-8")

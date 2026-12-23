@@ -1,4 +1,4 @@
-"""Build the ChileLatido site from data/series, data/ine and registry/calendar.csv.
+"""Build the Latido site from data/series, data/ine and registry/calendar.csv.
 
 Usage:  python scripts/build_site.py [--out _site] [--series-dir data/series] [--checks checks.json]
 Writes index.html and one folder per section (actividad/, empleo/, inflacion/, mercados/,

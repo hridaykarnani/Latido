@@ -2,67 +2,85 @@
 {% import "macros.html.j2" as m %}
 {% block content scoped %}
 {% set h = v.page %}
-<header class="masthead">
-  <p class="tag">{{ v.s.tagline }}</p>
-</header>
+<div class="front">
+  {% if h.week %}
+  <section class="week-note" aria-labelledby="{{ v.anchor }}h-week">
+    <div class="block-head">
+      <h2 id="{{ v.anchor }}h-week">{{ h.week.title }}</h2>
+      <p class="aside">{{ h.week.span }}</p>
+    </div>
+    {% for s in h.week.items %}<p class="week-text">{{ s }}</p>{% endfor %}
+  </section>
+  {% endif %}
 
-<section aria-labelledby="{{ v.anchor }}h-tiles">
-  <h2 id="{{ v.anchor }}h-tiles" class="visually-hidden">{{ v.s.headline }}</h2>
-  <ul class="tiles">
-  {% for t in h.tiles %}
-    <li class="tile">
-      <p class="tile-label">{{ t.label }}</p>
-      <p class="tile-value">{{ t.value }}</p>
-      <p class="tile-period">{{ t.period }}<span class="tile-source">{{ t.note }}</span></p>
-      {{ t.spark }}
-      <p class="tile-detail">{{ t.detail }}</p>
-    </li>
-  {% endfor %}
-  </ul>
-</section>
+  {% if h.recent %}
+  <section class="recent" aria-labelledby="{{ v.anchor }}h-rec">
+    <div class="block-head">
+      <h2 id="{{ v.anchor }}h-rec">{{ v.s.just_out }}</h2>
+    </div>
+    <ul class="up-list">
+    {% for r in h.recent %}
+      <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a><span class="up-meta">{{ r.period }}{% if r.expect %}; {{ r.expect }}{% endif %}</span></span><strong class="rec-value">{{ r.value }}</strong></li>
+    {% endfor %}
+    </ul>
+    <p class="footnote">{{ v.s.just_out_note }}</p>
+  </section>
+  {% endif %}
 
-{% if h.upcoming %}
-<section class="upcoming" aria-labelledby="{{ v.anchor }}h-up">
-  <h2 id="{{ v.anchor }}h-up">{{ v.s.coming_up }}</h2>
-  <ul class="up-list">
-  {% for u in h.upcoming %}
-    <li><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name" lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span><span class="up-source">{{ u.source }}</span>{% if u.expect %}<span class="up-expect">{{ v.s.expected }}: {{ u.expect }}</span>{% endif %}</li>
-  {% endfor %}
-  </ul>
-  <p class="footnote">{{ v.s.coming_note }} <a href="{{ href(prefix, 'calendario', v.lang) }}">{{ v.s.full_calendar }} →</a></p>
-</section>
-{% endif %}
+  {% if h.upcoming %}
+  <section class="upcoming" aria-labelledby="{{ v.anchor }}h-up">
+    <div class="block-head rail-head">
+      <h2 id="{{ v.anchor }}h-up">{{ v.s.coming_up }}</h2>
+    </div>
+    <ul class="up-list">
+    {% for u in h.upcoming %}
+      <li><span class="up-day">{{ u.day }}{% if u.time %}<span class="up-time">{{ u.time }}</span>{% endif %}</span><span class="up-name" lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}{% if u.expect %}<span class="up-meta" lang="{{ v.lang }}">{{ v.s.expected }}: {{ u.expect }}</span>{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
+    {% endfor %}
+    </ul>
+    <p class="footnote">{{ v.s.coming_note }}</p>
+    <p class="more"><a href="{{ href(prefix, 'calendario', v.lang) }}">{{ v.s.full_calendar }}</a></p>
+  </section>
+  {% endif %}
 
-{% if h.recent %}
-<section class="upcoming recent" aria-labelledby="{{ v.anchor }}h-rec">
-  <h2 id="{{ v.anchor }}h-rec">{{ v.s.just_out }}</h2>
-  <ul class="up-list">
-  {% for r in h.recent %}
-    <li><span class="up-day">{{ r.day }}</span><span class="up-name"><a href="{{ href(prefix, r.page, v.lang) }}">{{ r.label }}</a></span><span class="up-source"><strong class="rec-value">{{ r.value }}</strong> · {{ r.period }}{% if r.expect %} · {{ r.expect }}{% endif %}</span></li>
-  {% endfor %}
-  </ul>
-  <p class="footnote">{{ v.s.just_out_note }}</p>
-</section>
-{% endif %}
+  <section class="headline" aria-labelledby="{{ v.anchor }}h-tiles">
+    <div class="block-head">
+      <h2 id="{{ v.anchor }}h-tiles">{{ v.s.headline }}</h2>
+      <p class="aside">{{ v.s.headline_note }}</p>
+    </div>
+    <ul class="ledger">
+    {% for t in h.tiles %}
+      <li class="tile">
+        <p class="tile-label">{{ t.label }}</p>
+        <p class="tile-value">{{ t.value }}</p>
+        {{ t.spark }}
+        <p class="tile-period">{{ t.period }}<span class="tile-source">{{ t.note }}</span></p>
+        {% if t.detail %}<p class="tile-detail">{% for part in t.detail.split(" · ") %}<span>{{ part }}</span>{% endfor %}</p>{% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  </section>
+</div>
 
-<section class="questions" aria-labelledby="{{ v.anchor }}h-q">
-  <h2 id="{{ v.anchor }}h-q">{{ v.s.four_questions }}</h2>
-  <div class="q-grid">
-  {% for q in h.questions %}{{ m.panel(q, v, prefix, pid=v.anchor ~ "q-" ~ loop.index) }}{% endfor %}
+<section class="block questions" aria-labelledby="{{ v.anchor }}h-q">
+  <div class="block-head">
+    <h2 id="{{ v.anchor }}h-q">{{ v.s.four_questions }}</h2>
   </div>
+  {% for q in h.questions %}{{ m.question(q, v, prefix, pid=v.anchor ~ "q-" ~ loop.index) }}{% endfor %}
 </section>
 
-{% if h.compass %}
-<section class="questions compass" aria-labelledby="{{ v.anchor }}h-pulso">
-  <h2 id="{{ v.anchor }}h-pulso">{{ v.s.compass }}</h2>
-  <div class="compass-grid">
-  {% for q in h.compass %}{{ m.panel(q, v, prefix, pid=v.anchor ~ "pulso-" ~ loop.index) }}{% endfor %}
+{% for q in h.compass %}
+<section class="block questions compass" aria-labelledby="{{ v.anchor }}h-pulso-{{ loop.index }}">
+  <div class="block-head">
+    <h2 id="{{ v.anchor }}h-pulso-{{ loop.index }}">{{ q.title }}</h2>
   </div>
+  {{ m.question(q, v, prefix, pid=v.anchor ~ "pulso-" ~ loop.index, title=False) }}
 </section>
-{% endif %}
+{% endfor %}
 
-<section class="readings-section" aria-labelledby="{{ v.anchor }}h-t">
-  <h2 id="{{ v.anchor }}h-t">{{ v.s.latest }}</h2>
+<section class="block readings-section" aria-labelledby="{{ v.anchor }}h-t">
+  <div class="block-head">
+    <h2 id="{{ v.anchor }}h-t">{{ v.s.latest }}</h2>
+  </div>
   <div class="t-grid">
   {% for t in h.tables %}{{ m.readings(t, v) }}{% endfor %}
   </div>

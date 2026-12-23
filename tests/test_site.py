@@ -20,7 +20,14 @@ def test_page_builds_with_no_data(tmp_path):
     path = site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
     page = path.read_text()
     assert page.count('class="tile"') == 24  # twelve per language
-    assert page.count('class="q-card"') == 8
+    assert page.count('class="q-card q-row"') == 8  # the four questions per language
+    # The name and subtitle in both languages, the old name and tagline gone, and the typeface served beside the pages.
+    assert '<a class="wordmark" href="./">Latido</a>' in page and "Indicadores Económicos de Chile" in page
+    assert "Economic Indicators for Chile" in page
+    assert "ChileLatido" not in page and "pulso de la economía" not in page
+    assert (tmp_path / "out" / "fonts" / "archivo-latin.woff2").exists() and (tmp_path / "out" / "fonts" / "OFL.txt").exists()
+    assert 'url("fonts/archivo-latin.woff2")' in page
+    assert 'url("../fonts/archivo-latin.woff2")' in (tmp_path / "out" / "inflacion" / "index.html").read_text()
     assert '<div class="lang-version" lang="es">' in page
     assert '<div class="lang-version" lang="en" hidden>' in page
     assert not re.search(r"\bnan\b", page, re.IGNORECASE)

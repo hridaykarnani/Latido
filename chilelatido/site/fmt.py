@@ -39,6 +39,10 @@ MONTHS_FULL = {
     "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
            "December"),
 }
+DAYS_FULL = {
+    "es": ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
+    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+}
 
 
 class F:
@@ -120,6 +124,18 @@ class F:
     def month_name(self, when) -> str:
         """The month's full name: 'octubre', 'October'."""
         return MONTHS_FULL[self.lang.code][when.month - 1]
+
+    def long_day(self, when, weekday: bool = True, year: bool = True) -> str:
+        """'miércoles 23 de diciembre de 2026' / 'Wednesday, December 23, 2026' (a dateline)."""
+        if when is None:
+            return DASH
+        when = pd.Timestamp(when)
+        name, month = DAYS_FULL[self.lang.code][when.weekday()], self.month_name(when)
+        if self.es:
+            text = f"{when.day} de {month}" + (f" de {when.year}" if year else "")
+            return f"{name} {text}" if weekday else text
+        text = f"{month} {when.day}" + (f", {when.year}" if year else "")
+        return f"{name}, {text}" if weekday else text
 
     def short_day(self, when) -> str:
         """'7 dic' ('Dec 7') in the current year, '7 dic 2025' otherwise."""

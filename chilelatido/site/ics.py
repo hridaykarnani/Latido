@@ -1,4 +1,4 @@
-"""An iCalendar file (RFC 5545) of the upcoming releases that update ChileLatido, so readers can subscribe.
+"""An iCalendar file (RFC 5545) of the upcoming releases that update Latido, so readers can subscribe.
 
 Releases with a time (INE's agenda gives Santiago times) become one-hour events in America/Santiago; the
 Banco Central's calendar has no times, so its releases are all-day events. Names stay in Spanish, as on the page.
@@ -40,8 +40,8 @@ def calendar_ics(calendar_path, today, days: int = 120, now: datetime | None = N
     """The site's releases from ``today`` for ``days`` days as an iCalendar document."""
     now = now or datetime.now(timezone.utc)
     cal = read_calendar(calendar_path)
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ChileLatido//Calendario//ES", "CALSCALE:GREGORIAN",
-             "METHOD:PUBLISH", "X-WR-CALNAME:ChileLatido: publicaciones", "X-WR-TIMEZONE:America/Santiago",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Latido//Calendario//ES", "CALSCALE:GREGORIAN",
+             "METHOD:PUBLISH", "X-WR-CALNAME:Latido: publicaciones", "X-WR-TIMEZONE:America/Santiago",
              "BEGIN:VTIMEZONE", "TZID:America/Santiago", "BEGIN:STANDARD", "DTSTART:19700405T000000",
              "TZOFFSETFROM:-0300", "TZOFFSETTO:-0400", "RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU", "END:STANDARD",
              "BEGIN:DAYLIGHT", "DTSTART:19700906T000000", "TZOFFSETFROM:-0400", "TZOFFSETTO:-0300",

@@ -9,10 +9,10 @@
 
 {% for month in p.months %}
 <section class="page-section cal-month" aria-labelledby="{{ v.anchor }}cal-{{ loop.index }}">
-  <h2 id="{{ v.anchor }}cal-{{ loop.index }}">{{ month.label }}</h2>
+  <div class="block-head"><h2 id="{{ v.anchor }}cal-{{ loop.index }}">{{ month.label }}</h2></div>
   <ul class="up-list cal-list">
   {% for u in month.items %}
-    <li{% if u.key %} class="key"{% endif %}><span class="up-day">{{ u.day }}{% if u.time %} · {{ u.time }}{% endif %}</span><span class="up-name"><span lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span>{% if u.key %} <span class="on-site">{{ v.s.on_site }}</span>{% endif %}</span><span class="up-source">{{ u.source }}</span>{% if u.expect %}<span class="up-expect">{{ v.s.expected }}: {{ u.expect }}</span>{% endif %}</li>
+    <li{% if u.key %} class="key"{% endif %}><span class="up-day">{{ u.day }}{% if u.time %}<span class="up-time">{{ u.time }}</span>{% endif %}</span><span class="up-name"><span lang="es">{% if u.page %}<a href="{{ href(prefix, u.page, v.lang) }}">{{ u.release }}</a>{% elif u.url %}<a href="{{ u.url }}">{{ u.release }}</a>{% else %}{{ u.release }}{% endif %}</span>{% if u.key %} <span class="on-site">{{ v.s.on_site }}</span>{% endif %}{% if u.expect %}<span class="up-meta">{{ v.s.expected }}: {{ u.expect }}</span>{% endif %}</span><span class="up-source">{{ u.source }}</span></li>
   {% endfor %}
   </ul>
 </section>

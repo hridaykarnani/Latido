@@ -18,7 +18,7 @@ import requests
 
 BASE = "https://sipub.api.coordinador.cl"
 KEY_ENV = "CEN_SIP_KEY"
-USER_AGENT = "ChileLatido/0.1 (+https://github.com/hridaykarnani/Latido)"
+USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SPACING = 4.0  # seconds between requests
 _KEY_IN_URL = re.compile(r"(user_key=)[^&\s'\"]+")
 

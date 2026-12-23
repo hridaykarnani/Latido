@@ -1,6 +1,6 @@
 # Operations
 
-How ChileLatido runs and how to maintain it. The plan is in `docs/plan.md`; instructions for Claude Code are in `CLAUDE.md`.
+How Latido runs and how to maintain it. The plan is in `docs/plan.md`; instructions for Claude Code are in `CLAUDE.md`.
 
 ## How it runs
 

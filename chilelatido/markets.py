@@ -3,7 +3,7 @@
 The Banco Central publishes the IPSA only as a monthly average, and the index's daily closes
 are licensed (S&P Dow Jones Indices until August 2026, MSCI since September 1, 2026). Like
 Econvitals, which reads the S&P 500's daily closes from Yahoo Finance's chart file (^GSPC) and
-keeps that file out of its public replication package, ChileLatido reads ^IPSA from the same
+keeps that file out of its public replication package, Latido reads ^IPSA from the same
 endpoint, shows it on the site, and does not commit or publish the file: it lives in
 data/licensed/ (gitignored) and, in GitHub Actions, in the site workflow's cache.
 """

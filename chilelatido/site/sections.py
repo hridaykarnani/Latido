@@ -1573,11 +1573,11 @@ def stocks_section(d: Data, f: F) -> Section | None:
                         f"By the daily estimate, the IPSA stood at {f.num(value, 0)} points on {f.day(when)}: {over_year} over a "
                         f"year and {f.pct(ytd, 1, signed=True)} so far in {when.year}.")
             title = t("IPSA, puntos, estimación diaria", "IPSA, points, daily estimate")
-            note = t("Estimación de ChileLatido: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice, "
+            note = t("Estimación de Latido: el valor cuota diario del fondo ETF It Now MSCI IPSA, que sigue al índice, "
                      "publicado por la CMF, escalado cada mes para que su promedio sea el IPSA mensual del Banco Central; "
                      "después del último mes publicado sigue al fondo. Desde el 1 de septiembre de 2026 el índice lo calcula "
                      "MSCI, en reemplazo de S&P Dow Jones Indices.",
-                     "ChileLatido's estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, "
+                     "Latido's estimate: the daily share value of the ETF It Now MSCI IPSA fund, which follows the index, "
                      "published by the CMF, scaled each month so that its average is the Banco Central's monthly IPSA; after "
                      "the last published month it follows the fund. Since September 1, 2026 MSCI calculates the index, "
                      "replacing S&P Dow Jones Indices.")
