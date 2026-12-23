@@ -1,0 +1,165 @@
+"""Offline tests for chilelatido.pull. Payloads are synthetic (built in the test, not real data)."""
+
+from datetime import date, datetime, timezone
+
+import pandas as pd
+import pytest
+
+from chilelatido.bde import InvalidCredentials, InvalidRequest, SeriesNotFound, parse_getseries
+from chilelatido.pull import merge_window, payload_digest, pull_registry, write_run_log
+from chilelatido.tidy import read_meta, read_series
+from chilelatido.vintage import VintageStore
+
+TODAY = date(2026, 12, 22)
+
+
+def payload(code, points):
+    """A GetSeries response with (DD-MM-YYYY, value) points. Synthetic."""
+    return {
+        "Codigo": 0,
+        "Descripcion": "Success",
+        "Series": {
+            "descripEsp": f"Serie sintética {code}",
+            "descripIng": f"Synthetic series {code}",
+            "seriesId": code,
+            "Obs": [{"indexDateString": d, "value": v, "statusCode": "OK"} for d, v in points],
+        },
+        "SeriesInfos": [],
+    }
+
+
+class FakeClient:
+    """Stands in for BDEClient; responses keyed by code, every call recorded."""
+
+    def __init__(self, responses, refuse_windows=False):
+        self.responses = responses
+        self.refuse_windows = refuse_windows
+        self.calls = []
+
+    def get_series(self, code, first=None, last=None, *, snapshot=True):
+        self.calls.append((code, first))
+        if self.refuse_windows and first is not None:
+            raise InvalidRequest("synthetic refusal")
+        response = self.responses[code]
+        if isinstance(response, Exception):
+            raise response
+        return parse_getseries(response, code)
+
+
+REGISTRY = pd.DataFrame(
+    {
+        "key": ["usd", "cpi", "web"],
+        "source": ["BDE", "BDE", "INE"],
+        "bde_code": ["X.D", "Y.M", ""],
+    }
+)
+FREQ = {"X.D": "DAILY", "Y.M": "MONTHLY"}
+
+
+@pytest.fixture
+def paths(tmp_path):
+    clock = lambda: datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)  # noqa: E731
+    return tmp_path / "series", VintageStore(tmp_path / "vintages", clock=clock)
+
+
+def run(client, paths, **kwargs):
+    series_root, store = paths
+    return pull_registry(
+        client, store, REGISTRY, series_root=series_root, catalog_frequency=FREQ, today=TODAY, **kwargs
+    )
+
+
+def test_first_pull_archives_raw_then_writes_tidy_files(paths):
+    client = FakeClient(
+        {
+            "X.D": payload("X.D", [("19-12-2026", "1010.5"), ("20-12-2026", "NaN"), ("22-12-2026", "1005.62")]),
+            "Y.M": payload("Y.M", [("01-10-2026", "0.4"), ("01-11-2026", "0.6")]),
+        }
+    )
+    outcomes = run(client, paths)
+    assert [o.status for o in outcomes] == ["saved", "saved"]
+    series_root, store = paths
+    assert len(store.paths("bde", "X.D")) == 1
+    usd = read_series("usd", series_root)
+    assert list(usd.round(2)) == [1010.5, 1005.62]  # the NaN day is dropped
+    meta = read_meta(series_root)
+    assert meta.loc["usd", "last_date"] == "2026-12-22"
+    assert meta.loc["cpi", "title_es"] == "Serie sintética Y.M"
+    assert client.calls == [("X.D", None), ("Y.M", None)]  # no stored history yet: full pulls
+
+
+def test_unchanged_response_is_not_archived_again(paths):
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths)
+    second = run(client, paths)
+    assert [o.status for o in second] == ["unchanged", "unchanged"]
+    assert len(paths[1].paths("bde", "Y.M")) == 1
+
+
+def test_daily_series_with_history_are_pulled_from_january_of_last_year(paths):
+    old = payload("X.D", [("02-01-2020", "800"), ("03-01-2025", "950"), ("19-12-2026", "1010")])
+    client = FakeClient({"X.D": old, "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths)
+    # The window returns a revision on 03-01-2025 and a new day.
+    client.responses["X.D"] = payload("X.D", [("03-01-2025", "951"), ("19-12-2026", "1010"), ("22-12-2026", "1005")])
+    outcomes = run(client, paths)
+    assert client.calls[-2] == ("X.D", date(2025, 1, 1))
+    assert outcomes[0].window_start == "2025-01-01"
+    usd = read_series("usd", paths[0])
+    assert list(usd) == [800.0, 951.0, 1010.0, 1005.0]
+
+
+def test_full_runs_ignore_the_window(paths):
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths)
+    run(client, paths, full=True)
+    assert client.calls[-2] == ("X.D", None)
+
+
+def test_refused_window_falls_back_to_full_history(paths):
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths)
+    client.refuse_windows = True
+    client.responses["X.D"] = payload("X.D", [("22-12-2026", "1"), ("23-12-2026", "2")])
+    outcomes = run(client, paths)
+    assert outcomes[0].status == "saved"
+    assert outcomes[0].message == "window refused, pulled in full"
+
+
+def test_one_failed_series_does_not_stop_the_others(paths):
+    client = FakeClient({"X.D": SeriesNotFound("gone (synthetic)"), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    outcomes = run(client, paths)
+    assert [o.status for o in outcomes] == ["error", "saved"]
+    assert "gone" in outcomes[0].message
+
+
+def test_rejected_token_stops_the_run(paths):
+    client = FakeClient({"X.D": InvalidCredentials("rejected (synthetic)"), "Y.M": payload("Y.M", [])})
+    with pytest.raises(InvalidCredentials):
+        run(client, paths)
+
+
+def test_keys_must_be_bde_rows(paths):
+    with pytest.raises(ValueError):
+        run(FakeClient({}), paths, keys=["web"])
+
+
+def test_run_log_lists_every_series(paths, tmp_path):
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    outcomes = run(client, paths)
+    log = write_run_log(outcomes, paths[1], datetime(2026, 12, 22, 12, tzinfo=timezone.utc))
+    frame = pd.read_csv(log)
+    assert list(frame["key"]) == ["usd", "cpi"]
+    assert log.parent.name == "_runs"
+
+
+def test_merge_window_keeps_older_history():
+    idx = pd.to_datetime(["2020-01-02", "2025-01-03"])
+    existing = pd.Series([800.0, 950.0], index=idx)
+    pulled = pd.Series([951.0], index=pd.to_datetime(["2025-01-03"]))
+    merged = merge_window(existing, pulled, date(2025, 1, 1))
+    assert list(merged) == [800.0, 951.0]
+
+
+def test_digest_ignores_key_order():
+    assert payload_digest({"a": 1, "b": [1, 2]}) == payload_digest({"b": [1, 2], "a": 1})

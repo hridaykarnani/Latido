@@ -1,22 +1,35 @@
 name: bde
 
 # Calls the Banco Central's BDE API from GitHub's machines, for sessions that cannot reach
-# si3.bcentral.cl themselves. Start it by hand: Actions tab > bde > Run workflow, or
+# si3.bcentral.cl themselves. Runs on a schedule (pull) or by hand: Actions tab > bde >
+# Run workflow, or
 #   gh api -X POST repos/hridaykarnani/Latido/actions/workflows/bde.yml/dispatches \
-#     -f ref=main -f "inputs[task]=catalog"
-# Needs the repository secret BCCHAPI_TOKEN (Settings > Secrets and variables > Actions).
-# Results appear as annotations and in the job summary; the catalog is committed to main.
+#     -f ref=main -f "inputs[task]=pull"
+# Secrets: BCCHAPI_TOKEN (required); VINTAGES_TOKEN (optional, a fine-grained token with
+# Contents read and write on the private archive repository, by default
+# <owner>/latido-vintages, or the repository variable VINTAGES_REPO).
+# Results appear as annotations and in the job summary. Tidy data and the catalog are
+# committed to main; raw responses go to the archive (and to a 90-day run artifact).
 
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: "smoke: check the token. catalog: also rebuild registry/bde_catalog.csv and commit it."
+        description: "smoke: check the token. catalog: rebuild registry/bde_catalog.csv. pull: update every registry series."
         type: choice
         options:
+          - pull
           - smoke
           - catalog
-        default: smoke
+        default: pull
+      full:
+        description: "pull only: fetch daily series in full instead of the recent window"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 12 * * *" # 09:17 in Santiago in summer: after the 08:00 CPI and 08:30 IMACEC releases
+    - cron: "17 0 * * *" # 21:17 in Santiago in summer: end-of-day rates, FX and policy decisions
+    - cron: "43 6 * * 0" # Sundays: full refresh of daily series
 
 # One run at a time: the BDE allows 5 distinct series per second per account.
 concurrency:
@@ -30,9 +43,16 @@ defaults:
 jobs:
   bde:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      TASK: ${{ github.event_name == 'schedule' && 'pull' || inputs.task }}
+      FULL: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 6 * * 0') || inputs.full == true }}
+      HAS_VINTAGES_TOKEN: ${{ secrets.VINTAGES_TOKEN != '' }}
+      VINTAGES_REPO: ${{ vars.VINTAGES_REPO || format('{0}/latido-vintages', github.repository_owner) }}
+    outputs:
+      data_changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +80,7 @@ jobs:
           exit "$status"
 
       - name: Rebuild the BDE catalog
-        if: inputs.task == 'catalog'
+        if: env.TASK == 'catalog'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -74,13 +94,30 @@ jobs:
           { echo '### Catalog'; echo '```'; cat catalog.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      - name: Pull the registry
+        if: env.TASK == 'pull'
+        env:
+          BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
+        run: |
+          args=()
+          if [ "$FULL" = "true" ]; then args+=(--full); fi
+          set +e
+          python scripts/pull_registry.py "${args[@]}" > pull.txt 2>&1
+          status=$?
+          set -e
+          cat pull.txt
+          level=notice; [ "$status" -eq 0 ] || level=error
+          echo "::${level} title=Pull::$(sed 's/%/%25/g' pull.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          { echo '### Pull'; echo '```'; cat pull.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
       # GitHub hides secrets in logs, not in artifacts or commits, so check before publishing.
       - name: Check that no output contains the token
         id: secret_check
         if: always()
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
-        run: python scripts/check_no_secrets.py data/vintages registry smoke.txt catalog.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series registry smoke.txt catalog.txt pull.txt
 
       - name: Keep the raw responses (90 days)
         if: always() && steps.secret_check.outcome == 'success'
@@ -91,16 +128,50 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
 
-      - name: Commit the catalog
-        if: inputs.task == 'catalog'
+      # Commit whatever was updated, even if some series failed: each file is complete.
+      - name: Commit the catalog and tidy data
+        id: commit
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add registry/bde_catalog.csv
+          for path in registry/bde_catalog.csv data/series; do
+            if [ -e "$path" ]; then git add "$path"; fi
+          done
           if git diff --cached --quiet; then
-            echo "Catalog unchanged."
+            echo "Nothing changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "Update BDE catalog (workflow run ${GITHUB_RUN_ID})"
+            git commit -m "Update BDE data: ${TASK} (workflow run ${GITHUB_RUN_ID})"
             git pull --rebase origin main
             git push origin HEAD:main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the vintage archive
+        if: always() && steps.secret_check.outcome == 'success' && env.HAS_VINTAGES_TOKEN == 'true' && hashFiles('data/vintages/**') != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VINTAGES_REPO }}
+          token: ${{ secrets.VINTAGES_TOKEN }}
+          path: vintage-archive
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Push new vintages to the archive
+        if: always() && steps.secret_check.outcome == 'success' && env.HAS_VINTAGES_TOKEN == 'true' && hashFiles('data/vintages/**') != ''
+        run: |
+          cp -R data/vintages/. vintage-archive/
+          cd vintage-archive
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -A .
+          if git diff --cached --quiet; then
+            echo "No new vintages."
+          else
+            git commit -q -m "Vintages from ${GITHUB_REPOSITORY} run ${GITHUB_RUN_ID} (${TASK})"
+            git push -q origin HEAD
+            echo "::notice title=Archive::Pushed new vintages to ${VINTAGES_REPO}"
           fi
