@@ -31,7 +31,7 @@ DATABASES_FOLDER = "83b8e18c-5d25-4229-8289-8882d4f21478"  # BASES DE DATOS on t
 STATES = {1: "E", 2: "U", 3: "N"}
 COLUMNS = ["idrph", "activ", "fact_cal", "edad"]
 OPTIONAL = ["sexo"]  # 1 man, 2 woman
-TITLE = re.compile(r"ene\s+(\d{4})\s+(\d{1,2})\s+([a-z]{3})", re.I)
+TITLE = re.compile(r"ene[\s_-]+(\d{4})[\s_-]+(\d{1,2})[\s_-]+([a-z]{3})", re.I)
 
 
 def parse_title(title: str) -> tuple[int, int] | None:

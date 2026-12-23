@@ -13,7 +13,7 @@ def synthetic_csv(rows, sep=";"):
 
 def test_titles_and_dates():
     assert parse_title("ENE 2026 09 ASO") == (2026, 9) and parse_title("ENE 2025 12 NDE") == (2025, 12)
-    assert parse_title("Libro de Códigos") is None
+    assert parse_title("Libro de Códigos") is None and parse_title("ENE_2020_02_DEF") == (2020, 2)
     assert quarter_end(2026, 9) == pd.Timestamp("2026-10-01") and quarter_end(2025, 12) == pd.Timestamp("2026-01-01")
 
 

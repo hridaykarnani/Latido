@@ -43,8 +43,13 @@ def csv_files(session: requests.Session, years: int = 4) -> dict[tuple[int, int]
     by_year = sorted(((int(f["Titulo"].strip()), f["Id"]) for f in folders if f.get("Titulo", "").strip().isdigit()),
                      reverse=True)[:years]
     files = {}
-    for _, folder in by_year:
-        for item in list_folder(ENE_PAGE, folder, session)["documento"]:
+    for year, folder in by_year:
+        try:
+            items = list_folder(ENE_PAGE, folder, session)["documento"]
+        except (requests.RequestException, ValueError) as error:  # an older year's listing should not stop the run
+            print(f"Could not list the {year} databases: {type(error).__name__}")
+            continue
+        for item in items:
             url = item.get("Url") or ""
             if ".csv" not in url.lower():
                 continue
