@@ -312,6 +312,11 @@ def activity_page(d: Data, f: F) -> Page:
         sections.insert(ids.index("pib") + 1 if "pib" in ids else len(sections), tracker)
     sectors = sectors_section(d, f)
     if sectors is not None:
+        from chilelatido.site.tracker_panels import power_construction_panel
+
+        extra = power_construction_panel(d, f)
+        if extra is not None:
+            sectors.panels.append(extra)
         sections.insert([sec.id for sec in sections].index("imacec") + 1 if "imacec" in ids else 0, sectors)
     from chilelatido.site.productivity import productivity_section
 

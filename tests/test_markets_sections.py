@@ -161,3 +161,19 @@ def test_households_section_deflates_income_and_splits_debt(tmp_path):
     assert debt_panel.reading == ("En el 1er trim. 2026, la deuda de los hogares equivalía a 72,0% de su ingreso disponible "
                                   "anual, frente a 70,0% un año antes (hipotecaria bancaria 40,0%, consumo bancario 15,0%, "
                                   "no bancaria 17,0%).")
+
+
+def test_power_and_construction_keep_their_names(tmp_path):
+    from chilelatido.site.tracker_panels import power_construction_panel
+
+    root = tmp_path / "series"
+    write_series("power_generation", monthly([100.0] * 12 + [103.0], start="2025-09-01"), root)  # synthetic
+    write_series("imacon", monthly([100.0] * 12 + [98.0], start="2025-09-01"), root)
+    panel = power_construction_panel(Data(root), F(ES))
+    assert panel.reading == ("En sept 2026, la generación eléctrica varió +3,0% y la actividad de la construcción (Imacon) "
+                             "−2,0%, frente al mismo mes del año anterior.")
+    write_series("imacon", monthly([100.0] * 12 + [98.0], start="2025-08-01"), root)  # one month behind
+    panel = power_construction_panel(Data(root), F(EN))
+    assert panel.reading == ("Power generation changed +3.0% over 12 months in Sep 2026 and construction activity (IMACON) "
+                             "changed −2.0% over 12 months in Aug 2026.")
+    assert panel.charts[0].table_head[1:] == ["Generación eléctrica", "Construcción (Imacon)"]

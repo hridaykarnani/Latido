@@ -398,3 +398,52 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
           "The Banco Central publishes regional GDP about three months after each quarter. The sum of the regions leaves "
           "out taxes on products and what is not assigned to a region."),
     )], bars=[table])
+
+
+def power_construction_panel(d: Data, f: F) -> Panel | None:
+    """Electric power generation (Coordinador Eléctrico Nacional) and construction activity (CChC's IMACON), monthly,
+    as 12-month changes: two activity signals from outside the IMACEC."""
+    t = f.t
+    power, imacon = d("power_generation"), d("imacon")
+    lines, parts_es, parts_en = [], [], []
+    for i, (s, label_es, label_en, es, en) in enumerate((
+            (power, "Generación eléctrica", "Power generation", "la generación eléctrica", "power generation"),
+            (imacon, "Construcción (Imacon)", "Construction (IMACON)", "la actividad de la construcción (Imacon)",
+             "construction activity (IMACON)"))):
+        if s is None or len(s) < 13:
+            continue
+        s = s.sort_index()
+        yoy = (s / s.shift(12) * 100 - 100).dropna()
+        when, value = yoy.index[-1], float(yoy.iloc[-1])
+        lines.append((t(label_es, label_en), yoy, i + 1))
+        parts_es.append((when, es, value))
+        parts_en.append((when, en, value))
+    if not lines:
+        return None
+
+    def sentence(parts, lang: str) -> str:
+        months = {when for when, *_ in parts}
+        if len(months) == 1:
+            month = f.period(parts[0][0], "MONTHLY")
+            items = [f"{name} {'varió' if lang == 'es' else 'changed'} {f.pct(v, 1, True)}" if k == 0 else f"{name} {f.pct(v, 1, True)}"
+                     for k, (_, name, v) in enumerate(parts)]
+            joined = f" {'y' if lang == 'es' else 'and'} ".join(items)
+            return (f"En {month}, {joined}, frente al mismo mes del año anterior." if lang == "es"
+                    else f"In {month}, {joined}, against the same month a year earlier.")
+        items = [(f"{name} varió {f.pct(v, 1, True)} en 12 meses en {f.period(w, 'MONTHLY')}" if lang == "es"
+                  else f"{name} changed {f.pct(v, 1, True)} over 12 months in {f.period(w, 'MONTHLY')}") for w, name, v in parts]
+        text = f" {'y' if lang == 'es' else 'and'} ".join(items)
+        return text[:1].upper() + text[1:] + "."
+
+    reading = t(sentence(parts_es, "es"), sentence(parts_en, "en"))
+    return Panel(
+        t("Electricidad y construcción", "Power and construction"), reading,
+        [chart(f, "chart-power-construction", t("Variación en 12 meses, %", "12-month change, %"), lines,
+               since="2019-01-01", fmt=lambda x: f.pct(x, 1, True), refs=[{"name": "", "value": 0}])],
+        t("Generación eléctrica total del Coordinador Eléctrico Nacional e Índice mensual de actividad de la construcción "
+          "(Imacon) de la Cámara Chilena de la Construcción, ambos publicados en la BDE del Banco Central; series sin "
+          "desestacionalizar, comparadas con el mismo mes del año anterior.",
+          "Total power generation from the Coordinador Eléctrico Nacional and the Cámara Chilena de la Construcción's monthly "
+          "construction activity index (IMACON), both published in the Banco Central's BDE; unadjusted series, compared with "
+          "the same month a year earlier."),
+    )
