@@ -1264,6 +1264,26 @@ def international_page(d: Data, f: F) -> Page:
                  "Chile: INE's CPI. Others: each country's data as compiled by the Banco Central de Chile."))],
         bars=[bar_table(f, t("Último dato", "Latest reading"), cpi_items, signed=False)]))
 
+    unemp_key = {code: ("unemployment" if code == "chl" else f"intl_unemp_{code}") for code, _, _ in ECONOMIES}
+    if sum(d(key) is not None for key in unemp_key.values()) >= 4:
+        unemp_items = []
+        for code, _, _ in ECONOMIES:
+            u, u_period = latest(unemp_key[code])
+            unemp_items.append((names[code], u, u_period, code == "chl"))
+        unemp_lines = [(names[c], d(unemp_key[c]), i + 1) for i, c in enumerate(PACIFIC) if d(unemp_key[c]) is not None]
+        sections.append(Section("desempleo", t("Desempleo", "Unemployment"), t(
+            "La tasa de desempleo de cada país según su propia encuesta. Las definiciones y los ajustes estacionales "
+            "difieren, así que conviene comparar tendencias más que niveles.",
+            "Each country's unemployment rate from its own survey. Definitions and seasonal adjustment differ, so trends "
+            "compare better than levels."),
+            [Panel(t("Chile y la Alianza del Pacífico", "Chile and the Pacific Alliance"), "",
+                   [chart(f, "chart-intl-unemployment", t("Tasa de desempleo, %", "Unemployment rate, %"), unemp_lines,
+                          since="2019-01-01")],
+                   t("Chile: tasa desestacionalizada del INE. Resto: datos de cada país recopilados por el Banco Central de Chile.",
+                     "Chile: INE's seasonally adjusted rate. Others: each country's data as compiled by the Banco Central de "
+                     "Chile."))],
+            bars=[bar_table(f, t("Último dato", "Latest reading"), unemp_items, signed=False)]))
+
     tpm, fed = d("tpm"), d("us_policy_rate")
     if tpm is not None and fed is not None:
         when, tv = last(tpm)
