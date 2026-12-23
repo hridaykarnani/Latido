@@ -16,6 +16,7 @@ from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok, last
 from chilelatido.site.home import (
     POLICY_NOTE,
+    formal_jobs,
     PRICE_SETTING_NOTE,
     Panel,
     Table,
@@ -328,6 +329,40 @@ def jobs_page(d: Data, f: F) -> Page:
         t("Desestacionalización del INE.", "INE's own seasonal adjustment."),
     )]))
 
+    jobs = d.sp()
+    if jobs is not None:
+        yearly = {name: (jobs[col] / jobs[col].shift(12) - 1) * 100 for name, col in
+                  ((t("Total", "Total"), "total"), (t("Contrato indefinido", "Permanent contract"), "indefinido"),
+                   (t("Plazo fijo, obra o faena", "Fixed-term contract"), "plazo_fijo")) if col in jobs}
+        when, level, change = formal_jobs(d)
+        ind = yearly.get(t("Contrato indefinido", "Permanent contract"))
+        pf = yearly.get(t("Plazo fijo, obra o faena", "Fixed-term contract"))
+        i_when, i_v = last(ind.dropna() if ind is not None else None)
+        _, p_v = last(pf.dropna() if pf is not None else None)
+        detail = t(f" Por tipo de contrato ({f.period(i_when, 'MONTHLY')}): indefinidos {f.pct(i_v, signed=True)}, plazo fijo "
+                   f"{f.pct(p_v, signed=True)}.",
+                   f" By contract ({f.period(i_when, 'MONTHLY')}): permanent {f.pct(i_v, signed=True)}, fixed-term "
+                   f"{f.pct(p_v, signed=True)}.") if i_when is not None else ""
+        sections.append(Section("formal", t("Empleo formal", "Formal jobs"), t(
+            "Registros administrativos: los asalariados privados con contrato que cotizan en el seguro de cesantía. No "
+            "incluyen al sector público ni a los independientes.",
+            "Administrative records: private employees with a contract who pay into the unemployment insurance. The "
+            "public sector and the self-employed are not included."), [Panel(
+            t("Cotizantes del seguro de cesantía", "Unemployment-insurance contributors"),
+            t(f"En {f.period(when, 'MONTHLY')} cotizaron {f.num(level / 1e6, 2)} millones de personas, "
+              f"{f.pct(change, signed=True)} respecto de un año antes.",
+              f"In {f.period(when, 'MONTHLY')}, {f.num(level / 1e6, 2)} million people paid in, "
+              f"{f.pct(change, signed=True)} from a year earlier.") + detail,
+            [chart(f, "chart-formal-jobs", t("Cotizantes, variación en 12 meses, %", "Contributors, 12-month change, %"),
+                   [(name, series, i + 1) for i, (name, series) in enumerate(yearly.items())], since="2023-01-01",
+                   fmt=lambda x: f.pct(x, signed=True))],
+            t("Superintendencia de Pensiones, por mes de devengamiento. Los meses recientes pueden revisarse cuando se "
+              "acreditan cotizaciones atrasadas. Desde octubre de 2020 (Ley 21.269) cambió la composición por tipo de "
+              "contrato, no el total.",
+              "Superintendencia de Pensiones, by month of accrual. Recent months can be revised as late contributions are "
+              "credited. From October 2020 (Law 21,269) the split by contract type changed, not the total."),
+        )]))
+
     if ads is not None:
         ads_yoy = metrics.yoy(ads, "MONTHLY")
         a_when, a_v = last(ads_yoy)
@@ -362,8 +397,8 @@ def jobs_page(d: Data, f: F) -> Page:
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), labor_rows(d, f))]))
     return Page("empleo", t("Empleo", "Jobs"), t(
-        "¿Cuán débil está el mercado laboral? Desocupación, avisos de trabajo y salarios.",
-        "How weak is the labor market? Unemployment, job ads and wages."), sections)
+        "¿Cuán débil está el mercado laboral? Desocupación, empleo formal, avisos de trabajo y salarios.",
+        "How weak is the labor market? Unemployment, formal jobs, job ads and wages."), sections)
 
 
 # ---------------------------------------------------------------- Inflación

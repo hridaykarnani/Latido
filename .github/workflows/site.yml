@@ -15,6 +15,7 @@ on:
       - "scripts/build_site.py"
       - "data/series/**"
       - "data/ine/**"
+      - "data/sp/**"
       - "registry/calendar.csv"
       - ".github/workflows/site.yml"
   workflow_dispatch:

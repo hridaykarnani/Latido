@@ -44,6 +44,28 @@ class Data:
         path = self.root.parent / "ine" / f"{name}.csv"
         return pd.read_csv(path) if path.exists() else None
 
+    def sp(self) -> pd.DataFrame | None:
+        """Formal jobs (data/sp/contributors.csv): total and by contract type, indexed by month."""
+        path = self.root.parent / "sp" / "contributors.csv"
+        if not path.exists():
+            return None
+        frame = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index()
+        return frame if not frame.empty else None
+
+    def sp_seen(self, f: F, when) -> str:
+        """When the latest SP month first appeared in a pull (Santiago date), or a dash."""
+        import json
+
+        path = self.root.parent / "sp" / "source.json"
+        if when is None or not path.exists():
+            return DASH
+        state = json.loads(path.read_text())
+        if state.get("last_month") != pd.Timestamp(when).strftime("%Y-%m") or not state.get("last_month_seen_at"):
+            return DASH
+        stamp = pd.Timestamp(state["last_month_seen_at"])
+        stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp
+        return f.short_day(stamp.tz_convert("America/Santiago").date())
+
     def released(self, f: F, key: str, when) -> str:
         """When the figure for ``when`` was released: a date, 'daily', or a dash."""
         if when is None:

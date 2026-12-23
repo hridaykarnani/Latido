@@ -386,6 +386,14 @@ def q_labor(d: Data, f: F) -> Panel:
         f"{f.updown(v_u - year_ago)} from a year earlier. Internet job ads were {size} "
         f"{'above' if above else 'below'} their level a year before in {f.period(t_a, 'MONTHLY')}.",
     )
+    j_when, j_level, j_change = formal_jobs(d)
+    if j_when is not None and _ok(j_change):
+        reading += f.t(
+            f" En {f.period(j_when, 'MONTHLY')} cotizaron en el seguro de cesantía {f.num(j_level / 1e6, 2)} millones de "
+            f"asalariados, {f.pct(abs(j_change))} {'más' if j_change >= 0 else 'menos'} que un año antes.",
+            f" In {f.period(j_when, 'MONTHLY')}, {f.num(j_level / 1e6, 2)} million employees paid into the unemployment "
+            f"insurance, {f.pct(abs(j_change))} {'more' if j_change >= 0 else 'fewer'} than a year earlier.",
+        )
     return Panel(
         f.t("¿Qué tan profundo es el deterioro del empleo?", "How deep is the labor slump?"),
         reading,
@@ -393,10 +401,10 @@ def q_labor(d: Data, f: F) -> Panel:
                [(f.t("Tasa de desocupación, desest.", "Unemployment rate, s.a."), u, 1)], since="2018-01-01"),
          chart(f, "chart-jobads", f.t("Índice de avisos laborales de internet (IALI)", "Internet job-ads index (IALI)"),
                [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), ads, 1)], since="2018-01-01", unit="", decimals=0)],
-        f.t("Las tasas de la ENE son promedios móviles de tres meses fechados por su último mes. Próximamente: "
-            "empleo formal desde registros administrativos.",
-            "ENE rates are three-month averages dated by their last month. Formal jobs from "
-            "administrative records come next."),
+        f.t("Las tasas de la ENE son promedios móviles de tres meses fechados por su último mes. Empleo formal: "
+            "cotizantes del seguro de cesantía (Superintendencia de Pensiones), asalariados privados con contrato.",
+            "ENE rates are three-month averages dated by their last month. Formal jobs: contributors to the "
+            "unemployment insurance (Superintendencia de Pensiones), private employees with a contract."),
         ("empleo", "", f.t("Más sobre empleo", "More on jobs")),
     )
 
@@ -541,14 +549,38 @@ def retail_yoy(d: Data) -> pd.Series | None:
     return out.dropna()
 
 
+def formal_jobs(d: Data) -> tuple[pd.Timestamp | None, float, float]:
+    """(latest month, contributors, 12-month change %) from the SP's unemployment-insurance series."""
+    frame = d.sp()
+    if frame is None or "total" not in frame:
+        return None, float("nan"), float("nan")
+    total = frame["total"].dropna()
+    if total.empty:
+        return None, float("nan"), float("nan")
+    when = total.index[-1]
+    year_ago = total.get(when - pd.DateOffset(months=12), float("nan"))
+    return when, float(total.iloc[-1]), (float(total.iloc[-1]) / year_ago - 1) * 100 if _ok(year_ago) else float("nan")
+
+
 def labor_rows(d: Data, f: F) -> list[Row]:
     t = f.t
-    return [
+    rows = [
         _row_level(d, f, "unemployment", t("Tasa de desocupación, desest.", "Unemployment rate, s.a.")),
         _row_level(d, f, "unemployment_nsa", t("Tasa de desocupación, sin desest.", "Unemployment rate, unadjusted")),
         _row_growth(d, f, "iali", t("Avisos laborales en internet (IALI), variación en 12 meses", "Internet job ads (IALI), 12-month change")),
         _row_growth(d, f, "wages_ir", t("Remuneraciones nominales (IR), variación en 12 meses", "Nominal wages (IR), 12-month change"), note="INE"),
     ]
+    when, level, change = formal_jobs(d)
+    if when is not None:
+        rows.insert(2, Row(
+            t("Empleo formal: cotizantes del seguro de cesantía, variación en 12 meses",
+              "Formal jobs: unemployment-insurance contributors, 12-month change"),
+            f.pct(change, signed=True), f.period(when, "MONTHLY"),
+            t(f"{f.num(level / 1e6, 2)} millones de personas", f"{f.num(level / 1e6, 2)} million people"),
+            t("Superintendencia de Pensiones; asalariados privados con contrato",
+              "Superintendencia de Pensiones; private employees with a contract"),
+            d.sp_seen(f, when)))
+    return rows
 
 
 def price_rows(d: Data, f: F) -> list[Row]:
