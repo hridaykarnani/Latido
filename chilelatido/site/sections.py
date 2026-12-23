@@ -912,6 +912,9 @@ def markets_page(d: Data, f: F) -> Page:
     stocks = stocks_section(d, f)
     if stocks is not None:
         sections.append(stocks)
+    stress = stress_section(d, f)
+    if stress is not None:
+        sections.append(stress)
     from chilelatido.site.fiscal import credit_section
 
     credit = credit_section(d, f)
@@ -969,6 +972,42 @@ def policy_cycle_reading(d: Data, f: F) -> str:
         text_en += (f" Net of expected inflation 11 months ahead ({f.pct(e_v)}, {f.period(e_when, 'MONTHLY')} EEE), the real policy "
                     f"rate is {f.pct(level - e_v, 2)}.")
     return t(text_es, text_en)
+
+
+def stress_section(d: Data, f: F) -> Section | None:
+    """The Banco Central's local financial stress index (BDE, daily) and its two components."""
+    t = f.t
+    total, fx, sovereign = d("stress_local"), d("stress_fx"), d("stress_sovereign")
+    if total is None or len(total) < 500:
+        return None
+    when, value = last(total)
+    share = float((total <= value).mean() * 100)
+    year_ago = metrics.value_days_ago(total, 365)
+    peak_when = total.idxmax()
+    parts_es = parts_en = ""
+    if fx is not None and sovereign is not None and when in fx.index and when in sovereign.index:
+        parts_es = f" ({f.num(fx[when], 2)} del tipo de cambio y {f.num(sovereign[when], 2)} de la tasa soberana)"
+        parts_en = f" ({f.num(fx[when], 2)} from the exchange rate and {f.num(sovereign[when], 2)} from the sovereign rate)"
+    weekly = {name: s.resample("W-FRI").mean().dropna() for name, s in
+              ((t("Total", "Total"), total), (t("Tipo de cambio", "Exchange rate"), fx), (t("Tasa soberana", "Sovereign rate"), sovereign))
+              if s is not None}
+    return Section("estres", t("Estrés financiero", "Financial stress"), t(
+        "Una medida diaria de tensión en los mercados locales.", "A daily gauge of strain in local markets."), [Panel(
+        t("Índice de estrés financiero local", "Local financial stress index"),
+        t(f"El índice de estrés local del Banco Central marcó {f.num(value, 2)} el {f.day(when)}{parts_es}: más alto que en el "
+          f"{f.num(share, 0)}% de los días desde 2007, frente a {f.num(year_ago, 2)} un año antes. Su máximo fue "
+          f"{f.num(total.max(), 2)}, el {f.day(peak_when)}.",
+          f"The Banco Central's local stress index stood at {f.num(value, 2)} on {f.day(when)}{parts_en}: higher than on "
+          f"{f.num(share, 0)}% of days since 2007, against {f.num(year_ago, 2)} a year earlier. Its peak was "
+          f"{f.num(total.max(), 2)}, on {f.day(peak_when)}."),
+        [chart(f, "chart-stress", t("Índice, promedios semanales (más alto, más estrés)", "Index, weekly averages (higher, more stress)"),
+               [(name, s, i + 1) for i, (name, s) in enumerate(weekly.items())], since="2008-01-01", xfmt="day",
+               frequency="DAILY", unit="", decimals=2)],
+        t("Índice de stress local del Banco Central de Chile, diario: la suma de sus componentes de tipo de cambio y de tasa "
+          "soberana. El gráfico usa promedios semanales.",
+          "The Banco Central de Chile's local stress index, daily: the sum of its exchange-rate and sovereign-rate components. "
+          "The chart uses weekly averages."),
+    )])
 
 
 def real_exchange_rate_panel(d: Data, f: F) -> Panel | None:
