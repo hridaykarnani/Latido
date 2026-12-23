@@ -1,6 +1,6 @@
 # ChileLatido
 
-**ChileLatido** is a running read on the Chilean economy (*el pulso de la economía chilena*), modeled on Jason Furman's [Econvitals](https://econvitals.org). It follows activity, jobs, inflation, the Banco Central, markets and how Chile compares with its neighbors, in Spanish and English.
+**ChileLatido** is a running read on the Chilean economy (*el pulso de la economía chilena*), modeled on Jason Furman's [Econvitals](https://econvitals.org). It follows activity, jobs, inflation, the Banco Central, markets, trade and capital flows, the public finances and how Chile compares with its neighbors, in Spanish and English.
 
 **Site:** https://hridaykarnani.github.io/Latido/
 
