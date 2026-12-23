@@ -565,7 +565,12 @@ def flows_section(d: Data, f: F) -> Section | None:
                loss, since="2020-01-01", rows=12),
          chart(f, "chart-flows-finding", t("Desocupados e inactivos que tres meses después tenían empleo, %",
                                            "Unemployed and inactive people who had a job three months later, %"),
-               finding, since="2020-01-01", rows=12)],
+               finding, since="2020-01-01", rows=12)]
+        + ([chart(f, "chart-flows-sex", t("Desocupados que tres meses después tenían empleo, por sexo, %",
+                                          "Unemployed people who had a job three months later, by sex, %"),
+                  [(t("Mujeres", "Women"), calendar["u_to_e_women"].dropna(), 1),
+                   (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 2)], since="2020-01-01", rows=12)]
+           if sex_es else []),
         t(f"Cálculo de ChileLatido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "
           f"{f.pct(latest['matched_share'], 0)} de las personas de 15 años y más ({found_es}); " + (
