@@ -20,12 +20,14 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.ine import division_number, microdata_url, price_changes, read_cpi_microdata  # noqa: E402
+from chilelatido.ine import (division_number, microdata_url, price_changes, product_frequency,  # noqa: E402
+                             read_cpi_microdata)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine" / "cpi_price_changes.csv"
 OUT_DIVISIONS = ROOT / "data" / "ine" / "cpi_price_changes_by_division.csv"
+OUT_PRODUCTS = ROOT / "data" / "ine" / "cpi_product_frequency.csv"  # how often each product's price changes
 STATE = ROOT / "data" / "ine" / "cpi_microdata_source.json"  # which file the output came from
 
 
@@ -39,7 +41,7 @@ def main() -> int:
         return 1
     digest = hashlib.sha256(response.content).hexdigest()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    if state.get("sha256") == digest and OUT.exists() and OUT_DIVISIONS.exists():
+    if state.get("sha256") == digest and OUT.exists() and OUT_DIVISIONS.exists() and OUT_PRODUCTS.exists():
         print(f"Unchanged since {state.get('retrieved_at', '?')} ({len(response.content):,} bytes); nothing to do.")
         return 0
     store.save_bytes("web", "ine_cpi_microdata", response.content, meta={"url": url, "status": response.status_code})
@@ -48,6 +50,19 @@ def main() -> int:
     print(f"Microdata: {len(long):,} outlet-variety-months, {long['FUENTE'].nunique():,} outlets, "
           f"{months.iloc[0]:%Y-%m} to {months.iloc[-1]:%Y-%m}, {long['price'].notna().sum():,} prices")
     summary = price_changes(long)
+    products = product_frequency(long)
+    products.to_csv(OUT_PRODUCTS, index=False)
+    print(f"Product frequencies: {len(products)} products, {(products['code'] == '').sum()} without a numeric code; "
+          f"examples of the microdata's codes: "
+          + "; ".join(f"{r.DIVISION}|{r.GRUPO}|{r.CLASE}|{r.SUBCLASE}|{r.PRODUCTO} {r.Glosa_Producto}"
+                      for r in long.drop_duplicates("PRODUCTO").head(5).itertuples()))
+    table = ROOT / "data" / "ine" / "cpi_products.csv"
+    if table.exists():
+        import pandas as pd
+
+        codes = set(pd.read_csv(table, usecols=["code"], dtype=str)["code"])
+        print(f"{products['code'].isin(codes).sum()} of {len(products)} microdata products match a code of the CPI table "
+              f"({len(codes)} products there).")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(OUT, index=False)
     long["DIVISION"] = long["DIVISION"].map(division_number)

@@ -156,15 +156,13 @@ def division_number(value) -> float:
     return float(number) if pd.notna(number) else np.nan
 
 
-def price_changes(long: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
-    """Monthly share of comparable price quotes that changed, rose or fell, and the size of changes.
+def comparable_pairs(long: pd.DataFrame) -> pd.DataFrame:
+    """Quotes that can be compared with the same outlet and variety a month earlier, with their price change in
+    percent (``change``).
 
     A quote is comparable when the outlet and variety were collected in both months, both
     prices are positive, quantity and unit did not change, and no non-comparable
-    replacement price was recorded this month. Unweighted: every quote counts once.
-    With ``by`` (an id column such as "DIVISION"), one row per group and month, with the
-    group's code in a lower-case column and its most common product name in ``example``.
-    """
+    replacement price was recorded this month."""
     data = long.sort_values(QUOTE + ["month"]).reset_index(drop=True)
     previous = data.groupby(QUOTE, sort=False)[["price", "collected", "quantity", "unit", "month"]].shift(1)
     comparable = (
@@ -176,6 +174,52 @@ def price_changes(long: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
     )
     pairs = data[comparable].assign(prev=previous.loc[comparable, "price"])
     pairs["change"] = (pairs["price"] / pairs["prev"] - 1) * 100
+    return pairs
+
+
+def product_code(row) -> str:
+    """'1.1.1.1.1' from the microdata's DIVISION..PRODUCTO codes, as in INE's CPI table; '' when one is not numeric."""
+    parts = []
+    for column in ("DIVISION", "GRUPO", "CLASE", "SUBCLASE", "PRODUCTO"):
+        number = pd.to_numeric(pd.Series([row[column]]), errors="coerce").iloc[0]
+        if pd.isna(number):
+            return ""
+        parts.append(str(int(number)))
+    return ".".join(parts)
+
+
+STICKY_MONTHS = 4.3  # as in the Atlanta Fed's sticky-price CPI: prices that last longer than this are sticky
+
+
+def product_frequency(long: pd.DataFrame) -> pd.DataFrame:
+    """For each CPI product in the microdata: comparable quotes pooled over all months, the share whose price changed
+    (the monthly frequency of price changes, unweighted) and the implied average duration of a price,
+    -1 / ln(1 - frequency) months."""
+    pairs = comparable_pairs(long)
+    levels = ["DIVISION", "GRUPO", "CLASE", "SUBCLASE", "PRODUCTO"]
+    rows = []
+    for key, group in pairs.groupby(levels, sort=True):
+        changed = float((group["change"].abs() > 1e-9).mean())
+        names = group["Glosa_Producto"].dropna() if "Glosa_Producto" in group else pd.Series(dtype=str)
+        duration = float("inf") if changed <= 0 else (0.0 if changed >= 1 else -1 / np.log(1 - changed))
+        rows.append({
+            "code": product_code(dict(zip(levels, key))),
+            "name": names.mode().iloc[0].strip() if len(names) else "",
+            "quotes": len(group),
+            "frequency": round(changed * 100, 3),
+            "duration_months": round(duration, 3) if np.isfinite(duration) else np.nan,
+        })
+    return pd.DataFrame(rows, columns=["code", "name", "quotes", "frequency", "duration_months"])
+
+
+def price_changes(long: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
+    """Monthly share of comparable price quotes that changed, rose or fell, and the size of changes.
+
+    Comparable quotes as in ``comparable_pairs``. Unweighted: every quote counts once.
+    With ``by`` (an id column such as "DIVISION"), one row per group and month, with the
+    group's code in a lower-case column and its most common product name in ``example``.
+    """
+    pairs = comparable_pairs(long)
     keys = [by, "month"] if by else ["month"]
     rows = []
     for key, group in pairs.groupby(keys, sort=True):

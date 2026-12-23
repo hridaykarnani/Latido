@@ -119,3 +119,17 @@ def test_underlying_measures_are_consistent():
     assert abs(latest["median"] - changes["1.1.1.1.1"]) < 1e-9  # half the weight sits below the 50% product
     assert changes.min() < latest["trimmed_mean"] < changes.max()
     assert abs(latest["share_above_threshold"] - 30.0 * then["1.1.1.1.2"] / (weights * then).sum() * 100) < 1e-9
+
+
+def test_product_frequency_pools_comparable_quotes():
+    from chilelatido.ine import STICKY_MONTHS, product_code, product_frequency
+
+    table = product_frequency(read_cpi_microdata(synthetic_zip()))
+    row = table.iloc[0]
+    # Comparable pairs: quote 1 in February (no change) and March (+10%), quote 2 in February (−10%): 2 of 3 changed.
+    assert row["code"] == "1.1.1.1.1" and row["name"] == "ARROZ" and row["quotes"] == 3
+    assert row["frequency"] == pytest.approx(66.667, abs=1e-3)
+    assert row["duration_months"] == pytest.approx(0.910, abs=1e-3)  # -1 / ln(1/3)
+    assert product_code({"DIVISION": "01", "GRUPO": "2", "CLASE": "3", "SUBCLASE": "1", "PRODUCTO": "04"}) == "1.2.3.1.4"
+    assert product_code({"DIVISION": "x", "GRUPO": "2", "CLASE": "3", "SUBCLASE": "1", "PRODUCTO": "4"}) == ""
+    assert STICKY_MONTHS == 4.3
