@@ -563,6 +563,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "average of the monthly rate with its low of the past year; since the ENE already averages three months "
               "(moving quarters), the published rate is used. The 0.5-point threshold was calibrated on US data and has been "
               "reached more often in Chile, so it is shown as a reference, not a forecast."),
+            t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
+              "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
+              "son niveles sin desestacionalizar, comparados con el mismo trimestre móvil del año anterior. Electricidad y "
+              "construcción: la generación eléctrica del Coordinador Eléctrico Nacional y el Imacon de la Cámara Chilena de la "
+              "Construcción, tal como los publica la BDE, comparados con el mismo mes del año anterior.",
+              "By sex and category: women's and men's unemployment rates are INE's seasonally adjusted ones; employment by "
+              "category (wage earners, own-account workers, employers, domestic service and unpaid family workers) is in "
+              "unadjusted levels, compared with the same moving quarter a year earlier. Power and construction: the Coordinador "
+              "Eléctrico Nacional's power generation and the Cámara Chilena de la Construcción's IMACON, as the BDE publishes "
+              "them, compared with the same month a year earlier."),
         ]),
         Topic("precios", t("Cambios de precios (microdatos del IPC)", "Price changes (CPI microdata)"), [
             t("El INE publica, con rezago, los precios que levanta para el IPC: una fila por local, variedad y mes. Una cotización "
