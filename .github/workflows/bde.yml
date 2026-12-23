@@ -23,6 +23,7 @@ on:
           - catalog
           - inspect
           - ine
+          - sp
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -76,7 +77,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -134,6 +135,20 @@ jobs:
           cat calendar.txt
           level=notice; [ "$status" -eq 0 ] || level=warning
           echo "::${level} title=Calendar::$(sed 's/%/%25/g' calendar.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
+      # Formal jobs (Superintendencia de Pensiones): monthly files, checked with the morning pull.
+      - name: Update formal jobs from the pension regulator
+        if: always() && (env.TASK == 'sp' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_sp.py > sp.txt 2>&1
+          status=$?
+          set -e
+          cat sp.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=Formal jobs::$(sed 's/%/%25/g' sp.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
       - name: Pull INE's CPI microdata
@@ -202,11 +217,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then
