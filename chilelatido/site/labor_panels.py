@@ -520,15 +520,22 @@ def flows_section(d: Data, f: F) -> Section | None:
     table = table.assign(month=pd.to_datetime(table["month"]), from_month=pd.to_datetime(table["from_month"])).sort_values("month")
     latest = table.iloc[-1]
     q0, q1 = f.rolling_quarter(latest["from_month"]), f.rolling_quarter(latest["month"])
-    year_before = table[table["month"] == latest["month"] - pd.DateOffset(years=1)]
+    # The comparison with a year earlier uses the latest pair that has one (the pairs ending in March, June,
+    # September and December go back two years; the latest pair may not).
+    months = set(table["month"])
+    comparable = table[table["month"].map(lambda m: m - pd.DateOffset(years=1) in months)]
     before_es = before_en = ""
-    if not year_before.empty:
-        prior = year_before.iloc[-1]
-        before_es = (f" Un año antes, entre {f.rolling_quarter(prior['from_month'])} y {f.rolling_quarter(prior['month'])}, "
-                     f"esas tasas fueron {f.pct(prior['e_to_u'], 1)} y {f.pct(prior['u_to_e'], 1)}.")
-        before_en = (f" A year earlier, between {f.rolling_quarter(prior['from_month'])} and "
-                     f"{f.rolling_quarter(prior['month'])}, those rates were {f.pct(prior['e_to_u'], 1)} and "
-                     f"{f.pct(prior['u_to_e'], 1)}.")
+    if not comparable.empty:
+        now = comparable.iloc[-1]
+        prior = table[table["month"] == now["month"] - pd.DateOffset(years=1)].iloc[-1]
+        a, b = f.rolling_quarter(now["from_month"]), f.rolling_quarter(now["month"])
+        year = prior["month"].year
+        before_es = (f" Del trimestre {a} al {b}, {f.pct(now['e_to_u'], 1)} de los ocupados quedó desocupado, frente a "
+                     f"{f.pct(prior['e_to_u'], 1)} en el mismo período de {year}, y {f.pct(now['u_to_e'], 1)} de los "
+                     f"desocupados encontró empleo, frente a {f.pct(prior['u_to_e'], 1)}.")
+        before_en = (f" From {a} to {b}, {f.pct(now['e_to_u'], 1)} of the employed became unemployed, against "
+                     f"{f.pct(prior['e_to_u'], 1)} in the same period of {year}, and {f.pct(now['u_to_e'], 1)} of the "
+                     f"unemployed found a job, against {f.pct(prior['u_to_e'], 1)}.")
     calendar = table.set_index("month")
     loss = [(t("De ocupado a desocupado", "Employed to unemployed"), calendar["e_to_u"], 1),
             (t("De ocupado a fuera de la fuerza de trabajo", "Employed to out of the labor force"), calendar["e_to_n"], 2)]

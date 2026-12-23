@@ -620,6 +620,17 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Uncertainty: the Banco Central's daily economic uncertainty index (IDIE), as a 30-day average compared with its "
               "own history, and the economic policy uncertainty (EPU) indices for Chile and the world, built from newspaper "
               "coverage, as the BDE publishes them."),
+            t("Flujos del mercado laboral: con las bases de datos de la ENE que publica el INE, se sigue a las mismas personas "
+              "(identificador idrph) en dos trimestres móviles separados por tres meses (las viviendas permanecen seis "
+              "trimestres en la muestra). Cada tasa es el peso, con el factor del primer trimestre, de quienes estaban en un "
+              "estado (ocupado, desocupado o fuera de la fuerza de trabajo) y tres meses después estaban en otro, sobre el peso "
+              "de quienes estaban en el primero. Solo cuentan las personas encontradas en ambos trimestres (unos dos tercios), "
+              "sin corregir esa pérdida de muestra.",
+              "Labor market flows: with the ENE databases INE publishes, the same people (identifier idrph) are followed across "
+              "two moving quarters three months apart (dwellings stay six quarters in the sample). Each rate is the weight, with "
+              "the first quarter's factor, of those in one state (employed, unemployed or out of the labor force) who were in "
+              "another three months later, over the weight of those in the first. Only people found in both quarters count "
+              "(about two thirds), without correcting for that loss of sample."),
             t("Por sexo y categoría: las tasas de desocupación de mujeres y hombres son las desestacionalizadas del INE; los "
               "ocupados por categoría (asalariados, cuenta propia, empleadores, servicio doméstico y familiares no remunerados) "
               "son niveles sin desestacionalizar, comparados con el mismo trimestre móvil del año anterior. Electricidad y "

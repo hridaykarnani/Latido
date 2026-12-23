@@ -63,5 +63,6 @@ def test_flows_section_reads_the_latest_pair(tmp_path):
     section = flows_section(Data(tmp_path / "series"), F(ES))
     assert section.panels[0].reading == (
         "Entre may–jul 2026 y ago–oct 2026, 2,6% de los ocupados quedó desocupado y 4,4% salió de la fuerza de trabajo, "
-        "mientras 35,0% de los desocupados encontró empleo. Un año antes, entre may–jul 2025 y ago–oct 2025, esas tasas "
-        "fueron 2,0% y 40,0%.")
+        "mientras 35,0% de los desocupados encontró empleo. Del trimestre may–jul 2026 al ago–oct 2026, 2,6% de los "
+        "ocupados quedó desocupado, frente a 2,0% en el mismo período de 2025, y 35,0% de los desocupados encontró empleo, "
+        "frente a 40,0%.")
