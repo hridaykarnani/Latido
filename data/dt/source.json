@@ -1,5 +1,12 @@
 {
   "reports": {
+    "2025-03": {
+      "first": "2024-04",
+      "last": "2025-03",
+      "read": "2026-12-23",
+      "sha256": "3f4de3b0b144b498160f5451494911e28f861524d6ae429fc276d7523da23303",
+      "url": "https://dt.gob.cl/portal/1629/articles-127811_archivo_01.pdf"
+    },
     "2026-09": {
       "first": "2025-10",
       "last": "2026-09",
@@ -10,8 +17,11 @@
   },
   "unusable": {
     "2022-09": "https://dt.gob.cl/portal/1629/articles-122757_archivo_01.pdf",
+    "2023-03": "https://dt.gob.cl/portal/1629/articles-124205_archivo_01.pdf",
     "2023-09": "https://dt.gob.cl/portal/1629/articles-125138_archivo_01.pdf",
+    "2024-03": "https://dt.gob.cl/portal/1629/articles-126072_archivo_01.pdf",
     "2024-09": "https://dt.gob.cl/portal/1629/articles-126992_archivo_01.pdf",
-    "2025-09": "https://dt.gob.cl/portal/1629/articles-128552_archivo_01.pdf"
+    "2025-09": "https://dt.gob.cl/portal/1629/articles-128552_archivo_01.pdf",
+    "2026-03": "https://dt.gob.cl/portal/1629/articles-129302_archivo_01.pdf"
   }
 }
