@@ -419,6 +419,14 @@ def q_labor(d: Data, f: F) -> Panel:
             f"{f.pct(s_row['su4'])} in {f.rolling_quarter(s_when)} ({f.pp(s_row['su4'] - ene_year_ago(under, 'su4', s_when))} "
             f"over the year).",
         )
+    flows = d.ine("ene_flows")
+    if flows is not None and not flows.empty:
+        latest = flows.sort_values("month").iloc[-1]
+        q0, q1 = f.rolling_quarter(pd.Timestamp(latest["from_month"])), f.rolling_quarter(pd.Timestamp(latest["month"]))
+        reading += f.t(
+            f" Siguiendo a las mismas personas, {f.pct(latest['u_to_e'], 0)} de los desocupados de {q0} tenía empleo en {q1}.",
+            f" Following the same people, {f.pct(latest['u_to_e'], 0)} of those unemployed in {q0} had a job in {q1}.",
+        )
     return Panel(
         f.t("¿Qué tan profundo es el deterioro del empleo?", "How deep is the labor slump?"),
         reading,
