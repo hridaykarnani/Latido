@@ -13,6 +13,8 @@ on:
       - "site/**"
       - "chilelatido/**"
       - "scripts/build_site.py"
+      - "scripts/check_measures.py"
+      - "measures/**"
       - "data/series/**"
       - "data/ine/**"
       - "data/sp/**"
@@ -44,8 +46,12 @@ jobs:
       - name: Install
         run: pip install -e .
 
+      - name: Check the house measures
+        # Rebuilds each measure in measures/ and compares it with the site; mismatches become warnings.
+        run: python scripts/check_measures.py --out "$RUNNER_TEMP/checks.json"
+
       - name: Build the page
-        run: python scripts/build_site.py --out _site
+        run: python scripts/build_site.py --out _site --checks "$RUNNER_TEMP/checks.json"
 
       - name: Check that Pages is on
         id: pages

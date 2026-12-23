@@ -1,0 +1,66 @@
+"""The latest value of each house measure, as the site computes and shows it.
+
+`scripts/check_measures.py` compares these numbers with independent rebuilds in
+`measures/<name>/build.py`, following Econvitals' replication layout. Each entry is
+{"date": "YYYY-MM-DD", "value": float}; a measure that cannot be computed is left out.
+"""
+
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+
+from chilelatido import metrics
+from chilelatido.site.data import Data
+
+SWAP_TENORS = {0.25: "spc_90d", 0.5: "spc_180d", 1.0: "spc_360d", 2.0: "spc_2y"}
+
+
+def _entry(when, value) -> dict | None:
+    if when is None or value is None or (isinstance(value, float) and math.isnan(value)):
+        return None
+    return {"date": pd.Timestamp(when).strftime("%Y-%m-%d"), "value": float(value)}
+
+
+def _last(series: pd.Series | None) -> dict | None:
+    if series is None:
+        return None
+    series = series.dropna()
+    return _entry(series.index[-1], series.iloc[-1]) if not series.empty else None
+
+
+def site_measures(d: Data) -> dict[str, dict]:
+    from chilelatido.site.home import breakeven_2y, cpi_surprise_table, formal_jobs, imacec_surprise_table, retail_yoy
+    from chilelatido.site.sections import division_contributions, headline_from_divisions, labor_rates, real_wages
+
+    out: dict[str, dict | None] = {}
+    month, rows = division_contributions(d)
+    out["cpi_contributions_total"] = _entry(month, sum(r[3] for r in rows)) if rows else None
+    for n, _, _, contribution in rows:
+        out[f"cpi_contribution_div{n:02d}"] = _entry(month, contribution)
+    out["cpi_headline_from_divisions"] = _last(headline_from_divisions(d))
+
+    employment, participation = labor_rates(d)
+    out["employment_rate"] = _last(employment)
+    out["participation_rate"] = _last(participation)
+    out["real_wages_yoy"] = _last(real_wages(d)[1])
+
+    when, _, change = formal_jobs(d)
+    out["formal_jobs_yoy"] = _entry(when, change)
+    out["retail_28d_yoy"] = _last(retail_yoy(d))
+    out["breakeven_2y"] = _last(breakeven_2y(d))
+
+    swaps = {t: d(k) for t, k in SWAP_TENORS.items()}
+    if all(s is not None for s in swaps.values()):
+        common = pd.concat(swaps, axis=1, join="inner").dropna()
+        if not common.empty:
+            day = common.index[-1]
+            forwards = metrics.swap_forwards({t: float(common.loc[day, t]) for t in SWAP_TENORS})
+            for start, end, rate in forwards:
+                out[f"swap_forward_{start:g}_{end:g}y"] = _entry(day, rate)
+
+    for name, table in (("cpi_surprise", cpi_surprise_table(d)), ("imacec_surprise", imacec_surprise_table(d))):
+        if table is not None and not table.empty:
+            out[name] = _entry(table.index[-1], table["surprise"].iloc[-1])
+    return {k: v for k, v in out.items() if v is not None}

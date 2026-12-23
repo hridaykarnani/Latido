@@ -1,0 +1,23 @@
+{
+  "title_es": "Aportes de las divisiones a la inflación en 12 meses",
+  "title_en": "Divisions' contributions to 12-month inflation",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_contributions_total",
+    "cpi_headline_from_divisions",
+    "cpi_contribution_div01",
+    "cpi_contribution_div02",
+    "cpi_contribution_div03",
+    "cpi_contribution_div04",
+    "cpi_contribution_div05",
+    "cpi_contribution_div06",
+    "cpi_contribution_div07",
+    "cpi_contribution_div08",
+    "cpi_contribution_div09",
+    "cpi_contribution_div10",
+    "cpi_contribution_div11",
+    "cpi_contribution_div12",
+    "cpi_contribution_div13"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title_es": "Tasas de ocupación y participación",
+  "title_en": "Employment and participation rates",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "employment_rate",
+    "participation_rate"
+  ]
+}

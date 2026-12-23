@@ -69,6 +69,7 @@ class Topic:
     id: str
     title: str
     paragraphs: list[str]
+    items: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -204,7 +205,43 @@ def contribution_check(d: Data, f: F) -> tuple[str, str]:
             f" (with {when} data, {f.num(total, 2)} against the {f.pct(official)} INE published)")
 
 
-def methods_page(f: F, d: Data | None = None) -> MethodsPage:
+def verification_topic(f: F, checks: dict | None) -> Topic | None:
+    """What scripts/check_measures.py found: each measure rebuilt on its own against the site."""
+    if not checks or not checks.get("results"):
+        return None
+    t = f.t
+    when = pd.Timestamp(checks["checked_at"]).tz_convert("America/Santiago")
+    folders: dict[str, list[dict]] = {}
+    for r in checks["results"]:
+        if r["status"] != "skipped":
+            folders.setdefault(r["folder"], []).append(r)
+    matched = sum(all(r["status"] == "ok" for r in rows) for rows in folders.values())
+    items = []
+    for rows in folders.values():
+        ok = all(r["status"] == "ok" for r in rows)
+        title = t(rows[0]["title_es"], rows[0]["title_en"])
+        values = len(rows)
+        items.append(t(f"{title}: {'coincide' if ok else 'NO coincide'} ({values} {'valor' if values == 1 else 'valores'})",
+                       f"{title}: {'matches' if ok else 'DOES NOT match'} ({values} {'value' if values == 1 else 'values'})"))
+    for b in checks.get("benchmarks", []):
+        month = f.period(pd.Timestamp(b["date"]), "MONTHLY")
+        items.append(t(f"{b['label_es']} ({month}): {f.num(b['ours'], 2)} frente a {f.num(b['official'], 2)}, "
+                       f"{'dentro' if b['ok'] else 'FUERA'} de la tolerancia de {f.num(b['tolerance'], 2)}.",
+                       f"{b['label_en']} ({month}): {f.num(b['ours'], 2)} against {f.num(b['official'], 2)}, "
+                       f"{'within' if b['ok'] else 'OUTSIDE'} the {f.num(b['tolerance'], 2)} tolerance."))
+    return Topic("verificacion", t("Verificación", "Verification"), [
+        t("Cada medida propia del sitio se recalcula por separado, con código independiente en la carpeta measures/ del "
+          "repositorio (una carpeta por medida, como en el repositorio de replicación de Econvitals), y se compara con lo "
+          "que muestra el sitio antes de cada publicación. Algunas se comparan además con cifras oficiales.",
+          "Each of the site's own measures is rebuilt separately, with independent code in the repository's measures/ "
+          "folder (one folder per measure, as in Econvitals' replication repository), and compared with what the site "
+          "shows before every publication. Some are also compared with official figures."),
+        t(f"Última verificación: {f.day(when.date())}, {when:%H:%M}. Coinciden {matched} de {len(folders)} medidas:",
+          f"Last check: {f.day(when.date())}, {when:%H:%M}. {matched} of {len(folders)} measures match:"),
+    ], items)
+
+
+def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
     t = f.t
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
     topics = [
@@ -307,6 +344,9 @@ def methods_page(f: F, d: Data | None = None) -> MethodsPage:
             t(f"El código es abierto: {REPO}.", f"The code is open: {REPO}."),
         ]),
     ]
+    verification = verification_topic(f, checks)
+    if verification is not None:
+        topics.insert(len(topics) - 1, verification)
     return MethodsPage(t("Métodos", "Methods"), t("De dónde vienen los datos y cómo se calcula cada medida.",
                                                     "Where the data come from and how each measure is computed."), topics)
 
@@ -331,6 +371,7 @@ def build(
     *,
     now: datetime | None = None,
     calendar_path: str | Path | None = None,
+    checks: dict | None = None,
 ) -> Path:
     """Render every page under ``out_dir``: index.html and <slug>/index.html, each with both languages."""
     now = now or datetime.now(timezone.utc)
@@ -374,7 +415,7 @@ def build(
               f"{page.title} · ChileLatido", page.intro)
     write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f)),
           "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
-    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d)),
+    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d, checks)),
           "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return home

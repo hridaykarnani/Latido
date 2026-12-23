@@ -272,3 +272,5 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
   .tile-value { font-size: 22px; }
   .tile-period { flex-direction: column; gap: 0; }
 }
+.prose ul.checks { margin: 0 0 16px; padding-left: 20px; }
+.prose ul.checks li { margin: 4px 0; line-height: 1.5; }

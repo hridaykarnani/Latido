@@ -15,6 +15,7 @@
 <section id="{{ v.anchor }}{{ topic.id }}" aria-labelledby="{{ v.anchor }}h-{{ topic.id }}">
   <h2 id="{{ v.anchor }}h-{{ topic.id }}">{{ topic.title }}</h2>
   {% for para in topic.paragraphs %}<p>{{ para }}</p>{% endfor %}
+  {% if topic.items %}<ul class="checks">{% for item in topic.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
 </section>
 {% endfor %}
 </div>

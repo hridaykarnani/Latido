@@ -1,0 +1,76 @@
+"""Offline tests for the measure checks (scripts/check_measures.py). All series here are synthetic."""
+
+import importlib.util
+import json
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from chilelatido import site
+from chilelatido.tidy import write_series
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("check_measures", ROOT / "scripts" / "check_measures.py")
+check_measures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_measures)
+
+
+def monthly(values, start="2024-01-01"):
+    return pd.Series(values, index=pd.date_range(start, periods=len(values), freq="MS"), dtype=float)
+
+
+def synthetic_data(root: Path) -> Path:
+    series = root / "series"
+    n = 30
+    write_series("employed_nsa", monthly([9000 + 5 * i for i in range(n)]), series)
+    write_series("labor_force_nsa", monthly([9900 + 4 * i for i in range(n)]), series)
+    for sex in "hm":
+        for age in range(15, 75, 5):
+            write_series(f"inactive_{sex}{age}", monthly([250 + age / 10 + i for i in range(n)]), series)
+    write_series("cpi_var", monthly([0.3] * (n - 1) + [0.5]), series)
+    eof = pd.Series([0.2, 0.3], index=pd.to_datetime(["2026-06-02", "2026-06-18"]))
+    write_series("eof_cpi", eof, series)
+    (root / "sp").mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"month": pd.date_range("2024-01-01", periods=n, freq="MS").strftime("%Y-%m-%d"),
+                  "total": [5_000_000 + 1000 * i for i in range(n)]}).to_csv(root / "sp" / "contributors.csv", index=False)
+    return root
+
+
+def test_rebuilds_match_the_site_and_skip_missing_data(tmp_path):
+    data = synthetic_data(tmp_path / "data")
+    report = check_measures.check(data)
+    status = {r["key"]: r["status"] for r in report["results"]}
+    assert status["employment_rate"] == "ok" and status["participation_rate"] == "ok"
+    assert status["formal_jobs_yoy"] == "ok"
+    assert status["cpi_surprise"] == "ok"
+    assert status["breakeven_2y"] == "skipped" and status["cpi_contributions_total"] == "skipped"
+    surprise = next(r for r in report["results"] if r["key"] == "cpi_surprise")
+    assert surprise["rebuilt"]["date"] == "2026-06-01" and abs(surprise["rebuilt"]["value"] - 0.2) < 1e-9
+    # 1 - employment/participation is the unemployment rate; no published series here, so no benchmark.
+    assert report["ok"] and report["benchmarks"] == []
+
+
+def test_a_rebuild_that_disagrees_is_a_mismatch(tmp_path):
+    data = synthetic_data(tmp_path / "data")
+    measures = tmp_path / "measures"
+    shutil.copytree(ROOT / "measures", measures)
+    build = measures / "formal_jobs" / "build.py"
+    build.write_text(build.read_text().replace("(total.loc[t] / before - 1) * 100", "(total.loc[t] / before - 1) * 101"))
+    report = check_measures.check(data, measures)
+    status = {r["key"]: r["status"] for r in report["results"]}
+    assert status["formal_jobs_yoy"] == "mismatch" and not report["ok"]
+
+
+def test_methods_page_shows_the_check(tmp_path):
+    data = synthetic_data(tmp_path / "data")
+    report = check_measures.check(data)
+    report = json.loads(json.dumps(report))
+    site.build(data / "series", tmp_path / "out", now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+               calendar_path=tmp_path / "none.csv", checks=report)
+    page = (tmp_path / "out" / "metodos" / "index.html").read_text()
+    spanish, english = page.split('<div class="lang-version" lang="en" hidden>')
+    assert 'id="verificacion"' in spanish and "Coinciden 3 de 3 medidas" in spanish
+    assert "Tasas de ocupación y participación: coincide (2 valores)" in spanish
+    assert 'id="en-verificacion"' in english and "3 of 3 measures match" in english

@@ -1,0 +1,9 @@
+{
+  "title_es": "Empleo formal",
+  "title_en": "Formal jobs",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "formal_jobs_yoy"
+  ]
+}

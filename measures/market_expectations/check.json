@@ -1,0 +1,13 @@
+{
+  "title_es": "Compensación inflacionaria y trayectoria implícita en swaps",
+  "title_en": "Inflation compensation and the swap-implied path",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "breakeven_2y",
+    "swap_forward_0_0.25y",
+    "swap_forward_0.25_0.5y",
+    "swap_forward_0.5_1y",
+    "swap_forward_1_2y"
+  ]
+}

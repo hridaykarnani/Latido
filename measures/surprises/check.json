@@ -1,0 +1,10 @@
+{
+  "title_es": "Sorpresas del IPC y del IMACEC",
+  "title_en": "CPI and IMACEC surprises",
+  "page": "inflacion",
+  "tolerance": 1e-06,
+  "measures": [
+    "cpi_surprise",
+    "imacec_surprise"
+  ]
+}

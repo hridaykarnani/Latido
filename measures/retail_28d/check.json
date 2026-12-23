@@ -1,0 +1,9 @@
+{
+  "title_es": "Ventas del comercio minorista, 28 días",
+  "title_en": "Retail sales, 28 days",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "retail_28d_yoy"
+  ]
+}
