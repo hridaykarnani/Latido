@@ -288,6 +288,15 @@ def activity_page(d: Data, f: F) -> Page:
         )]))
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Actividad", "Activity"), activity_rows(d, f))]))
+    from chilelatido.site.tracker_panels import sectors_section, tracker_section
+
+    ids = [sec.id for sec in sections]
+    tracker = tracker_section(d, f)
+    if tracker is not None:
+        sections.insert(ids.index("pib") + 1 if "pib" in ids else len(sections), tracker)
+    sectors = sectors_section(d, f)
+    if sectors is not None:
+        sections.insert([sec.id for sec in sections].index("imacec") + 1 if "imacec" in ids else 0, sectors)
     return Page("actividad", t("Actividad", "Activity"), t(
         "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
         "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
@@ -436,6 +445,14 @@ def jobs_page(d: Data, f: F) -> Page:
         )]))
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), labor_rows(d, f))]))
+    from chilelatido.site.tracker_panels import tightness_panel
+
+    tight = tightness_panel(d, f)
+    if tight is not None:
+        for sec in sections:
+            if sec.id == "avisos":
+                sec.panels.append(tight)
+                break
     return Page("empleo", t("Empleo", "Jobs"), t(
         "¿Cuán débil está el mercado laboral? Desocupación, empleo formal, avisos de trabajo y salarios.",
         "How weak is the labor market? Unemployment, formal jobs, job ads and wages."), sections)
