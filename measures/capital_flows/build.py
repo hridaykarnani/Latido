@@ -62,7 +62,8 @@ def benchmarks(root: Path) -> list:
         if end not in sums.index:
             continue
         official = float(quarterly.iloc[-1])
-        out.append(benchmark(label_es, label_en, entry(quarter, sums[end]), entry(quarter, official),
+        # Both dated by the quarter's last month: the 12 months to the end of that quarter.
+        out.append(benchmark(label_es, label_en, entry(end, sums[end]), entry(end, official),
                              max(1.0, 0.005 * abs(official))))
     return [b for b in out if b]
 
