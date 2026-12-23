@@ -24,6 +24,7 @@ META_COLUMNS = [
     "n_obs",
     "raw_sha256",
     "changed_at",
+    "last_seen",
 ]
 
 
@@ -64,6 +65,6 @@ def read_meta(root: str | Path = DEFAULT_ROOT) -> pd.DataFrame:
 def write_meta(meta: pd.DataFrame, root: str | Path = DEFAULT_ROOT) -> Path:
     path = Path(root) / META_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    out = meta.reset_index()[META_COLUMNS].sort_values("key")
+    out = meta.reset_index().reindex(columns=META_COLUMNS).fillna("").sort_values("key")
     out.to_csv(path, index=False)
     return path

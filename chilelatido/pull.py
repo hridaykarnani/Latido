@@ -70,6 +70,22 @@ def merge_window(existing: pd.Series | None, pulled: pd.Series, start: date | No
     return pd.concat([older, pulled]).sort_index()
 
 
+def last_seen(before: str, seen: str, after: str, now: str) -> str:
+    """When a pull first saw the latest observation: set when the last date moves forward.
+
+    The first pull of a series leaves it empty, because the figure was published before
+    the archive began. A later observation sets it to this pull's time; the same last date
+    keeps the earlier time; a last date that moves back clears it.
+    """
+    if not before or not after:
+        return ""
+    if after > before:
+        return now
+    if after < before:
+        return ""
+    return seen if isinstance(seen, str) else ""
+
+
 def pull_registry(
     client,
     store: VintageStore,
@@ -132,6 +148,8 @@ def pull_registry(
         if start is not None:
             params["firstdate"] = start.isoformat()
         store.save(SOURCE, code, result.raw, params=params)  # raw first, then transform
+        before = meta.loc[key, "last_date"] if key in meta.index else ""
+        seen = meta.loc[key, "last_seen"] if key in meta.index and "last_seen" in meta.columns else ""
         merged = merge_window(existing, result.data, start)
         write_series(key, merged, series_root)
         stored = read_series(key, series_root)
@@ -149,7 +167,9 @@ def pull_registry(
             outcome.last_date,
             str(outcome.n_obs),
         ]
-        meta.loc[key, ["raw_sha256", "changed_at"]] = [digest, clock().isoformat(timespec="seconds")]
+        stamp = clock().isoformat(timespec="seconds")
+        meta.loc[key, ["raw_sha256", "changed_at"]] = [digest, stamp]
+        meta.loc[key, "last_seen"] = last_seen(before, seen, outcome.last_date, stamp)
         outcomes.append(outcome)
 
     meta.index.name = "key"

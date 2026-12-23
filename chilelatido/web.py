@@ -168,12 +168,39 @@ def grep_raw(text: str, patterns: list[str], context: int = 220, limit: int = 8)
     return out
 
 
+def pdf_text(data: bytes) -> list[str]:
+    """The text of each page of a PDF (pypdf's layout mode keeps table rows on one line)."""
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(data))
+    pages = []
+    for page in reader.pages:
+        try:
+            pages.append(page.extract_text(extraction_mode="layout") or "")
+        except Exception:  # noqa: BLE001 - some pages only extract in the default mode
+            pages.append(page.extract_text() or "")
+    return pages
+
+
+def summarize_pdf(data: bytes, max_chars: int, grep: list[str] | None) -> list[str]:
+    pages = pdf_text(data)
+    text = "\n".join(f"--- page {i + 1}\n{page}" for i, page in enumerate(pages))
+    out = [f"pdf: {len(pages)} page(s), {len(text):,} characters of text"]
+    if grep:
+        out += grep_raw(text, grep)
+    out.append(f"text (first {max_chars}):")
+    out.append(text[:max_chars])
+    return out
+
+
 def summarize(
     fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None, grep: list[str] | None = None
 ) -> str:
     kind = fetched.content_type.lower()
     out = [f"== {fetched.url}", f"status {fetched.status}, {fetched.content_type or 'no content type'}, {len(fetched.content):,} bytes"]
     data = fetched.content
+    if data[:5] == b"%PDF-":
+        return "\n".join(out + summarize_pdf(data, max_chars, grep))
     if grep and data[:2] != b"PK":
         out += grep_raw(_decode(data), grep)
     if data[:2] == b"PK":

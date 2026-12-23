@@ -163,3 +163,17 @@ def test_merge_window_keeps_older_history():
 
 def test_digest_ignores_key_order():
     assert payload_digest({"a": 1, "b": [1, 2]}) == payload_digest({"b": [1, 2], "a": 1})
+
+
+def test_last_seen_marks_when_the_latest_observation_arrives():
+    from chilelatido.pull import last_seen
+
+    now = "2026-12-24T12:17:00+00:00"
+    # First pull of a series: published before the archive began, so unknown.
+    assert last_seen("", "", "2026-11-01", now) == ""
+    # A new observation: this pull's time.
+    assert last_seen("2026-10-01", "", "2026-11-01", now) == now
+    # Same last date (a revision): keep the earlier time.
+    assert last_seen("2026-11-01", "2026-12-08T00:17:00+00:00", "2026-11-01", now) == "2026-12-08T00:17:00+00:00"
+    # The last observation was withdrawn: unknown again.
+    assert last_seen("2026-11-01", "2026-12-08T00:17:00+00:00", "2026-10-01", now) == ""
