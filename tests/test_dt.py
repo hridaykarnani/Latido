@@ -64,12 +64,12 @@ def test_newer_reports_win():
     assert merged.loc["2025-07-01", "report"] == "2025-08-01"
 
 
-def test_the_pull_reads_the_newest_report_and_one_a_year_back():
+def test_the_pull_reads_the_newest_report_and_one_every_six_months_back():
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("pull_dt", Path(__file__).parents[1] / "scripts" / "pull_dt.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    months = list(pd.date_range("2023-01-01", "2026-09-01", freq="MS").drop(pd.Timestamp("2024-09-01")))
-    assert module.wanted(months, 3) == [pd.Timestamp("2026-09-01"), pd.Timestamp("2025-09-01"),
-                                        pd.Timestamp("2023-09-01")]  # September 2024 is missing from the listing
+    months = list(pd.date_range("2024-01-01", "2026-09-01", freq="MS").drop(pd.Timestamp("2025-03-01")))
+    assert module.wanted(months, 2) == [pd.Timestamp(m) for m in ("2026-09-01", "2026-03-01", "2025-09-01",
+                                                                  "2024-09-01")]  # March 2025 is not listed
