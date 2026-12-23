@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timezone
 
 import pandas as pd
+import pytest
 
 from chilelatido import site
 from chilelatido.tidy import write_meta, write_series
@@ -149,3 +150,27 @@ def test_bar_tables_put_zero_where_the_values_cross_it():
     assert (peru.left, peru.width, peru.negative) == (25.0, 75.0, False)
     assert (chile.left, chile.width, chile.negative, chile.highlight) == (0.0, 25.0, True, True)
     assert brazil.value == "–" and brazil.width == 0
+
+
+def test_division_contributions_add_up_to_the_headline(tmp_path):
+    """Synthetic: 13 division indices and weights; the contributions must sum to the weighted index's change."""
+    from chilelatido.site.data import Data
+    from chilelatido.site.sections import division_contributions, headline_from_divisions
+
+    root = tmp_path / "series"
+    months = pd.date_range("2023-01-01", "2026-11-01", freq="MS")
+    keys = []
+    for n in range(1, 14):
+        growth = 1 + 0.002 * n  # each division grows at its own monthly rate
+        write_series(f"cpi_div{n:02d}", pd.Series([100 * growth ** i for i in range(len(months))], index=months), root)
+        write_series(f"cpi_w{n:02d}", pd.Series([float(n)] * 3, index=months[:3]), root)
+        keys += [f"cpi_div{n:02d}", f"cpi_w{n:02d}"]
+    meta = pd.DataFrame({"key": keys, "frequency": "MONTHLY"}).assign(
+        **{c: "" for c in ["code", "title_es", "title_en", "first_date", "last_date", "n_obs", "raw_sha256", "changed_at"]})
+    write_meta(meta.set_index("key"), root)
+    d = Data(root)
+    month, rows = division_contributions(d)
+    assert month == pd.Timestamp("2026-11-01") and len(rows) == 13
+    headline = headline_from_divisions(d)
+    assert sum(r[3] for r in rows) == pytest.approx(headline.iloc[-1], abs=1e-9)
+    assert rows[12][2] > rows[0][2]  # division 13 grew fastest

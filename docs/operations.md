@@ -24,6 +24,7 @@ The site shows a curated set: twelve tiles, the four questions, section pages an
 
 - Actions > bde > Run workflow: task `pull` (update the data; tick "full" to re-pull daily series in full), `smoke` (check the token), `catalog` (rebuild `registry/bde_catalog.csv`), `ine` (INE's CPI microdata) or `inspect` (fetch official pages or files and summarize them on the `inspect-output` branch).
 - Actions > site > Run workflow: rebuild and publish the site.
+- Runs share one concurrency group, so they never overlap. GitHub keeps only one waiting run: starting a third run while one runs and one waits cancels the waiting one. Start them one at a time.
 - Results appear as annotations and in the job summary. Runs stop before uploading or committing anything if the token appears in an output. The repository is public, so its run logs are too; GitHub hides the secret's value in them.
 
 ## On your computer

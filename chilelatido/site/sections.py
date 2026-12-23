@@ -110,8 +110,9 @@ def bigger_smaller(f: F, value: float) -> str:
 
 
 def bar_table(f: F, title: str, items: list[tuple[str, float, str, bool]], *, signed: bool = True,
-              note: str = "") -> BarTable:
-    """Horizontal bars from zero for a cross-section, largest first."""
+              note: str = "", head: list[str] | None = None, fmt=None) -> BarTable:
+    """Horizontal bars from zero for a cross-section, largest first; the third column is free text."""
+    fmt = fmt or (lambda v: f.pct(v, 1, signed))
     present = [i for i in items if _ok(i[1])]
     present.sort(key=lambda i: i[1], reverse=True)
     values = [i[1] for i in present] or [0.0]
@@ -124,9 +125,9 @@ def bar_table(f: F, title: str, items: list[tuple[str, float, str, bool]], *, si
             rows.append(BarRow(label, DASH, period, zero, 0.0, False, highlight))
             continue
         left = (min(value, 0.0) - lo) / span * 100
-        rows.append(BarRow(label, f.pct(value, 1, signed), period, round(left, 2), round(abs(value) / span * 100, 2),
+        rows.append(BarRow(label, fmt(value), period, round(left, 2), round(abs(value) / span * 100, 2),
                            value < 0, highlight))
-    head = [f.t("Economía", "Economy"), f.t("Último", "Latest"), f.t("Período", "Period")]
+    head = head or [f.t("Economía", "Economy"), f.t("Último", "Latest"), f.t("Período", "Period")]
     return BarTable(title, head, rows, round(zero, 2), note)
 
 
@@ -368,6 +369,144 @@ def jobs_page(d: Data, f: F) -> Page:
 # ---------------------------------------------------------------- Inflación
 
 
+def division_contributions(d: Data) -> tuple[pd.Timestamp | None, list[tuple[int, float, float, float]]]:
+    """Each CPI division's contribution to 12-month inflation, in percentage points.
+
+    The 2023-basket CPI is a fixed-weight index (2023 = 100), so with weights w and division
+    indices I, the headline is sum(w I) / sum(w) and division i adds
+    w_i (I_i,t - I_i,t-12) / sum(w I_t-12) to the 12-month change. Returns the month and
+    (division, weight %, 12-month change %, contribution pp) for each division.
+    """
+    indices, weights = {}, {}
+    for n in range(1, 14):
+        index, weight = d(f"cpi_div{n:02d}"), d(f"cpi_w{n:02d}")
+        if index is None or weight is None or weight.dropna().empty:
+            continue
+        indices[n], weights[n] = index, float(weight.dropna().iloc[-1])
+    if len(indices) < 13:
+        return None, []
+    frame = pd.DataFrame(indices).dropna()
+    if len(frame) < 13:
+        return None, []
+    now, before = frame.iloc[-1], frame.iloc[-13]
+    if frame.index[-13] != frame.index[-1] - pd.DateOffset(months=12):
+        return None, []
+    total_before = sum(weights[n] * before[n] for n in frame.columns)
+    rows = []
+    for n in frame.columns:
+        change = (now[n] / before[n] - 1) * 100
+        contribution = weights[n] * (now[n] - before[n]) / total_before * 100
+        rows.append((n, weights[n], change, contribution))
+    return frame.index[-1], rows
+
+
+def headline_from_divisions(d: Data) -> pd.Series | None:
+    """The 12-month change of the weighted division indices: should match INE's headline."""
+    indices, weights = {}, {}
+    for n in range(1, 14):
+        index, weight = d(f"cpi_div{n:02d}"), d(f"cpi_w{n:02d}")
+        if index is None or weight is None or weight.dropna().empty:
+            return None
+        indices[n], weights[n] = index, float(weight.dropna().iloc[-1])
+    frame = pd.DataFrame(indices).dropna()
+    total = sum(frame[n] * weights[n] for n in frame.columns) / sum(weights.values())
+    return (total / total.shift(12) - 1) * 100
+
+
+def division_name(f: F, n: int) -> str:
+    from chilelatido.ine import DIVISIONS
+
+    es, en = DIVISIONS.get(int(n), (str(n), str(n)))
+    return f.t(es, en)
+
+
+def components_section(d: Data, f: F) -> Section | None:
+    t = f.t
+    goods_sv, services_sv = d("cpi_goods_sv_yoy"), d("cpi_services_sv_yoy")
+    panels, bars, grids = [], [], []
+    if goods_sv is not None and services_sv is not None:
+        when, s_v = last(services_sv)
+        _, g_v = last(goods_sv)
+        panels.append(Panel(
+            t("Bienes y servicios", "Goods and services"),
+            t(f"Sin volátiles, los precios de los servicios subieron {f.pct(s_v)} en los 12 meses a {f.period(when, 'MONTHLY')} "
+              f"y los de los bienes {f.pct(g_v)}.",
+              f"Excluding volatile items, services prices rose {f.pct(s_v)} in the 12 months to {f.period(when, 'MONTHLY')} "
+              f"and goods prices {f.pct(g_v)}."),
+            [chart(f, "chart-goods-services", t("Sin volátiles, variación en 12 meses, %", "Excluding volatile items, 12-month change, %"),
+                   [(t("Servicios", "Services"), services_sv, 1), (t("Bienes", "Goods"), goods_sv, 2)], since="2019-01-01",
+                   refs=[{"name": t("Meta", "Target"), "value": 3}])],
+            t("Empalme de la canasta 2023 del Banco Central. Los servicios reaccionan más a los salarios y a la "
+              "indexación; los bienes, al tipo de cambio.",
+              "The Banco Central's 2023-basket splice. Services respond more to wages and indexation; goods, to the "
+              "exchange rate."),
+        ))
+    month, rows = division_contributions(d)
+    if rows:
+        items = [(division_name(f, n), contribution, f.pct(change, signed=True), False) for n, _, change, contribution in rows]
+        total = sum(r[3] for r in rows)
+        bars.append(bar_table(
+            f, t(f"Aporte a la inflación en 12 meses, por división, {f.period(month, 'MONTHLY')}",
+                 f"Contribution to 12-month inflation, by division, {f.period(month, 'MONTHLY')}"),
+            items, fmt=lambda v: f.num(v, 2, signed=True) + " pp",
+            head=[t("División", "Division"), t("Aporte", "Contribution"), t("12 meses", "12 months")],
+            note=t(f"Peso de cada división en la canasta 2023 por su variación, sobre el índice de hace un año. Suman "
+                   f"{f.pct(total)}, la variación en 12 meses del IPC de base 2023.",
+                   f"Each division's 2023-basket weight times its change, over the index a year earlier. They add up to "
+                   f"{f.pct(total)}, the 12-month change of the 2023-base CPI."),
+        ))
+
+    def row(name, index_key=None, yoy_key=None, monthly_key=None):
+        if yoy_key:
+            yearly = d(yoy_key)
+            monthly = None
+        else:
+            index = d(index_key)
+            yearly = metrics.yoy(index, "MONTHLY") if index is not None else None
+            monthly = metrics.pct_change(index, 1) if index is not None else None
+        clean = yearly.dropna() if yearly is not None else pd.Series(dtype=float)
+        m = last(monthly)[1] if monthly is not None else float("nan")
+        return [name, f.pct(m, signed=True), f.pct(clean.iloc[-1] if len(clean) else float("nan")),
+                f.pct(clean.iloc[-13] if len(clean) > 12 else float("nan"))]
+
+    if d("cpi_food") is not None:
+        when, _ = last(d("cpi_food"))
+        grids.append(Grid(
+            t(f"Grupos de la canasta, {f.period(when, 'MONTHLY')}, %", f"Basket groups, {f.period(when, 'MONTHLY')}, %"),
+            [t("Grupo", "Group"), t("Mensual", "Month"), t("12 meses", "12 months"), t("12 meses, un año antes", "12 months, a year earlier")],
+            [row(t("Alimentos", "Food"), "cpi_food"), row(t("Energía", "Energy"), "cpi_energy"),
+             row(t("Bienes", "Goods"), "cpi_goods"), row(t("Servicios", "Services"), "cpi_services"),
+             row(t("Servicios sin vivienda", "Services excluding housing"), "cpi_services_ex_housing"),
+             row(t("Volátiles (empalme BCCh)", "Volatile items (BCCh splice)"), yoy_key="cpi_volatile_yoy")],
+            t("Series empalmadas del INE, salvo los volátiles. Variaciones mensuales sin desestacionalizar.",
+              "INE's spliced series, except volatile items. Monthly changes are not seasonally adjusted."),
+        ))
+    if not (panels or bars or grids):
+        return None
+    return Section("componentes", t("Componentes", "Components"), t(
+        "Qué partes de la canasta empujan la inflación.", "Which parts of the basket push inflation."),
+        panels, grids, bars)
+
+
+def division_price_changes(d: Data, f: F) -> Grid | None:
+    """INE microdata: how many prices changed in the latest month, by division."""
+    frame = d.ine("cpi_price_changes_by_division")
+    if frame is None or frame.empty:
+        return None
+    latest = frame[frame["month"] == frame["month"].max()].sort_values("share_changed", ascending=False)
+    when = pd.Timestamp(latest["month"].iloc[0])
+    t = f.t
+    return Grid(
+        t(f"Por división, {f.period(when, 'MONTHLY')}", f"By division, {f.period(when, 'MONTHLY')}"),
+        [t("División", "Division"), t("Cotizaciones", "Quotes"), t("Cambiaron", "Changed"), t("Subieron", "Rose"),
+         t("Bajaron", "Fell"), t("Mediana del cambio", "Median change")],
+        [[division_name(f, r["division"]), f.num(r["quotes"], 0), f.pct(r["share_changed"]), f.pct(r["share_up"]),
+          f.pct(r["share_down"]), f.pct(r["median_abs_change_pct"])] for _, r in latest.iterrows() if pd.notna(r["division"])],
+        t("Sin ponderar. Divisiones con pocas cotizaciones cambian mucho de un mes a otro.",
+          "Unweighted. Divisions with few quotes swing from month to month."),
+    )
+
+
 def inflation_page(d: Data, f: F) -> Page:
     t = f.t
     cpi, core, sae_index = d("cpi_yoy"), d("cpi_core_sv_yoy"), d("cpi_sae")
@@ -412,6 +551,10 @@ def inflation_page(d: Data, f: F) -> Page:
           "Each series uses its own history: INE and the Banco Central splice earlier baskets differently."),
     )], [grid]))
 
+    components = components_section(d, f)
+    if components is not None:
+        sections.append(components)
+
     frame = price_setting(d)
     if frame is not None:
         lastrow = frame.iloc[-1]
@@ -438,7 +581,7 @@ def inflation_page(d: Data, f: F) -> Page:
             [price_setting_chart(d, f, "chart-price-setting-page"), size],
             t(*PRICE_SETTING_NOTE) + t(f" Los microdatos llegan hasta {month}; el INE los publica con rezago.",
                                        f" The microdata run to {month}; INE publishes them with a lag."),
-        )], [recent]))
+        )], [g for g in (recent, division_price_changes(d, f)) if g is not None]))
 
     surprises = cpi_surprise_table(d)
     if surprises is not None and not surprises.empty:
@@ -490,8 +633,10 @@ def inflation_page(d: Data, f: F) -> Page:
 
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Precios y expectativas", "Prices and expectations"), price_rows(d, f))]))
     return Page("inflacion", t("Inflación", "Inflation"), t(
-        "¿Vuelve la inflación al 3%? Medidas subyacentes, cuántos precios cambian, las sorpresas y lo que esperan los mercados.",
-        "Is inflation returning to 3%? Core measures, how many prices change, surprises and what markets expect."), sections)
+        "¿Vuelve la inflación al 3%? Medidas subyacentes, qué partes de la canasta la empujan, cuántos precios cambian, las "
+        "sorpresas y lo que esperan los mercados.",
+        "Is inflation returning to 3%? Core measures, which parts of the basket push it, how many prices change, surprises "
+        "and what markets expect."), sections)
 
 
 # ---------------------------------------------------------------- Mercados

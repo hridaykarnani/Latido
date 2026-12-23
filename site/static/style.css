@@ -222,6 +222,7 @@ main { padding-top: 20px; }
 .grid tbody th, .bars tbody th { font-weight: 400; }
 .grid td { white-space: nowrap; }
 .bars .bar-col { width: 42%; }
+.bars td.num, .bars thead th { white-space: nowrap; }
 .bars .period { color: var(--text-secondary); white-space: nowrap; font-size: 12.5px; }
 .bars .track { position: relative; display: block; height: 12px; }
 .bars .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }

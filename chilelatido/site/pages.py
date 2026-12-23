@@ -163,8 +163,23 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60) -> CalendarP
     )
 
 
-def methods_page(f: F) -> MethodsPage:
+def contribution_check(d: Data, f: F) -> tuple[str, str]:
+    """The latest month's sum of division contributions against INE's published 12-month change."""
+    from chilelatido.site.sections import division_contributions
+
+    month, rows = division_contributions(d)
+    published = d("cpi_yoy")
+    if not rows or published is None or month not in published.index:
+        return "", ""
+    total, official = sum(r[3] for r in rows), float(published.loc[month])
+    when = f.period(month, "MONTHLY")
+    return (f" (con los datos de {when}, {f.num(total, 2)} frente al {f.pct(official)} publicado por el INE)",
+            f" (with {when} data, {f.num(total, 2)} against the {f.pct(official)} INE published)")
+
+
+def methods_page(f: F, d: Data | None = None) -> MethodsPage:
     t = f.t
+    check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
     topics = [
         Topic("fuentes", t("Fuentes", "Sources"), [
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
@@ -206,6 +221,15 @@ def methods_page(f: F) -> MethodsPage:
               "días de la semana.",
               "Real wages: INE's wage index divided by its CPI, as a 12-month change. Retail sales (IVDCM): the 28-day average "
               "against the same 28 days 52 weeks earlier, so the same weekdays are compared."),
+        ]),
+        Topic("aportes", t("Aportes por división", "Contributions by division"), [
+            t("El IPC de base 2023 es un índice de canasta fija: el índice general es el promedio de los índices de las 13 "
+              "divisiones ponderado por su peso en la canasta. El aporte de una división a la variación en 12 meses es su peso "
+              "por el cambio de su índice, dividido por el índice general de hace un año. Los aportes suman la variación en 12 "
+              f"meses del IPC{check_es}.",
+              "The 2023-base CPI is a fixed-basket index: the headline is the average of the 13 division indices weighted by "
+              "their basket shares. A division's contribution to the 12-month change is its weight times the change in its "
+              f"index, divided by the headline index a year earlier. The contributions add up to the CPI's 12-month change{check_en}."),
         ]),
         Topic("sorpresas", t("Sorpresas", "Surprises"), [
             t("IPC: la variación mensual que publica el INE menos la mediana de la última Encuesta de Operadores Financieros "
@@ -321,7 +345,7 @@ def build(
               f"{page.title} · ChileLatido", page.intro)
     write("calendario", "calendar.html.j2", versions("calendario", lambda code, f: calendar_page(calendar_path, now.date(), f)),
           "Calendario · ChileLatido", "Próximas publicaciones del Banco Central de Chile y del INE.")
-    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f)),
+    write("metodos", "methods.html.j2", versions("metodos", lambda code, f: methods_page(f, d)),
           "Métodos · ChileLatido", "Fuentes y métodos de ChileLatido.")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return home
