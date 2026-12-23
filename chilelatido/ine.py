@@ -371,6 +371,10 @@ INFORMALITY_COLUMNS = [
 ]
 
 
+# Sheet codes of the regional tables (ISO 3166-2:CL, as INE names the tabs), north to south.
+ENE_REGION_SHEETS = ["AP", "TA", "AN", "AT", "CO", "VA", "RM", "LI", "ML", "NB", "BI", "AR", "LR", "LL", "AI", "MA"]
+
+
 class LayoutError(ValueError):
     """An INE table no longer looks the way the reader expects."""
 

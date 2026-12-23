@@ -8,6 +8,8 @@ Runs in the bde workflow with the morning pull (and task ene). Writes, for the w
                                      labor pressure, SU1 to SU4), in percent
   data/ine/ene_informality.csv       month, formal and informal employment in thousands (total, men,
                                      women) and the informal employment rates
+  data/ine/ene_informality_regions.csv  month, region (INE's sheet code), formal, informal and the informal
+                                     employment rate, for the 16 regions
   data/ine/ene_source.json           which files they came from
 A workbook is not parsed again when it has not changed. Unadjusted moving quarters: compare a
 quarter with the same quarter a year earlier.
@@ -27,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 import requests  # noqa: E402
 
 from chilelatido.ine import (  # noqa: E402
+    ENE_REGION_SHEETS,
     INFORMALITY_COLUMNS,
     UNDERUTILIZATION_COLUMNS,
     LayoutError,
@@ -39,7 +42,8 @@ from chilelatido.web import USER_AGENT, check_url  # noqa: E402
 
 OUT = ROOT / "data" / "ine"
 STATE = OUT / "ene_source.json"
-FORMAT = 2  # bump to rewrite the CSVs from unchanged workbooks (2: full precision)
+FORMAT = 3  # bump to rewrite the CSVs from unchanged workbooks (2: full precision; 3: regional informality)
+REGIONS_OUT = OUT / "ene_informality_regions.csv"
 TABLES = {
     "underutilization": (UNDERUTILIZATION_COLUMNS, OUT / "ene_underutilization.csv"),
     "informality": (INFORMALITY_COLUMNS, OUT / "ene_informality.csv"),
@@ -61,6 +65,29 @@ def check(key: str, frame) -> list[str]:
         if not gap < 0.01:
             problems.append(f"informality rate rebuilt from the levels differs from INE's by up to {gap:.3f} pp")
     return problems
+
+
+def regional_informality(data: bytes):
+    """The informality table's 16 regional sheets, long: month, region, formal, informal, informality_rate."""
+    import pandas as pd
+
+    frames = []
+    for sheet in ENE_REGION_SHEETS:
+        try:
+            frame = read_moving_quarters(data, INFORMALITY_COLUMNS, sheet=sheet)
+        except (LayoutError, ValueError) as error:
+            print(f"informality, region {sheet}: {error}")
+            return None
+        frame = frame[["month", "formal", "informal", "informality_rate"]].copy()
+        rebuilt = frame["informal"] / (frame["formal"] + frame["informal"]) * 100
+        if not (rebuilt - frame["informality_rate"]).abs().max() < 0.01:
+            print(f"informality, region {sheet}: the rate does not match its levels")
+            return None
+        frame.insert(1, "region", sheet)
+        frames.append(frame)
+    out = pd.concat(frames, ignore_index=True)
+    out["month"] = out["month"].dt.strftime("%Y-%m-%d")
+    return out
 
 
 def main() -> int:
@@ -102,6 +129,11 @@ def main() -> int:
         out = frame.copy()
         out["month"] = out["month"].dt.strftime("%Y-%m-%d")
         out.round(8).to_csv(path, index=False)
+        if key == "informality":
+            regions = regional_informality(response.content)
+            if regions is not None:
+                regions.round(8).to_csv(REGIONS_OUT, index=False)
+                print(f"informality by region: {regions['region'].nunique()} regions to {regions['month'].max()}")
         latest = frame.iloc[-1]
         state[key] = {
             "url": url, "sha256": digest, "bytes": len(response.content), "format": FORMAT,

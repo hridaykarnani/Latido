@@ -128,3 +128,45 @@ def test_flagged_values_and_informality_headers_with_line_breaks():
     assert frame["month"].iloc[-1] == pd.Timestamp("2026-10-01")
     assert frame["informality_rate"].iloc[-1] == pytest.approx(2350 / 8400 * 100)
     assert pd.isna(frame["informality_rate_women"].iloc[-1])
+
+
+INFORMALITY_HEADERS = ["Ambos sexos (formales)", "Ambos sexos (informales)", "Hombres (formales)", "Hombres (informales)",
+                       "Mujeres (formales)", "Mujeres (informales)", "Ambos sexos\nTasa de ocupación informal\n",
+                       "Hombres\nTasa de ocupación informal\n", "Mujeres\nTasa de ocupación informal\n"]
+
+
+def informality_rows(formal, informal):
+    quarters = ["Sep - Nov", "Oct - Dic", "Nov - Ene", "Dic - Feb", "Ene - Mar", "Feb - Abr", "Mar - May", "Abr - Jun",
+                "May - Jul", "Jun - Ago", "Jul - Sep", "Ago - Oct", "Sep - Nov", "Oct - Dic"]
+    years = [2025, 2025, 2025, 2026, 2026, 2026, 2026, 2026, 2026, 2026, 2026, 2026, 2026, 2026]
+    rows = []
+    for i, (year, quarter) in enumerate(zip(years, quarters)):
+        fo, inf = formal + i, informal - i / 2
+        rows.append((year, quarter, [fo, inf, fo / 2, inf / 2, fo / 2, inf / 2, inf / (fo + inf) * 100, 25.0, 30.0]))
+    return rows
+
+
+def test_regional_informality_reads_every_region(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    from chilelatido.ine import ENE_REGION_SHEETS
+    from chilelatido.site.data import Data
+    from chilelatido.site.fmt import ES, F
+    from chilelatido.site.tracker_panels import informality_by_region
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("pull_ine_ene", root / "scripts" / "pull_ine_ene.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    sheets = {"AS": (INFORMALITY_HEADERS, informality_rows(6000, 2500))}
+    for i, code in enumerate(ENE_REGION_SHEETS):
+        sheets[code] = (INFORMALITY_HEADERS, informality_rows(100 + 10 * i, 40 + i))
+    regions = module.regional_informality(workbook(sheets))
+    assert regions is not None and list(regions["region"].unique()) == ENE_REGION_SHEETS
+    assert regions["month"].max() == "2026-12-01"
+    (tmp_path / "ine").mkdir()
+    regions.to_csv(tmp_path / "ine" / "ene_informality_regions.csv", index=False)
+    table, text = informality_by_region(Data(tmp_path / "series"), F(ES))
+    assert table is not None and len(table.rows) == 16
+    assert "Arica y Parinacota" in text  # region 0 has the highest synthetic rate
