@@ -1,0 +1,11 @@
+{
+ "urls": [
+  "https://www.spensiones.cl/inf_estadistica/series_sc/total_cotizantes_por_mes.xls",
+  "https://www.spensiones.cl/inf_estadistica/series_sc/cotizantes.xls"
+ ],
+ "sha256": "5da49839ae23c63a5139e822de1732e2d4fb2121e956dacdf025b4b94e15e715",
+ "retrieved_at": "2026-12-23T02:11:58+00:00",
+ "first_month": "2002-10",
+ "last_month": "2026-05",
+ "last_month_seen_at": ""
+}
