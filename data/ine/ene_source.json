@@ -3,8 +3,8 @@
     "url": "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/series-vigentes/complementarios.xlsx?sfvrsn=513dfbba_205",
     "sha256": "14ce9f85043440d0c57d16e715d18ee6c045f9202f1e4ca6b0a083cf468050a4",
     "bytes": 1147838,
-    "format": 4,
-    "retrieved_at": "2026-12-23T04:25:49+00:00",
+    "format": 5,
+    "retrieved_at": "2026-12-23T04:41:48+00:00",
     "first_month": "2010-03-01",
     "last_month": "2026-10-01",
     "rows": 200
@@ -13,8 +13,8 @@
     "url": "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/proyecciones_censo_2017/informalidad_tasas.xlsx?sfvrsn=cbf364e1_225",
     "sha256": "3b14ab3fbfa79de7062604698cff335953ba17d8ee004bb159b632e873c6c5c6",
     "bytes": 442453,
-    "format": 4,
-    "retrieved_at": "2026-12-23T04:25:52+00:00",
+    "format": 5,
+    "retrieved_at": "2026-12-23T04:41:50+00:00",
     "first_month": "2017-09-01",
     "last_month": "2026-10-01",
     "rows": 110
@@ -23,8 +23,8 @@
     "url": "https://www.ine.gob.cl/docs/default-source/informalidad-y-condiciones-laborales/cuadros-estadisticos/proyecciones_censo_2017/informalidad_rama.xlsx?sfvrsn=8d4b105c_225",
     "sha256": "ce47d00592ecb31a99ec08d775c9da1e9cce27182aa1ab5c88fb851111847b0f",
     "bytes": 2117087,
-    "format": 4,
-    "retrieved_at": "2026-12-23T04:25:56+00:00",
+    "format": 5,
+    "retrieved_at": "2026-12-23T04:41:55+00:00",
     "first_month": "2017-09-01",
     "last_month": "2026-10-01",
     "rows": 2530
@@ -33,10 +33,20 @@
     "url": "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/series-vigentes/horas.xlsx?sfvrsn=d294ce0e_207",
     "sha256": "95d5344ef3066f8b526dbfd40625390e5cd714cb710176ed35046d60b9a7652e",
     "bytes": 182400,
-    "format": 4,
-    "retrieved_at": "2026-12-23T04:25:58+00:00",
+    "format": 5,
+    "retrieved_at": "2026-12-23T04:41:56+00:00",
     "first_month": "2010-03-01",
     "last_month": "2026-10-01",
     "rows": 200
+  },
+  "ages": {
+    "url": "https://www.ine.gob.cl/docs/default-source/ocupacion-y-desocupacion/cuadros-estadisticos/series-vigentes/indicadores_principales_edad.xlsx?sfvrsn=3fc0d55f_38",
+    "sha256": "5ecd55132b72fae337201e5908119181a8c58eb2c1823b078df821dd9a23ce1e",
+    "bytes": 319938,
+    "format": 5,
+    "retrieved_at": "2026-12-23T04:41:58+00:00",
+    "first_month": "2010-03-01",
+    "last_month": "2026-10-01",
+    "rows": 1200
   }
 }
