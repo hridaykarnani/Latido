@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
-from chilelatido.markets import SOURCE, fetch_closes, history_years, merge_closes, read_closes, write_closes  # noqa: E402
+from chilelatido.markets import (SOURCE, fetch_closes, history_years, largest_moves, merge_closes, read_closes,  # noqa: E402
+                                 write_closes)
 from chilelatido.tidy import read_series  # noqa: E402
 
 FULL_HISTORY_START = "1990-01-31"  # a cached file that does not reach back this far is rebuilt from every year
@@ -63,11 +64,17 @@ def main(argv: list[str] | None = None) -> int:
     })
     print(f"IPSA ({SOURCE}): {len(fresh):,} closes read ({fresh.index[0]:%Y-%m-%d} to {fresh.index[-1]:%Y-%m-%d}"
           f"{', every year' if full else ''}), {len(daily):,} kept; latest {daily.iloc[-1]:,.2f} on {daily.index[-1]:%Y-%m-%d}")
-    check = compare_with_bde(daily, read_series("ipsa", ROOT / "data" / "series"))
+    by_year = daily.groupby(daily.index.year).agg(["first", "last", "min", "max", "count"])
+    print("Closes by year (first, last, low, high, days):")
+    print(by_year.round(2).to_string())
+    print("Largest day-to-day moves, %:")
+    print(largest_moves(daily).round(2).to_string())
+    check = compare_with_bde(daily, read_series("ipsa", ROOT / "data" / "series"), months=400)
     if not check.empty:
-        print("Monthly average of the daily closes against the Banco Central's monthly IPSA:")
-        print(check.round(3).to_string())
-        worst = check["gap_pct"].abs().max()
+        print("Monthly average of the daily closes against the Banco Central's monthly IPSA (largest gaps, then the latest):")
+        print(check.reindex(check["gap_pct"].abs().sort_values(ascending=False).index[:10]).round(3).to_string())
+        print(check.tail(8).round(3).to_string())
+        worst = check.tail(8)["gap_pct"].abs().max()
         if worst > 0.5:
             print(f"::warning title=IPSA check::monthly averages differ from the Banco Central's by up to {worst:.2f}%")
     return 0

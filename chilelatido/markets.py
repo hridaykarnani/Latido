@@ -34,9 +34,9 @@ LATEST_URL = "https://findic.cl/api/ipsa"
 YEAR_URL = "https://findic.cl/api/ipsa/{year}"
 FIRST_YEAR = 1989
 SOURCE = "findic.cl"
-# A close outside this range is a broken response, not a market move (the index was 535 in 1993 and about 11,700 at
-# its 2026 high).
-PLAUSIBLE = (100.0, 100_000.0)
+# A close outside this range is a broken response, not a market move (the index's early values are on older bases, in
+# the tens and hundreds; it was about 11,700 at its 2026 high).
+PLAUSIBLE = (1.0, 100_000.0)
 
 
 def parse_findic(payload: dict) -> pd.Series:
@@ -91,6 +91,12 @@ def fetch_closes(years: list[int] | None = None, session: requests.Session | Non
     out = out[~out.index.duplicated(keep="last")].sort_index()
     out.index.name = "date"
     return out.rename("close")
+
+
+def largest_moves(series: pd.Series, n: int = 5) -> pd.Series:
+    """The ``n`` largest day-to-day changes in percent, to spot a change of base or a broken value."""
+    moves = (series / series.shift(1) - 1).dropna() * 100
+    return moves.reindex(moves.abs().sort_values(ascending=False).index[:n])
 
 
 def history_years(today: date | None = None) -> list[int]:

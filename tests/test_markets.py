@@ -26,7 +26,7 @@ def test_parse_findic_refuses_other_indicators_and_broken_values():
     with pytest.raises(ValueError):
         parse_findic(synthetic_payload([("2026-12-22", 39000.0)], code="uf"))
     with pytest.raises(ValueError):
-        parse_findic(synthetic_payload([("2026-12-22", 10.5)]))  # not a level the index has had
+        parse_findic(synthetic_payload([("2026-12-22", 0.0)]))  # a broken value, not a level the index has had
     with pytest.raises(ValueError):
         parse_findic({"codigo": "ipsa"})
 
