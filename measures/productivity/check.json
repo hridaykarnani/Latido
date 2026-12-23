@@ -1,0 +1,10 @@
+{
+  "title_es": "Productividad aparente del trabajo",
+  "title_en": "Apparent labor productivity",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "productivity_hour_yoy",
+    "productivity_worker_yoy"
+  ]
+}

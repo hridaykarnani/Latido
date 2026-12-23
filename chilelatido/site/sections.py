@@ -313,6 +313,13 @@ def activity_page(d: Data, f: F) -> Page:
     sectors = sectors_section(d, f)
     if sectors is not None:
         sections.insert([sec.id for sec in sections].index("imacec") + 1 if "imacec" in ids else 0, sectors)
+    from chilelatido.site.productivity import productivity_section
+
+    productive = productivity_section(d, f)
+    if productive is not None:
+        ids = [sec.id for sec in sections]
+        at = ids.index("sectores") + 1 if "sectores" in ids else (ids.index("datos") if "datos" in ids else len(sections))
+        sections.insert(at, productive)
     return Page("actividad", t("Actividad", "Activity"), t(
         "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
         "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
@@ -467,9 +474,11 @@ def jobs_page(d: Data, f: F) -> Page:
     if su4 is not None:
         page_rows.insert(2, su4)
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Mercado laboral", "Labor"), page_rows)]))
+    from chilelatido.site.productivity import sectors_jobs_section
+
     ids = [sec.id for sec in sections]
     at = ids.index("desocupacion") + 1 if "desocupacion" in ids else 0
-    for extra in (underutilization_section(d, f), informality_section(d, f)):
+    for extra in (underutilization_section(d, f), informality_section(d, f), sectors_jobs_section(d, f)):
         if extra is not None:
             sections.insert(at, extra)
             at += 1

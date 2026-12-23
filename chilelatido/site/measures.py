@@ -99,6 +99,11 @@ def site_measures(d: Data) -> dict[str, dict]:
     if informal is not None:
         out["informality_rate"] = _last(informal["informality_rate"])
 
+    from chilelatido.site.productivity import productivity_value
+
+    for key, (when, value) in productivity_value(d).items():
+        out[key] = _entry(when, value)
+
     daily = d.ipsa_daily()
     if daily is not None and len(daily) > 1:
         when, value = daily.index[-1], float(daily.iloc[-1])

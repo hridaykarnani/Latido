@@ -60,3 +60,39 @@ def test_empleo_page_shows_the_new_sections_in_both_languages(tmp_path):
         assert text in page, text
     home = (tmp_path / "out" / "index.html").read_text()
     assert "Tasa de ocupación informal" in home and "Subutilización total (SU4)" not in home
+
+
+def test_productivity_and_sector_jobs(tmp_path):
+    from chilelatido.ine import SECTORS
+    from chilelatido.site.productivity import productivity, productivity_section, sectors_jobs_section
+    from chilelatido.tidy import write_series
+
+    months = pd.date_range("2024-01-01", "2026-10-01", freq="MS")
+    n = len(months)
+    hours = pd.DataFrame({"month": months.strftime("%Y-%m-%d"), "employed": np.linspace(9000, 9300, n),
+                          "employed_reporting_hours": np.linspace(8990, 9290, n), "hours_effective": 37.0,
+                          "hours_effective_present": 39.0, "hours_usual": 41.0})  # synthetic
+    (tmp_path / "ine").mkdir(parents=True, exist_ok=True)
+    hours.to_csv(tmp_path / "ine" / "ene_hours.csv", index=False)
+    quarters = pd.date_range("2024-01-01", "2026-07-01", freq="QS")
+    write_series("gdp_q", pd.Series(np.linspace(50000, 52000, len(quarters)), index=quarters), tmp_path / "series")
+    rows = []
+    for m in months:
+        for i, (_, key, _, _) in enumerate(SECTORS):
+            if key == "total":
+                continue
+            grow = 1 if key == "health" else (-1 if key == "commerce" else 0)
+            k = (m.year - 2024) * 12 + m.month
+            rows.append({"month": m.strftime("%Y-%m-%d"), "sector": key, "formal": 100.0 + grow * k, "informal": 40.0})
+    sectors = pd.DataFrame(rows)
+    totals = sectors.groupby("month")[["formal", "informal"]].sum().reset_index().assign(sector="total")
+    pd.concat([sectors, totals]).to_csv(tmp_path / "ine" / "ene_sectors.csv", index=False)
+    d = Data(tmp_path / "series")
+    frame = productivity(d)
+    assert frame.index[-1] == pd.Timestamp("2026-07-01")
+    section = productivity_section(d, F(ES))
+    assert section is not None and "PIB por hora trabajada" in section.panels[0].reading
+    jobs = sectors_jobs_section(d, F(EN))
+    reading = jobs.panels[0].reading
+    assert "health and social work (+12 thousand)" in reading and "retail and wholesale trade (−12 thousand)" in reading
+    assert len(jobs.bars[0].rows) == 21
