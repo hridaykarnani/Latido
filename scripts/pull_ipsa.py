@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
         "first_day": f"{daily.index[0]:%Y-%m-%d}", "last_day": f"{daily.index[-1]:%Y-%m-%d}",
         "note": "Licensed index data read from Yahoo Finance; shown on the site, not redistributed.",
     })
-    print(f"{SYMBOL}: {len(fresh):,} closes read ({fresh.index[0]:%Y-%m-%d} to {fresh.index[-1]:%Y-%m-%d}), "
+    print(f"{SYMBOL} ({meta.get('fetched_with', 'chart endpoint')}): {len(fresh):,} closes read ({fresh.index[0]:%Y-%m-%d} to {fresh.index[-1]:%Y-%m-%d}), "
           f"{len(daily):,} kept; latest {daily.iloc[-1]:,.2f} on {daily.index[-1]:%Y-%m-%d}")
     check = compare_with_bde(daily, read_series("ipsa", ROOT / "data" / "series"))
     if not check.empty:

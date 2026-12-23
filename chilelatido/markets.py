@@ -52,9 +52,39 @@ def parse_chart(payload: dict, now: float | None = None) -> tuple[pd.Series, dic
     return series, meta
 
 
+def fetch_with_yfinance(symbol: str = SYMBOL, first_day: str = FIRST_DAY) -> tuple[pd.Series, dict]:
+    """Daily closes through the yfinance package (the Python counterpart of R's quantmod and tidyquant)."""
+    import yfinance as yf
+
+    ticker = yf.Ticker(symbol)
+    history = ticker.history(start=first_day, interval="1d", auto_adjust=False, actions=False)
+    if history is None or history.empty or "Close" not in history:
+        raise ValueError("yfinance: no data")
+    meta = dict(ticker.history_metadata or {})
+    index = history.index
+    if getattr(index, "tz", None) is not None:
+        index = index.tz_convert(meta.get("exchangeTimezoneName") or "America/Santiago").tz_localize(None)
+    closes = pd.Series(history["Close"].to_numpy(dtype="float64"), index=index.normalize()).dropna()
+    closes = closes[~closes.index.duplicated(keep="last")].sort_index()
+    end = ((meta.get("currentTradingPeriod") or {}).get("regular") or {}).get("end")
+    if end and time.time() < end:  # the session is still open: today's row is not a close yet
+        today = pd.Timestamp(end, unit="s", tz="UTC").tz_convert(meta.get("exchangeTimezoneName") or "America/Santiago")
+        closes = closes.drop(today.tz_localize(None).normalize(), errors="ignore")
+    closes.index.name = "date"
+    meta["fetched_with"] = "yfinance"
+    return closes, meta
+
+
 def fetch_closes(symbol: str = SYMBOL, first_day: str = FIRST_DAY, session: requests.Session | None = None,
                  tries: int = 3) -> tuple[pd.Series, dict]:
-    """All daily closes of ``symbol`` since ``first_day`` in one request (retried on failure)."""
+    """All daily closes of ``symbol`` since ``first_day``: through yfinance when it is installed,
+    else one plain request to the chart endpoint (retried on failure)."""
+    try:
+        return fetch_with_yfinance(symbol, first_day)
+    except ImportError:
+        pass
+    except Exception as exc:  # noqa: BLE001 - fall back to the plain request below
+        print(f"yfinance failed: {type(exc).__name__}: {str(exc)[:160]}")
     session = session or requests.Session()
     start = int(datetime.fromisoformat(first_day).replace(tzinfo=timezone.utc).timestamp())
     params = {"period1": start, "period2": int(time.time()) // 86400 * 86400 + 86400, "interval": "1d",
