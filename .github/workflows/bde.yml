@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía."
         type: choice
         options:
           - pull
@@ -34,6 +34,7 @@ on:
           - global
           - imf
           - dt
+          - cne
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -92,7 +93,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt' && env.TASK != 'cne'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -315,6 +316,21 @@ jobs:
           echo "::${level} title=Termination notices (DT)::$(sed 's/%/%25/g' dt.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # The Comisión Nacional de Energía's retail fuel prices by region (one workbook, replaced each month): with the
+      # morning pull.
+      - name: Update the fuel prices (CNE)
+        if: always() && (env.TASK == 'cne' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_cne.py > cne.txt 2>&1
+          status=$?
+          set -e
+          cat cne.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=Fuel prices (CNE)::$(sed 's/%/%25/g' cne.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Pull INE's CPI microdata
         if: always() && (env.TASK == 'ine' || github.event.schedule == '43 6 * * 0')
         continue-on-error: true
@@ -398,11 +414,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt' || env.TASK == 'cne')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/dt; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/dt data/cne; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then
