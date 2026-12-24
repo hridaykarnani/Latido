@@ -282,6 +282,11 @@ imce_infl_commerce,"IMCE commerce firms' expected inflation, 12 months",sentimen
 imce_infl_industry,"IMCE manufacturing firms' expected inflation, 12 months",sentiment,BDE,G089.IME.IND.A2E.M,,"catalog: IMCE: Industria, Expectativas, Inflación Esperada 12 meses; ICARE and Universidad Adolfo Ibáñez, republished in the BDE"
 iali,Internet job ads index (IALI),labor,BDE,F049.AVS.IND.BCC1.01.M,avisos laborales,catalog: Índice de Avisos Laborales de Internet | IALI mensual
 ivdcm,Daily retail sales index (e-receipts),activity,BDE,F034.VDCM.IND.DBC.2018.0.D,ventas diarias,catalog: Índice de ventas diarias de comercio minorista | IVDCM; experimental statistics; 28-day moving average F034.VDCM.IPM28D.DBC.2018.0.D
+supermarket_sales_real,"Supermarket sales index, constant prices (INE)",activity,BDE,F034.VSSR.IND.INE.2018.0.M,,"catalog: Índice de ventas de supermercados a precios constantes, base 2018 | INE"
+supermarket_sales_real_sa,"Supermarket sales index, constant prices, seasonally adjusted (INE)",activity,BDE,F034.VSSR.IND.INE.2018.1.M,,"catalog: Índice de ventas de supermercadosa precios constantes, desestacionalizado, base 2018 | INE"
+tourism_overnight_stays,"Overnight stays in tourist accommodation (INE, EMAT)",activity,BDE,F034.ETP.FLU.INE.HIST17.0.M,,catalog: Pernoctaciones | Encuesta mensual de alojamiento turístico | INE
+tourism_arrivals,"Arrivals at tourist accommodation (INE, EMAT)",activity,BDE,F034.ETL.FLU.INE.HIST17.0.M,,catalog: Llegadas | Encuesta mensual de alojamiento turístico | INE
+tourism_room_occupancy,"Room occupancy rate in tourist accommodation, % (INE, EMAT)",activity,BDE,F034.ETTOH.TAS.INE.HIST17.0.M,,catalog: Tasa de ocupación de habitaciones | Encuesta mensual de alojamiento turístico | INE
 ipv,House price index (IPV),housing,BDE,F034.IPV.FLU.BCCH.2008.0.T,precios de vivienda,"catalog: IPV General | IPV General, casas y departamentos"
 home_sales,"Home sales index, 2008 = 100 (SII)",housing,BDE,F034.CVV.FLU.BCCH.Z.NOP.T,,"catalog: Número total de operaciones de compraventa | Indicadores de ventas efectivas de viviendas, SII; quarterly; effective sales recorded by the tax service (SII), compiled by the Banco Central"
 permits_dwellings,"Dwellings authorized in new works, number (building permits)",housing,BDE,F034.CVN.FLU.INE.Z.0.M,,"catalog: Número de viviendas autorizadas en obras nuevas, total país | INE"
