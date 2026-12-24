@@ -894,10 +894,14 @@
     }
     drawAll();
   }
-  // In-page ids are plain in Spanish and start with "en-" in English.
+  // In-page ids are plain in Spanish and start with "en-" in English. Charts' ids carry their language either way
+  // ("es-chart-x", "en-chart-x"), so a link to a chart opens it in whichever language the reader sees.
   function swapAnchor(hash, code) {
     if (!hash || hash.length < 2) return "";
-    var id = decodeURIComponent(hash.slice(1)).replace(/^en-/, "");
+    var id = decodeURIComponent(hash.slice(1));
+    var chart = /^(es|en)-(chart-.+)$/.exec(id);
+    if (chart) return "#" + code + "-" + chart[2];
+    id = id.replace(/^en-/, "");
     return "#" + (code === "en" ? "en-" + id : id);
   }
   function initialLang() {
