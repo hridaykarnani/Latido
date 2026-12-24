@@ -233,6 +233,11 @@ main:focus { outline: none; }
 .q-card { min-width: 0; border-top: 1px solid var(--rule); padding: 20px 0 28px; }
 .q-card > h3, .q-card > h2 { margin-bottom: 8px; }
 .reading { margin: 0 0 6px; max-width: 70ch; }
+/* A table in the cell beside a section's last panel, under the same hairline. */
+.q-cell { min-width: 0; border-top: 1px solid var(--rule); padding: 20px 0 28px; }
+/* A panel alone in its section: its charts two to a row (one on narrow screens). */
+.figs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 48px; align-items: start; }
+.figs-row > .chart, .figs-row > .chart-switch { min-width: 0; }
 
 
 /* ---------------------------------------------------------------- front page */
@@ -387,9 +392,19 @@ main:focus { outline: none; }
 .chart-table table { border-collapse: collapse; margin-top: 8px; width: 100%; }
 .chart-table th, .chart-table td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--grid); font-weight: 400; }
 .chart-table thead th { color: var(--slate); font-size: 12.5px; }
-.chart-download { margin: 2px 0 0; font-size: 13.5px; }
+.chart-download { margin: 2px 0 0; font-size: 13.5px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.chart-download:empty { display: none; }
 .chart-download a { color: var(--slate); }
 .chart-download a:hover { color: var(--ink); }
+/* Chart tools: plain text buttons in the line of the CSV link. */
+.chart-tools { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.chart-tools[hidden] { display: none; }
+.chart-tools button { font: inherit; color: var(--slate); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.chart-tools button:hover { color: var(--ink); }
+.chart-tools button:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; border-radius: 2px; }
+.tool-status { color: var(--ink); font-weight: 560; }
+.tool-status:empty { display: none; }
 
 /* ---------------------------------------------------------------- tables */
 .t-grid { display: grid; gap: 28px 48px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); }
@@ -612,6 +627,6 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media print {
-  .navbar, .range, .chart-download, .view-buttons, .site-search, .lang-toggle { display: none !important; }
+  .navbar, .range, .chart-download, .chart-tools, .view-buttons, .site-search, .lang-toggle { display: none !important; }
   .masthead, .site-footer { background: none; color: #000; }
 }

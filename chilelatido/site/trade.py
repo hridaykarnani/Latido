@@ -332,14 +332,25 @@ COMMODITIES = [
 ]
 
 
-def rebased(s: pd.Series | None, base: str = "2024-01") -> pd.Series | None:
-    """A daily price as an index, its average in the base month = 100."""
+BASE_YEAR = 2019  # the commodity index's base: the first full year with all three prices, before the pandemic
+
+
+def rebased(s: pd.Series | None, base: int = BASE_YEAR) -> pd.Series | None:
+    """A price as an index, its average in the base year = 100, over its whole history."""
     if s is None:
         return None
-    window = s[s.index.to_period("M") == pd.Period(base, "M")]
+    window = s[s.index.year == base]
     if window.empty or not window.mean():
         return None
-    return (s[s.index >= window.index[0]] / window.mean() * 100).dropna()
+    return (s / window.mean() * 100).dropna()
+
+
+def spliced(daily: pd.Series | None, monthly: pd.Series | None) -> pd.Series | None:
+    """A daily price with its monthly averages before the daily series starts (copper: daily since October 2012)."""
+    if daily is None or monthly is None or daily.empty:
+        return daily
+    earlier = monthly[monthly.index < daily.index[0].to_period("M").to_timestamp()]
+    return pd.concat([earlier, daily]).sort_index()
 
 
 def year_change_daily(s: pd.Series) -> float:
@@ -368,23 +379,28 @@ def commodities_panel(d: Data, f: F) -> Panel | None:
     reading_es = es_parts[0] + (". " + rest_es[0].upper() + rest_es[1:] if rest_es else "") + "."
     rest_en = ", ".join(en_parts[1:-1]) + (", and " if len(en_parts) > 2 else "") + en_parts[-1] if len(en_parts) > 1 else ""
     reading_en = en_parts[0] + (". " + rest_en[0].upper() + rest_en[1:] if rest_en else "") + "."
-    lines = [(t(es, en), rebased(s), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)]
+    # The chart's history: copper's monthly averages before its daily series, so the lines reach back decades.
+    history = {key: (spliced(s, d("copper_lme_monthly")) if key == "copper_lme" else s) for key, *_, s in present}
+    lines = [(t(es, en), rebased(history[key]), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)]
     return Panel(
         t("Precios de materias primas", "Commodity prices"),
         t(reading_es, reading_en),
         [level_change(
             f,
-            chart(f, "chart-commodities", t("Índice, promedio de enero de 2024 = 100", "Index, January 2024 average = 100"),
-                  [line for line in lines if line[1] is not None], since="2024-01-01", xfmt="day", frequency="DAILY", unit="",
-                  decimals=0, refs=[{"name": "100", "value": 100}]),
+            chart(f, "chart-commodities", t(f"Índice, promedio de {BASE_YEAR} = 100", f"Index, {BASE_YEAR} average = 100"),
+                  [line for line in lines if line[1] is not None], since="2016-01-01", xfmt="day", frequency="DAILY", unit="",
+                  decimals=0, refs=[{"name": "", "value": 100}]),
             chart(f, "chart-commodities-change", t("Precio, variación frente al mismo día de un año antes, %",
                                                    "Price, change from the same day a year earlier, %"),
-                  [(t(es, en), year_change(s, "DAILY"), i + 1) for i, (key, es, en, unit, dec, s) in enumerate(present)],
-                  since="2024-01-01", xfmt="day", frequency="DAILY", decimals=0, signed=True))],
-        t("Cobre: Bolsa de Metales de Londres. Litio y petróleo: valores referenciales de fuentes internacionales que publica "
-          "el Banco Central. Precios en dólares, sin ajustar por inflación.",
-          "Copper: London Metal Exchange. Lithium and oil: reference values from international sources published by the "
-          "Banco Central. Prices in dollars, not adjusted for inflation."),
+                  [(t(es, en), year_change(history[key], "DAILY"), i + 1)
+                   for i, (key, es, en, unit, dec, s) in enumerate(present)],
+                  since="2016-01-01", xfmt="day", frequency="DAILY", decimals=0, signed=True))],
+        t("Cobre: Bolsa de Metales de Londres, promedios mensuales hasta septiembre de 2012 y precios diarios desde "
+          "entonces. Litio (desde 2018) y petróleo: valores referenciales de fuentes internacionales que publica el Banco "
+          "Central. Precios en dólares, sin ajustar por inflación.",
+          "Copper: London Metal Exchange, monthly averages to September 2012 and daily prices since. Lithium (since 2018) "
+          "and oil: reference values from international sources published by the Banco Central. Prices in dollars, not "
+          "adjusted for inflation."),
     )
 
 

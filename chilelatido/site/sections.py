@@ -280,6 +280,7 @@ def activity_page(d: Data, f: F) -> Page:
               "until the next one): an approximation, since sales include services and their prices are not the CPI's."),
         ))
     from chilelatido.site.consumption import consumption_rows, supermarket_panel, tourism_section
+    from chilelatido.site.production import production_rows
 
     supermarkets = supermarket_panel(d, f)
     if supermarkets is not None:
@@ -328,8 +329,8 @@ def activity_page(d: Data, f: F) -> Page:
 
     permits = permits_row(d, f)
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[
-        Table(t("Actividad", "Activity"), activity_rows(d, f) + extra_activity_rows(d, f) + consumption_rows(d, f)
-              + ([permits] if permits else []))]))
+        Table(t("Actividad", "Activity"), activity_rows(d, f) + extra_activity_rows(d, f) + production_rows(d, f)
+              + consumption_rows(d, f) + ([permits] if permits else []))]))
     from chilelatido.site.tracker_panels import (home_sales_panel, house_price_panel, permits_panel, sectors_section,
                                                  tracker_section)
 
@@ -349,6 +350,11 @@ def activity_page(d: Data, f: F) -> Page:
     if sectors is not None:
         from chilelatido.site.tracker_panels import power_construction_panel
 
+        from chilelatido.site.production import ine_production_panel
+
+        ine = ine_production_panel(d, f)
+        if ine is not None:
+            sectors.panels.insert(1, ine)
         extra = power_construction_panel(d, f)
         if extra is not None:
             sectors.panels.append(extra)

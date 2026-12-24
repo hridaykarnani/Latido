@@ -54,7 +54,10 @@ REGIONAL_ACCOUNTS = Rule("pib regional trimestral")
 SECTOR_ACCOUNTS = Rule("cuentas nacionales por sector institucional")
 INVOICES = Rule("compraventas por actividad economica", "after", 1)
 PERMITS = Rule("permisos de edificacion autorizada")
-COMMERCE = Rule("indice de actividad del comercio")  # INE's IAC; the supermarket sales index (ISUP) comes out with it
+# INE's IAC ("Índice" or, some months, "Índices de Actividad del Comercio"); the supermarket sales index (ISUP) comes out
+# with it.
+COMMERCE = Rule("actividad del comercio")
+INDUSTRY = Rule("produccion industrial")  # INE's IPI, with the mining, manufacturing and utilities indices
 TOURISM = Rule("encuesta mensual de alojamiento turistico")
 
 RULES: dict[str, Rule] = {
@@ -134,7 +137,9 @@ RULES.update({f"eee_gdp_{year}": EEE for year in range(2020, 2036)})
 RULES.update({key: SECTOR_ACCOUNTS for key in ["hh_disposable_income", "hh_saving_rate", "hh_debt_income",
                                                 "hh_debt_mortgage_income", "hh_debt_consumer_income", "hh_debt_nonbank_income"]})
 RULES["consumption_deflator"] = NATIONAL_ACCOUNTS
-RULES.update({key: COMMERCE for key in ["supermarket_sales_real", "supermarket_sales_real_sa"]})
+RULES.update({key: COMMERCE for key in ["supermarket_sales_real", "supermarket_sales_real_sa", "ine_commerce_activity"]})
+RULES.update({key: INDUSTRY for key in ["ine_industrial_production", "ine_mining_production", "ine_manufacturing_production",
+                                         "ine_utilities_production"]})
 RULES.update({key: TOURISM for key in ["tourism_overnight_stays", "tourism_arrivals", "tourism_room_occupancy"]})
 RULES.update({key: INVOICES for key in ["invoices_total", "invoices_commerce", "invoices_manufacturing",
                                          "invoices_business_services", "invoices_transport", "invoices_rest"]})

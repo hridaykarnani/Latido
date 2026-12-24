@@ -30,15 +30,23 @@
     </div>
   </div>
   {% else %}
+  {# Tables in the order they read: bar tables, then grids. A section with an odd number of panels puts its first table in
+     the empty cell beside the last panel, so a figure and its table share a row. A panel alone in its section, with no
+     table beside it, sets its charts two to a row. #}
+  {% set tables = [] %}
+  {% for b in s.bars %}{% set _ = tables.append(("bars", b)) %}{% endfor %}
+  {% for g in s.grids %}{% set _ = tables.append(("grid", g)) %}{% endfor %}
+  {% set fill = s.panels and s.panels|length % 2 == 1 and tables %}
   {% if s.panels %}
   <div class="q-grid">
-  {% for panel in s.panels %}{{ m.panel(panel, v, prefix, pid=v.anchor ~ s.id ~ "-" ~ loop.index) }}{% endfor %}
+  {% for panel in s.panels %}{{ m.panel(panel, v, prefix, pid=v.anchor ~ s.id ~ "-" ~ loop.index, row=(s.panels|length == 1 and not tables)) }}{% endfor %}
+  {% if fill %}<div class="q-cell">{{ m.table_of(tables[0]) }}</div>{% endif %}
   </div>
   {% endif %}
-  {% if s.grids or s.bars %}
+  {% set rest = tables[1:] if fill else tables %}
+  {% if rest %}
   <div class="t-grid">
-  {% for b in s.bars %}{{ m.bars(b) }}{% endfor %}
-  {% for g in s.grids %}{{ m.grid(g) }}{% endfor %}
+  {% for t in rest %}{{ m.table_of(t) }}{% endfor %}
   </div>
   {% endif %}
   {% endif %}

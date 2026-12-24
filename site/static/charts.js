@@ -483,12 +483,13 @@
       }
       if (s.kind === "line" || s.kind === "total") {
         // Monthly or slower series break where an observation is missing (a gap of more than 1.5 times the usual
-        // spacing), so a line never bridges data that are not there. Daily and weekly series are left whole.
+        // spacing), so a line never bridges data that are not there. Daily and weekly series break at gaps of more than
+        // 45 days (a bond that did not trade for a year, say), and bridge shorter ones (holidays, thin trading).
         var steps = [];
         for (var k = 1; k < s.pts.length; k++) steps.push(s.pts[k].t - s.pts[k - 1].t);
         steps.sort(function (a, b) { return a - b; });
         var usual = steps.length ? steps[Math.floor(steps.length / 2)] : 0;
-        var breakAfter = usual >= 25 * DAY ? 1.5 * usual : Infinity;
+        var breakAfter = usual >= 25 * DAY ? 1.5 * usual : 45 * DAY;
         var trace = function (pts) {
           var path = "";
           pts.forEach(function (p, i) {
@@ -1213,4 +1214,236 @@
     var shown = document.querySelector('.lang-version:not([hidden]) .form-thanks');
     if (shown) shown.scrollIntoView({ block: 'center' });
   }, 0);
+})();
+
+// Chart tools, as on Econvitals: download a chart as a PNG, copy it as an image, or copy a link to it. The image is
+// built from the chart on screen (the view and period the reader chose): the panel's title, the chart's caption and
+// legend, the chart, and the site's name and address, in the page's colors and the site's typeface.
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap",
+               "stroke-linejoin", "paint-order", "opacity", "font-size", "font-weight", "font-family", "font-stretch",
+               "font-variant-numeric", "letter-spacing", "text-anchor", "dominant-baseline", "visibility", "display"];
+  var SCALE = 2;
+  var fontData = null;
+
+  function fontFace() {
+    // The site's font, embedded in the image (an SVG drawn as an image cannot reach the page's fonts).
+    if (fontData) return fontData;
+    var link = document.querySelector('link[rel="preload"][as="font"]');
+    if (!link || !window.fetch || !window.FileReader) return (fontData = Promise.resolve(""));
+    fontData = fetch(link.href).then(function (r) { return r.ok ? r.blob() : null; }).then(function (blob) {
+      if (!blob) return "";
+      return new Promise(function (resolve) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          resolve('@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url(' +
+                  reader.result + ') format("woff2"); }');
+        };
+        reader.onerror = function () { resolve(""); };
+        reader.readAsDataURL(blob);
+      });
+    }).catch(function () { return ""; });
+    return fontData;
+  }
+
+  function inline(src, dst) {
+    var cs = getComputedStyle(src), style = [];
+    for (var i = 0; i < PROPS.length; i++) {
+      var v = cs.getPropertyValue(PROPS[i]);
+      if (v) style.push(PROPS[i] + ":" + v);
+    }
+    dst.setAttribute("style", style.join(";"));
+    dst.removeAttribute("class");
+    for (var k = 0; k < src.children.length && k < dst.children.length; k++) inline(src.children[k], dst.children[k]);
+  }
+
+  function esc(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function wrap(ctx, text, width) {
+    var words = String(text).split(/\s+/), lines = [], line = "";
+    for (var i = 0; i < words.length; i++) {
+      var next = line ? line + " " + words[i] : words[i];
+      if (line && ctx.measureText(next).width > width) { lines.push(line); line = words[i]; } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function panelTitle(figure) {
+    var card = figure.closest(".q-card");
+    var h = card ? card.querySelector(".q-text h3, :scope > h3, :scope > h2") : null;
+    if (!h) {
+      var section = figure.closest("section");
+      h = section ? section.querySelector("h2") : null;
+    }
+    return h ? h.textContent.trim() : "";
+  }
+
+  function figureImage(figure) {
+    var body = figure.querySelector(".chart-body");
+    var svg = body ? body.querySelector("svg") : null;
+    if (!svg) return null;
+    var cs = getComputedStyle(figure);
+    var paper = cs.getPropertyValue("--paper").trim() || "#ffffff";
+    var ink = cs.getPropertyValue("--ink").trim() || "#182033";
+    var slate = cs.getPropertyValue("--slate").trim() || "#586377";
+    var family = '"Archivo", "Helvetica Neue", Arial, sans-serif';
+    var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : null;
+    var w = vb && vb.width ? vb.width : svg.getBoundingClientRect().width;
+    var h = vb && vb.height ? vb.height : svg.getBoundingClientRect().height;
+    var pad = 24, width = Math.round(w + 2 * pad);
+    var measure = document.createElement("canvas").getContext("2d");
+    var parts = [], y = pad;
+    var title = panelTitle(figure), caption = (figure.querySelector("figcaption") || {}).textContent || "";
+    measure.font = "650 19px " + family;
+    wrap(measure, title, w).forEach(function (line) {
+      y += 21;
+      parts.push('<text x="' + pad + '" y="' + y + '" fill="' + ink + '" font-size="19" font-weight="650">' + esc(line) + "</text>");
+    });
+    if (title) y += 6;
+    measure.font = "500 14px " + family;
+    wrap(measure, caption.trim(), w).forEach(function (line) {
+      y += 18;
+      parts.push('<text x="' + pad + '" y="' + y + '" fill="' + ink + '" font-size="14" font-weight="500">' + esc(line) + "</text>");
+    });
+    // The legend: each key as the page draws it (a short line, a square or a dot) in its computed color.
+    var items = figure.querySelectorAll(".chart-legend .legend-item");
+    if (items.length) {
+      y += 10;
+      measure.font = "400 13px " + family;
+      var x = pad, rowY = y + 12;
+      for (var i = 0; i < items.length; i++) {
+        var key = items[i].querySelector(".legend-key"), name = items[i].textContent.trim();
+        var kcs = key ? getComputedStyle(key) : null;
+        var dot = key && key.classList.contains("dot"), bar = key && key.classList.contains("bar");
+        var color = kcs ? (dot || bar ? kcs.backgroundColor : kcs.borderTopColor) : ink;
+        var size = (dot ? 8 : bar ? 10 : 16) + 6 + measure.measureText(name).width;
+        if (x > pad && x + size > pad + w) { x = pad; rowY += 18; }
+        if (dot) parts.push('<circle cx="' + (x + 4) + '" cy="' + (rowY - 4) + '" r="4" fill="' + color + '"/>');
+        else if (bar) parts.push('<rect x="' + x + '" y="' + (rowY - 9) + '" width="10" height="10" rx="1" fill="' + color + '"/>');
+        else parts.push('<line x1="' + x + '" x2="' + (x + 16) + '" y1="' + (rowY - 4) + '" y2="' + (rowY - 4) +
+                        '" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>');
+        var tx = x + (dot ? 8 : bar ? 10 : 16) + 6;
+        parts.push('<text x="' + tx + '" y="' + rowY + '" fill="' + slate + '" font-size="13">' + esc(name) + "</text>");
+        x += size + 16;
+      }
+      y = rowY + 2;
+    }
+    y += 8;
+    var copy = svg.cloneNode(true);
+    inline(svg, copy);
+    copy.setAttribute("x", pad);
+    copy.setAttribute("y", y);
+    copy.setAttribute("width", w);
+    copy.setAttribute("height", h);
+    copy.removeAttribute("aria-hidden");
+    var chart = new XMLSerializer().serializeToString(copy);
+    y += h + 22;
+    var site = document.documentElement.lang === "en" ? "Latido: Economic Indicators for Chile"
+                                                       : "Latido: Indicadores Económicos de Chile";
+    var where = location.host + location.pathname;
+    parts.push('<line x1="' + pad + '" x2="' + (pad + w) + '" y1="' + (y - 14) + '" y2="' + (y - 14) + '" stroke="' +
+               (cs.getPropertyValue("--rule").trim() || "#d8dde6") + '" stroke-width="1"/>');
+    parts.push('<text x="' + pad + '" y="' + y + '" fill="' + ink + '" font-size="12.5" font-weight="650">' + esc(site) + "</text>");
+    parts.push('<text x="' + (pad + w) + '" y="' + y + '" fill="' + slate + '" font-size="12.5" text-anchor="end">' + esc(where) + "</text>");
+    var height = Math.round(y + pad - 6);
+    return { width: width, height: height, body: '<rect width="100%" height="100%" fill="' + paper + '"/>' +
+             parts.join("") + chart, family: family };
+  }
+
+  function png(figure) {
+    var image = figureImage(figure);
+    if (!image) return Promise.reject(new Error("no chart"));
+    return fontFace().then(function (face) {
+      var svgText = '<svg xmlns="' + NS + '" width="' + image.width + '" height="' + image.height + '" viewBox="0 0 ' +
+        image.width + " " + image.height + '"><style>' + face + " text { font-family: " + image.family +
+        "; font-variant-numeric: tabular-nums; }</style>" + image.body + "</svg>";
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () {
+          setTimeout(function () { // let the embedded font settle before drawing
+            var canvas = document.createElement("canvas");
+            canvas.width = image.width * SCALE;
+            canvas.height = image.height * SCALE;
+            var ctx = canvas.getContext("2d");
+            ctx.scale(SCALE, SCALE);
+            ctx.drawImage(img, 0, 0, image.width, image.height);
+            canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error("png")); }, "image/png");
+          }, 60);
+        };
+        img.onerror = function () { reject(new Error("svg")); };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+      });
+    });
+  }
+
+  function chartName(figure) {
+    var body = figure.querySelector(".chart-body");
+    return "latido-" + (body ? body.id.replace(/^(es|en)-/, "") : "grafico") + ".png";
+  }
+
+  function say(tools, key) {
+    var status = tools.querySelector(".tool-status");
+    if (!status) return;
+    status.textContent = tools.getAttribute("data-" + key) || "";
+    clearTimeout(status._t);
+    status._t = setTimeout(function () { status.textContent = ""; }, 3000);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      area.remove();
+      if (ok) resolve(); else reject(new Error("copy"));
+    });
+  }
+
+  function linkTo(figure) {
+    var body = figure.querySelector(".chart-body");
+    var lang = document.documentElement.lang === "en" ? "en" : "es";
+    return location.origin + location.pathname + (lang === "en" ? "?lang=en" : "") + "#" + (body ? body.id : "");
+  }
+
+  function act(button) {
+    var tools = button.closest(".chart-tools"), figure = button.closest("figure.chart");
+    if (!tools || !figure) return;
+    var tool = button.getAttribute("data-tool");
+    if (tool === "link") {
+      copyText(linkTo(figure)).then(function () { say(tools, "linked"); }, function () { say(tools, "failed"); });
+    } else if (tool === "png") {
+      png(figure).then(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = chartName(figure);
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      }, function () { say(tools, "failed"); });
+    } else if (tool === "copy") {
+      if (!navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) { say(tools, "nocopy"); return; }
+      // The item is made at once, inside the click, with the image still to come (Safari asks for that).
+      var item;
+      try { item = new ClipboardItem({ "image/png": png(figure) }); } catch (err) { say(tools, "nocopy"); return; }
+      navigator.clipboard.write([item]).then(function () { say(tools, "copied"); }, function () { say(tools, "nocopy"); });
+    }
+  }
+
+  var all = document.querySelectorAll(".chart-tools");
+  for (var i = 0; i < all.length; i++) all[i].hidden = false;
+  document.addEventListener("click", function (ev) {
+    var button = ev.target.closest ? ev.target.closest(".chart-tools button[data-tool]") : null;
+    if (button) act(button);
+  });
 })();

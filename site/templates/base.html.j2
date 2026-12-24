@@ -94,7 +94,7 @@
     </div>
     <div class="foot-notes">
       <p>{{ v.s.footer_source }}</p>
-      <p>{{ v.s.footer_notes }}</p>
+      <p>{{ v.s.footer_more }} <a href="{{ href(prefix, 'metodos', v.lang) }}">{{ v.s.methods }}</a>.</p>
       <p>{{ v.s.footer_claude }}</p>
       <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a>. {% if v.s.as_of %}{{ v.s.as_of }}. {% endif %}{{ v.s.built }}.</p>
     </div>

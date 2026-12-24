@@ -53,3 +53,15 @@ def test_period_names():
     assert names_period("cuentas nacionales trimestrales - 4o trim 2025", ts("2025-10-01"), "QUARTERLY")
     assert names_period("encuesta de credito bancario (ecb) 3er trimestre 2026", ts("2026-07-01"), "QUARTERLY")
     assert not names_period("imacec - octubre 2026", ts("2025-10-01"), "MONTHLY")
+
+
+def test_ine_commerce_and_industry_releases_match_singular_and_plural_names():
+    calendar = pd.DataFrame([  # synthetic rows: INE names the IAC "Índices" in some months
+        {"date": "2026-11-30", "source": "INE", "release": "Índice de Actividad del Comercio (IAC), período octubre 2026"},
+        {"date": "2026-12-31", "source": "INE", "release": "Índices de Actividad del Comercio (IAC), período noviembre 2026"},
+        {"date": "2026-12-31", "source": "INE", "release": "Índice de Producción Industrial (IPI), período noviembre 2026"},
+    ])
+    r = Releases(calendar, META)
+    assert r.lookup("supermarket_sales_real", ts("2026-10-01"), "MONTHLY")[0].isoformat() == "2026-11-30"
+    assert r.lookup("supermarket_sales_real", ts("2026-11-01"), "MONTHLY")[0].isoformat() == "2026-12-31"
+    assert r.lookup("ine_mining_production", ts("2026-11-01"), "MONTHLY")[0].isoformat() == "2026-12-31"

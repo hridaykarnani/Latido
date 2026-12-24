@@ -221,6 +221,32 @@ def test_build_with_the_committed_data(tmp_path):
         assert 'lang="es"' in page and 'lang="en"' in page
         for spec in re.findall(r'<script type="application/json" class="chart-spec">(.*?)</script>', page, re.S):
             json.loads(spec)
+        # Every chart offers its image and a link to it (charts.js shows the buttons).
+        assert page.count('<figure class="chart"') == page.count('data-tool="png"') == page.count('data-tool="link"')
+    layout = section_layout(tmp_path / "out")
+    # A panel and its table share a row, and a panel alone in its section sets its charts two to a row.
+    assert layout["inflacion/combustibles"]["cell"] and layout["inflacion/sorpresas"]["cell"]
+    assert layout["empleo/grupos"]["cell"]
+    for key in ("empleo/informalidad", "empleo/flujos", "mercados/tasas", "comercio/exportaciones",
+                "comercio/importaciones", "fiscal/balance"):
+        assert layout[key]["row"], key
+
+
+def section_layout(out) -> dict:
+    """For each Spanish section of the built site: whether a table sits in the panels' grid and whether a panel sets its
+    charts in a row."""
+    from bs4 import BeautifulSoup
+
+    found = {}
+    for page in out.rglob("index.html"):
+        slug = page.parent.name
+        soup = BeautifulSoup(page.read_text(), "html.parser")
+        for section in soup.select("section.page-section[id]"):
+            if section["id"].startswith("en-"):
+                continue
+            found[f"{slug}/{section['id']}"] = {"cell": section.select_one(".q-grid > .q-cell") is not None,
+                                                "row": section.select_one(".q-card > .figs-row") is not None}
+    return found
 
 
 class ReaderText:

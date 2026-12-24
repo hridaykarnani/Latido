@@ -15,7 +15,7 @@
       </tbody>
     </table>
   </details>
-  {% if c.csv %}<p class="chart-download"><a href="datos/{{ c.id }}.csv" download>{{ v.s.download_csv }}</a></p>{% endif %}
+  <p class="chart-download">{% if c.csv %}<a href="datos/{{ c.id }}.csv" download>{{ v.s.download_csv }}</a>{% endif %}<span class="chart-tools" data-linked="{{ v.s.tool_linked }}" data-copied="{{ v.s.tool_copied }}" data-nocopy="{{ v.s.tool_nocopy }}" data-failed="{{ v.s.tool_failed }}" hidden><button type="button" data-tool="png">{{ v.s.tool_png }}</button><button type="button" data-tool="copy">{{ v.s.tool_copy }}</button><button type="button" data-tool="link">{{ v.s.tool_link }}</button><span class="tool-status" role="status" aria-live="polite"></span></span></p>
 </figure>
 {% endmacro %}
 
@@ -46,11 +46,13 @@
 </div>
 {% endmacro %}
 
-{% macro panel(p, v, prefix, heading="h3", pid="") %}
+{% macro panel(p, v, prefix, heading="h3", pid="", row=False) %}
 <article class="q-card"{% if pid %} id="{{ pid }}"{% endif %}>
   <{{ heading }}>{{ p.title }}</{{ heading }}>
   {% if p.reading %}<p class="reading">{{ p.reading }}</p>{% endif %}
+  {% if row and p.charts|length > 1 %}<div class="figs-row">{% endif %}
   {% for c in p.charts %}{% if c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% elif c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
+  {% if row and p.charts|length > 1 %}</div>{% endif %}
   {% if p.footnote %}<p class="footnote">{{ p.footnote }}</p>{% endif %}
   {% if p.link %}<p class="more"><a href="{{ href(prefix, p.link[0], v.lang, ('#' ~ v.anchor ~ p.link[1]) if p.link[1] else '') }}">{{ p.link[2] }}</a></p>{% endif %}
 </article>
@@ -127,3 +129,6 @@
   {% if b.note %}<p class="footnote">{{ b.note }}</p>{% endif %}
 </div>
 {% endmacro %}
+
+{# A section's table, whichever kind: ("bars", BarTable) or ("grid", Grid). #}
+{% macro table_of(t) %}{% if t[0] == "bars" %}{{ bars(t[1]) }}{% else %}{{ grid(t[1]) }}{% endif %}{% endmacro %}

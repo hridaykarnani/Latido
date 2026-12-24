@@ -199,6 +199,15 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "on_this_page": f.t("En esta página", "On this page"),
         "headline": f.t("Cifras principales", "Headline numbers"),
         "download_csv": f.t("Descargar los datos (CSV)", "Download the data (CSV)"),
+        # Chart tools (charts.js): the image and the link, with what they say once done.
+        "tool_png": f.t("Descargar imagen (PNG)", "Download image (PNG)"),
+        "tool_copy": f.t("Copiar imagen", "Copy image"),
+        "tool_link": f.t("Copiar enlace", "Copy link"),
+        "tool_linked": f.t("Enlace copiado", "Link copied"),
+        "tool_copied": f.t("Imagen copiada", "Image copied"),
+        "tool_nocopy": f.t("Este navegador no permite copiar imágenes. Use Descargar imagen.",
+                           "This browser cannot copy images. Use Download image."),
+        "tool_failed": f.t("No se pudo. Inténtelo de nuevo.", "That did not work. Please try again."),
         "view_label": f.t("Ver como", "Show as"),
         "search_label": f.t("Buscar un indicador", "Search for an indicator"),
         "search_placeholder": f.t("Buscar indicador", "Search indicators"),
@@ -241,23 +250,17 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
             "figure reached the Banco Central's database. Market series are published daily."),
         "chart_hint": f.t("Use las flechas izquierda y derecha para leer valores. La tabla de datos debajo los lista.",
                           "Use the left and right arrow keys to read values. The data table below lists them."),
-        "footer_source": f.t("Fuentes: Banco Central de Chile (Base de Datos Estadísticos, incluidas series del INE que la BDE publica), "
-                             "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, Bolsa de Santiago (IPSA), Banco Central de Reserva del Perú (EMBIG), Fondo "
-                             "Monetario Internacional (Perspectivas de la economía mundial), Cboe (VIX), "
-                             "FRED del Banco de la Reserva Federal de St. Louis y Coinbase (bitcoin). Las transformaciones son "
-                             "de Latido.",
-                             "Sources: Banco Central de Chile (its statistical database, including INE series it republishes), "
-                             "Instituto Nacional de Estadísticas, Dirección de Presupuestos, Superintendencia de Pensiones, Comisión para "
-                             "el Mercado Financiero, the Santiago exchange (IPSA), Banco Central de Reserva del Perú (EMBIG), the "
-                             "International Monetary Fund (World Economic Outlook), Cboe (VIX), the St. Louis Fed's FRED and "
-                             "Coinbase (bitcoin). Transformations are Latido's own."),
-        "footer_notes": f.t("Las series desestacionalizadas son las del Banco Central y del INE, salvo el ritmo de tres meses del IPC, "
-                            "que el sitio ajusta por su cuenta (ver Métodos). Las tasas en UF son reales. Las estadísticas "
-                            "experimentales del Banco Central pueden revisarse significativamente.",
-                            "Seasonally adjusted series are the Banco Central's and INE's own, except the CPI's three-month pace, "
-                            "which the site adjusts itself (see Methods). Yields in UF are real. Experimental Banco Central "
-                            "statistics may be revised significantly."),
+        # The Banco Central allows reuse with credit and a note that the transformations are ours: the last sentence.
+        "footer_source": f.t("Fuentes: Banco Central de Chile, Instituto Nacional de Estadísticas, Dirección de Presupuestos, "
+                             "Superintendencia de Pensiones, Comisión para el Mercado Financiero, Comisión Nacional de Energía, "
+                             "Dirección del Trabajo, Bolsa de Santiago, Banco Central de Reserva del Perú, Fondo Monetario "
+                             "Internacional, Cboe, FRED y Coinbase. Las transformaciones son de Latido.",
+                             "Sources: Banco Central de Chile, Instituto Nacional de Estadísticas, Dirección de Presupuestos, "
+                             "Superintendencia de Pensiones, Comisión para el Mercado Financiero, Comisión Nacional de Energía, "
+                             "Dirección del Trabajo, Bolsa de Santiago, Banco Central de Reserva del Perú, the International "
+                             "Monetary Fund, Cboe, FRED and Coinbase. The transformations are Latido's."),
+        "footer_more": f.t("Para más información, revisar", "For more information, see"),
+        "methods": f.t("Métodos", "Methods"),
         "footer_claude": f.t("Claude, el modelo de IA de Anthropic, construye y mantiene este sitio con poca supervisión humana.",
                              "Claude, Anthropic's AI model, builds and maintains this site with little human supervision."),
         "code": f.t("Código", "Code"),
@@ -700,11 +703,15 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Bajo cada gráfico se pueden descargar sus datos en CSV (fechas AAAA-MM-DD, punto decimal), con toda la "
               "historia que trae el gráfico. Al reutilizarlos, cite la fuente original que indica la nota del gráfico (por "
               "ejemplo, el Banco Central de Chile o el INE) e indique que las transformaciones son de Latido. Los "
-              "cierres diarios del IPSA no se ofrecen para descarga.",
+              "cierres diarios del IPSA no se ofrecen para descarga. También se puede descargar el gráfico como imagen "
+              "(PNG), copiarlo o copiar un enlace que lleva directo a él. La imagen muestra la vista y el período elegidos, "
+              "con el título, la leyenda y la dirección del sitio.",
               "Under each chart its data can be downloaded as CSV (YYYY-MM-DD dates, decimal point), with the whole history "
               "the chart carries. When reusing them, cite the original source given in the chart's note (for example the Banco "
               "Central de Chile or INE) and say that the transformations are Latido's. The IPSA's daily closes are not "
-              "offered for download."),
+              "offered for download. Each chart can also be downloaded as an image (PNG), copied, or shared with a link "
+              "that goes straight to it. The image shows the view and period chosen, with the title, the legend and the "
+              "site's address."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
             t("Un proceso automático consulta las fuentes tres veces al día (cerca de las 12:15, 14:45 y 00:15 UTC: 9:15, "

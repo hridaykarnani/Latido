@@ -577,7 +577,7 @@ def q_activity(d: Data, f: F) -> Panel:
 
     reading += expectations_sentence(d, f)
     return Panel(
-        f.t("¿Está tocando fondo la actividad?", "Is activity bottoming?"),
+        f.t("¿Cómo va la actividad?", "How is activity doing?"),
         reading,
         [chart(f, "chart-activity", f.t("Variación de 3 meses anualizada, %, desestacionalizada", "3-month annualized change, %, seasonally adjusted"),
                [(f.t("Imacec no minero", "Non-mining IMACEC"), nm3, 1), (f.t("Imacec total", "Total IMACEC"), tot3, 2)],
@@ -599,7 +599,7 @@ def q_activity(d: Data, f: F) -> Panel:
 
 def q_policy(d: Data, f: F) -> Panel:
     c, facts = policy_chart(d, f)
-    return Panel(f.t("¿Hasta dónde llegará el Banco Central?", "How far will the Banco Central go?"),
+    return Panel(f.t("¿Qué está haciendo el Banco Central?", "What is the Banco Central doing?"),
                  policy_reading(d, f, facts), [c], f.t(*POLICY_NOTE),
                  ("mercados", "tpm", f.t("Más sobre tasas y mercados", "More on rates and markets")))
 
@@ -901,7 +901,8 @@ RELEASE_PAGES = {
     "cuenta financiera y deuda externa": "comercio",
     "pib regional trimestral": "actividad", "cuentas nacionales por sector institucional": "actividad",
     "compraventas por actividad economica": "actividad", "permisos de edificacion autorizada": "actividad",
-    "indice de actividad del comercio": "actividad", "encuesta mensual de alojamiento turistico": "actividad",
+    "actividad del comercio": "actividad", "encuesta mensual de alojamiento turistico": "actividad",
+    "produccion industrial": "actividad",
 }
 
 

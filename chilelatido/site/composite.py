@@ -386,7 +386,7 @@ def compass_panel(d: Data, f):
         t("Menos actividad, menos inflación", "Weaker activity, lower inflation"),
         t("Más actividad, menos inflación", "Stronger activity, lower inflation")]}
     return Panel(
-        t("Actividad e inflación frente a su historia", "Activity and inflation against their history"),
+        t("Dónde está la economía", "Where the economy stands"),
         t(f"El indicador compuesto de actividad estuvo en {f.num(a_val, 1, signed=True)} en {f.period(a_when, 'MONTHLY')} y "
           f"el de inflación en {f.num(i_val, 1, signed=True)} en {f.period(i_when, 'MONTHLY')}: {es}, en desviaciones frente "
           f"a un mes típico desde 2013.",
