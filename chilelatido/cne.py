@@ -9,9 +9,13 @@ nominal pesos per liter at the pump, by region, one row a month since 1994.
   December 2012 the figures come from SERNAC's price survey and since January 2013 from the CNE's price information
   system, the average price at the stations of each region on one day of the month (the first Monday or so, recently:
   "2026-12-07 23:59:59"), which dates the row by its month. ND (not available) and NE (does not exist) are missing.
-- Checks: prices between 50 and 5,000 pesos per liter. A price more than OUTLIER (30%) away from the median of the
-  other regions the same month is left out and listed (October 2026's gasoline 93 in Valparaíso reads 2,402.9 against
-  about 1,500 elsewhere), when at least five regions report.
+- Checks: prices between 50 and 5,000 pesos per liter. An isolated spike is left out and listed: a price more than
+  OUTLIER (30%) away from the median of the other regions the same month (when at least five report) and from the same
+  region's own price in the months before and after (October 2026's gasoline 93 in Valparaíso reads 2,402.9 against
+  about 1,500 elsewhere and in its own September and November).
+- Checked on December 24, 2026 against the Universidad Diego Portales' fuel bulletin, which uses these data: in the
+  Región Metropolitana, gasoline 93 at 1,198 pesos per liter in December 2025 and 1,124 in February 2026, gasoline 97
+  at 1,270 and 1,194, diesel at 979 and 922, as here.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ ORDER = ["rm", "r15", "r01", "r02", "r03", "r04", "r05", "r06", "r07", "r16", "r
 LOW, HIGH = 50.0, 5000.0  # plausible pesos per liter
 OUTLIER = 0.30  # largest distance from the other regions' median the same month
 MIN_REGIONS = 5  # regions needed before a price is judged against the others
+FORMAT = 2  # bump when the reader or its checks change: the workbook is read again even if its address has not changed
 
 
 def workbook_link(html: str, page: str = PAGE) -> tuple[str, pd.Timestamp] | None:
@@ -103,23 +108,32 @@ def read_sheet(rows: list[list]) -> pd.DataFrame:
 
 
 def clean(frame: pd.DataFrame, fuel: str) -> tuple[pd.DataFrame, list[dict]]:
-    """Prices out of range or far from the other regions' median the same month set to missing, and the list of them."""
+    """Prices out of range, or isolated spikes, set to missing, and the list of them. A spike is a price more than
+    OUTLIER from the median of the other regions the same month and from the same region's own price in the months
+    before and after (a region that is dearer for years, like Copiapó's kerosene in 2004-2010, is not a spike)."""
+    raw = frame.copy()
     frame = frame.copy()
     dropped = []
-    for when, row in frame.iterrows():
-        for code, value in row.items():
+    for code in raw.columns:
+        own = raw[code]
+        for when, value in own.items():
             if np.isnan(value):
                 continue
-            others = row.drop(code).dropna()
+            others = raw.loc[when].drop(code).dropna()
             if not LOW <= value <= HIGH:
                 why = "out of range"
             elif len(others) >= MIN_REGIONS - 1 and abs(value / others.median() - 1) > OUTLIER:
+                before, after = own[:when].iloc[:-1].dropna(), own[when:].iloc[1:].dropna()
+                near = [s.iloc[k] for s, k in ((before, -1), (after, 0)) if len(s)]
+                if near and not all(abs(value / n - 1) > OUTLIER for n in near):
+                    continue
                 why = f"{(value / others.median() - 1) * 100:+.0f}% from the other regions' median"
             else:
                 continue
             frame.at[when, code] = np.nan
             dropped.append({"month": f"{when:%Y-%m}", "fuel": fuel, "region": code, "value": round(float(value), 2),
                             "why": why})
+    dropped.sort(key=lambda r: (r["month"], r["region"]))
     return frame, dropped
 
 

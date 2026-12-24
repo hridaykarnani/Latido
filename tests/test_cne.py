@@ -95,3 +95,15 @@ def test_a_workbook_without_the_diesel_sheet_is_refused():
 def test_a_sheet_without_its_header_is_refused():
     with pytest.raises(ValueError, match="Fecha"):
         read_sheet([["nothing here"]] * 5)
+
+
+def test_a_region_dearer_for_months_is_kept_and_a_lone_spike_is_not():
+    from chilelatido.cne import clean
+
+    months = pd.date_range("2005-01-01", periods=4, freq="MS")
+    frame = pd.DataFrame({code: [500.0] * 4 for code in ["rm", "r01", "r02", "r03", "r04", "r05"]}, index=months)
+    frame["r03"] = 700.0  # Copiapó's kerosene: dearer every month
+    frame.loc[months[2], "r05"] = 900.0  # a lone spike
+    cleaned, dropped = clean(frame, "kerosene")
+    assert cleaned["r03"].notna().all()
+    assert [(r["month"], r["region"]) for r in dropped] == [("2005-03", "r05")]

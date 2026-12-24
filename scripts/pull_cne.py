@@ -3,7 +3,8 @@ de Energía's monthly workbook (chilelatido.cne).
 
 Usage:  python scripts/pull_cne.py
 Runs with the morning pull and task cne. Reads the CNE's hydrocarbon statistics page, finds the newest workbook
-"precios_comb_liquidos_en_el_pais-<date>.xlsx" and, when its address differs from the last one read, downloads it
+"precios_comb_liquidos_en_el_pais-<date>.xlsx" and, when its address differs from the last one read (or
+chilelatido.cne.FORMAT changed), downloads it
 (archived under data/vintages/web/ before it is read), reads every fuel's sheet and writes one row per month and fuel
 with a column per region. Prices left out by the checks are listed in data/cne/source.json with the workbook's
 address, size and SHA-256. A workbook whose latest month is earlier than the saved file's is refused. Exit codes:
@@ -24,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.cne import PAGE, national, read_workbook, workbook_link  # noqa: E402
+from chilelatido.cne import FORMAT, PAGE, national, read_workbook, workbook_link  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
 
@@ -49,7 +50,7 @@ def main() -> int:
         return 1
     url, dated = found
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
-    if state.get("url") == url and OUT.exists():
+    if state.get("url") == url and state.get("format") == FORMAT and OUT.exists():
         print(f"CNE: no new workbook ({url.rsplit('/', 1)[-1]}).")
         return 0
     try:
@@ -76,7 +77,7 @@ def main() -> int:
     out["month"] = pd.to_datetime(out["month"]).dt.strftime("%Y-%m-%d")
     out.to_csv(OUT, index=False, float_format="%.2f")
     STATE.write_text(json.dumps({
-        "url": url, "dated": f"{dated:%Y-%m-%d}", "bytes": len(got.content),
+        "url": url, "format": FORMAT, "dated": f"{dated:%Y-%m-%d}", "bytes": len(got.content),
         "sha256": hashlib.sha256(got.content).hexdigest(),
         "read": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "latest": f"{latest:%Y-%m}", "left_out": dropped,
