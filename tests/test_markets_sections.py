@@ -104,6 +104,37 @@ def test_regional_gdp_leads_with_the_quarter_then_four_quarters(tmp_path):
     rows = {row.label: row for row in section.bars[0].rows}
     assert rows["Antofagasta"].value == "+10,0%" and rows["Metropolitana"].highlight
     assert rows["Metropolitana"].period == "+2,0% (40,0%)"
+    # Without the consumption series, the table is GDP's alone.
+    assert section.bars[0].title.startswith("PIB por región") and not section.bars[0].second_head
+    assert rows["Metropolitana"].second == "" and rows["Metropolitana"].mark is None
+
+
+def test_regional_table_puts_household_consumption_beside_gdp(tmp_path):
+    # Synthetic: GDP falls 12% in Antofagasta and 10% in Atacama and grows 2% elsewhere; household consumption grows 1%,
+    # 0.8% in Antofagasta, and falls 2.6% in La Araucanía (Hriday, December 24).
+    from chilelatido.site.tracker_panels import GDP_REGIONS, regional_gdp_section
+
+    root = tmp_path / "series"
+    base = [100.0, 110.0, 105.0, 120.0]
+    for code, _ in GDP_REGIONS:
+        growth = {"02": 0.88, "03": 0.90}.get(code, 1.02)
+        write_series(f"gdp_r{code}", quarterly(base + [v * 1.02 for v in base] + [base[0] * 1.02 * growth]), root)
+        spent = {"02": 1.008, "09": 0.974}.get(code, 1.01)
+        write_series(f"cons_r{code}", quarterly(base + [v * 1.01 for v in base] + [base[0] * 1.01 * spent]), root)
+    for lang, title, sentence in (
+            (ES, "PIB y consumo de los hogares por región, 1er trim. 2026",
+             "El consumo de los hogares creció en 15 de las 16 regiones. Donde más cayó el PIB, en Antofagasta y Atacama, el "
+             "consumo de los hogares varió +0,8% y +1,0%, respectivamente."),
+            (EN, "GDP and household consumption by region, Q1 2026",
+             "Household consumption grew in 15 of the 16 regions. Where GDP fell most, in Antofagasta and Atacama, household "
+             "consumption changed +0.8% and +1.0% respectively.")):
+        section = regional_gdp_section(Data(root), F(lang))
+        table = section.bars[0]
+        assert table.title.startswith(title) and sentence in section.panels[0].reading
+        rows = {row.label: row for row in table.rows}
+        assert table.second_head and table.legend
+        assert rows["Antofagasta"].value.startswith(("−12", "-12")) and rows["Antofagasta"].second.endswith("0,8%" if lang == ES else "0.8%")
+        assert rows["La Araucanía"].second.endswith("2,6%" if lang == ES else "2.6%") and rows["La Araucanía"].mark is not None
 
 
 def test_demand_section_reads_annualized_and_yearly_changes(tmp_path):

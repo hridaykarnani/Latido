@@ -465,6 +465,18 @@ main:focus { outline: none; }
 .bars .zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--axis); }
 .bars .bar { position: absolute; top: 0; height: 12px; background: var(--bar-muted); }
 .bars .highlight .bar { background: var(--lapis); }
+/* A second measure on the same scale: a copper dot with a paper ring, over the bar (regional consumption beside GDP). */
+.bars .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
+  background: var(--series-2); box-shadow: 0 0 0 2px var(--paper); }
+.bars.paired thead th { white-space: normal; vertical-align: bottom; }
+.bars .bar-legend { display: block; font-size: 12px; color: var(--slate); }
+.bars .bar-legend .lg { white-space: nowrap; margin-right: 12px; }
+.bars .key-bar, .bars .key-dot { display: inline-block; vertical-align: middle; }
+.bars .key-bar { width: 14px; height: 8px; margin-right: 5px; background: var(--bar-muted); }
+.bars .key-dot { width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--series-2); }
+/* On phones a paired table keeps the two measures and their bars, and drops the free-text column. */
+@media (max-width: 560px) { .bars.paired th:last-child, .bars.paired td.period { display: none; }
+  .bars.paired th, .bars.paired td { padding-right: 8px; } }
 .bars .highlight th, .bars .highlight td.num { font-weight: 650; }
 .readings-section .t-grid { margin-top: 4px; }
 

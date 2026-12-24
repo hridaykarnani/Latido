@@ -56,6 +56,8 @@ class BarRow:
     width: float
     negative: bool
     highlight: bool
+    second: str = ""  # a second measure's value, drawn as a dot on the same scale (regional consumption beside GDP)
+    mark: float | None = None  # where that dot sits, percent of the track
 
 
 @dataclass
@@ -65,6 +67,8 @@ class BarTable:
     rows: list[BarRow]
     zero: float  # where the zero line sits, percent of the track
     note: str = ""
+    second_head: str = ""  # the second measure's column, when there is one
+    legend: tuple[str, str] | None = None  # what the bar and the dot are
 
 
 @dataclass
@@ -109,26 +113,33 @@ def bigger_smaller(f: F, value: float) -> str:
     return f.t(f"{size} {'mayor' if value >= 0 else 'menor'}", f"{size} {'higher' if value >= 0 else 'lower'}")
 
 
-def bar_table(f: F, title: str, items: list[tuple[str, float, str, bool]], *, signed: bool = True,
-              note: str = "", head: list[str] | None = None, fmt=None) -> BarTable:
-    """Horizontal bars from zero for a cross-section, largest first; the third column is free text."""
+def bar_table(f: F, title: str, items: list[tuple], *, signed: bool = True, note: str = "",
+              head: list[str] | None = None, fmt=None, second_head: str = "",
+              legend: tuple[str, str] | None = None) -> BarTable:
+    """Horizontal bars from zero for a cross-section, largest first; the third column is free text. An item may carry a
+    fifth element, a second measure: it gets its own column (`second_head`) and a dot on the same scale as the bars."""
     fmt = fmt or (lambda v: f.pct(v, 1, signed))
     present = [i for i in items if _ok(i[1])]
     present.sort(key=lambda i: i[1], reverse=True)
-    values = [i[1] for i in present] or [0.0]
+    seconds = [i[4] for i in items if len(i) > 4 and _ok(i[4])]
+    values = [i[1] for i in present] + seconds or [0.0]
     lo, hi = min(0.0, min(values)), max(0.0, max(values))
     span = (hi - lo) or 1.0
     zero = (0 - lo) / span * 100
     rows = []
-    for label, value, period, highlight in present + [i for i in items if not _ok(i[1])]:
+    for item in present + [i for i in items if not _ok(i[1])]:
+        label, value, period, highlight = item[:4]
+        other = item[4] if len(item) > 4 else float("nan")
+        second = fmt(other) if _ok(other) else (DASH if second_head else "")
+        mark = round((other - lo) / span * 100, 2) if _ok(other) else None
         if not _ok(value):
-            rows.append(BarRow(label, DASH, period, zero, 0.0, False, highlight))
+            rows.append(BarRow(label, DASH, period, zero, 0.0, False, highlight, second, mark))
             continue
         left = (min(value, 0.0) - lo) / span * 100
         rows.append(BarRow(label, fmt(value), period, round(left, 2), round(abs(value) / span * 100, 2),
-                           value < 0, highlight))
+                           value < 0, highlight, second, mark))
     head = head or [f.t("Economía", "Economy"), f.t("Último", "Latest"), f.t("Período", "Period")]
-    return BarTable(title, head, rows, round(zero, 2), note)
+    return BarTable(title, head, rows, round(zero, 2), note, second_head, legend)
 
 
 def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, months: int = 6) -> Grid:

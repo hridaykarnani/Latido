@@ -526,6 +526,20 @@ def regional_gdp(d: Data):
     return when, rows
 
 
+def regional_consumption(d: Data, when) -> dict[str, float]:
+    """{region code: household consumption's change in quarter `when` against the same quarter a year earlier, %},
+    from the Banco Central's regional consumption of households and NPISH (chained volume, unadjusted)."""
+    out = {}
+    for code, _ in GDP_REGIONS:
+        s = d(f"cons_r{code}")
+        if s is None or when not in s.index:
+            continue
+        before = s.get(when - pd.DateOffset(months=12))
+        if before is not None and before > 0:
+            out[code] = float(s[when] / before * 100 - 100)
+    return out
+
+
 def extremes(f: F, rows: dict, name, measure: int) -> tuple[str, str]:
     """Where growth was highest and lowest, in words, from {code: (four-quarter growth, quarter's 12-month change)}:
     the two largest falls and the largest rise when some regions fell and others grew."""
@@ -567,14 +581,16 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
             return "la Región Metropolitana" if lang == "es" else "the Metropolitan Region"
         return names[code]
 
+    consumption = regional_consumption(d, when)
     items = []
     for code, region in GDP_REGIONS:
+        spent = consumption.get(code, float("nan"))
         if code not in rows:
-            items.append((region, float("nan"), "", code == "13"))
+            items.append((region, float("nan"), "", code == "13", spent))
             continue
         four, yoy = rows[code]
         share = f" ({f.pct(shares[code], 1)})" if code in shares else ""
-        items.append((region, yoy, f"{f.pct(four, 1, True)}{share}", code == "13"))
+        items.append((region, yoy, f"{f.pct(four, 1, True)}{share}", code == "13", spent))
 
     def moved(value: float) -> tuple[str, str]:
         if round(value, 1) == 0:
@@ -597,25 +613,50 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
         rm_es, rm_en = f" La Región Metropolitana{weight_es} {es}.", f" The Metropolitan Region{weight_en} {en}."
     q_es, q_en = extremes(f, rows, name, 1)
     y_es, y_en = extremes(f, rows, name, 0)
+    spent_es = spent_en = ""
+    if len(consumption) >= 12:
+        grew = sum(v > 0 for v in consumption.values())
+        n_es, n_en = f"{grew} de las {len(consumption)}", f"{grew} of the {len(consumption)}"
+        spent_es, spent_en = (f" El consumo de los hogares creció en {n_es} regiones.",
+                              f" Household consumption grew in {n_en} regions.")
+        falls = sorted((v[1], code) for code, v in rows.items() if _ok(v[1]) and v[1] < 0 and code in consumption)[:2]
+        if len(falls) == 2:
+            (_, a), (_, b) = falls
+            p = lambda v: f.pct(v, 1, True)  # noqa: E731
+            spent_es += (f" Donde más cayó el PIB, en {name(a)} y {name(b)}, el consumo de los hogares varió "
+                         f"{p(consumption[a])} y {p(consumption[b])}, respectivamente.")
+            spent_en += (f" Where GDP fell most, in {name(a, 'en')} and {name(b, 'en')}, household consumption changed "
+                         f"{p(consumption[a])} and {p(consumption[b])} respectively.")
     reading = t(
-        f"En el {quarter}, frente al mismo trimestre de un año antes, {q_es}." + total_es + rm_es
+        f"En el {quarter}, frente al mismo trimestre de un año antes, {q_es}." + total_es + rm_es + spent_es
         + f" En los cuatro trimestres hasta el {quarter}, frente a los cuatro anteriores, {y_es}.",
-        f"In {quarter}, against the same quarter a year earlier, {q_en}." + total_en + rm_en
+        f"In {quarter}, against the same quarter a year earlier, {q_en}." + total_en + rm_en + spent_en
         + f" Over the four quarters to {quarter}, against the four before, {y_en}.")
-    head = [t("Región", "Region"), t("Último trimestre", "Latest quarter"),
-            t("Cuatro trimestres (peso)", "Four quarters (share)")]
+    head = [t("Región", "Region"), t("PIB", "GDP"), t("PIB en cuatro trimestres (peso)", "GDP over four quarters (share)")]
     share_note_es = (f" Peso: PIB a precios corrientes de {year} sobre la suma de las regiones." if year else "")
     share_note_en = (f" Share: {year} GDP at current prices over the sum of the regions." if year else "")
-    table = bar_table(f, t(f"PIB por región, {quarter} frente al mismo trimestre de un año antes, %",
-                           f"GDP by region, {quarter} against the same quarter a year earlier, %"), items, head=head,
-                      note=t("Banco Central de Chile, PIB regional trimestral (volumen encadenado, referencia 2018, sin "
-                             "desestacionalizar): el último trimestre frente al mismo de un año antes, como lo informa el "
-                             "Banco Central, y los últimos cuatro trimestres frente a los cuatro anteriores."
-                             f"{share_note_es} En azul, la Región Metropolitana.",
-                             "Banco Central de Chile, quarterly regional GDP (chained volume, 2018 reference, unadjusted): the "
-                             "latest quarter against the same one a year earlier, as the Banco Central reports it, and the last "
-                             f"four quarters against the four before.{share_note_en} In blue, the Metropolitan Region."))
-    lines = [(t("Suma de las regiones", "Sum of the regions"), four_quarter_growth(regionalized), 1)]
+    title_es, title_en = (f"PIB y consumo de los hogares por región, {quarter} frente al mismo trimestre de un año antes, %",
+                          f"GDP and household consumption by region, {quarter} against the same quarter a year earlier, %")
+    if not consumption:
+        title_es, title_en = (f"PIB por región, {quarter} frente al mismo trimestre de un año antes, %",
+                              f"GDP by region, {quarter} against the same quarter a year earlier, %")
+    table = bar_table(f, t(title_es, title_en), items, head=head,
+                      second_head=t("Consumo de los hogares", "Household consumption") if consumption else "",
+                      legend=(t("PIB", "GDP"), t("Consumo", "Consumption")) if consumption else None,
+                      note=t("Banco Central de Chile, cuentas nacionales regionales trimestrales (volumen encadenado, "
+                             "referencia 2018, sin desestacionalizar): el último trimestre frente al mismo de un año antes, "
+                             "como lo informa el Banco Central, y el PIB de los últimos cuatro trimestres frente a los cuatro "
+                             "anteriores. Consumo de los hogares: el de los hogares y las instituciones privadas sin fines de "
+                             "lucro de cada región. Una parte del consumo nacional no se asigna a ninguna región."
+                             f"{share_note_es} Barra: PIB, en azul la Región Metropolitana. Punto: consumo de los hogares.",
+                             "Banco Central de Chile, quarterly regional accounts (chained volume, 2018 reference, "
+                             "unadjusted): the latest quarter against the same one a year earlier, as the Banco Central reports "
+                             "it, and GDP over the last four quarters against the four before. Household consumption: that of "
+                             "households and nonprofit institutions serving them in each region. Part of national consumption "
+                             f"is not assigned to any region.{share_note_en} Bar: GDP, the Metropolitan Region in blue. Dot: "
+                             "household consumption."))
+    summed = four_quarter_growth(regionalized)
+    lines = [(t("Suma de las regiones", "Sum of the regions"), summed, 1)] if not summed.empty else []
     for i, code in enumerate(["13", "02", "08"]):
         growth = four_quarter_growth(d(f"gdp_r{code}"))
         if not growth.empty:
@@ -623,7 +664,7 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
     return Section("regiones", t("Regiones", "Regions"), t(
         "El crecimiento no es igual en todo el país: el norte depende de la minería.",
         "Growth is not the same across the country: the north depends on mining."), [Panel(
-        t("PIB por región", "GDP by region"), reading,
+        t("PIB y consumo por región", "GDP and consumption by region"), reading,
         [chart(f, "chart-gdp-regions", t("PIB, últimos cuatro trimestres frente a los cuatro anteriores, %",
                                          "GDP, last four quarters against the four before, %"),
                lines, since="2015-01-01", xfmt="quarter", frequency="QUARTERLY", rows=8,

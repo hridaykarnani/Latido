@@ -205,6 +205,18 @@ def test_bar_tables_put_zero_where_the_values_cross_it():
     assert brazil.value == "–" and brazil.width == 0
 
 
+def test_a_bar_table_can_carry_a_second_measure_on_the_same_scale():
+    from chilelatido.site.sections import bar_table
+
+    table = bar_table(site.F(site.EN), "t", [("A", 2.0, "", False, -2.0), ("B", 1.0, "", False, 4.0),
+                                             ("C", 0.5, "", False)], second_head="Second", legend=("Bar", "Dot"))
+    a, b, c = table.rows
+    assert round(table.zero, 2) == 33.33  # the scale runs from −2 to 4, the second measure's range included
+    assert (a.left, a.width, a.mark, a.second) == (33.33, 33.33, 0.0, "−2.0%")
+    assert (b.mark, b.second) == (100.0, "+4.0%")
+    assert c.mark is None and c.second == "–"  # a row without the second measure shows a dash in its column
+
+
 def test_division_contributions_add_up_to_the_headline(tmp_path):
     """Synthetic: 13 division indices and weights; the contributions must sum to the weighted index's change."""
     from chilelatido.site.data import Data
