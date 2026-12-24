@@ -2,7 +2,8 @@
 
 Layout: data/series/<key>.csv with columns date (YYYY-MM-DD) and value, sorted by date,
 missing observations dropped; data/series/_meta.csv describes each file (code, titles,
-dates, the digest of the raw response it came from and when the data last changed).
+dates, the digest of the raw response it came from and when the data last changed), and
+data/series/_checked.json says when a full pull last checked them, changed or not.
 """
 
 from __future__ import annotations
@@ -68,3 +69,30 @@ def write_meta(meta: pd.DataFrame, root: str | Path = DEFAULT_ROOT) -> Path:
     out = meta.reset_index().reindex(columns=META_COLUMNS).fillna("").sort_values("key")
     out.to_csv(path, index=False)
     return path
+
+
+CHECKED_FILE = "_checked.json"
+
+
+def write_checked(when: str, checked: int, changed: int, failed: int, root: str | Path = DEFAULT_ROOT) -> Path:
+    """When a full pull last checked the registry (data/series/_checked.json), with how many series it checked,
+    how many had changed and how many failed. The site's dateline uses it, so a morning with no new figures still
+    reads as checked that day."""
+    import json
+
+    path = Path(root) / CHECKED_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"checked_at": when, "checked": checked, "changed": changed, "failed": failed}
+    path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return path
+
+
+def read_checked(root: str | Path = DEFAULT_ROOT) -> str:
+    """The time of the last full check (ISO, UTC), or "" when there is none."""
+    import json
+
+    path = Path(root) / CHECKED_FILE
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8")).get("checked_at", "")) if path.exists() else ""
+    except (ValueError, AttributeError):
+        return ""

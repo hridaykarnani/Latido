@@ -24,7 +24,7 @@ from typing import Callable
 import pandas as pd
 
 from chilelatido.bde import BDEError, InvalidCredentials, InvalidRequest
-from chilelatido.tidy import read_meta, read_series, write_meta, write_series
+from chilelatido.tidy import read_meta, read_series, write_checked, write_meta, write_series
 from chilelatido.vintage import VintageStore
 
 SOURCE = "bde"
@@ -174,6 +174,11 @@ def pull_registry(
 
     meta.index.name = "key"
     write_meta(meta.fillna(""), series_root)
+    checked = [o for o in outcomes if o.status in ("saved", "unchanged")]
+    if not keys and checked:  # a full check of the registry, not a pull of a few keys by hand
+        write_checked(clock().isoformat(timespec="seconds"), len(checked),
+                      sum(o.status == "saved" for o in outcomes), sum(o.status == "error" for o in outcomes),
+                      series_root)
     return outcomes
 
 

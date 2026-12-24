@@ -93,6 +93,29 @@ def test_page_uses_the_series_it_finds(tmp_path):
         json.loads(spec)
 
 
+def test_the_dateline_counts_a_check_without_new_data(tmp_path):
+    # The BDE last changed on Wednesday evening in Santiago; Thursday's 05:45 pull found nothing new. The dateline is
+    # Thursday's, the day the sources were last checked (Hriday, December 24). Synthetic data.
+    from chilelatido.tidy import write_checked
+
+    root = tmp_path / "series"
+    write_series("tpm", pd.Series([4.75] * 3, index=pd.date_range("2026-12-21", periods=3, freq="D")), root)
+    meta = pd.DataFrame({"key": ["tpm"], "frequency": ["DAILY"]}).assign(
+        **{c: "" for c in ["code", "title_es", "title_en", "first_date", "last_date", "n_obs", "raw_sha256"]})
+    meta["changed_at"] = "2026-12-23T22:18:00+00:00"
+    write_meta(meta.set_index("key"), root)
+    now = datetime(2026, 12, 24, 8, 50, tzinfo=timezone.utc)
+    before = site.build(root, tmp_path / "before", now=now).read_text()
+    assert "Datos al miércoles 23 de diciembre de 2026" in before
+    write_checked("2026-12-24T08:46:00+00:00", 1, 0, 0, root)
+    page = site.build(root, tmp_path / "out", now=now).read_text()
+    assert "Datos al jueves 24 de diciembre de 2026" in page and "Data as of Thursday, December 24, 2026" in page
+    assert "Datos al 24 dic 2026, 08:46 UTC" in page  # the footer agrees
+    # A check older than the last change does not move the date back.
+    write_checked("2026-12-23T12:00:00+00:00", 1, 0, 0, root)
+    assert "Datos al miércoles 23 de diciembre de 2026" in site.build(root, tmp_path / "old", now=now).read_text()
+
+
 def test_chart_json_cannot_close_its_script_tag():
     chart = site.Chart("x", "t", {"series": [{"name": "</script><b>"}]}, [], [])
     assert "</script>" not in str(chart.spec_json)

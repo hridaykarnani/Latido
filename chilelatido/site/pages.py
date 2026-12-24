@@ -420,11 +420,17 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         return f.day(pd.Timestamp(stamp).tz_convert("America/Santiago").date()) if stamp else "–"
 
     if not d.meta.empty:
-        when = d.as_of()
-        items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series. La última consulta con datos nuevos fue el "
-                       f"{read_on(when)}.",
-                       f"Banco Central de Chile (BDE): {len(d.meta)} series. The last query with new data was on "
-                       f"{read_on(when)}."))
+        when, checked = d.as_of(), d.checked_at()
+        if checked:
+            items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series, revisadas por última vez el "
+                           f"{read_on(checked)}. La última consulta con datos nuevos fue el {read_on(when)}.",
+                           f"Banco Central de Chile (BDE): {len(d.meta)} series, last checked on {read_on(checked)}. "
+                           f"The last query with new data was on {read_on(when)}."))
+        else:
+            items.append(t(f"Banco Central de Chile (BDE): {len(d.meta)} series. La última consulta con datos nuevos fue "
+                           f"el {read_on(when)}.",
+                           f"Banco Central de Chile (BDE): {len(d.meta)} series. The last query with new data was on "
+                           f"{read_on(when)}."))
     products = _source(root / "ine" / "cpi_products_source.json")
     if products.get("last_month"):
         month = f.period(pd.Timestamp(products["last_month"] + "-01"), "MONTHLY")
@@ -1384,7 +1390,8 @@ def build(
     now = now or datetime.now(timezone.utc)
     calendar_path = Path(calendar_path) if calendar_path is not None else ROOT / "registry" / "calendar.csv"
     d = Data(series_root, calendar_path, today=santiago(now).date())
-    as_of = datetime.fromisoformat(d.as_of()) if d.as_of() else None
+    # The dateline and the footer: the last full check of the sources, or the last change if it is later.
+    as_of = datetime.fromisoformat(d.current_as_of()) if d.current_as_of() else None
     env = _env()
     assets = {
         "css": Markup((SITE_DIR / "static" / "style.css").read_text(encoding="utf-8")),

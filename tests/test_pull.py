@@ -88,6 +88,29 @@ def test_first_pull_archives_raw_then_writes_tidy_files(paths):
     assert client.calls == [("X.D", None), ("Y.M", None)]  # no stored history yet: full pulls
 
 
+def test_a_full_pull_records_when_it_checked_even_without_changes(paths):
+    import json
+
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths, clock=lambda: datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc))
+    series_root, _ = paths
+    later = lambda: datetime(2026, 12, 24, 8, 46, tzinfo=timezone.utc)  # noqa: E731
+    run(client, paths, clock=later)  # nothing new
+    record = json.loads((series_root / "_checked.json").read_text())
+    assert record == {"checked_at": "2026-12-24T08:46:00+00:00", "checked": 2, "changed": 0, "failed": 0}
+    assert read_meta(series_root).loc["usd", "changed_at"] == "2026-12-22T12:00:00+00:00"  # the change stays put
+
+
+def test_a_pull_of_a_few_keys_or_a_failed_one_is_not_a_check(paths):
+    series_root, _ = paths
+    client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths, keys=["usd"])
+    assert not (series_root / "_checked.json").exists()
+    down = FakeClient({"X.D": SeriesNotFound("synthetic"), "Y.M": SeriesNotFound("synthetic")})
+    run(down, paths)
+    assert not (series_root / "_checked.json").exists()
+
+
 def test_unchanged_response_is_not_archived_again(paths):
     client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
     run(client, paths)

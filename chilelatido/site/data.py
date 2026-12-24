@@ -9,7 +9,7 @@ import pandas as pd
 from chilelatido.calendar import COLUMNS, read_calendar
 from chilelatido.releases import Releases
 from chilelatido.site.fmt import DASH, F
-from chilelatido.tidy import read_meta, read_series
+from chilelatido.tidy import read_checked, read_meta, read_series
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,10 +54,20 @@ class Data:
         return self.meta.loc[key, "frequency"] if key in self.meta.index else ""
 
     def as_of(self) -> str:
+        """When a BDE series last changed (ISO, UTC), or ""."""
         if self.meta.empty or "changed_at" not in self.meta:
             return ""
         stamps = [s for s in self.meta["changed_at"] if s]
         return max(stamps) if stamps else ""
+
+    def checked_at(self) -> str:
+        """When a full pull last checked every BDE series, changed or not (ISO, UTC), or ""."""
+        return read_checked(self.root)
+
+    def current_as_of(self) -> str:
+        """The later of the last change and the last check: how current the page's data are."""
+        stamps = [pd.Timestamp(s) for s in (self.as_of(), self.checked_at()) if s]
+        return max(stamps).isoformat() if stamps else ""
 
     def ine(self, name: str) -> pd.DataFrame | None:
         """A CSV from data/ine/ (beside data/series/), or None."""
