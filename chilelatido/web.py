@@ -35,6 +35,7 @@ OFFICIAL_HOSTS = {
     "api.exchange.coinbase.com",  # Coinbase Exchange's public market data: bitcoin's daily candles
     "www.imf.org",  # the IMF's DataMapper API: the World Economic Outlook by country
     "dt.gob.cl",  # the Dirección del Trabajo: monthly reports on contract terminations (dismissal letters)
+    "www.cne.cl",  # the Comisión Nacional de Energía: retail fuel prices by region
     "www.dt.gob.cl",
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
