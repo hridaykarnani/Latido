@@ -599,6 +599,7 @@ def jobs_page(d: Data, f: F) -> Page:
         if cost is not None and len(cost):
             wage_lines.append((t("Costo laboral (ICL)", "Labor cost (ICL)"), cost, 3))
         from chilelatido.site.labor_costs import ulc_panel
+        from chilelatido.site.taxable_pay import taxable_pay_panels
 
         sections.append(Section("salarios", t("Salarios", "Wages"), t(
             "Cuánto suben las remuneraciones y el costo del trabajo, en pesos y descontada la inflación.",
@@ -614,7 +615,8 @@ def jobs_page(d: Data, f: F) -> Page:
               "deflactadas por el IPC del INE. El ICL suma a los salarios otros costos del empleador, por hora pagada.",
               "INE's wage index (IR) and labor cost index (ICL), spliced 2023 base. Real: deflated by INE's CPI. The ICL adds the "
               "employer's other costs to wages, per hour paid."),
-        )] + [p for p in [ulc_panel(d, f)] if p is not None], bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
+        )] + [p for p in [ulc_panel(d, f)] if p is not None] + taxable_pay_panels(d, f),
+            bars=[b for b in (wages_by_sector(d, f),) if b is not None]))
 
     from chilelatido.site.labor_panels import informality_section, underutilization_row, underutilization_section
 
@@ -970,6 +972,11 @@ def inflation_page(d: Data, f: F) -> Page:
     components = components_section(d, f)
     if components is not None:
         sections.append(components)
+    from chilelatido.site.fuel import fuel_section
+
+    fuel = fuel_section(d, f)
+    if fuel is not None:
+        sections.append(fuel)
     producer = producer_section(d, f)
     if producer is not None:
         sections.append(producer)

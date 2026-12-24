@@ -447,11 +447,31 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
         month = f.period(pd.Timestamp(claims["last_month"] + "-01"), "MONTHLY")
         items.append(t(f"Superintendencia de Pensiones, solicitudes del seguro de cesantía: hasta {month}.",
                        f"Superintendencia de Pensiones, unemployment-insurance claims: through {month}."))
+    pay = _source(root / "sp" / "pay_source.json")
+    if pay.get("last_month"):
+        month = f.period(pd.Timestamp(pay["last_month"] + "-01"), "MONTHLY")
+        items.append(t(f"Superintendencia de Pensiones, remuneración imponible: hasta {month}.",
+                       f"Superintendencia de Pensiones, taxable pay: through {month}."))
     trigger = d.sp_trigger()
     if trigger is not None:
         quarter = f.rolling_quarter(trigger.index[-1])
         items.append(t(f"Superintendencia de Pensiones, gatillo de los giros adicionales: hasta el trimestre {quarter}.",
                        f"Superintendencia de Pensiones, extra-payments trigger: through the {quarter} quarter."))
+    for path, es, en in ((root / "dt" / "dismissals.csv", "Dirección del Trabajo, cartas de aviso de término de contrato",
+                          "Dirección del Trabajo, termination notices"),
+                         (root / "cmf" / "delinquency.csv", "CMF, morosidad de 90 días o más de la banca",
+                          "CMF, bank loans 90 days or more overdue")):
+        if path.exists():
+            months = pd.read_csv(path, usecols=["month"])["month"]
+            if len(months):
+                month = f.period(pd.Timestamp(months.max()), "MONTHLY")
+                items.append(t(f"{es}: hasta {month}.", f"{en}: through {month}."))
+    fuel = _source(root / "cne" / "source.json")
+    if fuel.get("latest"):
+        month = f.period(pd.Timestamp(fuel["latest"] + "-01"), "MONTHLY")
+        items.append(t(f"Comisión Nacional de Energía, precios de los combustibles: hasta {month} (leídos el "
+                       f"{read_on(fuel.get('read', ''))}).",
+                       f"Comisión Nacional de Energía, fuel prices: through {month} (read on {read_on(fuel.get('read', ''))})."))
     embig = d.embig()
     if embig is not None and "chile" in embig and not embig["chile"].dropna().empty:
         day = f.day(embig["chile"].dropna().index[-1].date())
@@ -576,17 +596,24 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
     topics = [
         Topic("fuentes", t("Fuentes", "Sources"), [
             t("Casi todas las series vienen de la Base de Datos Estadísticos (BDE) del Banco Central de Chile, que se consulta "
-              "con su API. La BDE también publica series del INE, como el IPC y la Encuesta Nacional de Empleo, y datos de "
-              "otros países. Los microdatos del IPC y el calendario anual vienen directamente del sitio del INE, y el empleo "
-              "formal (cotizantes del seguro de cesantía) y las solicitudes del seguro de cesantía, de la Superintendencia de "
-              "Pensiones. El balance estructural por año viene del libro de gráficos del informe anual de la Dirección de "
-              "Presupuestos sobre el balance cíclicamente ajustado, y las metas fiscales, de los decretos de política fiscal.",
+              "con su API. La BDE también publica series del INE, como el IPC, la Encuesta Nacional de Empleo, las ventas "
+              "de supermercados y la encuesta mensual de alojamiento turístico, y datos de otros países. Los microdatos del "
+              "IPC y el calendario anual vienen directamente del sitio del INE. El empleo formal (cotizantes del seguro de "
+              "cesantía), su remuneración imponible y las solicitudes del seguro de cesantía vienen de la Superintendencia "
+              "de Pensiones. Los precios de los combustibles en las estaciones, de la Comisión Nacional de Energía. Las "
+              "cartas de aviso de término de contrato, de la Dirección del Trabajo, y la morosidad de los créditos "
+              "bancarios, de la Comisión para el Mercado Financiero (CMF). El "
+              "balance estructural por año viene del libro de gráficos del informe anual de la Dirección de Presupuestos "
+              "sobre el balance cíclicamente ajustado, y las metas fiscales, de los decretos de política fiscal.",
               "Almost every series comes from the Banco Central de Chile's statistical database (BDE), read through its API. "
-              "The BDE also carries INE series, such as the CPI and the employment survey, and data for other countries. "
-              "The CPI microdata and the yearly release calendar come straight from INE's website, and formal jobs "
-              "(unemployment-insurance contributors) and unemployment-insurance claims from the Superintendencia de "
-              "Pensiones. The structural balance by year comes from the chart workbook of the budget office's (Dipres) yearly "
-              "report on the cyclically adjusted balance, and the fiscal targets from the fiscal policy decrees."),
+              "The BDE also carries INE series, such as the CPI, the employment survey, supermarket sales and the monthly "
+              "survey of tourist accommodation, and data for other countries. The CPI microdata and the yearly release "
+              "calendar come straight from INE's website. Formal jobs (unemployment-insurance contributors), their taxable "
+              "pay and unemployment-insurance claims come from the Superintendencia de Pensiones. Fuel prices at the pump, "
+              "from the Comisión Nacional de Energía. Termination notices, from the Dirección del Trabajo, and bank loan "
+              "delinquency, from the Comisión para el Mercado Financiero (CMF). The structural balance by year comes from the chart workbook of the "
+              "budget office's (Dipres) yearly report on the cyclically adjusted balance, and the fiscal targets from the "
+              "fiscal policy decrees."),
             t("El Banco Central publica el IPSA en su base de datos como promedio mensual. Los cierres diarios son los "
               "oficiales que la Bolsa de Santiago, dueña del índice, publica cada día hábil en su boletín «Resumen de "
               "Mercado». El sitio los lee desde diciembre de 2020 y usa los promedios mensuales del Banco Central para los "
