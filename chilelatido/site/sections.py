@@ -149,7 +149,7 @@ def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, m
 
 
 ACTIVITY_ORDER = ["imacec", "sectores", "seguimiento", "pib", "demanda", "hogares", "consumo", "confianza", "vivienda",
-                  "regiones", "productividad", "compuesto", "datos"]
+                  "turismo", "regiones", "productividad", "compuesto", "datos"]
 
 
 def activity_page(d: Data, f: F) -> Page:
@@ -279,9 +279,18 @@ def activity_page(d: Data, f: F) -> Page:
               "series divides by the 12-month change in INE's CPI goods index for each date's month (the latest published month "
               "until the next one): an approximation, since sales include services and their prices are not the CPI's."),
         ))
+    from chilelatido.site.consumption import consumption_rows, supermarket_panel, tourism_section
+
+    supermarkets = supermarket_panel(d, f)
+    if supermarkets is not None:
+        panels.append(supermarkets)
     if panels:
         sections.append(Section("consumo", t("Consumo", "Consumption"), t(
-            "Señales de alta frecuencia del gasto de los hogares.", "High-frequency signals of household spending."), panels))
+            "Señales de alta frecuencia del gasto de los hogares: las ventas diarias del comercio y las de supermercados.",
+            "High-frequency signals of household spending: daily retail sales and supermarket sales."), panels))
+    tourism = tourism_section(d, f)
+    if tourism is not None:
+        sections.append(tourism)
     from chilelatido.site.sentiment import confidence_section
 
     confidence = confidence_section(d, f)
@@ -319,7 +328,8 @@ def activity_page(d: Data, f: F) -> Page:
 
     permits = permits_row(d, f)
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[
-        Table(t("Actividad", "Activity"), activity_rows(d, f) + extra_activity_rows(d, f) + ([permits] if permits else []))]))
+        Table(t("Actividad", "Activity"), activity_rows(d, f) + extra_activity_rows(d, f) + consumption_rows(d, f)
+              + ([permits] if permits else []))]))
     from chilelatido.site.tracker_panels import (home_sales_panel, house_price_panel, permits_panel, sectors_section,
                                                  tracker_section)
 
@@ -392,8 +402,9 @@ def activity_page(d: Data, f: F) -> Page:
     # households, housing and regions, and the slow-moving measures last.
     sections.sort(key=lambda sec: ACTIVITY_ORDER.index(sec.id) if sec.id in ACTIVITY_ORDER else ACTIVITY_ORDER.index("datos"))
     return Page("actividad", t("Actividad", "Activity"), t(
-        "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
-        "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
+        "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo, la vivienda y el turismo.",
+        "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption, housing and tourism."),
+        sections)
 
 
 # ---------------------------------------------------------------- Empleo

@@ -326,7 +326,8 @@ def test_every_release_the_site_uses_links_to_a_page(tmp_path):
     assert {rule.pattern for rule in RULES.values()} <= set(RELEASE_PAGES)
     assert release_page("IMACEC - noviembre 2026") == "actividad"
     assert release_page("Encuesta de Crédito Bancario (ECB) 4to trimestre 2026") == "mercados"
-    assert release_page("Encuesta Mensual de Alojamiento Turístico (EMAT)") == ""
+    assert release_page("Encuesta Mensual de Alojamiento Turístico (EMAT)") == "actividad"
+    assert release_page("Molienda de Trigo, período noviembre 2026") == ""
     cal = tmp_path / "calendar.csv"
     pd.DataFrame([{"date": "2026-12-28", "time": "", "source": "BCCh", "category": "", "url": "",
                    "release": "IMACEC - noviembre 2026"}]).to_csv(cal, index=False)
