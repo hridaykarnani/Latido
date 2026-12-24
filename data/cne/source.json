@@ -1,0 +1,353 @@
+{
+  "url": "https://www.cne.cl/wp-content/uploads/2026/12/precios_comb_liquidos_en_el_pais-2026-12-07.xlsx",
+  "dated": "2026-12-07",
+  "bytes": 333716,
+  "sha256": "c28bc8a2c57aa2b691fd578509cf2391ffb963c6f637b9db8b91a8decff2b43b",
+  "read": "2026-12-24T00:27:01Z",
+  "latest": "2026-12",
+  "left_out": [
+    {
+      "month": "2026-10",
+      "fuel": "gasoline_93",
+      "region": "r05",
+      "value": 2402.93,
+      "why": "+54% from the other regions' median"
+    },
+    {
+      "month": "2025-03",
+      "fuel": "gasoline_97",
+      "region": "r16",
+      "value": 2191.64,
+      "why": "+57% from the other regions' median"
+    },
+    {
+      "month": "2001-11",
+      "fuel": "diesel",
+      "region": "r10",
+      "value": 358.1,
+      "why": "+39% from the other regions' median"
+    },
+    {
+      "month": "2025-03",
+      "fuel": "diesel",
+      "region": "r16",
+      "value": 1540.0,
+      "why": "+43% from the other regions' median"
+    },
+    {
+      "month": "1994-03",
+      "fuel": "kerosene",
+      "region": "r12",
+      "value": 79.0,
+      "why": "-34% from the other regions' median"
+    },
+    {
+      "month": "1994-12",
+      "fuel": "kerosene",
+      "region": "r07",
+      "value": 212.0,
+      "why": "+75% from the other regions' median"
+    },
+    {
+      "month": "2000-05",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 280.0,
+      "why": "+45% from the other regions' median"
+    },
+    {
+      "month": "2004-03",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 385.5,
+      "why": "+36% from the other regions' median"
+    },
+    {
+      "month": "2004-04",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 412.5,
+      "why": "+38% from the other regions' median"
+    },
+    {
+      "month": "2004-05",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 420.0,
+      "why": "+33% from the other regions' median"
+    },
+    {
+      "month": "2004-07",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 439.0,
+      "why": "+34% from the other regions' median"
+    },
+    {
+      "month": "2004-08",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 447.5,
+      "why": "+32% from the other regions' median"
+    },
+    {
+      "month": "2004-09",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 474.0,
+      "why": "+30% from the other regions' median"
+    },
+    {
+      "month": "2004-12",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 502.0,
+      "why": "+39% from the other regions' median"
+    },
+    {
+      "month": "2005-01",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 506.5,
+      "why": "+48% from the other regions' median"
+    },
+    {
+      "month": "2005-02",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 545.5,
+      "why": "+47% from the other regions' median"
+    },
+    {
+      "month": "2005-03",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 540.0,
+      "why": "+53% from the other regions' median"
+    },
+    {
+      "month": "2005-04",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 589.0,
+      "why": "+42% from the other regions' median"
+    },
+    {
+      "month": "2005-05",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 587.5,
+      "why": "+45% from the other regions' median"
+    },
+    {
+      "month": "2005-06",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 586.0,
+      "why": "+55% from the other regions' median"
+    },
+    {
+      "month": "2005-07",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 596.0,
+      "why": "+41% from the other regions' median"
+    },
+    {
+      "month": "2006-02",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 605.0,
+      "why": "+37% from the other regions' median"
+    },
+    {
+      "month": "2009-02",
+      "fuel": "kerosene",
+      "region": "r06",
+      "value": 0.0,
+      "why": "out of range"
+    },
+    {
+      "month": "2009-02",
+      "fuel": "kerosene",
+      "region": "r14",
+      "value": 0.0,
+      "why": "out of range"
+    },
+    {
+      "month": "2009-05",
+      "fuel": "kerosene",
+      "region": "r12",
+      "value": 217.4,
+      "why": "-49% from the other regions' median"
+    },
+    {
+      "month": "2009-06",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 529.5,
+      "why": "+32% from the other regions' median"
+    },
+    {
+      "month": "2009-06",
+      "fuel": "kerosene",
+      "region": "r12",
+      "value": 220.0,
+      "why": "-47% from the other regions' median"
+    },
+    {
+      "month": "2009-07",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 537.0,
+      "why": "+34% from the other regions' median"
+    },
+    {
+      "month": "2009-08",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 561.0,
+      "why": "+35% from the other regions' median"
+    },
+    {
+      "month": "2009-09",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 590.5,
+      "why": "+32% from the other regions' median"
+    },
+    {
+      "month": "2009-10",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 582.5,
+      "why": "+32% from the other regions' median"
+    },
+    {
+      "month": "2009-11",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 599.0,
+      "why": "+31% from the other regions' median"
+    },
+    {
+      "month": "2009-12",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 597.5,
+      "why": "+35% from the other regions' median"
+    },
+    {
+      "month": "2010-01",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 603.5,
+      "why": "+35% from the other regions' median"
+    },
+    {
+      "month": "2010-02",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 631.5,
+      "why": "+33% from the other regions' median"
+    },
+    {
+      "month": "2010-03",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 621.5,
+      "why": "+33% from the other regions' median"
+    },
+    {
+      "month": "2010-04",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 650.0,
+      "why": "+31% from the other regions' median"
+    },
+    {
+      "month": "2010-05",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 661.5,
+      "why": "+30% from the other regions' median"
+    },
+    {
+      "month": "2010-07",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 641.5,
+      "why": "+30% from the other regions' median"
+    },
+    {
+      "month": "2010-08",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 628.0,
+      "why": "+31% from the other regions' median"
+    },
+    {
+      "month": "2010-09",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 633.0,
+      "why": "+32% from the other regions' median"
+    },
+    {
+      "month": "2010-10",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 616.5,
+      "why": "+31% from the other regions' median"
+    },
+    {
+      "month": "2010-11",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 667.5,
+      "why": "+36% from the other regions' median"
+    },
+    {
+      "month": "2010-12",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 674.5,
+      "why": "+36% from the other regions' median"
+    },
+    {
+      "month": "2011-01",
+      "fuel": "kerosene",
+      "region": "r03",
+      "value": 684.0,
+      "why": "+35% from the other regions' median"
+    },
+    {
+      "month": "2024-01",
+      "fuel": "kerosene",
+      "region": "r01",
+      "value": 0.0,
+      "why": "out of range"
+    },
+    {
+      "month": "2025-05",
+      "fuel": "kerosene",
+      "region": "r01",
+      "value": 1334.0,
+      "why": "+33% from the other regions' median"
+    },
+    {
+      "month": "2025-06",
+      "fuel": "kerosene",
+      "region": "r01",
+      "value": 1334.0,
+      "why": "+31% from the other regions' median"
+    },
+    {
+      "month": "2026-04",
+      "fuel": "kerosene",
+      "region": "r15",
+      "value": 1691.0,
+      "why": "+50% from the other regions' median"
+    }
+  ]
+}
