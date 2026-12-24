@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía. release: the release-day pull, a pull only when the calendar lists a release today that updates the site (started at 9:15 Santiago time on weekdays by a Claude scheduled task)."
         type: choice
         options:
           - pull
@@ -35,6 +35,7 @@ on:
           - imf
           - dt
           - cne
+          - release
         default: pull
       full:
         description: "pull only: fetch daily series in full instead of the recent window"
@@ -64,13 +65,40 @@ defaults:
     shell: bash
 
 jobs:
+  # Task release: pull only when the calendar lists a release today that updates the site (scripts/release_today.py).
+  gate:
+    if: inputs.task == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      task: ${{ steps.check.outputs.task }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Releases today
+        id: check
+        run: |
+          python scripts/release_today.py > task.txt 2> found.txt
+          cat task.txt found.txt
+          cat task.txt >> "$GITHUB_OUTPUT"
+          echo "::notice title=Release-day pull::$(sed 's/%/%25/g' found.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+
   bde:
+    needs: gate
+    # Every task but release runs as before (the gate is skipped). Release runs the pull only when the gate found one.
+    if: ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.task == 'pull') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
     env:
-      TASK: ${{ github.event_name == 'schedule' && 'pull' || inputs.task }}
+      TASK: ${{ (github.event_name == 'schedule' || inputs.task == 'release') && 'pull' || inputs.task }}
       FULL: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 6 * * 0') || inputs.full == true }}
       HAS_VINTAGES_TOKEN: ${{ secrets.VINTAGES_TOKEN != '' }}
       VINTAGES_REPO: ${{ vars.VINTAGES_REPO || format('{0}/latido-vintages', github.repository_owner) }}
@@ -138,6 +166,13 @@ jobs:
           echo "::${level} title=Pull::$(sed 's/%/%25/g' pull.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           { echo '### Pull'; echo '```'; cat pull.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      # How long each release took to reach the BDE, from data/series/_arrivals.csv (written by the pull). It decides
+      # whether some of INE's figures should be read from INE directly.
+      - name: Releases reaching the BDE
+        if: env.TASK == 'pull' && !cancelled()
+        run: |
+          { echo '### Releases reaching the BDE (last 60 days, Santiago time)'; python scripts/release_lags.py --days 60 --markdown || true; } >> "$GITHUB_STEP_SUMMARY"
 
       # A series that stops updating usually means the source discontinued it or changed its code.
       - name: Check for stale series

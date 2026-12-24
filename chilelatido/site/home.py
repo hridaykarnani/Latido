@@ -986,9 +986,10 @@ def site_release_patterns() -> set[str]:
 
 
 def is_key(release: str) -> bool:
-    """Whether a release updates numbers on this site."""
-    name = _fold(release)
-    return any(pattern in name for pattern in site_release_patterns())
+    """Whether a release updates numbers on this site (the same test as the release-day pull's)."""
+    from chilelatido.releases import updates_site
+
+    return updates_site(release)
 
 
 def survey_expectation(d: Data | None, release: str, f: F) -> str:

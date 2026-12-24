@@ -14,6 +14,8 @@ fails if a script is missing here.
 | `add_series.py` | Adds a series to `registry/core_series.csv` with the catalog's title. |
 | `pull_registry.py` | Pulls every registry series into the raw archive and `data/series/`. |
 | `check_staleness.py` | Warns about series older than their usual publication lag. |
+| `release_today.py` | Whether the calendar lists a release today that updates the site, for the release-day pull (task `release`). |
+| `release_lags.py` | How long each release took to reach the BDE, from the pulls' log of arrivals (`data/series/_arrivals.csv`). |
 
 ## Other sources
 

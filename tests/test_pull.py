@@ -200,3 +200,18 @@ def test_last_seen_marks_when_the_latest_observation_arrives():
     assert last_seen("2026-11-01", "2026-12-08T00:17:00+00:00", "2026-11-01", now) == "2026-12-08T00:17:00+00:00"
     # The last observation was withdrawn: unknown again.
     assert last_seen("2026-11-01", "2026-12-08T00:17:00+00:00", "2026-10-01", now) == ""
+
+
+def test_new_observations_are_logged_with_the_check_before_them(paths):
+    from chilelatido.tidy import read_arrivals
+
+    series_root, _ = paths
+    first = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]), "Y.M": payload("Y.M", [("01-10-2026", "0.6")])})
+    run(first, paths, clock=lambda: datetime(2026, 12, 24, 13, 26, tzinfo=timezone.utc))
+    assert read_arrivals(series_root).empty  # a first pull is history, not an arrival
+    later = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1005.62")]),
+                        "Y.M": payload("Y.M", [("01-10-2026", "0.6"), ("01-11-2026", "-4.3")])})
+    run(later, paths, clock=lambda: datetime(2026, 12, 24, 22, 47, tzinfo=timezone.utc))
+    log = read_arrivals(series_root)
+    assert log.to_dict("records") == [{"key": "cpi", "period": "2026-11-01", "seen_at": "2026-12-24T22:47:00+00:00",
+                                       "not_seen_at": "2026-12-24T13:26:00+00:00"}]

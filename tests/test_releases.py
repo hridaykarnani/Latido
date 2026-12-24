@@ -65,3 +65,46 @@ def test_ine_commerce_and_industry_releases_match_singular_and_plural_names():
     assert r.lookup("supermarket_sales_real", ts("2026-10-01"), "MONTHLY")[0].isoformat() == "2026-11-30"
     assert r.lookup("supermarket_sales_real", ts("2026-11-01"), "MONTHLY")[0].isoformat() == "2026-12-31"
     assert r.lookup("ine_mining_production", ts("2026-11-01"), "MONTHLY")[0].isoformat() == "2026-12-31"
+
+
+def test_the_release_day_pull_goes_ahead_only_after_a_site_release():
+    # Synthetic calendar: INE's producer prices at 09:00 on December 24, a release the site does not use the same day,
+    # and a Banco Central release with no time the day before.
+    from datetime import datetime, timedelta, timezone
+
+    from chilelatido.releases import releases_today, updates_site
+
+    calendar = pd.DataFrame({
+        "date": ["2026-12-24", "2026-12-24", "2026-12-23"],
+        "time": ["09:00", "09:00", ""],
+        "source": ["INE", "INE", "BCCh"],
+        "category": ["", "", "Cuentas Nacionales"],
+        "release": ["Índices de Precios de Productor (IPP), período noviembre 2026",
+                    "Molienda de Trigo, período noviembre 2026", "PIB Regional trimestral - 3er trim 2026"],
+        "url": ["", "", ""]})
+    santiago = timezone(timedelta(hours=-3))
+    assert updates_site(calendar["release"][0]) and not updates_site(calendar["release"][1])
+    at = lambda day, h, m: datetime(2026, 12, day, h, m, tzinfo=santiago)  # noqa: E731
+    assert list(releases_today(calendar, at(24, 9, 15))["release"]) == [calendar["release"][0]]
+    assert releases_today(calendar, at(24, 8, 30)).empty  # not out yet
+    assert len(releases_today(calendar, at(23, 9, 15))) == 1  # no time listed: counts as out
+    assert releases_today(calendar, at(26, 9, 15)).empty
+    # UTC input is read in Santiago: 12:15 UTC is 09:15 there.
+    assert len(releases_today(calendar, datetime(2026, 12, 24, 12, 15, tzinfo=timezone.utc))) == 1
+
+
+def test_arrival_lags_bracket_each_releases_delay():
+    # Synthetic: November's PPI published at 09:00 on December 24, not in the BDE at the 10:26 check, there at 19:47.
+    from chilelatido.releases import arrival_lags
+
+    calendar = pd.DataFrame({"date": ["2026-12-24"], "time": ["09:00"], "source": ["INE"], "category": [""],
+                             "release": ["Índices de Precios de Productor (IPP), período noviembre 2026"], "url": [""]})
+    arrivals = pd.DataFrame({
+        "key": ["ppi_mining", "ppi_total", "usd_observed"],
+        "period": ["2026-11-01", "2026-11-01", "2026-12-24"],
+        "seen_at": ["2026-12-24T22:47:00+00:00", "2026-12-24T22:47:05+00:00", "2026-12-24T22:47:00+00:00"],
+        "not_seen_at": ["2026-12-24T13:26:00+00:00"] * 3})
+    lags = arrival_lags(arrivals, calendar, {"ppi_total": "MONTHLY", "ppi_mining": "MONTHLY", "usd_observed": "DAILY"})
+    assert len(lags) == 1  # one row per release, from its first series; daily market series have no release
+    row = lags.iloc[0]
+    assert row["key"] == "ppi_mining" and row["hours_min"] == 1.4 and row["hours_max"] == 10.8

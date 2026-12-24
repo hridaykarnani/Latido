@@ -127,6 +127,8 @@ RULES.update({key: JOBS for key in ["employed_employers", "employed_own_account"
                                      "employed_family", "unemployment_men", "unemployment_women"]})
 RULES.update({f"gdp_r{n:02d}": REGIONAL_ACCOUNTS for n in range(1, 17)})
 RULES["gdp_regionalized"] = REGIONAL_ACCOUNTS
+RULES.update({f"cons_r{n:02d}": REGIONAL_ACCOUNTS for n in range(1, 17)})  # regional consumption comes out with it
+RULES["cons_regionalized"] = REGIONAL_ACCOUNTS
 RULES.update({key: NATIONAL_ACCOUNTS for key in [
     "demand_domestic_sa", "consumption_private_sa", "consumption_durables_sa", "consumption_nondurables_sa",
     "consumption_services_sa", "consumption_government_sa", "investment_sa", "investment_construction_sa",
@@ -204,7 +206,8 @@ class Releases:
         self.calendar = cal.dropna(subset=["when"]).sort_values("when")
         self.meta = meta if meta is not None else pd.DataFrame()
 
-    def from_calendar(self, rule: Rule, when: pd.Timestamp, frequency: str) -> date | None:
+    def calendar_row(self, rule: Rule, when: pd.Timestamp, frequency: str) -> pd.Series | None:
+        """The calendar entry that released this observation (date, time, release name), or None."""
         cal = self.calendar[self.calendar["name"].str.contains(rule.pattern, regex=False)]
         if cal.empty:
             return None
@@ -218,7 +221,11 @@ class Releases:
         else:
             start = (end if frequency != "DAILY" else when) + pd.Timedelta(days=rule.lag_days)
             hits = cal[(cal["when"] >= start) & (cal["when"] <= latest)]
-        return hits["when"].iloc[0].date() if not hits.empty else None
+        return hits.iloc[0] if not hits.empty else None
+
+    def from_calendar(self, rule: Rule, when: pd.Timestamp, frequency: str) -> date | None:
+        row = self.calendar_row(rule, when, frequency)
+        return row["when"].date() if row is not None else None
 
     def first_seen(self, key: str, when: pd.Timestamp) -> date | None:
         """The Santiago date of the first pull that saw this observation, if it was the latest then."""
@@ -247,3 +254,56 @@ class Releases:
         if seen is not None:
             return seen, "seen"
         return None, ""
+
+
+def updates_site(release: str) -> bool:
+    """Whether a calendar release updates numbers on this site: its name contains one of the patterns of the series
+    the site uses (RULES), so the calendar's marks, the release-day pull and the lag log agree."""
+    name = _fold(release)
+    return any(rule.pattern in name for rule in RULES.values())
+
+
+def releases_today(calendar: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """The calendar's releases that update the site, dated today in Santiago and out by ``now`` (a release with no time
+    counts as out: the Banco Central's entries carry none and come out in the morning)."""
+    local = pd.Timestamp(now).tz_convert(SANTIAGO) if pd.Timestamp(now).tzinfo else pd.Timestamp(now).tz_localize(SANTIAGO)
+    cal = calendar.fillna("")
+    today = cal[(cal["date"] == local.strftime("%Y-%m-%d")) & cal["release"].map(updates_site)]
+    out = today["time"].map(lambda t: not t or t <= local.strftime("%H:%M"))
+    return today[out]
+
+
+def release_time(row: pd.Series) -> pd.Timestamp:
+    """When a calendar entry came out, in Santiago: its date and time (09:00 when the calendar gives none)."""
+    clock = row.get("time") or "09:00"
+    return pd.Timestamp(f"{row['date']} {clock}").tz_localize(SANTIAGO)
+
+
+def arrival_lags(arrivals: pd.DataFrame, calendar: pd.DataFrame, frequencies: dict[str, str]) -> pd.DataFrame:
+    """How long each release took to reach the BDE: for every arrival logged by the pulls (a series' new latest
+    observation, with the pull that first saw it and the last full check before it), the calendar entry that released it
+    and the lag in hours, at least ``hours_min`` (the last check without it) and at most ``hours_max`` (the pull with
+    it). One row per release and period, from its first series to arrive."""
+    columns = ["release", "period", "released", "not_seen_at", "seen_at", "hours_min", "hours_max", "key"]
+    if arrivals.empty:
+        return pd.DataFrame(columns=columns)
+    book = Releases(calendar)
+    rows = []
+    for item in arrivals.itertuples(index=False):
+        rule = RULES.get(item.key)
+        if rule is None or item.key in DAILY:
+            continue
+        found = book.calendar_row(rule, pd.Timestamp(item.period), frequencies.get(item.key, "MONTHLY"))
+        if found is None:
+            continue
+        released = release_time(found)
+        seen = pd.Timestamp(item.seen_at).tz_convert(SANTIAGO)
+        before = pd.Timestamp(item.not_seen_at).tz_convert(SANTIAGO) if item.not_seen_at else None
+        low = max(0.0, (before - released).total_seconds() / 3600) if before is not None else 0.0
+        rows.append([found["release"], item.period, released, before, seen, round(low, 1),
+                     round(max(0.0, (seen - released).total_seconds() / 3600), 1), item.key])
+    table = pd.DataFrame(rows, columns=columns)
+    if table.empty:
+        return table
+    return (table.sort_values("seen_at").drop_duplicates(["release", "period"], keep="first")
+            .sort_values("released").reset_index(drop=True))

@@ -731,14 +731,18 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "site's address."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
-            t("Un proceso automático consulta las fuentes cada día a las 5:45 y a las 19:45, hora de Santiago, y vuelve a "
-              "generar el sitio cuando hay datos nuevos. GitHub, donde corre, agrega tres consultas programadas (12:17, "
-              "14:47 y 00:17 UTC) que a veces se atrasan varias horas. Cada respuesta se guarda tal como llegó antes de "
-              "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
-              "An automated job queries the sources every day at 5:45 and 19:45 Santiago time and rebuilds the site when "
-              "there is new data. GitHub, where it runs, adds three scheduled runs of its own (12:17, 14:47 and 00:17 UTC), "
-              "which sometimes come several hours late. Every response is stored as it arrived before it is transformed, so "
-              "first prints and their revisions can be scored later."),
+            t("Un proceso automático consulta las fuentes cada día a las 5:45 y a las 19:45, hora de Santiago, y a las 9:15 "
+              "los días hábiles en que el calendario anuncia una publicación que actualiza el sitio. Vuelve a generar el "
+              "sitio cuando hay datos nuevos. GitHub, donde corre, agrega tres consultas programadas (12:17, 14:47 y 00:17 "
+              "UTC) que a veces se atrasan varias horas. Varias cifras del INE llegan al sitio a través de la base de datos "
+              "del Banco Central, que las carga después de que el INE las publica. Cada respuesta se guarda tal como llegó "
+              "antes de transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
+              "An automated job queries the sources every day at 5:45 and 19:45 Santiago time, and at 9:15 on weekdays "
+              "when the calendar lists a release that updates the site. It rebuilds the site when there is new data. "
+              "GitHub, where it runs, adds three scheduled runs of its own (12:17, 14:47 and 00:17 UTC), which sometimes "
+              "come several hours late. Several of INE's figures reach the site through the Banco Central's database, "
+              "which loads them after INE publishes them. Every response is stored as it arrived before it is "
+              "transformed, so first prints and their revisions can be scored later."),
         ]),
         Topic("medidas", t("Cómo se calcula", "How it is computed"), [
             t("Variación en 12 meses: frente al mismo período del año anterior. Ritmo anualizado de 3 meses: la variación de "

@@ -8,6 +8,7 @@ data/series/_checked.json says when a full pull last checked them, changed or no
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import pandas as pd
@@ -85,6 +86,35 @@ def write_checked(when: str, checked: int, changed: int, failed: int, root: str 
     record = {"checked_at": when, "checked": checked, "changed": changed, "failed": failed}
     path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     return path
+
+
+ARRIVALS_FILE = "_arrivals.csv"
+ARRIVAL_COLUMNS = ["key", "period", "seen_at", "not_seen_at"]
+
+
+def append_arrivals(rows: list[dict], root: str | Path = DEFAULT_ROOT) -> Path | None:
+    """Log new observations as they reach the BDE (data/series/_arrivals.csv, appended, never rewritten): the series,
+    the observation's date, the pull that first saw it and the last full check before it, which had not. Joined with
+    the release calendar, it says how long each release takes to reach the BDE (chilelatido.releases.arrival_lags)."""
+    if not rows:
+        return None
+    path = Path(root) / ARRIVALS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=ARRIVAL_COLUMNS)
+        if new:
+            writer.writeheader()
+        for row in rows:
+            writer.writerow({c: row.get(c, "") for c in ARRIVAL_COLUMNS})
+    return path
+
+
+def read_arrivals(root: str | Path = DEFAULT_ROOT) -> pd.DataFrame:
+    path = Path(root) / ARRIVALS_FILE
+    if not path.exists():
+        return pd.DataFrame(columns=ARRIVAL_COLUMNS)
+    return pd.read_csv(path, dtype=str).fillna("")
 
 
 def read_checked(root: str | Path = DEFAULT_ROOT) -> str:
