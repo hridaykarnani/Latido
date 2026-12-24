@@ -67,12 +67,12 @@ def test_daily_values_take_today_not_the_future(tmp_path):
 def test_week_note_says_what_came_out(tmp_path):
     d = setup(tmp_path, CALENDAR)
     note = week_note(d, F(ES, today=date(2026, 12, 8)), date(2026, 12, 8))
-    assert note.title == "La semana en datos" and note.span == "Publicaciones del 1 al 8 de diciembre"
+    assert note.title == "Datos de la semana" and note.span == "Publicaciones del 1 al 8 de diciembre"
     assert note.items[0] == ("El IPC de noviembre subió 0,6% en el mes y 4,8% en 12 meses. Sin volátiles, 3,4%.")
     assert note.items[1].startswith("El Imacec de octubre cayó 1,7% respecto de un año antes")
     assert note.items[2] == "Las remuneraciones nominales de octubre subieron 7,6% en 12 meses."  # plural verb
     en = week_note(d, F(EN, today=date(2026, 12, 8)), date(2026, 12, 8))
-    assert en.title == "The week in data" and en.span == "Releases from December 1 to 8"
+    assert en.title == "This week's data" and en.span == "Releases from December 1 to 8"
     assert en.items[0] == "The CPI rose 0.6% in November and 4.8% over 12 months. Excluding volatile items, 3.4%."
 
 
@@ -80,7 +80,7 @@ def test_week_note_looks_back_two_weeks_when_quiet(tmp_path):
     d = setup(tmp_path, CALENDAR)
     note = week_note(d, F(ES, today=date(2026, 12, 20)), date(2026, 12, 20))
     # Only the policy rate moved in the last seven days, so the note covers fourteen.
-    assert note.days == 14 and note.title == "Las últimas dos semanas en datos"
+    assert note.days == 14 and note.title == "Datos de las últimas dos semanas"
     assert note.items[0] == ("El Banco Central subió la tasa de política monetaria de 4,50% a 4,75%, vigente desde el "
                              "miércoles 16 de diciembre.")
     assert note.items[1].startswith("El IPC de noviembre")

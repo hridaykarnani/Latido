@@ -3,7 +3,7 @@
 ``daily_values``: the reference values a Chilean reader looks up every day (UF, dólar observado, euro, UTM), set in
 the masthead the way newspapers print them beside the nameplate.
 
-``week_note``: "La semana en datos", a few sentences on the figures this site shows that were released in the last
+``week_note``: "Datos de la semana", a few sentences on the figures this site shows that were released in the last
 seven days, each built from the same series and release dates as the tables (chilelatido.releases). The sentences say
 what the numbers did and how they compare with a year earlier or with the Banco Central's surveys; they do not
 forecast or take sides (CLAUDE.md rule 13).
@@ -340,8 +340,8 @@ def week_note(d: Data, f: F, today) -> WeekNote | None:
             if got is not None:
                 found.append(got[1])
         if len(found) >= MIN_ITEMS or (days == FALLBACK_DAYS and found):
-            title = f.t("La semana en datos", "The week in data") if days == WINDOW_DAYS else \
-                f.t("Las últimas dos semanas en datos", "The last two weeks in data")
+            title = f.t("Datos de la semana", "This week's data") if days == WINDOW_DAYS else \
+                f.t("Datos de las últimas dos semanas", "Data from the last two weeks")
             return WeekNote(title, _span(f, start, end), found[:MAX_ITEMS], days)
     return None
 

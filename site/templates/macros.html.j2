@@ -50,9 +50,16 @@
 <article class="q-card"{% if pid %} id="{{ pid }}"{% endif %}>
   <{{ heading }}>{{ p.title }}</{{ heading }}>
   {% if p.reading %}<p class="reading">{{ p.reading }}</p>{% endif %}
-  {% if row and p.charts|length > 1 %}<div class="figs-row">{% endif %}
+  {# Charts two to a row only when the panel has two or more of them: a country picker is not a chart and stays above. #}
+  {% set real = p.charts|rejectattr("is_picker")|list %}
+  {% if row and real|length > 1 %}
+  {% for c in p.charts %}{% if c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% endif %}{% endfor %}
+  <div class="figs-row">
+  {% for c in real %}{% if c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
+  </div>
+  {% else %}
   {% for c in p.charts %}{% if c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% elif c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
-  {% if row and p.charts|length > 1 %}</div>{% endif %}
+  {% endif %}
   {% if p.footnote %}<p class="footnote">{{ p.footnote }}</p>{% endif %}
   {% if p.link %}<p class="more"><a href="{{ href(prefix, p.link[0], v.lang, ('#' ~ v.anchor ~ p.link[1]) if p.link[1] else '') }}">{{ p.link[2] }}</a></p>{% endif %}
 </article>

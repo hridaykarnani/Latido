@@ -78,7 +78,7 @@ def test_a_month_needs_most_series_with_their_own_reading(tmp_path, themes):
     assert comp.index.index[-1] == MONTHS[-1]
 
 
-def test_compass_names_the_quadrant_and_draws_the_last_twelve_months(tmp_path, themes):
+def test_compass_names_the_quadrant_and_draws_both_indicators(tmp_path, themes):
     write_themes(tmp_path)
     for key in ("a1", "a2"):  # weak activity, high inflation in the latest months
         s = pd.read_csv(tmp_path / f"{key}.csv", parse_dates=["date"]).set_index("date")["value"]
@@ -91,11 +91,19 @@ def test_compass_names_the_quadrant_and_draws_the_last_twelve_months(tmp_path, t
     for lang, words in ((ES, "menos actividad y más inflación que lo típico"),
                         (EN, "weaker activity and higher inflation than typical")):
         panel = cm.compass_panel(Data(tmp_path), F(lang))
-        assert words in panel.reading
+        assert words in panel.reading and ";" not in panel.reading
         spec = panel.charts[0].spec
-        assert spec["xy"]["cross"]["x"] == 0 and len(spec["xy"]["cross"]["labels"]) == 4
-        points = spec["series"][0]["points"]
-        assert len(points) == 13 and points[-1][0] == "2026-10-01"
+        assert "xy" not in spec and len(spec["series"]) == 2  # activity and inflation over time
+        assert spec["refs"] == [{"name": "", "value": 0}]
+
+
+def test_extreme_since_finds_the_last_month_as_far_from_typical():
+    s = pd.Series([0.0, -1.0, 0.5] + [0.2] * 12 + [-0.8], index=pd.date_range("2024-01-01", periods=16, freq="MS"))
+    assert cm.extreme_since(s) == ("since", pd.Timestamp("2024-02-01"))
+    s.iloc[-1] = -1.5
+    assert cm.extreme_since(s) == ("record", None)
+    s.iloc[-1] = 0.1
+    assert cm.extreme_since(s) is None  # not as far from typical as a month in the last year
 
 
 def test_sections_read_in_both_languages(tmp_path, themes):

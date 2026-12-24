@@ -357,46 +357,68 @@ def composite_section(d: Data, f, theme: str):
     )], grids=[components_grid(f, comp)])
 
 
+def extreme_since(s: pd.Series) -> tuple[str, pd.Timestamp | None] | None:
+    """Whether the latest reading is the furthest from typical on its side in at least a year: ("record", None) when no
+    earlier month went as far, ("since", month) for the last month that did, a year or more before, else None."""
+    s = s.dropna()
+    if len(s) < 13:
+        return None
+    value, earlier = float(s.iloc[-1]), s.iloc[:-1]
+    as_far = earlier[earlier <= value] if value < 0 else earlier[earlier >= value]
+    if as_far.empty:
+        return ("record", None)
+    when = as_far.index[-1]
+    return ("since", when) if when <= s.index[-1] - pd.DateOffset(months=12) else None
+
+
 def compass_panel(d: Data, f):
-    """The home page's two-by-two: the activity indicator against the inflation indicator, month by month."""
-    from chilelatido.site.charts import xy_chart
+    """The home page's summary of the cycle: the activity and inflation indicators month by month since 2013, each in
+    deviations from a typical month (zero), with where they stand now against each other."""
+    from chilelatido.site.charts import chart
     from chilelatido.site.home import Panel
 
     t = f.t
     act, infl = composite(d, "activity"), composite(d, "inflation")
     if act is None or infl is None:
         return None
-    both = pd.concat([act.index.rename("x"), infl.index.rename("y")], axis=1).dropna()
-    if len(both) < 13:
+    a, i = act.index.dropna(), infl.index.dropna()
+    if len(a) < 13 or len(i) < 13:
         return None
-    a_when, a_val = act.index.index[-1], float(act.index.iloc[-1])
-    i_when, i_val = infl.index.index[-1], float(infl.index.iloc[-1])
+    a_when, a_val = a.index[-1], float(a.iloc[-1])
+    i_when, i_val = i.index[-1], float(i.iloc[-1])
     es, en = QUADRANTS[(i_val > 0, a_val > 0)]
-    start = both.index[-13]  # the last twelve months' moves
-    chart = xy_chart(
-        f, "chart-compass", t("Inflación (eje vertical) frente a actividad (eje horizontal), desviaciones frente a un mes "
-                              "típico desde 2013", "Inflation (vertical axis) against activity (horizontal axis), "
-                              "deviations from a typical month since 2013"),
-        both["x"], both["y"], [(t("Últimos 12 meses", "Last 12 months"), start.strftime("%Y-%m-%d"), None, 1)],
-        x_label=t("Actividad", "Activity"), y_label=t("Inflación", "Inflation"), x_unit="", y_unit="",
-        x_decimals=1, y_decimals=1)
-    chart.spec["xy"]["cross"] = {"x": 0, "y": 0, "labels": [
-        t("Menos actividad, más inflación", "Weaker activity, higher inflation"),
-        t("Más actividad, más inflación", "Stronger activity, higher inflation"),
-        t("Menos actividad, menos inflación", "Weaker activity, lower inflation"),
-        t("Más actividad, menos inflación", "Stronger activity, lower inflation")]}
+
+    def extreme(series, value):
+        found = extreme_since(series)
+        if found is None:
+            return "", ""
+        side_es, side_en = ("bajo", "lowest") if value < 0 else ("alto", "highest")
+        if found[0] == "record":
+            return (f", el más {side_es} desde que empieza la serie, en 2013",
+                    f", its {side_en} since the series starts, in 2013")
+        when = f.period(found[1], "MONTHLY")
+        return f", el más {side_es} desde {when}", f", its {side_en} since {when}"
+
+    a_es, a_en = extreme(a, a_val)
+    i_es, i_en = extreme(i, i_val)
+    lines = [(t("Actividad", "Activity"), a, 1), (t("Inflación", "Inflation"), i, 2)]
     return Panel(
         t("Dónde está la economía", "Where the economy stands"),
-        t(f"El indicador compuesto de actividad estuvo en {f.num(a_val, 1, signed=True)} en {f.period(a_when, 'MONTHLY')} y "
-          f"el de inflación en {f.num(i_val, 1, signed=True)} en {f.period(i_when, 'MONTHLY')}: {es}, en desviaciones frente "
-          f"a un mes típico desde 2013.",
-          f"The composite activity indicator stood at {f.num(a_val, 1, signed=True)} in {f.period(a_when, 'MONTHLY')} and "
-          f"the inflation one at {f.num(i_val, 1, signed=True)} in {f.period(i_when, 'MONTHLY')}: {en}, in deviations from "
-          f"a typical month since 2013."),
-        [chart],
-        t("La línea recorre los últimos doce meses. Once series de actividad y nueve de inflación, cada una comparada con su "
-          "propia historia, como en Econvitals. El detalle está en Actividad e Inflación.",
-          "The line runs through the last twelve months. Eleven activity series and nine inflation series, each compared "
-          "with its own history, as on Econvitals. The details are on Activity and Inflation."),
+        t(f"En {f.period(a_when, 'MONTHLY')}, el indicador compuesto de actividad estaba en {f.num(a_val, 1, signed=True)} "
+          f"desviaciones frente a un mes típico desde 2013{a_es}. El de inflación estaba en {f.num(i_val, 1, signed=True)} "
+          f"en {f.period(i_when, 'MONTHLY')}{i_es}. En suma, {es}.",
+          f"In {f.period(a_when, 'MONTHLY')}, the composite activity indicator stood at {f.num(a_val, 1, signed=True)} "
+          f"deviations from a typical month since 2013{a_en}. The inflation one stood at {f.num(i_val, 1, signed=True)} in "
+          f"{f.period(i_when, 'MONTHLY')}{i_en}. In short, {en}."),
+        [chart(f, "chart-compass", t("Indicadores compuestos, desviaciones frente a un mes típico desde 2013",
+                                     "Composite indicators, deviations from a typical month since 2013"),
+               lines, since="2013-01-01", start="2013-01-01", unit="", decimals=1, signed=True,
+               fmt=lambda v: f.num(v, 1, signed=True), refs=[{"name": "", "value": 0}])],
+        t("Cero es un mes típico. Arriba de cero, más actividad o más presión de precios que lo habitual. Once series de "
+          "actividad y nueve de inflación, cada una comparada con su propia historia, como en Econvitals. El detalle está "
+          "en Actividad e Inflación.",
+          "Zero is a typical month. Above zero, more activity or more price pressure than usual. Eleven activity series "
+          "and nine inflation series, each compared with its own history, as on Econvitals. The details are on Activity "
+          "and Inflation."),
         link=("actividad", "compuesto", t("Indicador compuesto de actividad", "Composite activity indicator")),
     )
