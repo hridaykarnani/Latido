@@ -30,6 +30,19 @@ CLAIMS_URL = BASE + "solicitudes1.xlsx"
 # The statutory trigger for two extra payments from the Fondo de Cesantía Solidario (art. 25, Ley 19.728): INE's
 # unemployment rate against its average of the last four years plus one point (series in force since February 2020).
 TRIGGER_URL = BASE + "desempleo_4anios-nueva_serie.xls"
+# Taxable pay of the contributors ("Remuneración imponible ... de los cotizantes por tipo de contrato y sexo", in pesos
+# of each month): sheet "promedio" (average, since November 2002) and sheet "mediana" (median, since January 2015).
+PAY_URL = BASE + "remuneracion.xls"
+# Column -> (group header, sub-header): the group row is forward-filled across its columns.
+PAY_COLUMNS = {
+    "total": ("total informado", ""),
+    "indefinido": ("indefinido", "total"),
+    "plazo_fijo": ("plazo fijo", "total"),
+    "casa_particular": ("casa particular", "total"),
+    "men": ("total", "hombres"),
+    "women": ("total", "mujeres"),
+}
+PAY_RANGE = (50_000, 20_000_000)  # plausible pesos a month
 
 # In cotizantes.xls, the column holding each group's total, and a word its header must contain.
 CONTRACT_COLUMNS = {
@@ -143,3 +156,58 @@ def read_trigger(data: bytes) -> pd.DataFrame:
     out.index.name = "month"
     return out[~out.index.duplicated(keep="last")].sort_index()
 
+
+def _pay_sheet(frame: pd.DataFrame, name: str) -> pd.DataFrame:
+    """One sheet of remuneracion.xls: pay by month (rows) and PAY_COLUMNS. Zeros (months without data) are missing."""
+    header = next((i for i in range(min(10, len(frame))) if str(frame.iloc[i, 0]).strip().lower() == "mes"), None)
+    if header is None or header + 1 >= len(frame):
+        raise ValueError(f"remuneracion.xls, sheet {name}: no header row starting with 'Mes'")
+    raw = frame.iloc[header].map(lambda v: "" if pd.isna(v) else " ".join(str(v).lower().split()))
+    groups = frame.iloc[header].ffill().map(lambda v: " ".join(str(v).lower().split()))
+    subs = frame.iloc[header + 1].map(lambda v: "" if pd.isna(v) else " ".join(str(v).lower().split()))
+    columns = {}
+    for key, (group, sub) in PAY_COLUMNS.items():
+        if key == "total":  # the one column headed "Total informado" itself, with nothing under it
+            found = [j for j in range(len(raw)) if raw.iloc[j] == group and subs.iloc[j] == sub]
+        elif group == "total":
+            found = [j for j in range(len(groups)) if groups.iloc[j] == "total" and subs.iloc[j] == sub]
+        else:
+            found = [j for j in range(len(groups)) if group in groups.iloc[j] and subs.iloc[j] == sub]
+        if len(found) != 1:
+            raise ValueError(f"remuneracion.xls, sheet {name}: expected one column for {key}, found {len(found)}")
+        columns[key] = found[0]
+    months = _months(frame)
+    out = pd.DataFrame({key: pd.to_numeric(frame.iloc[:, j], errors="coerce") for key, j in columns.items()})
+    out = out.where(out > 0)
+    out.index = months.dt.to_period("M").dt.to_timestamp()
+    keep = months.notna().to_numpy() & out["total"].notna().to_numpy()
+    keep[: header + 2] = False
+    out = out[keep]
+    out = out[~out.index.duplicated(keep="last")].sort_index()
+    if out.empty:
+        raise ValueError(f"remuneracion.xls, sheet {name}: no months")
+    low, high = PAY_RANGE
+    bad = (out < low) | (out > high)
+    if bad.to_numpy().any():
+        i, j = (int(k[0]) for k in bad.to_numpy().nonzero())
+        raise ValueError(f"remuneracion.xls, sheet {name}: {out.columns[j]} in {out.index[i]:%Y-%m} is "
+                         f"{out.iat[i, j]:,.0f} pesos")
+    return out
+
+
+def read_pay(data: bytes) -> pd.DataFrame:
+    """Average and median taxable pay of unemployment-insurance contributors by month of accrual, in pesos of each
+    month: columns avg_<key> and med_<key> for the total, contract types and sexes (PAY_COLUMNS). Raises ValueError
+    when a sheet or column is missing, a value is out of range, or the latest median is not below the average."""
+    sheets = pd.read_excel(io.BytesIO(data), sheet_name=None, header=None)
+    names = {str(n).strip().lower(): n for n in sheets}
+    if "promedio" not in names or "mediana" not in names:
+        raise ValueError(f"remuneracion.xls: sheets {sorted(sheets)}, expected 'promedio' and 'mediana'")
+    average = _pay_sheet(sheets[names["promedio"]], "promedio").add_prefix("avg_")
+    median = _pay_sheet(sheets[names["mediana"]], "mediana").add_prefix("med_")
+    out = average.join(median, how="outer")
+    out.index.name = "month"
+    both = out[["avg_total", "med_total"]].dropna()
+    if not both.empty and both["med_total"].iloc[-1] >= both["avg_total"].iloc[-1]:
+        raise ValueError("remuneracion.xls: the latest median is not below the average")
+    return out

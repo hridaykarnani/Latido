@@ -2,7 +2,9 @@
 
 Usage:  python scripts/pull_sp.py
 Runs in the bde workflow (the morning pull and task sp). It also updates data/sp/claims.csv, the accepted claims for
-unemployment-insurance benefits (solicitudes1.xlsx), on its own: a failure there leaves the contributors alone.
+unemployment-insurance benefits (solicitudes1.xlsx), data/sp/extra_payments_trigger.csv and data/sp/pay.csv, the
+contributors' average and median taxable pay (remuneracion.xls), each on its own: a failure there leaves the
+contributors alone.
 Both contributors spreadsheets are archived raw
 under data/vintages/web/ before they are read. The output has one row per month of accrual:
 total contributors to the unemployment insurance and, where available, by contract type.
@@ -23,8 +25,8 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.sp import (BY_CONTRACT_URL, CLAIMS_URL, TOTAL_URL, TRIGGER_URL, combine,  # noqa: E402
-                            read_by_contract, read_claims, read_total, read_trigger)
+from chilelatido.sp import (BY_CONTRACT_URL, CLAIMS_URL, PAY_URL, TOTAL_URL, TRIGGER_URL, combine,  # noqa: E402
+                            read_by_contract, read_claims, read_pay, read_total, read_trigger)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import fetch  # noqa: E402
 
@@ -66,6 +68,43 @@ def update_claims(store: VintageStore, session: requests.Session) -> None:
     print(recent.to_string())
 
 
+PAY_OUT = ROOT / "data" / "sp" / "pay.csv"
+PAY_STATE = ROOT / "data" / "sp" / "pay_source.json"
+
+
+def update_pay(store: VintageStore, session: requests.Session) -> None:
+    """Average and median taxable pay of the contributors (data/sp/pay.csv); a failure here is reported and leaves the
+    other files alone."""
+    got = fetch(PAY_URL, store, session, timeout=120)
+    if got.status != 200 or len(got.content) < 1000:
+        print(f"Taxable pay: download failed, status {got.status}, {len(got.content):,} bytes")
+        return
+    digest = hashlib.sha256(got.content).hexdigest()
+    state = json.loads(PAY_STATE.read_text()) if PAY_STATE.exists() else {}
+    if state.get("sha256") == digest and PAY_OUT.exists():
+        print(f"Taxable pay unchanged since {state.get('retrieved_at', '?')}.")
+        return
+    try:
+        pay = read_pay(got.content)
+    except ValueError as exc:
+        print(f"Taxable pay: layout check failed: {exc}")
+        return
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    last_month = f"{pay.index.max():%Y-%m}"
+    seen = state.get("last_month_seen_at", "") if state.get("last_month") == last_month else (now if state else "")
+    PAY_OUT.parent.mkdir(parents=True, exist_ok=True)
+    pay.reset_index().assign(month=lambda t: t["month"].dt.strftime("%Y-%m-%d")).to_csv(PAY_OUT, index=False,
+                                                                                         float_format="%.1f")
+    PAY_STATE.write_text(json.dumps({"url": PAY_URL, "sha256": digest, "retrieved_at": now,
+                                     "first_month": f"{pay.index.min():%Y-%m}", "last_month": last_month,
+                                     "last_month_seen_at": seen}, indent=1) + "\n")
+    recent = pay[["avg_total", "med_total", "med_men", "med_women"]].tail(4).copy()
+    recent["avg_12m_%"] = (pay["avg_total"] / pay["avg_total"].shift(12) - 1).mul(100).round(2).tail(4)
+    recent["med_12m_%"] = (pay["med_total"] / pay["med_total"].shift(12) - 1).mul(100).round(2).tail(4)
+    print(f"Taxable pay: wrote {len(pay)} months to {PAY_OUT.relative_to(ROOT)}; latest:")
+    print(recent.round(0).to_string())
+
+
 TRIGGER_OUT = ROOT / "data" / "sp" / "extra_payments_trigger.csv"
 
 
@@ -91,6 +130,7 @@ def main() -> int:
     session = requests.Session()
     update_claims(store, session)
     update_trigger(store, session)
+    update_pay(store, session)
     files = {}
     for url in (TOTAL_URL, BY_CONTRACT_URL):
         got = fetch(url, store, session, timeout=120)
