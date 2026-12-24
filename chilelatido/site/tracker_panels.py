@@ -67,26 +67,15 @@ def imacec_stack(d: Data, f: F) -> list[tuple]:
 
 
 def tracker_section(d: Data, f: F) -> Section | None:
-    """Seguimiento: the next IMACEC (chilelatido.site.nowcast) and the quarter's GDP from the IMACEC."""
-    from chilelatido.site.nowcast import nowcast_panel
-    from chilelatido.site.sections import Grid
-
+    """Seguimiento del PIB: the quarter's GDP from the IMACEC. (The next-IMACEC estimate, chilelatido.site.nowcast,
+    is kept off the site until it improves: research/imacec_nowcast.)"""
     t = f.t
-    panels, grids = [], []
-    nowcast = nowcast_panel(d, f)
-    if nowcast is not None:
-        panels.append(nowcast[0])
-        grids += [Grid(*g) for g in nowcast[1]]
     gdp = gdp_tracker_panel(d, f)
-    if gdp is not None:
-        panels.append(gdp)
-    if not panels:
+    if gdp is None:
         return None
-    return Section("seguimiento", t("Seguimiento", "Tracking"), t(
-        "Qué dicen los datos ya publicados del próximo Imacec y del PIB del trimestre, antes de que el Banco Central "
-        "los publique.",
-        "What the data already out say about the next IMACEC and the quarter's GDP, before the Banco Central "
-        "publishes them."), panels, grids)
+    return Section("seguimiento", t("Seguimiento del PIB", "GDP tracker"), t(
+        "Qué dice el Imacec sobre el PIB del trimestre antes de que se publique.",
+        "What the IMACEC says about the quarter's GDP before it comes out."), [gdp])
 
 
 def gdp_tracker_panel(d: Data, f: F) -> Panel | None:

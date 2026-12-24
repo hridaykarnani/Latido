@@ -206,7 +206,4 @@ def site_measures(d: Data) -> dict[str, dict]:
     from chilelatido.site.long_rates import long_rates_measures
 
     out.update(long_rates_measures(d))
-    from chilelatido.site.nowcast import nowcast_measures
-
-    out.update(nowcast_measures(d))
     return {k: v for k, v in out.items() if v is not None}

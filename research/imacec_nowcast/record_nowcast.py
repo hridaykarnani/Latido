@@ -1,6 +1,7 @@
 """Keep the site's IMACEC estimates as they are made, for a real-time record (chilelatido.site.nowcast).
 
-Usage:  python scripts/record_nowcast.py [--data data] [--calendar registry/calendar.csv]
+Usage:  python research/imacec_nowcast/record_nowcast.py [--data data] [--calendar registry/calendar.csv]
+Not run by any workflow while the estimate is off the site.
 Appends one row per target and stage to data/nowcast/estimates.csv when the estimate for the month is new or has
 changed (the inputs were revised): recorded (UTC date), month, target, stage, estimate and the EEE median. Never edits
 or removes a row. No network access.
@@ -14,7 +15,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from chilelatido.site.data import Data  # noqa: E402

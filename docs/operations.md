@@ -10,8 +10,7 @@ How Latido runs and how to maintain it. The plan is in `docs/plan.md`; instructi
 4. **Watch for stale series.** After each pull, `scripts/check_staleness.py` warns (an annotation on the run) about any series whose latest observation is older than its usual lag: the sign that a source discontinued a series or changed its code. Fix it by finding the new code in the catalog (`scripts/find_series.py`), never by guessing.
 5. **Check and publish.** When data change, the `site` workflow first rebuilds each house measure on its own (`measures/`, `scripts/check_measures.py`) and compares it with what the site computes; mismatches become warnings in the run and show on the Métodos page. Then it builds the site (`scripts/build_site.py`) and publishes it with GitHub Pages: the home page and ten more pages, each in Spanish by default with a button for English (`?lang=en` links straight to it).
 6. **Calendar and INE.** The morning pull also refreshes the release calendar (`registry/calendar.csv`) from the Banco Central's statistical calendar, INE's yearly calendar (a PDF) and INE's agenda page. INE publishes next year's calendar at the end of December (the 2026 one on December 30, 2025); until then the calendar page says INE's dates for that year are missing, and from December 31 the run warns if they still are. It also checks INE's CPI table by product, the ENE tables on underutilization (SU1 to SU4) and informality, and the pension regulator's files (formal jobs, accepted unemployment-insurance claims and the trigger for the extra payments of the Fondo de Cesantía Solidario), and rewrites their outputs in `data/ine/` and `data/sp/` only when a file changed. A layout change in the claims or trigger files is reported in the run's annotations and leaves the other outputs alone. The morning pull also checks the list of ENE databases and, when INE has published a new one, recomputes the labor market flows (`data/ine/ene_flows.csv`; task `flows` does only that). Pairs whose files have not changed are kept, so a new month downloads two databases of about 38 MB; nothing is archived but each file's SHA-256. Bumping `FORMAT` in `scripts/pull_ine_ene_flows.py` recomputes every pair (about 30 files, half an hour). On Sundays the workflow checks INE's CPI price microdata and, when INE has published a new file, updates `data/ine/cpi_price_changes.csv`. The morning pull also reads three public-domain Federal Reserve series from FRED, the 10-year and 2-year Treasury yields and the broad dollar index (`data/fred/`; task `global` does only that). It also reads the Dirección del Trabajo's newest monthly report on termination notices (`data/dt/dismissals.csv`; task `dt` does only that). It also reads the IMF's World Economic Outlook through the DataMapper API (`data/imf/<indicator>.csv`, one column per economy, and `data/imf/source.json` with the edition and the first projection year; task `imf` does only that). The IMF publishes the WEO in April and October: the file changes then, and the reading on Internacional names the edition.
-7. **Next IMACEC.** Every pull runs `scripts/record_nowcast.py`, which appends the site's estimates of the next IMACEC to `data/nowcast/estimates.csv` when they are new or have changed. The file is a real-time record: never edit or remove its rows.
-8. **Licensed market data.** Before each build, the `site` workflow reads the IPSA's official closes from the Santiago exchange's bulletins and the world markets whose owners license their data, the VIX (Cboe), the S&P 500 (FRED) and bitcoin (Coinbase), with `scripts/pull_ipsa.py` and `scripts/pull_global.py --licensed`. They go to `data/licensed/`, kept between runs in the workflow cache and never committed: the site shows them but offers no download.
+7. **Licensed market data.** Before each build, the `site` workflow reads the IPSA's official closes from the Santiago exchange's bulletins and the world markets whose owners license their data, the VIX (Cboe), the S&P 500 (FRED) and bitcoin (Coinbase), with `scripts/pull_ipsa.py` and `scripts/pull_global.py --licensed`. They go to `data/licensed/`, kept between runs in the workflow cache and never committed: the site shows them but offers no download.
 
 The site shows a curated set: fourteen headline figures, the four questions, section pages and short tables. The registry is what gets pulled and archived; the 25,875-series catalog is only a lookup table for codes.
 
@@ -80,7 +79,7 @@ chilelatido/        bde.py (BDE API client), vintage.py (raw archive), pull.py (
 chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), charts.py (chart specs), home.py and
                     front.py (front page), sections.py (section pages), pages.py (menu, calendar, methods, about,
                     rendering), search.py, ics.py, measures.py (house measures as the site computes them), and one
-                    module per topic: trackers.py, tracker_panels.py, nowcast.py (the next IMACEC), demand.py,
+                    module per topic: trackers.py, tracker_panels.py, demand.py,
                     households.py, productivity.py, composite.py, sentiment.py, labor_panels.py, labor_costs.py,
                     cpi_parts.py, momentum.py, underlying.py, sticky.py, surveys.py, long_rates.py, fiscal.py,
                     fiscal_parts.py, trade.py, capital.py, trade_credit.py, world.py, weo.py, currencies.py,
@@ -88,6 +87,7 @@ chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), ch
 scripts/            command-line entry points, listed in scripts/README.md
 measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md; the index
                     is measures/README.md
+research/           work that is not on the site yet (the next-IMACEC estimate), with its own README
 site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js,
                     static/search.js, static/fonts (Archivo, SIL OFL)
 registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv,
@@ -102,7 +102,6 @@ data/bcrp/          EMBIG sovereign spreads (Peru's central bank)
 data/dipres/        the structural balance by year and the public finance reports' projections (Dipres)
 data/fred/          the 10-year and 2-year Treasury yields and the broad dollar index (public domain, FRED)
 data/imf/           the IMF's World Economic Outlook, one file per indicator, and source.json (edition)
-data/nowcast/       the site's IMACEC estimates as they were made (append only)
 data/dt/            termination notices from the Dirección del Trabajo's monthly reports, and source.json
 data/licensed/      the IPSA's official daily closes, the VIX, the S&P 500 and bitcoin (gitignored; site workflow cache)
 data/vintages/      raw responses and run logs (gitignored; archived in the private repository)

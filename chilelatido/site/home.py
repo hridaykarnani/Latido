@@ -572,10 +572,7 @@ def q_activity(d: Data, f: F) -> Panel:
         f"{f.period(t, 'MONTHLY')} (seasonally adjusted), {'but' if contrast else 'and'} was {f.higher_lower(nm_yoy)} a year "
         f"earlier. Mining output, charted apart because it swings with weather, maintenance and ore grades, was "
         f"{f.higher_lower(mining_yoy)} a year earlier.",
-    ) + imacec_surprise_sentence(d, f)
-    from chilelatido.site.nowcast import nowcast_sentence
-
-    reading += nowcast_sentence(d, f) + tracker_sentence(d, f)
+    ) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
     from chilelatido.site.demand import expectations_sentence
 
     reading += expectations_sentence(d, f)
@@ -1017,11 +1014,8 @@ def survey_expectation(d: Data | None, release: str, f: F) -> str:
         extra_es = f", no minero {f.pct(other, 1, signed=True)}" if _ok(other) else ""
         extra_en = f", non-mining {f.pct(other, 1, signed=True)}" if _ok(other) else ""
         survey_es, survey_en = f.lang.months[survey.month - 1], f.lang.months[survey.month - 1]
-        from chilelatido.site.nowcast import site_estimate_note
-
-        site = site_estimate_note(d, f, month)
-        return t(f"EEE de {survey_es}: {f.pct(value, 1, signed=True)} en 12 meses{extra_es}{site}",
-                 f"{survey_en} EEE: {f.pct(value, 1, signed=True)} over 12 months{extra_en}{site}")
+        return t(f"EEE de {survey_es}: {f.pct(value, 1, signed=True)} en 12 meses{extra_es}",
+                 f"{survey_en} EEE: {f.pct(value, 1, signed=True)} over 12 months{extra_en}")
     if "precios al consumidor" in name:
         eof = d("eof_cpi")
         if eof is None:

@@ -21,14 +21,13 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-32 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here.
+31 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
 | [`composite_indicators`](composite_indicators/) | Composite activity and inflation indicators | Actividad |  |
 | [`gdp_tracker`](gdp_tracker/) | GDP tracker from the IMACEC | Actividad | yes |
 | [`household_income`](household_income/) | Households' real disposable income | Actividad |  |
-| [`imacec_nowcast`](imacec_nowcast/) | Next IMACEC | Actividad |  |
 | [`productivity`](productivity/) | Apparent labor productivity | Actividad |  |
 | [`regional_gdp`](regional_gdp/) | GDP by region | Actividad |  |
 | [`retail_28d`](retail_28d/) | Retail sales, 28 days | Actividad |  |

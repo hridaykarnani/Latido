@@ -388,14 +388,12 @@ def activity_page(d: Data, f: F) -> Page:
     if composite is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
-    # The page's story: the month (Imacec, what drove it, what comes next), the quarter (GDP and who spends), then
+    # The page's story: the month (Imacec, what drove it, the quarter it points to), the quarter (GDP and who spends), then
     # households, housing and regions, and the slow-moving measures last.
     sections.sort(key=lambda sec: ACTIVITY_ORDER.index(sec.id) if sec.id in ACTIVITY_ORDER else ACTIVITY_ORDER.index("datos"))
     return Page("actividad", t("Actividad", "Activity"), t(
-        "¿Cuánto crece la economía? El Imacec mes a mes y una estimación del próximo, el PIB trimestral, el consumo y la "
-        "vivienda.",
-        "How fast is the economy growing? The IMACEC month by month and an estimate of the next one, quarterly GDP, "
-        "consumption and housing."), sections)
+        "¿Cuánto crece la economía? El Imacec mes a mes, el PIB trimestral, el consumo y la vivienda.",
+        "How fast is the economy growing? The IMACEC month by month, quarterly GDP, consumption and housing."), sections)
 
 
 # ---------------------------------------------------------------- Empleo

@@ -40,7 +40,6 @@ fails if a script is missing here.
 
 | Script | What it does |
 |---|---|
-| `record_nowcast.py` | Appends the site's IMACEC estimates to `data/nowcast/estimates.csv` as they are made. |
 | `check_measures.py` | Rebuilds each house measure in `measures/` and compares it with the site and the benchmarks. |
 | `build_site.py` | Builds the site into a folder (`_site/` by default). |
 | `check_no_secrets.py` | Fails a run if the BDE token appears in anything about to be published. |

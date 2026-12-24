@@ -1,4 +1,7 @@
-# Próximo Imacec (next IMACEC)
+# Próximo Imacec (next IMACEC): off the site
+
+Kept off the site on December 24, 2026, at Hriday's request: the estimate is not good enough yet. The code
+stays here and in `chilelatido/site/nowcast.py` (with `tests/test_nowcast.py`) for the next attempt.
 
 The site's estimate of the IMACEC's 12-month change for the first month the Banco Central has not published yet,
 total and non-mining, in two stages, and its out-of-sample record.
@@ -25,5 +28,5 @@ Diebold-Mariano tests of equal squared errors against the EEE (Newey-West varian
 indices 0.092 (non-mining) and 0.002 (total), early 0.111 and 0.734.
 
 `build.py` rebuilds the record and the latest estimates without the site's code (it solves the normal equations
-directly and counts business days with pandas' custom business day). `scripts/record_nowcast.py` keeps every estimate
-as it is made in `data/nowcast/estimates.csv`, for a real-time record.
+directly and counts business days with pandas' custom business day). `record_nowcast.py` here can keep every estimate as it is made
+(`data/nowcast/estimates.csv`), for a real-time record. No workflow runs it while the estimate is off the site.

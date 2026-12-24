@@ -81,7 +81,7 @@ def write_calendar(root: Path) -> Path:
 
 
 def load_rebuild():
-    path = ROOT / "measures" / "imacec_nowcast" / "build.py"
+    path = ROOT / "research" / "imacec_nowcast" / "build.py"
     spec = importlib.util.spec_from_file_location("nowcast_rebuild", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -141,7 +141,7 @@ def test_site_and_rebuild_agree(tmp_path):
 
 
 def test_estimates_are_recorded_once(tmp_path):
-    spec = importlib.util.spec_from_file_location("record_nowcast", ROOT / "scripts" / "record_nowcast.py")
+    spec = importlib.util.spec_from_file_location("record_nowcast", ROOT / "research" / "imacec_nowcast" / "record_nowcast.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     write_economy(tmp_path)
