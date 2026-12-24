@@ -17,7 +17,8 @@
   <section id="{{ v.anchor }}{{ topic.id }}" aria-labelledby="{{ v.anchor }}h-{{ topic.id }}">
     <h2 id="{{ v.anchor }}h-{{ topic.id }}">{{ topic.title }}</h2>
     {% for para in topic.paragraphs %}<p>{{ para }}</p>{% endfor %}
-    {% if topic.items %}<ul class="checks">{% for item in topic.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if topic.items and topic.fold %}<details class="fold"><summary>{{ topic.fold }}</summary><ul class="checks">{% for item in topic.items %}<li>{{ item }}</li>{% endfor %}</ul></details>
+    {% elif topic.items %}<ul class="checks">{% for item in topic.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
     {% if topic.form %}{% set fm = topic.form %}{% set fid = v.anchor ~ "f-" %}
     <p class="form-thanks" role="status" hidden>{{ fm.labels.thanks }}</p>
     <form class="contact-form" action="{{ fm.action }}" method="POST" accept-charset="UTF-8">

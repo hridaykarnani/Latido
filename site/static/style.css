@@ -484,6 +484,11 @@ main:focus { outline: none; }
 .prose p { margin: 0 0 14px; }
 .prose ul.checks { margin: 0 0 16px; padding-left: 20px; }
 .prose ul.checks li { margin: 5px 0; line-height: 1.5; }
+/* A list that stays closed until asked for (Métodos, Estado de los datos). */
+.prose details.fold { margin: 0 0 16px; }
+.prose details.fold summary { color: var(--link); cursor: pointer; display: inline-block; }
+.prose details.fold summary:hover { color: var(--ink); }
+.prose details.fold[open] ul.checks { margin-top: 10px; }
 
 /* Acerca de, Sugerencias: a plain form in the article's measure, fields drawn like the search box. */
 .contact-form { margin: 18px 0 0; }

@@ -99,6 +99,7 @@ class Topic:
     paragraphs: list[str]
     items: list[str] = field(default_factory=list)
     form: ContactForm | None = None
+    fold: str = ""  # when set, the items sit in a closed disclosure with this label
 
 
 @dataclass
@@ -366,28 +367,37 @@ def verification_topic(f: F, checks: dict | None) -> Topic | None:
         if r["status"] != "skipped":
             folders.setdefault(r["folder"], []).append(r)
     matched = sum(all(r["status"] == "ok" for r in rows) for rows in folders.values())
+    benchmarks = checks.get("benchmarks", [])
+    # Only what fails is listed: when everything matches, one sentence says so (Hriday, December 24).
     items = []
     for rows in folders.values():
-        ok = all(r["status"] == "ok" for r in rows)
-        title = t(rows[0]["title_es"], rows[0]["title_en"])
-        values = len(rows)
-        items.append(t(f"{title}: {'coincide' if ok else 'NO coincide'} ({values} {'valor' if values == 1 else 'valores'})",
-                       f"{title}: {'matches' if ok else 'DOES NOT match'} ({values} {'value' if values == 1 else 'values'})"))
-    for b in checks.get("benchmarks", []):
-        month = f.period(pd.Timestamp(b["date"]), "MONTHLY")
-        items.append(t(f"{b['label_es']} ({month}): {f.num(b['ours'], 2)} frente a {f.num(b['official'], 2)}, "
-                       f"{'dentro' if b['ok'] else 'FUERA'} de la tolerancia de {f.num(b['tolerance'], 2)}.",
-                       f"{b['label_en']} ({month}): {f.num(b['ours'], 2)} against {f.num(b['official'], 2)}, "
-                       f"{'within' if b['ok'] else 'OUTSIDE'} the {f.num(b['tolerance'], 2)} tolerance."))
+        if not all(r["status"] == "ok" for r in rows):
+            items.append(t(f"{rows[0]['title_es']}: no coincide.", f"{rows[0]['title_en']}: does not match."))
+    for b in benchmarks:
+        if not b["ok"]:
+            month = f.period(pd.Timestamp(b["date"]), "MONTHLY")
+            items.append(t(f"{b['label_es']} ({month}): {f.num(b['ours'], 2)} frente a {f.num(b['official'], 2)}, fuera de "
+                           f"la tolerancia de {f.num(b['tolerance'], 2)}.",
+                           f"{b['label_en']} ({month}): {f.num(b['ours'], 2)} against {f.num(b['official'], 2)}, outside "
+                           f"the {f.num(b['tolerance'], 2)} tolerance."))
+    stamp = f"{f.day(when.date())}, {when:%H:%M}"
+    passed = sum(1 for b in benchmarks if b["ok"])
+    if not items:
+        official_es = ("" if not passed else " y la comparación con una cifra oficial" if passed == 1
+                       else f" y las {passed} comparaciones con cifras oficiales")
+        official_en = ("" if not passed else ", and so does the comparison with an official figure" if passed == 1
+                       else f", and so do the {passed} comparisons with official figures")
+        result = t(f"Última verificación: {stamp}. Coinciden las {len(folders)} medidas{official_es}.",
+                   f"Last check: {stamp}. All {len(folders)} measures match{official_en}.")
+    else:
+        result = t(f"Última verificación: {stamp}. Coinciden {matched} de {len(folders)} medidas. Fallan:",
+                   f"Last check: {stamp}. {matched} of {len(folders)} measures match. Failing:")
     return Topic("verificacion", t("Verificación", "Verification"), [
-        t("Cada medida propia del sitio se recalcula por separado, con código independiente en la carpeta measures/ del "
-          "repositorio (una carpeta por medida, como en el repositorio de replicación de Econvitals), y se compara con lo "
-          "que muestra el sitio antes de cada publicación. Algunas se comparan además con cifras oficiales.",
-          "Each of the site's own measures is rebuilt separately, with independent code in the repository's measures/ "
-          "folder (one folder per measure, as in Econvitals' replication repository), and compared with what the site "
-          "shows before every publication. Some are also compared with official figures."),
-        t(f"Última verificación: {f.day(when.date())}, {when:%H:%M}. Coinciden {matched} de {len(folders)} medidas:",
-          f"Last check: {f.day(when.date())}, {when:%H:%M}. {matched} of {len(folders)} measures match:"),
+        t("Cada medida propia del sitio se recalcula por separado, con código independiente (la carpeta measures/ del "
+          "repositorio, como en Econvitals), y se compara con lo que muestra el sitio antes de cada publicación.",
+          "Each of the site's own measures is rebuilt separately, with independent code (the repository's measures/ "
+          "folder, as on Econvitals), and compared with what the site shows before every publication."),
+        result,
     ], items)
 
 
@@ -531,11 +541,9 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
     if not items:
         return None
     return Topic("estado", t("Estado de los datos", "Data status"), [
-        t("Hasta dónde llega cada fuente en esta versión del sitio. Los rezagos son los de las instituciones que publican "
-          "los datos.",
-          "How far each source reaches in this version of the site. The lags are those of the institutions that publish "
-          "the data."),
-    ], items)
+        t("Cada fuente llega hasta donde la ha actualizado la institución que la publica.",
+          "Each source reaches as far as the institution that publishes it has updated it."),
+    ], items, fold=t(f"Ver hasta dónde llega cada una ({len(items)} fuentes)", f"See how far each reaches ({len(items)} sources)"))
 
 
 GLOSSARY = [  # (Spanish, English), alphabetical in Spanish

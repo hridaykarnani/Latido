@@ -71,9 +71,9 @@ def test_methods_page_shows_the_check(tmp_path):
                calendar_path=tmp_path / "none.csv", checks=report)
     page = (tmp_path / "out" / "metodos" / "index.html").read_text()
     spanish, english = page.split('<div class="lang-version" lang="en" hidden>')
-    assert 'id="verificacion"' in spanish and "Coinciden 3 de 3 medidas" in spanish
-    assert "Tasas de ocupación y participación: coincide (2 valores)" in spanish
-    assert 'id="en-verificacion"' in english and "3 of 3 measures match" in english
+    assert 'id="verificacion"' in spanish and "Coinciden las 3 medidas" in spanish
+    assert "Tasas de ocupación y participación" not in spanish.split('id="verificacion"')[1]  # only failures are listed
+    assert 'id="en-verificacion"' in english and "All 3 measures match" in english
 
 
 def test_trend_rebuild_matches_the_pipeline(tmp_path):
@@ -136,3 +136,21 @@ def test_real_retail_divides_by_goods_inflation(tmp_path):
     report = check_measures.check(tmp_path)
     status = {r["key"]: r["status"] for r in report["results"]}
     assert status["retail_28d_yoy"] == "ok" and status["retail_28d_real_yoy"] == "ok"
+
+
+def test_verification_lists_only_what_fails():
+    from chilelatido.site.fmt import ES, F
+    from chilelatido.site.pages import verification_topic
+
+    def row(folder, status):  # synthetic check results
+        return {"folder": folder, "status": status, "title_es": folder.capitalize(), "title_en": folder.capitalize()}
+
+    passing = {"checked_at": "2026-12-24T01:28:00+00:00", "results": [row("uno", "ok"), row("dos", "ok")],
+               "benchmarks": [{"ok": True, "date": "2026-11-01", "label_es": "IPC", "label_en": "CPI", "ours": 4.83,
+                               "official": 4.8, "tolerance": 0.1}]}
+    topic = verification_topic(F(ES), passing)
+    assert topic.items == []
+    assert topic.paragraphs[1].endswith("Coinciden las 2 medidas y la comparación con una cifra oficial.")
+    failing = dict(passing, results=[row("uno", "ok"), row("dos", "mismatch")])
+    topic = verification_topic(F(ES), failing)
+    assert topic.items == ["Dos: no coincide."] and "Coinciden 1 de 2 medidas. Fallan:" in topic.paragraphs[1]
