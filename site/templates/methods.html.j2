@@ -18,6 +18,32 @@
     <h2 id="{{ v.anchor }}h-{{ topic.id }}">{{ topic.title }}</h2>
     {% for para in topic.paragraphs %}<p>{{ para }}</p>{% endfor %}
     {% if topic.items %}<ul class="checks">{% for item in topic.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if topic.form %}{% set fm = topic.form %}{% set fid = v.anchor ~ "f-" %}
+    <p class="form-thanks" role="status" hidden>{{ fm.labels.thanks }}</p>
+    <form class="contact-form" action="{{ fm.action }}" method="POST" accept-charset="UTF-8">
+      <input type="hidden" name="_subject" value="{{ fm.subject }}">
+      <input type="hidden" name="_next" value="{{ fm.next_url }}">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="idioma" value="{{ fm.lang }}">
+      <p class="form-trap" aria-hidden="true"><label>{{ fm.labels.trap }} <input type="text" name="_honey" tabindex="-1" autocomplete="off"></label></p>
+      <div class="form-row">
+        <p class="field"><label for="{{ fid }}nombre">{{ fm.labels.name }}</label>
+          <input id="{{ fid }}nombre" name="nombre" type="text" autocomplete="name" maxlength="120" required></p>
+        <p class="field"><label for="{{ fid }}email">{{ fm.labels.email }}</label>
+          <input id="{{ fid }}email" name="email" type="email" autocomplete="email" maxlength="200" required></p>
+      </div>
+      <div class="form-row">
+        <p class="field"><label for="{{ fid }}tipo">{{ fm.labels.kind }}</label>
+          <select id="{{ fid }}tipo" name="tipo">{% for o in fm.kinds %}<option>{{ o }}</option>{% endfor %}</select></p>
+        <p class="field"><label for="{{ fid }}pagina">{{ fm.labels.page }} <span class="optional">({{ fm.labels.optional }})</span></label>
+          <select id="{{ fid }}pagina" name="pagina">{% for o in fm.pages %}<option>{{ o }}</option>{% endfor %}</select></p>
+      </div>
+      <p class="field"><label for="{{ fid }}mensaje">{{ fm.labels.message }}</label>
+        <textarea id="{{ fid }}mensaje" name="mensaje" rows="6" maxlength="5000" required></textarea></p>
+      <p class="form-actions"><button type="submit">{{ fm.labels.send }}</button></p>
+      <p class="form-note">{{ fm.labels.privacy }}</p>
+    </form>
+    {% endif %}
   </section>
   {% endfor %}
   </div>

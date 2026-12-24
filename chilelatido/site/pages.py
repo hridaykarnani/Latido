@@ -78,11 +78,27 @@ class CalendarPage:
 
 
 @dataclass
+class ContactForm:
+    """A form whose answers FormSubmit (formsubmit.co) emails to ``CONTACT_EMAIL``. The first answer it receives sends
+    the address a confirmation email: until its owner confirms, answers are held. Readers come back to ``next_url``
+    (with ?enviado=1, which shows the thank-you note)."""
+
+    action: str
+    next_url: str
+    subject: str
+    lang: str
+    labels: dict  # name, email, kind, page, optional, message, send, privacy, thanks, trap
+    kinds: list[str]
+    pages: list[str]
+
+
+@dataclass
 class Topic:
     id: str
     title: str
     paragraphs: list[str]
     items: list[str] = field(default_factory=list)
+    form: ContactForm | None = None
 
 
 @dataclass
@@ -1207,6 +1223,32 @@ AUTHOR_PAGE = "https://hridaykarnani.com"
 
 
 DATA_FOLDER = REPO + "/tree/main/data"
+CONTACT_EMAIL = "hridaykarnani@gmail.com"  # where the suggestions form's answers go (the user's request)
+FORM_ACTION = "https://formsubmit.co/" + CONTACT_EMAIL
+
+
+def suggestions_form(f: F) -> ContactForm:
+    t = f.t
+    anchor = "" if f.es else "en-"
+    back = SITE + "acerca/" + ("?enviado=1" if f.es else "?lang=en&enviado=1") + f"#{anchor}sugerencias"
+    pages = [label for slug, label_es, label_en in NAV if slug != "acerca" for label in [t(label_es, label_en)]]
+    return ContactForm(
+        action=FORM_ACTION, next_url=back, subject=t("Latido: un mensaje desde Acerca de", "Latido: a message from About"),
+        lang=f.lang.code,
+        labels={"name": t("Nombre", "Name"), "email": t("Correo electrónico", "Email"),
+                "kind": t("Tipo de comentario", "Kind of comment"), "page": t("Sobre qué página", "About which page"),
+                "optional": t("opcional", "optional"), "message": t("Mensaje", "Message"), "send": t("Enviar", "Send"),
+                "privacy": t("Usamos tus datos solo para responderte y no los publicamos. El mensaje se envía por "
+                             "FormSubmit, un servicio externo.",
+                             "We use your details only to reply to you and never publish them. The message is sent "
+                             "through FormSubmit, an outside service."),
+                "thanks": t("Gracias. Recibimos tu mensaje.", "Thank you. We received your message."),
+                "trap": t("No completes este campo", "Leave this field empty")},
+        kinds=[t("Algo que mejorar", "Something to improve"), t("Algo que me gusta", "Something I like"),
+               t("Un dato que parece errado", "A number that looks wrong"), t("Una idea nueva", "A new idea"),
+               t("Otro", "Other")],
+        pages=[t("Todo el sitio", "The whole site")] + pages,
+    )
 
 
 def about_page(f: F) -> MethodsPage:
@@ -1247,10 +1289,16 @@ def about_page(f: F) -> MethodsPage:
                      "data, is in the {}. Methods explains where each number comes from and how each measure is "
                      "computed.").format(repo, folder_en)),
         ]),
+        Topic("sugerencias", t("Sugerencias", "Suggestions"), [
+            t("Este sitio es un trabajo en curso. Nos encantaría conocer tus ideas: qué se puede mejorar, qué funciones te "
+              "gustan y qué echas de menos. También nos sirve saber si algún dato parece errado.",
+              "This site is a work in progress. We would be glad to hear your thoughts: what could be improved, which "
+              "features you like and what you miss. It also helps to know if a number looks wrong."),
+        ], form=suggestions_form(f)),
     ]
-    return MethodsPage(t("Acerca de", "About"), t("Qué es este sitio, quién lo hace y dónde están su código y sus datos.",
-                                                 "What this site is, who makes it and where its code and data are."),
-                       topics)
+    return MethodsPage(t("Acerca de", "About"), t(
+        "Qué es este sitio, quién lo hace, dónde están su código y sus datos, y cómo enviarnos sugerencias.",
+        "What this site is, who makes it, where its code and data are, and how to send us suggestions."), topics)
 
 
 # ---------------------------------------------------------------- render

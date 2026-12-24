@@ -368,3 +368,20 @@ def test_methods_page_says_how_far_each_source_reaches(tmp_path):
     status = next(topic for topic in page.topics if topic.id == "estado")
     assert status.items == ["Superintendencia de Pensiones, cotizantes: hasta may 2026 (unos siete meses de rezago)."]
     assert page.topics[-1].id == "estado"  # who makes the site is on Acerca de
+
+
+def test_about_page_takes_suggestions_by_email(tmp_path):
+    site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
+    page = (tmp_path / "out" / "acerca" / "index.html").read_text()
+    spanish, english = page.split('<div class="lang-version" lang="en" hidden>')
+    for version, anchor, back in ((spanish, "", "acerca/?enviado=1#sugerencias"),
+                                  (english, "en-", "acerca/?lang=en&amp;enviado=1#en-sugerencias")):
+        assert f'<section id="{anchor}sugerencias"' in version
+        assert '<form class="contact-form" action="https://formsubmit.co/hridaykarnani@gmail.com" method="POST"' in version
+        assert f'name="_next" value="https://hridaykarnani.github.io/Latido/{back}"' in version
+        for field in ('name="nombre"', 'name="email" type="email"', 'name="tipo"', 'name="pagina"', 'name="mensaje"'):
+            assert field in version, field
+        assert version.count(" required") == 3  # name, email and message
+        assert 'name="_honey"' in version and 'class="form-thanks" role="status" hidden' in version
+    assert "trabajo en curso" in spanish and "work in progress" in english
+    assert "<option>Todo el sitio</option>" in spanish and "<option>Activity</option>" in english

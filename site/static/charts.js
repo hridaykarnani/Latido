@@ -1204,3 +1204,13 @@
   // A page opened in a hidden tab has no width yet: draw when it is shown.
   document.addEventListener("visibilitychange", function () { if (!document.hidden) drawAll(); });
 })();
+
+// Acerca de: the suggestions form brings readers back with ?enviado=1. Show the thank-you note in the version on screen.
+(function () {
+  if (!/[?&]enviado=1(&|$)/.test(location.search)) return;
+  setTimeout(function () {
+    document.querySelectorAll('.form-thanks').forEach(function (el) { el.hidden = false; });
+    var shown = document.querySelector('.lang-version:not([hidden]) .form-thanks');
+    if (shown) shown.scrollIntoView({ block: 'center' });
+  }, 0);
+})();

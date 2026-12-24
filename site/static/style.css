@@ -469,6 +469,29 @@ main:focus { outline: none; }
 .prose p { margin: 0 0 14px; }
 .prose ul.checks { margin: 0 0 16px; padding-left: 20px; }
 .prose ul.checks li { margin: 5px 0; line-height: 1.5; }
+
+/* Acerca de, Sugerencias: a plain form in the article's measure, fields drawn like the search box. */
+.contact-form { margin: 18px 0 0; }
+.contact-form .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.contact-form .field { margin: 0 0 16px; }
+.contact-form label { display: block; margin-bottom: 6px; font-size: 14.5px; font-weight: 560; color: var(--ink); }
+.contact-form .optional { font-weight: 400; color: var(--slate); }
+.contact-form input, .contact-form select, .contact-form textarea { box-sizing: border-box; width: 100%; font: inherit;
+  font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--axis); border-radius: 3px;
+  padding: 8px 10px; min-height: 40px; }
+.contact-form textarea { resize: vertical; line-height: 1.5; min-height: 140px; }
+.contact-form input:focus-visible, .contact-form select:focus-visible, .contact-form textarea:focus-visible {
+  outline: none; border-color: var(--lapis); box-shadow: 0 0 0 1px var(--lapis); }
+.contact-form .form-actions { margin: 4px 0 10px; }
+.contact-form button { font: inherit; font-size: 15px; font-weight: 600; color: var(--band-ink); background: var(--band);
+  border: 1px solid var(--band); border-radius: 3px; padding: 9px 22px; cursor: pointer; }
+.contact-form button:hover { background: var(--band-deep); }
+.contact-form .form-note { font-size: 13.5px; line-height: 1.5; color: var(--slate); }
+.form-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-thanks { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--series-3); background: var(--wash);
+  font-weight: 560; }
+.form-thanks[hidden] { display: none; }
+@media (max-width: 760px) { .contact-form .form-row { grid-template-columns: minmax(0, 1fr); } }
 .up-list.cal-list li { grid-template-columns: 8.2em minmax(0, 1fr) auto; }
 .cal-list li.key .up-name { font-weight: 600; }
 .on-site { display: inline-block; font-size: 12px; font-weight: 500; color: var(--lapis); border: 1px solid currentColor;
