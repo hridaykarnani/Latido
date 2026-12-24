@@ -394,9 +394,9 @@ def verification_topic(f: F, checks: dict | None) -> Topic | None:
                    f"Last check: {stamp}. {matched} of {len(folders)} measures match. Failing:")
     return Topic("verificacion", t("Verificación", "Verification"), [
         t("Cada medida propia del sitio se recalcula por separado, con código independiente (la carpeta measures/ del "
-          "repositorio, como en Econvitals), y se compara con lo que muestra el sitio antes de cada publicación.",
+          "repositorio), y se compara con lo que muestra el sitio antes de cada publicación.",
           "Each of the site's own measures is rebuilt separately, with independent code (the repository's measures/ "
-          "folder, as on Econvitals), and compared with what the site shows before every publication."),
+          "folder), and compared with what the site shows before every publication."),
         result,
     ], items)
 
@@ -597,9 +597,12 @@ GLOSSARY = [  # (Spanish, English), alphabetical in Spanish
 
 
 def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> MethodsPage:
-    from chilelatido.site.composite import ACTIVITY as ACTIVITY_SERIES, INFLATION as INFLATION_SERIES, listing, lower_first
+    from chilelatido.site.composite import ACTIVITY as ACTIVITY_SERIES, INFLATION as INFLATION_SERIES, SCALE, equation
+    from chilelatido.site.composite import listing, lower_first
+    from chilelatido.site.trade import BASE_YEAR
 
     t = f.t
+    scale = f.num(SCALE, 4)
     check_es, check_en = contribution_check(d, f) if d is not None else ("", "")
     fit_es, fit_en = components_fit(d, f) if d is not None else ("", "")
     flows = d.ine("ene_flows") if d is not None else None
@@ -722,14 +725,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "site's address."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
-            t("Un proceso automático consulta las fuentes tres veces al día (cerca de las 12:15, 14:45 y 00:15 UTC: 9:15, "
-              "11:45 y 21:15 en Santiago en verano) y vuelve a generar el sitio cuando hay datos nuevos. La segunda consulta "
-              "existe porque GitHub a veces atrasa u omite las programadas. Cada respuesta se guarda tal como llegó antes de "
-              "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
-              "An automated job queries the sources three times a day (around 12:15, 14:45 and 00:15 UTC: 9:15, 11:45 and "
-              "21:15 in Santiago in summer) and rebuilds the site when there is new data. The second run exists because "
-              "GitHub sometimes delays or skips scheduled runs. Every response is stored as it arrived before it is "
-              "transformed, so first prints and their revisions can be scored later."),
+            t("Un proceso automático consulta las fuentes tres veces al día y vuelve a generar el sitio cuando hay datos "
+              "nuevos. Las consultas están programadas a las 12:17, 14:47 y 00:17 UTC (9:17, 11:47 y 21:17 en Santiago en "
+              "verano), pero GitHub, donde corren, a veces las atrasa varias horas u omite alguna. Por eso hay dos en la "
+              "mañana. Cada respuesta se guarda tal como llegó antes de transformarla, para poder evaluar después las "
+              "primeras cifras y sus revisiones.",
+              "An automated job queries the sources three times a day and rebuilds the site when there is new data. The "
+              "runs are scheduled at 12:17, 14:47 and 00:17 UTC (9:17, 11:47 and 21:17 in Santiago in summer), but GitHub, "
+              "where they run, sometimes delays them by several hours or skips one. That is why there are two in the "
+              "morning. Every response is stored as it arrived before it is transformed, so first prints and their "
+              "revisions can be scored later."),
         ]),
         Topic("medidas", t("Cómo se calcula", "How it is computed"), [
             t("Variación en 12 meses: frente al mismo período del año anterior. Ritmo anualizado de 3 meses: la variación de "
@@ -810,16 +815,21 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "every day since 2007."),
             t("Confianza: el IMCE (ICARE y Universidad Adolfo Ibáñez) y el IPEC (GfK Adimark) son índices de difusión entre 0 "
               "y 100. Sobre 50 predominan las respuestas optimistas. Materias primas: precios en dólares del cobre (Bolsa de "
-              "Metales de Londres), el litio y el petróleo WTI, como índices con base en enero de 2024.",
+              f"Metales de Londres), el litio y el petróleo WTI, como índices (promedio de {BASE_YEAR} = 100).",
               "Confidence: the IMCE (ICARE and Universidad Adolfo Ibáñez) and the IPEC (GfK Adimark) are diffusion indices "
               "from 0 to 100. Above 50, optimistic answers dominate. Commodities: dollar prices of copper (London Metal "
-              "Exchange), lithium and WTI oil, as indices based on January 2024."),
+              f"Exchange), lithium and WTI oil, as indices ({BASE_YEAR} average = 100)."),
             t("Monedas: el Banco Central publica cada moneda en unidades por dólar (para el peso chileno, el dólar "
               "observado). El sitio usa su inverso, el valor en dólares, para que un alza sea una moneda más fuerte. El cambio "
               "en 12 meses compara la última cotización con la del mismo día un año antes, o la anterior más cercana.",
               "Currencies: the Banco Central publishes each currency in units per dollar (for the Chilean peso, the observed "
               "dollar). The site uses the inverse, the value in dollars, so that a rise is a stronger currency. The 12-month "
               "change compares the latest quote with the one on the same day a year earlier, or the closest one before it."),
+            t("Varias medidas propias adaptan las de Econvitals: la inflación de fondo (su medida «ecuménica»), el costo "
+              "laboral unitario de tendencia, los indicadores compuestos, los avisos laborales por desocupado y las tasas "
+              "ajustadas por edad.",
+              "Several house measures adapt Econvitals' own: underlying inflation (its \"ecumenical\" measure), trend unit "
+              "labor costs, the composite indicators, job ads per unemployed person and the age-adjusted rates."),
         ]),
         Topic("aportes", t("Aportes", "Contributions"), [
             t("Los gráficos de aportes apilan, en cada período, lo que cada parte sumó o restó a la variación del total: las "
@@ -879,52 +889,57 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "with the three before, at an annual rate. The adjusted index's 12-month changes stay within a few "
               "hundredths of the published ones, the check that the adjustment only moves months within the year. Like any "
               "seasonal adjustment, the latest months are revised with each new reading."),
-            t("Inflación de fondo, como la medida «ecuménica» de Econvitals: la mediana de nueve lecturas, tres medidas (el "
+            t("Inflación de fondo: la mediana de nueve lecturas, tres medidas (el "
               "IPC y el IPC sin alimentos ni energía del INE, y el IPC sin volátiles del Banco Central) en tres horizontes "
               "(los últimos 3 y 6 meses, desestacionalizados y anualizados, y los últimos 12). Antes, cada medida se corrige "
               "por su diferencia promedio con el IPC en 2010–2019, para que todas estimen la tendencia del IPC.",
-              "Underlying inflation, like Econvitals' \"ecumenical\" measure: the median of nine readings, three measures "
+              "Underlying inflation: the median of nine readings, three measures "
               "(INE's CPI and CPI excluding food and energy, and the Banco Central's CPI excluding volatile items) at three "
               "horizons (the last 3 and 6 months, seasonally adjusted and annualized, and the last 12). First, each measure "
               "is corrected by its average gap to the CPI in 2010-2019, so that all estimate the CPI's trend."),
         ]),
         Topic("costos", t("Costo laboral unitario de tendencia", "Trend unit labor costs"), [
-            t("Como el de Econvitals: el crecimiento de los salarios menos el de la productividad de tendencia. Salarios: el "
+            t("El crecimiento de los salarios menos el de la productividad de tendencia. Salarios: el "
               "promedio de las variaciones en 12 meses del índice de remuneraciones (IR) y del índice de costos laborales "
               "(ICL) del INE. Productividad de tendencia: la tasa anual a la que creció el PIB por hora trabajada entre los "
               "promedios de 2010 y 2019, la década antes de la pandemia (PIB trimestral sobre las horas efectivas de la "
               "Encuesta Nacional de Empleo). Con una participación del trabajo estable, un costo laboral unitario que crece "
               "3% al año es coherente con la meta de inflación. Por eso el gráfico marca 3%, como referencia.",
-              "As Econvitals does: wage growth less trend productivity growth. Wages: the average of the 12-month changes of "
+              "Wage growth less trend productivity growth. Wages: the average of the 12-month changes of "
               "INE's wage index (IR) and labor cost index (ICL). Trend productivity: the annual rate at which GDP per hour "
               "worked grew between its 2010 and 2019 averages, the decade before the pandemic (quarterly GDP over the "
               "employment survey's actual hours). With a steady labor share, unit labor costs growing 3% a year are "
               "consistent with the inflation target. That is why the chart marks 3%, as a reference."),
         ]),
         Topic("compuestos", t("Indicadores compuestos", "Composite indicators"), [
-            t("Como los de Econvitals: cada serie se lee como un puntaje frente a su propia historia desde enero de 2013 (o "
-              "toda su historia, si es más corta): el dato menos la mediana, dividido por 1,4826 veces la desviación absoluta "
-              "mediana, que equivale a la desviación estándar en datos normales pero no se deja mover por meses extremos como "
-              "los de 2020. El signo hace que positivo sea más actividad o más presión de precios, y el puntaje tiene un tope "
-              "de ±4. El indicador de cada tema es el promedio de sus puntajes: cero es un mes típico desde 2013. Un mes "
-              "necesita el 60% de las series con dato propio, y una serie que se publica más tarde repite su último dato hasta "
-              "dos meses. La portada cruza ambos indicadores en un gráfico de cuatro cuadrantes.",
-              "As Econvitals does: each series is read as a score against its own history since January 2013 (or all of it, "
-              "if shorter): the reading minus the median, divided by 1.4826 times the median absolute deviation, which equals "
-              "the standard deviation for normal data but is not moved by extreme months such as 2020's. The sign makes "
-              "positive mean stronger activity or more price pressure, and scores are capped at ±4. Each theme's indicator "
-              "is the average of its scores: zero is a typical month since 2013. A month needs 60% of the series with their "
-              "own reading, and a series published later repeats its latest reading for up to two months. The front page "
-              "plots both indicators on a four-quadrant chart."),
+            t(f"Cada serie se estandariza frente a su propia historia desde enero de 2013 (o toda su historia, si es más "
+              f"corta): {equation(f, signed=True)}, donde x es el dato del mes, la mediana y la desviación absoluta mediana "
+              "(DAM) son las de esa historia, y s vale 1, o −1 cuando un dato más alto significa menos actividad (el cambio "
+              f"de la desocupación). Con datos normales, {scale} × DAM es igual a la desviación estándar, pero meses "
+              "extremos como los de 2020 no la agrandan. El puntaje tiene un tope de ±4. El indicador de cada tema es el "
+              "promedio de los puntajes de sus series: cero es un mes típico desde 2013, y 1 significa que, en promedio, "
+              "las series están una desviación estándar sobre lo típico. La mediana y la DAM usan toda la historia, así que "
+              "los puntajes pasados cambian un poco con cada dato nuevo. Un mes necesita el 60% de las series con dato "
+              "propio, y una serie que se publica más tarde repite su último dato hasta dos meses. La portada muestra los "
+              "dos indicadores juntos desde 2013.",
+              f"Each series is standardized against its own history since January 2013 (or all of it, if shorter): "
+              f"{equation(f, signed=True)}, where x is the month's reading, the median and the median absolute deviation "
+              "(MAD) are those of that history, and s is 1, or −1 when a higher reading means less activity (the change in "
+              f"unemployment). For normal data, {scale} × MAD equals the standard deviation, but extreme months such as "
+              "2020's do not inflate it. Scores are capped at ±4. Each theme's indicator is the average of its series' "
+              "scores: zero is a typical month since 2013, and 1 means that the series stand, on average, one standard "
+              "deviation above typical. The median and the MAD use the whole history, so past scores shift a little with "
+              "each new reading. A month needs 60% of the series with their own reading, and a series published later "
+              "repeats its latest reading for up to two months. The front page shows both indicators together since 2013."),
             t("Actividad: " + listing([lower_first(c.es) for c in ACTIVITY_SERIES], "y") + ". Inflación: "
               + listing([lower_first(c.es) for c in INFLATION_SERIES], "y") + ". La expectativa a 23 meses de la EEE "
-              "queda fuera: casi siempre está en 3%, así que su desviación absoluta mediana es cero. A diferencia de "
-              "Econvitals, no hay una versión frente a pronósticos: en Chile las encuestas solo cubren el IPC y el Imacec "
-              "(ver Sorpresas).",
+              "queda fuera: casi siempre está en 3%, así que su desviación absoluta mediana es cero. No hay una versión que "
+              "mida cada serie frente a su pronóstico: en Chile las encuestas solo cubren el IPC y el Imacec (ver "
+              "Sorpresas).",
               "Activity: " + listing([lower_first(c.en) for c in ACTIVITY_SERIES], "and") + ". Inflation: "
               + listing([lower_first(c.en) for c in INFLATION_SERIES], "and") + ". The EEE's 23-month expectation is "
-              "left out: it sits at 3% nearly every month, so its median absolute deviation is zero. Unlike Econvitals, "
-              "there is no version against forecasts: in Chile the surveys only cover the CPI and the IMACEC (see "
+              "left out: it sits at 3% nearly every month, so its median absolute deviation is zero. There is no version "
+              "that measures each series against its forecast: in Chile the surveys only cover the CPI and the IMACEC (see "
               "Surprises)."),
         ]),
         Topic("sorpresas", t("Sorpresas", "Surprises"), [
@@ -973,12 +988,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "last three months against the same three a year earlier. Weekly figures split each month into periods ending on "
               "the 7th, 15th, 23rd and the last day, and add up to the monthly number. Copper tonnage comes from Cochilco, via "
               "the Banco Central."),
-            t("Los precios del cobre, el litio y el petróleo se muestran como índices (promedio de enero de 2024 = 100) para "
-              "comparar sus movimientos en un mismo eje. El texto da los precios en dólares. El litio y el petróleo son valores "
-              "referenciales de fuentes internacionales que publica el Banco Central. El WTI suele llegar con una semana de rezago.",
-              "Copper, lithium and oil prices are shown as indices (January 2024 average = 100) to compare their moves on one "
-              "axis. The text gives the prices in dollars. Lithium and oil are reference values from international sources "
-              "published by the Banco Central. WTI usually arrives a week late."),
+            t(f"Los precios del cobre, el litio y el petróleo se muestran como índices (promedio de {BASE_YEAR} = 100) para "
+              "comparar sus movimientos en un mismo eje. El cobre usa promedios mensuales hasta septiembre de 2012 y precios "
+              "diarios desde entonces. El texto da los precios en dólares. El litio y el petróleo son valores referenciales "
+              "de fuentes internacionales que publica el Banco Central. El WTI suele llegar con una semana de rezago.",
+              f"Copper, lithium and oil prices are shown as indices ({BASE_YEAR} average = 100) to compare their moves on one "
+              "axis. Copper uses monthly averages to September 2012 and daily prices since. The text gives the prices in "
+              "dollars. Lithium and oil are reference values from international sources published by the Banco Central. "
+              "WTI usually arrives a week late."),
             t("Flujos de capital: la cuenta financiera mensual de la balanza de pagos del Banco Central, en sumas de 12 meses. "
               "Sigue el sexto manual del FMI: un flujo positivo de pasivos (inversión extranjera directa en Chile, compras "
               "netas de acciones y bonos chilenos por no residentes) es dinero que entra. Uno positivo de activos (inversión "
@@ -1138,12 +1155,12 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "four quarters are compared with the four before. The saving rate and debt as a share of disposable income are "
               "the Banco Central's."),
             t("Tasas ajustadas por edad: la tasa de participación (u ocupación) de cada tramo de edad de la ENE (15–24, 25–34, "
-              "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019, como "
-              "hace Econvitals con su ajuste por edad. La diferencia con la tasa observada mide el efecto de la composición "
+              "35–44, 45–54, 55–64, 65 y más) ponderada por su peso promedio en la población de 15 años y más en 2019. La "
+              "diferencia con la tasa observada mide el efecto de la composición "
               "por edad. Una verificación comprueba que los seis tramos reproducen la tasa nacional.",
               "Age-adjusted rates: each ENE age group's participation (or employment) rate (15–24, 25–34, 35–44, 45–54, "
-              "55–64, 65 and over) weighted by its average share of the population aged 15 and over in 2019, as Econvitals "
-              "does with its age adjustment. The gap with the actual rate measures the effect of the age mix. A check "
+              "55–64, 65 and over) weighted by its average share of the population aged 15 and over in 2019. The gap with "
+              "the actual rate measures the effect of the age mix. A check "
               "confirms that the six groups reproduce the national rate."),
             t("Alza de la desocupación desde su mínimo: la tasa desestacionalizada del INE menos su valor más bajo de los 12 "
               "meses anteriores, en puntos. Sigue la idea de la regla de Sahm, que en Estados Unidos compara el promedio de "

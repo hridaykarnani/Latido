@@ -511,10 +511,10 @@ def prime_age_panel(d: Data, f: F) -> Panel | None:
                [(t("De 25 a 54 años", "Aged 25 to 54"), rate, 1)], since="2010-01-01",
                refs=[{"name": t("Promedio 2019", "2019 average"), "value": round(float(rate[rate.index.year == 2019].mean()), 1)}]
                if (rate.index.year == 2019).any() else None)],
-        t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE (tramos 25–34, 35–44 y 45–54), como la "
-          "tasa de empleo de 25 a 54 años que sigue Econvitals. Compárense trimestres iguales de años distintos.",
-          "Latido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54), like the "
-          "prime-age employment rate Econvitals follows. Compare the same quarters of different years."),
+        t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE (tramos 25–34, 35–44 y 45–54). Compárense "
+          "trimestres iguales de años distintos.",
+          "Latido's calculation from the age-group table of INE's ENE (groups 25–34, 35–44 and 45–54). Compare the same "
+          "quarters of different years."),
     )
 
 

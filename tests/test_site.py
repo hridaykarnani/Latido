@@ -297,7 +297,9 @@ class ReaderText:
 
 
 def test_no_semicolons_in_what_readers_see(tmp_path):
-    """Semicolons read as machine-written: every sentence on the site is written without them, in both languages."""
+    """Semicolons read as machine-written: every sentence on the site is written without them, in both languages.
+    Econvitals is named only on Métodos (one sentence on the measures adapted from it) and in the About page's credit,
+    never as "como en Econvitals" through the sections (Hriday, December 24)."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
@@ -307,12 +309,17 @@ def test_no_semicolons_in_what_readers_see(tmp_path):
     calendar = root / "registry" / "calendar.csv"
     out = tmp_path / "out"
     site.build(series, out, now=NOW, calendar_path=calendar if calendar.exists() else None)
-    found = []
+    found, named = [], {}
     for page in sorted(out.rglob("*.html")):
+        where = page.relative_to(out).as_posix()
         for text in ReaderText(page.read_text()).texts:
             if ";" in text:
-                found.append(f"{page.relative_to(out)}: {text.strip()[:120]}")
+                found.append(f"{where}: {text.strip()[:120]}")
+            if "econvitals" in text.lower():
+                named[where] = named.get(where, 0) + text.lower().count("econvitals")
     assert not found, "\n".join(found[:20])
+    allowed = {"metodos/index.html": 2, "acerca/index.html": 2}  # once per language on each
+    assert all(n <= allowed.get(where, 0) for where, n in named.items()), named
 
 
 def test_reader_text_finds_semicolons_in_labels_and_chart_specs():

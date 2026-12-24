@@ -95,6 +95,12 @@ def test_compass_names_the_quadrant_and_draws_both_indicators(tmp_path, themes):
         spec = panel.charts[0].spec
         assert "xy" not in spec and len(spec["series"]) == 2  # activity and inflation over time
         assert spec["refs"] == [{"name": "", "value": 0}]
+        # The note says the series are standardized, with the equation on one line (non-breaking spaces).
+        note = panel.footnote
+        equation = "z = (x − mediana) / (1,4826 × DAM)" if lang == ES else "z = (x − median) / (1.4826 × MAD)"
+        assert equation.replace(" ", "\u00a0") in note
+        assert ("se estandariza" if lang == ES else "is standardized") in note
+        assert "Econvitals" not in note and ";" not in note
 
 
 def test_extreme_since_finds_the_last_month_as_far_from_typical():
@@ -113,6 +119,23 @@ def test_sections_read_in_both_languages(tmp_path, themes):
     assert "Puntaje más bajo" in es.panels[0].reading and "Lowest score" in en.panels[0].reading
     assert es.id == en.id == "compuesto-inflacion"
     assert len(es.grids[0].rows) == 3
+
+
+def test_the_table_shows_what_goes_into_the_indicators_latest_month(tmp_path, themes):
+    write_themes(tmp_path)
+    # a1 is out a month early: the indicator still ends in October, so the table shows a1's October reading, a3 (two
+    # months behind) carries its August reading, and the scores average to the indicator.
+    longer = pd.date_range("2012-01-01", "2026-11-01", freq="MS")
+    a1 = pd.Series(np.random.default_rng(5).normal(0, 1, len(longer)), index=longer)
+    write_series("a1", a1, tmp_path)
+    comp = cm.composite(Data(tmp_path), "activity")
+    assert comp.index.index[-1] == MONTHS[-1]
+    grid = cm.components_grid(F(EN), comp)
+    assert [row[2] for row in grid.rows] == ["Oct 2026", "Oct 2026", "Aug 2026"]
+    assert grid.title == "The indicator's series in Oct 2026"
+    scores = [comp.scores[k][MONTHS[-1]] for k in ("a1", "a2", "a3")]
+    assert [row[3] for row in grid.rows] == [F(EN).num(z, 1, signed=True) for z in scores]
+    assert np.mean(scores) == pytest.approx(comp.index.iloc[-1])
 
 
 def test_every_series_has_names_for_tables_and_sentences():

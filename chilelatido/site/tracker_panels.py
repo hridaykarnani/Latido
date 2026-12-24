@@ -141,10 +141,10 @@ def tightness_panel(d: Data, f: F) -> Panel | None:
         [chart(f, "chart-tightness", t("Avisos por desocupado, índice 2019 = 100", "Job ads per unemployed person, index 2019 = 100"),
                [(t("Avisos por desocupado", "Ads per unemployed"), ratio, 1)], since="2015-01-01", unit="", decimals=0,
                refs=[{"name": "2019", "value": 100}])],
-        t("Una medida de holgura como la razón entre vacantes y desocupados que sigue Econvitals: el índice de avisos laborales "
+        t("Una medida de holgura parecida a la razón entre vacantes y desocupados: el índice de avisos laborales "
           "de internet (promedio de 3 meses) dividido por los desocupados desestacionalizados (ocupados por tasa de "
           "desocupación). Más alto, mercado laboral más estrecho.",
-          "A slack measure like the vacancies-to-unemployed ratio Econvitals follows: the internet job-ads index (3-month "
+          "A slack measure similar to the vacancies-to-unemployed ratio: the internet job-ads index (3-month "
           "average) over the seasonally adjusted number of unemployed (employed times the unemployment rate). Higher means a "
           "tighter labor market."),
     )

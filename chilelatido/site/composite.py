@@ -193,6 +193,25 @@ INFLATION = [
 THEMES = {"activity": ACTIVITY, "inflation": INFLATION}
 
 
+COUNTS = {5: ("cinco", "five"), 6: ("seis", "six"), 7: ("siete", "seven"), 8: ("ocho", "eight"), 9: ("nueve", "nine"),
+          10: ("diez", "ten"), 11: ("once", "eleven"), 12: ("doce", "twelve")}
+
+
+def count_words(f, n: int) -> str:
+    """A small count in words in the page's language ("once", "eleven"), digits beyond the table."""
+    es, en = COUNTS.get(n, (str(n), str(n)))
+    return f.t(es, en)
+
+
+def equation(f, signed: bool = False) -> str:
+    """The standardization as a short equation, on one line (non-breaking spaces): z = (x − mediana) / (1,4826 × DAM),
+    with the sign s in front for Métodos."""
+    scale = f.num(SCALE, 4)
+    lead = "s × " if signed else ""
+    text = f.t(f"z = {lead}(x − mediana) / ({scale} × DAM)", f"z = {lead}(x − median) / ({scale} × MAD)")
+    return text.replace(" ", "\u00a0")
+
+
 def robust_z(s: pd.Series, sign: int = 1) -> tuple[pd.Series, float, float]:
     """(scores, median, scale): each reading against the series' history since BASE_START (or since it starts)."""
     base = s[s.index >= BASE_START]
@@ -286,25 +305,33 @@ def _reading_text(f, c: Component, value: float) -> str:
 
 
 def components_grid(f, comp: Composite):
-    """A table of each series: its latest reading, the month, and its score then."""
+    """What goes into the indicator's latest month: each series' reading for that month (or the one it carries, for a
+    series published later), its month and its score, so the scores average to the indicator. A reading newer than the
+    indicator's month waits until the indicator gets there."""
     from chilelatido.site.sections import Grid
 
     t = f.t
+    last = comp.index.index[-1]
     rows = []
     for c in comp.components:
         r = comp.readings[c.key]
-        when = r.index[-1]
-        z = comp.scores[c.key].get(when, float("nan"))
-        rows.append([t(c.es, c.en), _reading_text(f, c, float(r.iloc[-1])), f.period(when, "MONTHLY"),
+        r = r[r.index <= last]
+        if r.empty:
+            continue
+        z = comp.scores[c.key].get(last, float("nan"))
+        rows.append([t(c.es, c.en), _reading_text(f, c, float(r.iloc[-1])), f.period(r.index[-1], "MONTHLY"),
                      f.num(float(z), 1, signed=True)])
-    return Grid(t("Series del indicador", "The indicator's series"),
-                [t("Serie", "Series"), t("Último dato", "Latest"), t("Período", "Period"), t("Puntaje", "Score")], rows,
-                t("Puntaje: el último dato frente a la mediana de la serie desde 2013, en desviaciones robustas (1,4826 veces "
-                  "la desviación absoluta mediana), con signo para que positivo sea más actividad o más presión de precios. "
-                  "Tope de ±4.",
-                  "Score: the latest reading against the series' median since 2013, in robust deviations (1.4826 times the "
-                  "median absolute deviation), signed so that positive means stronger activity or more price pressure. "
-                  "Capped at ±4."))
+    month = f.period(last, "MONTHLY")
+    return Grid(t(f"Series del indicador en {month}", f"The indicator's series in {month}"),
+                [t("Serie", "Series"), t("Dato", "Reading"), t("Período", "Period"), t("Puntaje", "Score")], rows,
+                t(f"Puntaje (z): el dato menos la mediana de la serie desde 2013, dividido por {f.num(SCALE, 4)} veces su "
+                  "desviación absoluta mediana, con signo para que positivo sea más actividad o más presión de precios. "
+                  f"Tope de ±4. El indicador de {month} es el promedio de estos puntajes. Una serie que se publica más tarde "
+                  "entra con su último dato.",
+                  f"Score (z): the reading minus the series' median since 2013, divided by {f.num(SCALE, 4)} times its "
+                  "median absolute deviation, signed so that positive means stronger activity or more price pressure. "
+                  f"Capped at ±4. The indicator for {month} is the average of these scores. A series published later "
+                  "enters with its latest reading."))
 
 
 def composite_section(d: Data, f, theme: str):
@@ -324,16 +351,18 @@ def composite_section(d: Data, f, theme: str):
     named = sorted([(latest[c.key], c) for c in comp.components if latest[c.key] == latest[c.key]], key=lambda p: p[0])
     low, high = named[0], named[-1]
     year_ago = comp.index.get(when - pd.DateOffset(months=12), float("nan"))
+    count = count_words(f, len(comp.components))
+    count = count[0].upper() + count[1:]
     if theme == "activity":
         title = t("Indicador compuesto de actividad", "Composite activity indicator")
         what_es, what_en = "actividad", "activity"
-        intro = t("Once series de producción, ventas, empleo y confianza, leídas juntas.",
-                  "Eleven series on output, sales, jobs and confidence, read together.")
+        intro = t(f"{count} series de producción, ventas, empleo y confianza, leídas juntas.",
+                  f"{count} series on output, sales, jobs and confidence, read together.")
     else:
         title = t("Indicador compuesto de inflación", "Composite inflation indicator")
         what_es, what_en = "inflación", "inflation"
-        intro = t("Nueve series de precios, expectativas y salarios, leídas juntas.",
-                  "Nine series on prices, expectations and wages, read together.")
+        intro = t(f"{count} series de precios, expectativas y salarios, leídas juntas.",
+                  f"{count} series on prices, expectations and wages, read together.")
     reading = t(
         f"En {month}, el indicador compuesto de {what_es} estuvo en {f.num(value, 1, signed=True)} desviaciones frente a un "
         f"mes típico desde 2013 ({f.num(year_ago, 1, signed=True)} un año antes). Puntaje más bajo: {low[1].es_in} "
@@ -348,12 +377,14 @@ def composite_section(d: Data, f, theme: str):
                                                "Deviations from a typical month since 2013"),
                [(title, comp.index, 1)], since="2013-01-01", start="2013-01-01", unit="", decimals=1, signed=True,
                fmt=lambda v: f.num(v, 1, signed=True), refs=[{"name": "", "value": 0}])],
-        t("Como el de Econvitals: cada serie se compara con su propia historia desde 2013 (o desde que existe) y se "
-          "promedian los puntajes. Un mes necesita el 60% de las series con dato propio. Una serie que se publica más tarde "
-          "repite su último dato hasta dos meses. Métodos explica el cálculo.",
-          "As Econvitals does: each series is compared with its own history since 2013 (or since it starts) and the scores "
-          "are averaged. A month needs 60% of the series with their own reading. A series published later repeats its "
-          "latest reading for up to two months. Methods explains the calculation."),
+        t(f"Cada serie se estandariza frente a su propia historia desde 2013 (o desde que existe): {equation(f)}, donde x "
+          "es el dato del mes y DAM es la desviación absoluta mediana. El indicador es el promedio de los puntajes z. Un mes "
+          "necesita el 60% de las series con dato propio. Una serie que se publica más tarde repite su último dato hasta "
+          "dos meses. Métodos explica el cálculo.",
+          f"Each series is standardized against its own history since 2013 (or since it starts): {equation(f)}, where x "
+          "is the month's reading and MAD is the median absolute deviation. The indicator is the average of the z-scores. "
+          "A month needs 60% of the series with their own reading. A series published later repeats its latest reading "
+          "for up to two months. Methods explains the calculation."),
     )], grids=[components_grid(f, comp)])
 
 
@@ -401,6 +432,7 @@ def compass_panel(d: Data, f):
 
     a_es, a_en = extreme(a, a_val)
     i_es, i_en = extreme(i, i_val)
+    n_act, n_infl = count_words(f, len(act.components)), count_words(f, len(infl.components))
     lines = [(t("Actividad", "Activity"), a, 1), (t("Inflación", "Inflation"), i, 2)]
     return Panel(
         t("Dónde está la economía", "Where the economy stands"),
@@ -414,11 +446,15 @@ def compass_panel(d: Data, f):
                                      "Composite indicators, deviations from a typical month since 2013"),
                lines, since="2013-01-01", start="2013-01-01", unit="", decimals=1, signed=True,
                fmt=lambda v: f.num(v, 1, signed=True), refs=[{"name": "", "value": 0}])],
-        t("Cero es un mes típico. Arriba de cero, más actividad o más presión de precios que lo habitual. Once series de "
-          "actividad y nueve de inflación, cada una comparada con su propia historia, como en Econvitals. El detalle está "
-          "en Actividad e Inflación.",
-          "Zero is a typical month. Above zero, more activity or more price pressure than usual. Eleven activity series "
-          "and nine inflation series, each compared with its own history, as on Econvitals. The details are on Activity "
-          "and Inflation."),
+        t(f"Cada serie se estandariza frente a su propia historia desde 2013: {equation(f)}, donde x es el dato del mes y "
+          "DAM es la desviación absoluta mediana. El denominador es una desviación estándar robusta: con datos normales es "
+          "igual a la habitual, pero no la agrandan meses extremos como los de 2020. Cada indicador promedia los puntajes z "
+          f"de sus series, {n_act} de actividad y {n_infl} de inflación. Cero es un mes típico. Arriba de cero, más "
+          "actividad o más presión de precios que lo habitual. El detalle está en Actividad e Inflación.",
+          f"Each series is standardized against its own history since 2013: {equation(f)}, where x is the month's reading "
+          "and MAD is the median absolute deviation. The denominator is a robust standard deviation: for normal data it "
+          "equals the usual one, but extreme months such as 2020's do not inflate it. Each indicator averages the z-scores "
+          f"of its series, {n_act} for activity and {n_infl} for inflation. Zero is a typical month. Above zero, more "
+          "activity or more price pressure than usual. The details are on Activity and Inflation."),
         link=("actividad", "compuesto", t("Indicador compuesto de actividad", "Composite activity indicator")),
     )

@@ -1220,7 +1220,7 @@
   }, 0);
 })();
 
-// Chart tools, as on Econvitals: download a chart as a PNG, copy it as an image, or copy a link to it. The image is
+// Chart tools: download a chart as a PNG, copy it as an image, or copy a link to it. The image is
 // built from the chart on screen (the view and period the reader chose): the panel's title, the chart's caption and
 // legend, the chart, and the site's name and address, in the page's colors and the site's typeface.
 (function () {

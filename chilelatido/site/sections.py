@@ -1752,10 +1752,10 @@ def trend_panels(d: Data, f: F, cpi: pd.Series | None) -> list[Panel]:
         t("Medidas propias con los índices por producto del IPC del INE (canasta 2023). Cada producto pesa según su ponderación "
           "por su índice de hace un año, con lo que el promedio sin recortar es exactamente la variación del IPC. La media "
           "recortada deja fuera el 10% de la ponderación en cada extremo. La dispersión es la desviación estándar ponderada de "
-          "las variaciones y el sesgo, el promedio menos la mediana, como los índices de Econvitals. IPC: variación en 12 meses "
+          "las variaciones y el sesgo, el promedio menos la mediana. IPC: variación en 12 meses "
           "publicada por el INE.",
           "House measures from INE's CPI indices by product (2023 basket). Each product weighs its basket weight times its "
           "index a year earlier, so the untrimmed average is exactly the CPI's change. The trimmed mean leaves out 10% of the "
           "weight at each end. Dispersion is the weighted standard deviation of the changes and skew the mean minus the "
-          "median, as in Econvitals' indices. CPI: INE's published 12-month change."),
+          "median. CPI: INE's published 12-month change."),
     )]
