@@ -725,16 +725,14 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "site's address."),
         ]),
         Topic("actualizacion", t("Actualización y archivo", "Updates and archive"), [
-            t("Un proceso automático consulta las fuentes tres veces al día y vuelve a generar el sitio cuando hay datos "
-              "nuevos. Las consultas están programadas a las 12:17, 14:47 y 00:17 UTC (9:17, 11:47 y 21:17 en Santiago en "
-              "verano), pero GitHub, donde corren, a veces las atrasa varias horas u omite alguna. Por eso hay dos en la "
-              "mañana. Cada respuesta se guarda tal como llegó antes de transformarla, para poder evaluar después las "
-              "primeras cifras y sus revisiones.",
-              "An automated job queries the sources three times a day and rebuilds the site when there is new data. The "
-              "runs are scheduled at 12:17, 14:47 and 00:17 UTC (9:17, 11:47 and 21:17 in Santiago in summer), but GitHub, "
-              "where they run, sometimes delays them by several hours or skips one. That is why there are two in the "
-              "morning. Every response is stored as it arrived before it is transformed, so first prints and their "
-              "revisions can be scored later."),
+            t("Un proceso automático consulta las fuentes cada día a las 5:45 y a las 19:45, hora de Santiago, y vuelve a "
+              "generar el sitio cuando hay datos nuevos. GitHub, donde corre, agrega tres consultas programadas (12:17, "
+              "14:47 y 00:17 UTC) que a veces se atrasan varias horas. Cada respuesta se guarda tal como llegó antes de "
+              "transformarla, para poder evaluar después las primeras cifras y sus revisiones.",
+              "An automated job queries the sources every day at 5:45 and 19:45 Santiago time and rebuilds the site when "
+              "there is new data. GitHub, where it runs, adds three scheduled runs of its own (12:17, 14:47 and 00:17 UTC), "
+              "which sometimes come several hours late. Every response is stored as it arrived before it is transformed, so "
+              "first prints and their revisions can be scored later."),
         ]),
         Topic("medidas", t("Cómo se calcula", "How it is computed"), [
             t("Variación en 12 meses: frente al mismo período del año anterior. Ritmo anualizado de 3 meses: la variación de "
