@@ -89,3 +89,52 @@ def test_bitcoin_reads_the_whole_history_then_only_the_last_days(tmp_path, monke
     assert json.loads((tmp_path / "licensed" / "bitcoin_daily.json").read_text())["source"] == "Coinbase"
     pull.pull_bitcoin(session, tmp_path, pause=0)
     assert len(session.urls) == first + 1  # the second run asks for the last few days only
+
+
+def ebp_text(months: int = 130, ebp: float = 0.1) -> str:
+    """A synthetic excess bond premium file in the Fed Board's layout."""
+    dates = pd.date_range("2010-01-01", periods=months, freq="MS")
+    rows = [f"{d:%Y-%m-%d},{1.5 + 0.001 * i},{ebp - 0.001 * i},0.2" for i, d in enumerate(dates)]
+    return "date,gz_spread,ebp,est_prob\n" + "\n".join(rows) + "\n"
+
+
+def test_the_excess_bond_premium_file_is_read_and_checked():
+    from chilelatido.globalmarkets import parse_ebp
+
+    frame = parse_ebp(ebp_text())
+    assert list(frame.columns) == ["gz_spread", "ebp"] and len(frame) == 130
+    assert frame.index[0] == pd.Timestamp("2010-01-01") and abs(frame["ebp"].iloc[0] - 0.1) < 1e-12
+    with pytest.raises(ValueError, match="out of range"):
+        parse_ebp(ebp_text(ebp=9.5))
+    with pytest.raises(ValueError, match="missing columns"):
+        parse_ebp(ebp_text().replace("ebp,", "premium,", 1))
+    with pytest.raises(ValueError, match="months"):
+        parse_ebp(ebp_text(months=20))
+
+
+def ofr_text(days: int = 1100, broken: int = 0) -> str:
+    """A synthetic OFR stress index file: categories and regions that add up to the index, except on `broken` days."""
+    header = ("Date,OFR FSI,Credit,Equity valuation,Safe assets,Funding,Volatility,United States,"
+              "Other advanced economies,Emerging markets")
+    rows = []
+    for i, day in enumerate(pd.bdate_range("2000-01-03", periods=days)):
+        cats = [0.5, -0.1, 0.25, 0.2, 0.3 + 0.001 * (i % 7)]
+        total = round(sum(cats), 3)
+        regions = [round(total - 0.4, 3), 0.25, 0.15]
+        if i < broken:
+            regions[0] += 0.5
+        rows.append(f"{day:%Y-%m-%d},{total}," + ",".join(str(c) for c in cats) + "," + ",".join(str(r) for r in regions))
+    return header + "\n" + "\n".join(rows) + "\n"
+
+
+def test_the_ofr_stress_index_file_is_read_and_its_parts_checked():
+    from chilelatido.globalmarkets import OFR_COLUMNS, parse_ofr_fsi
+
+    frame = parse_ofr_fsi(ofr_text())
+    assert list(frame.columns) == list(OFR_COLUMNS.values()) and len(frame) == 1100
+    assert abs(frame["fsi"].iloc[0] - 1.15) < 1e-9
+    assert len(parse_ofr_fsi(ofr_text(broken=5))) == 1100  # a stray day or two does not refuse the file
+    with pytest.raises(ValueError, match="miss the index"):
+        parse_ofr_fsi(ofr_text(broken=200))
+    with pytest.raises(ValueError, match="missing columns"):
+        parse_ofr_fsi(ofr_text().replace("Volatility", "Vol", 1))

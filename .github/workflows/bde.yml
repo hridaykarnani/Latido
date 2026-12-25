@@ -312,8 +312,9 @@ jobs:
           echo "::${level} title=Structural balance (Dipres)::$(sed 's/%/%25/g' dipres.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
-      # The US 10-year Treasury yield and the Fed's broad dollar index (public domain, FRED): with the morning pull.
-      - name: Update the Federal Reserve series (FRED)
+      # The US Treasury yields and the Fed's broad dollar indices (public domain, FRED), the Fed Board's excess bond
+      # premium and the OFR's financial stress index (public domain, data/global): with the morning pull.
+      - name: Update the Federal Reserve series (FRED) and the global stress indicators
         if: always() && (env.TASK == 'global' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
         continue-on-error: true
         run: |
@@ -438,7 +439,7 @@ jobs:
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
           CEN_SIP_KEY: ${{ secrets.CEN_SIP_KEY || secrets.CEN_API_KEY || secrets.CNE_API_KEY || secrets.CEN_KEY || secrets.CNE_KEY || secrets.CNE_API || secrets.CEN_API || secrets.COORDINADOR_API_KEY }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp data/dipres data/fred data/imf data/bcch registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt bcrp.txt dipres.txt global.txt imf.txt rpm.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp data/dipres data/fred data/global data/imf data/bcch registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt bcrp.txt dipres.txt global.txt imf.txt rpm.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -470,7 +471,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/dt data/cne data/bcch; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/global data/imf data/dt data/cne data/bcch; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then

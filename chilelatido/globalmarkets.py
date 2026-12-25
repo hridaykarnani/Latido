@@ -7,6 +7,11 @@
   broad dollar index (DTWEXBGS, H.10), from FRED. The 2-year yield feeds the peso attribution (Chile's 2-year swap rate
   minus it).
 
+- Global financial indicators for the financial conditions index, both public domain and committed under data/global/:
+  the Federal Reserve Board's excess bond premium (EBP, Gilchrist and Zakrajšek, monthly since 1973: ebp_csv.csv with
+  date, gz_spread, ebp, est_prob) and the Office of Financial Research's financial stress index (OFR FSI, daily since
+  2000: fsi.csv with the index and the contributions of its five categories and three regions, which add up to it).
+
 The VIX, the S&P 500 and bitcoin are market data their owners license: like the IPSA's closes they are shown on the
 site but neither committed nor offered for download (data/licensed/, kept in the site workflow's cache). The three
 Federal Reserve series are public domain and committed under data/fred/.
@@ -27,6 +32,12 @@ COINBASE_URL = ("https://api.exchange.coinbase.com/products/BTC-USD/candles?gran
                 "&start={start}T00:00:00Z&end={end}T00:00:00Z")
 BITCOIN_START = date(2015, 7, 20)  # Coinbase's first BTC-USD candles
 PAGE_DAYS = 299  # Coinbase answers at most 300 candles a request
+EBP_URL = "https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv"
+OFR_FSI_URL = "https://www.financialresearch.gov/financial-stress-index/data/fsi.csv"
+# The OFR file's columns as written under data/global/ofr_fsi.csv: the index, its five categories, its three regions.
+OFR_COLUMNS = {"OFR FSI": "fsi", "Credit": "credit", "Equity valuation": "equity_valuation", "Safe assets": "safe_assets",
+               "Funding": "funding", "Volatility": "volatility", "United States": "united_states",
+               "Other advanced economies": "other_advanced", "Emerging markets": "emerging"}
 
 
 @dataclass(frozen=True)
@@ -92,6 +103,58 @@ def parse_fred(text: str, key: str) -> pd.Series:
     series = pd.Series(pd.to_numeric(frame[value_col], errors="coerce").to_numpy(),
                        index=pd.to_datetime(frame[date_col], errors="coerce"))
     return _checked(series[series.index.notna()], SOURCES[key])
+
+
+def parse_ebp(text: str) -> pd.DataFrame:
+    """The Fed Board's excess bond premium file (date, gz_spread, ebp, est_prob, one row a month): gz_spread and ebp in
+    percentage points, by the first day of each month. Refuses a file without those columns or with values out of range
+    (the GZ spread between 0 and 15, the EBP between -3 and 8, the widest since 1973 being about 3 in late 2008)."""
+    frame = pd.read_csv(io.StringIO(text))
+    frame.columns = [str(c).strip().lower() for c in frame.columns]
+    missing = {"date", "gz_spread", "ebp"} - set(frame.columns)
+    if missing:
+        raise ValueError(f"ebp: missing columns {sorted(missing)} in {list(frame.columns)}")
+    out = frame[["gz_spread", "ebp"]].apply(pd.to_numeric, errors="coerce")
+    out.index = pd.to_datetime(frame["date"], errors="coerce")
+    out = out[out.index.notna()].dropna(how="all").sort_index()
+    out = out[~out.index.duplicated(keep="last")]
+    if len(out) < 120:
+        raise ValueError(f"ebp: only {len(out)} months")
+    if ((out["gz_spread"] < 0) | (out["gz_spread"] > 15)).any() or ((out["ebp"] < -3) | (out["ebp"] > 8)).any():
+        raise ValueError("ebp: values out of range")
+    if (out.index.day != 1).any():
+        raise ValueError("ebp: dates that are not the first of a month")
+    out.index.name = "date"
+    return out
+
+
+def parse_ofr_fsi(text: str) -> pd.DataFrame:
+    """The OFR financial stress index file, one row a US trading day: the index (zero at average stress), its five
+    categories and its three regions, renamed as in OFR_COLUMNS. Each set of parts adds up to the index (within the file's
+    rounding, 0.02), which must hold on at least 99% of the days with all of them, and values must lie between -15 and 40 (the peak was
+    about 29 in late 2008)."""
+    frame = pd.read_csv(io.StringIO(text))
+    frame.columns = [str(c).strip() for c in frame.columns]
+    missing = (set(OFR_COLUMNS) | {"Date"}) - set(frame.columns)
+    if missing:
+        raise ValueError(f"ofr_fsi: missing columns {sorted(missing)}")
+    out = frame[list(OFR_COLUMNS)].apply(pd.to_numeric, errors="coerce").rename(columns=OFR_COLUMNS)
+    out.index = pd.to_datetime(frame["Date"], errors="coerce")
+    out = out[out.index.notna()].dropna(subset=["fsi"]).sort_index()
+    out = out[~out.index.duplicated(keep="last")]
+    if len(out) < 1000:
+        raise ValueError(f"ofr_fsi: only {len(out)} days")
+    if ((out < -15) | (out > 40)).any().any():
+        raise ValueError("ofr_fsi: values out of range")
+    for parts in (["credit", "equity_valuation", "safe_assets", "funding", "volatility"],
+                  ["united_states", "other_advanced", "emerging"]):
+        full = out[parts].notna().all(axis=1)
+        gap = (out.loc[full, parts].sum(axis=1) - out.loc[full, "fsi"]).abs()
+        if len(gap) and (gap > 0.02).mean() > 0.01:
+            raise ValueError(f"ofr_fsi: {', '.join(parts)} miss the index by more than 0.02 on "
+                             f"{(gap > 0.02).mean():.1%} of days")
+    out.index.name = "date"
+    return out
 
 
 def parse_candles(payload: str | bytes | list) -> pd.Series:

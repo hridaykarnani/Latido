@@ -1,5 +1,6 @@
-"""Read world market indicators: the VIX, the S&P 500 and bitcoin into data/licensed/, the US 10-year Treasury yield
-and the Federal Reserve's broad dollar index into data/fred/.
+"""Read world market indicators: the VIX, the S&P 500 and bitcoin into data/licensed/, the US Treasury yields and the
+Federal Reserve's broad dollar indices into data/fred/, and the Fed Board's excess bond premium and the OFR's financial
+stress index into data/global/ (both public domain, for the financial conditions index).
 
 Usage:  python scripts/pull_global.py [--licensed] [--public] [--root data] [--pause 0.35]
 --licensed runs in the site workflow before the build: those files stay in its cache and are never committed, since
@@ -27,8 +28,8 @@ import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
 from chilelatido.globalmarkets import (  # noqa: E402
-    BITCOIN_START, FRED_IDS, FRED_URL, PUBLIC, SOURCES, VIX_URL, candle_windows, coinbase_url, completed_days, parse_candles,
-    parse_fred, parse_vix, utc_today,
+    BITCOIN_START, EBP_URL, FRED_IDS, FRED_URL, OFR_FSI_URL, PUBLIC, SOURCES, VIX_URL, candle_windows, coinbase_url,
+    completed_days, parse_candles, parse_ebp, parse_fred, parse_ofr_fsi, parse_vix, utc_today,
 )
 from chilelatido.markets import merge_closes, read_closes, read_meta, write_closes  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
@@ -119,6 +120,41 @@ def pull_fred_public(session, root: Path, key: str) -> str:
     return report(FRED_IDS[key], series)
 
 
+def write_global(frame: pd.DataFrame, root: Path, name: str, meta: dict) -> bool:
+    """data/global/<name>.csv (date and the frame's columns) and its JSON, rewritten only when the numbers changed."""
+    out = root / "global" / f"{name}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    text = frame.to_csv(date_format="%Y-%m-%d", lineterminator="\n", float_format="%.6g")
+    if out.exists() and out.read_text() == text:
+        return False
+    out.write_text(text)
+    out.with_suffix(".json").write_text(json.dumps({**meta, "updated": stamp(), "rows": len(frame)}, indent=1) + "\n")
+    return True
+
+
+def pull_ebp(session, root: Path) -> str:
+    answer = fetch(EBP_URL, VintageStore(root / "vintages"), session)
+    if answer.status != 200:
+        raise RuntimeError(f"the Fed Board answered HTTP {answer.status}")
+    frame = parse_ebp(answer.content.decode("utf-8-sig"))
+    changed = write_global(frame, root, "ebp", {"source": "Federal Reserve Board, excess bond premium (FEDS Notes)",
+                                                "url": EBP_URL, "posted": answer.last_modified})
+    last = frame.index[-1]
+    return (f"EBP: {len(frame):,} months to {last:%Y-%m}, latest {frame['ebp'].iloc[-1]:.2f} "
+            f"(GZ spread {frame['gz_spread'].iloc[-1]:.2f}){'' if changed else ', unchanged'}")
+
+
+def pull_ofr_fsi(session, root: Path) -> str:
+    answer = fetch(OFR_FSI_URL, VintageStore(root / "vintages"), session)
+    if answer.status != 200:
+        raise RuntimeError(f"the OFR answered HTTP {answer.status}")
+    frame = parse_ofr_fsi(answer.content.decode("utf-8-sig"))
+    changed = write_global(frame, root, "ofr_fsi", {"source": "Office of Financial Research, OFR Financial Stress Index",
+                                                    "url": OFR_FSI_URL, "posted": answer.last_modified})
+    return (f"OFR FSI: {len(frame):,} days to {frame.index[-1].date()}, latest {frame['fsi'].iloc[-1]:.2f}"
+            f"{'' if changed else ', unchanged'}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--licensed", action="store_true", help="the VIX, the S&P 500 and bitcoin (data/licensed/)")
@@ -136,6 +172,8 @@ def main(argv: list[str] | None = None) -> int:
                  ("Bitcoin (Coinbase)", lambda: pull_bitcoin(session, root, args.pause))]
     if args.public or both:
         jobs += [(f"{FRED_IDS[k]} (FRED)", lambda k=k: pull_fred_public(session, root, k)) for k in PUBLIC]
+        jobs += [("EBP (Fed Board)", lambda: pull_ebp(session, root)),
+                 ("OFR FSI (OFR)", lambda: pull_ofr_fsi(session, root))]
     done = 0
     for name, job in jobs:
         try:
