@@ -209,6 +209,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     out.update(new_measures(d))
     out.update(risk_and_tone_measures(d))
     out.update(broad_dollar_measures(d))
+    from chilelatido.site.fci import fci_measures
+
+    out.update(fci_measures(d))
     return {k: v for k, v in out.items() if v is not None}
 
 

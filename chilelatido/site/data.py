@@ -139,6 +139,20 @@ class Data:
             self._cache[key] = read_closes(self.root.parent / "fred" / f"{name}.csv", column="value")
         return self._cache[key]
 
+    def global_series(self, name: str, column: str) -> pd.Series | None:
+        """A column of a public world-markets file the morning pull writes to data/global/<name>.csv
+        (chilelatido.globalmarkets: the Federal Reserve Board's excess bond premium, the OFR's stress index)."""
+        key = f"_global_{name}"
+        if key not in self._cache:
+            path = self.root.parent / "global" / f"{name}.csv"
+            frame = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index() if path.exists() else None
+            self._cache[key] = frame if frame is not None and not frame.empty else None
+        frame = self._cache[key]
+        if frame is None or column not in frame:
+            return None
+        s = pd.to_numeric(frame[column], errors="coerce").dropna()
+        return s if len(s) else None
+
     def us_yield(self, name: str) -> pd.Series | None:
         """A Treasury yield from FRED (``dgs2``, ``dgs10``) with the days FRED does not have yet from Treasury's daily
         par yield curve (data/treasury/par_yields.csv, chilelatido.treasury): the same yields, posted the same afternoon

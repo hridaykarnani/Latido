@@ -85,11 +85,13 @@ chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), ch
                     households.py, productivity.py, composite.py, sentiment.py, labor_panels.py, labor_costs.py,
                     cpi_parts.py, momentum.py, underlying.py, sticky.py, surveys.py, long_rates.py, fiscal.py,
                     fiscal_parts.py, trade.py, capital.py, trade_credit.py, world.py, weo.py, currencies.py,
-                    peso_drivers.py, dismissals.py, consumption.py (supermarkets, tourism), fuel.py, taxable_pay.py
+                    peso_drivers.py, dismissals.py, consumption.py (supermarkets, tourism), fuel.py, taxable_pay.py,
+                    fci.py (the financial conditions index)
 scripts/            command-line entry points, listed in scripts/README.md
 measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md; the index
                     is measures/README.md
-research/           work that is not on the site yet (the next-IMACEC estimate), with its own README
+research/           work that is not on the site yet (the next-IMACEC estimate, the Consejo's tone) and the research
+                    behind the financial conditions index, each with its own README
 site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js,
                     static/search.js, static/fonts (Archivo, SIL OFL)
 registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv,
@@ -103,7 +105,9 @@ data/cmf/           the IPSA index fund's daily value (CMF), for the daily IPSA 
                     portfolio from the CMF's monthly workbooks
 data/bcrp/          EMBIG sovereign spreads (Peru's central bank)
 data/dipres/        the structural balance by year and the public finance reports' projections (Dipres)
-data/fred/          the 10-year and 2-year Treasury yields and the broad dollar index (public domain, FRED)
+data/fred/          the 10-year and 2-year Treasury yields, the 10-year TIPS yield and the broad dollar indexes
+                    (DTWEXBGS, and DTWEXB before 2006; public domain, FRED)
+data/global/        the Federal Reserve Board's excess bond premium and the OFR's financial stress index (public)
 data/imf/           the IMF's World Economic Outlook, one file per indicator, and source.json (edition)
 data/dt/            termination notices from the Dirección del Trabajo's monthly reports, and source.json
 data/bcch/          the Banco Central's monetary policy statements and minutes: decisions, votes, tone, scored words and phrases

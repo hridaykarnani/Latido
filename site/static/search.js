@@ -37,7 +37,9 @@
     fiscal: ["gobierno central", "deuda bruta"], impuestos: ["tributarios"], taxes: ["tributarios"],
     informalidad: ["informal"], migrantes: ["migracion"], construccion: ["imacon", "permisos", "construction"],
     cds: ["embig", "riesgo soberano", "sovereign"], embi: ["embig"], spread: ["embig", "spread"],
-    riesgo: ["riesgo soberano", "embig"], soberano: ["embig", "soberanos"], sovereign: ["embig"]
+    riesgo: ["riesgo soberano", "embig"], soberano: ["embig", "soberanos"], sovereign: ["embig"],
+    fci: ["condiciones financieras", "financial conditions"], icf: ["condiciones financieras"],
+    condiciones: ["condiciones financieras"], conditions: ["financial conditions"]
   };
   var KIND_ORDER = "cprsgt";
   var KIND_BONUS = { p: 3, c: 2.5, t: 2.5, s: 2, r: 1.5, g: 1 };

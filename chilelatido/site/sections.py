@@ -1251,6 +1251,11 @@ def markets_page(d: Data, f: F) -> Page:
             stress.panels.append(uncertain)
             stress.title = t("Estrés e incertidumbre", "Stress and uncertainty")
         sections.append(stress)
+    from chilelatido.site.fci import fci_section
+
+    conditions = fci_section(d, f)
+    if conditions is not None:
+        sections.append(conditions)
     from chilelatido.site.fiscal import credit_section
 
     credit = credit_section(d, f)
@@ -1265,8 +1270,9 @@ def markets_page(d: Data, f: F) -> Page:
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
     return Page("mercados", t("Mercados", "Markets"), t(
         "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
-        "el cobre y las acciones.",
-        "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper and stocks."), sections)
+        "el cobre, las acciones y un índice de condiciones financieras.",
+        "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper, stocks and a "
+        "financial conditions index."), sections)
 
 
 def policy_cycle_reading(d: Data, f: F) -> str:

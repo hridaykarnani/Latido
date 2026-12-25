@@ -1,0 +1,18 @@
+{
+  "title_es": "Condiciones financieras",
+  "title_en": "Financial conditions",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "fci_latest",
+    "fci_stance",
+    "fci_credit",
+    "fci_local",
+    "fci_external",
+    "fci_1998_10",
+    "fci_2008_12",
+    "fci_2020_04",
+    "fci_2022_11",
+    "fci_full_months_mean"
+  ]
+}

@@ -21,7 +21,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-37 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
+38 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
@@ -52,6 +52,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 | [`underlying_median`](underlying_median/) | Underlying inflation: the median of nine readings | Inflación |  |
 | [`credit`](credit/) | Real bank credit | Mercados |  |
 | [`ipsa_daily`](ipsa_daily/) | Daily IPSA | Mercados | yes |
+| [`financial_conditions`](financial_conditions/) | Financial conditions index | Mercados |  |
 | [`long_rates`](long_rates/) | Long rates | Mercados |  |
 | [`market_expectations`](market_expectations/) | Inflation compensation and the swap-implied path | Mercados |  |
 | [`capital_flows`](capital_flows/) | Capital flows and the international investment position | Comercio | yes |
