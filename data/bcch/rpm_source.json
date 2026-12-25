@@ -211,10 +211,40 @@
       "sha256": "27ab841bf675cda0732099893fe1c4f7dea62525cb99fcb19e8ef74f3d89737b",
       "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2025"
     },
+    "2026-01": {
+      "read": "2026-12-25",
+      "sha256": "e4ed9ee5cf9d83af0f1841bcce43ac0ec394eabe641cd3e6ccd51e9ebee3e430",
+      "url": "https://www.bcentral.cl/documents/33528/8728407/Comunicado+RPM+enero+2026.pdf/c2980980-3d5e-d030-db27-7d79a742c1db?version=1.0&t=1793119600888"
+    },
+    "2026-03": {
+      "read": "2026-12-25",
+      "sha256": "d1a4de89d5769eef0647251592a1968fd96c870443f43a13f693ce1d1c52c723",
+      "url": "https://www.bcentral.cl/documents/33528/8728403/Comunicado+RPM+marzo+2026.pdf/a8d82bb5-4d51-3c93-bd00-77085bafbc23?version=1.0&t=1793119591750"
+    },
+    "2026-04": {
+      "read": "2026-12-25",
+      "sha256": "e5831938c05ce727e9961934877f1ea32d16606bf3a5a3ad36c3583c19e58baf",
+      "url": "https://www.bcentral.cl/documents/33528/8728199/Comunicado+RPM+abril+2026.pdf/b99736f6-df9c-6cd5-1c60-0e9325643b16?version=1.0&t=1793119582004"
+    },
+    "2026-06": {
+      "read": "2026-12-25",
+      "sha256": "6445e427373fc332ed095dca4a8423e3e4d66e967fe4e7efa3e254d46a1b21dd",
+      "url": "https://www.bcentral.cl/documents/33528/8413184/Comunicado+RPM+junio+2026.pdf/2cc685aa-2dc3-df8f-0593-ab62b0376bbd?version=1.0&t=1781667179834"
+    },
+    "2026-07": {
+      "read": "2026-12-25",
+      "sha256": "cc89c2bd1e9fc6901c601519fbb08d76fd4c2d5a7d830d83966ab2e1c960bad9",
+      "url": "https://www.bcentral.cl/documents/33528/8532724/Comunicado+RPM+julio+2026.pdf/aadc0e99-211c-5da7-0671-889b70a71d87?version=1.0&t=1785285242155"
+    },
     "2026-09": {
       "read": "2026-12-25",
       "sha256": "417ca6bdf312904338dfc8e27f116b1bbd61c32e503a74c30733ad71e041ab0b",
       "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2026"
+    },
+    "2026-10": {
+      "read": "2026-12-25",
+      "sha256": "b0b10083119570bb0b458228532aa6cbcf940ca2516aa10b1e9e836189da68cb",
+      "url": "https://www.bcentral.cl/documents/33528/8728153/Comunicado+RPM+octubre+2026.pdf/c04e2f7b-1a4e-4dc5-881c-84c8e4610d17?version=1.0&t=1793144091280"
     },
     "2026-12": {
       "read": "2026-12-25",
@@ -373,15 +403,9 @@
     "2025-05": "2026-12-25",
     "2025-08": "2026-12-25",
     "2025-11": "2026-12-25",
-    "2026-01": "2026-12-25",
     "2026-02": "2026-12-25",
-    "2026-03": "2026-12-25",
-    "2026-04": "2026-12-25",
     "2026-05": "2026-12-25",
-    "2026-06": "2026-12-25",
-    "2026-07": "2026-12-25",
     "2026-08": "2026-12-25",
-    "2026-10": "2026-12-25",
     "2026-11": "2026-12-25"
   }
 }

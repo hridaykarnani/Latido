@@ -41,5 +41,11 @@ date,month,action,change_bp,level,unanimous,dissent_bp,hawkish,dovish,tone,url
 2025-09-09,2025-09,hold,0,4.75,yes,,5,1,0.6667,https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2025
 2025-10-28,2025-10,hold,0,4.75,yes,,1,3,-0.5,https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2025
 2025-12-16,2025-12,cut,-25,4.5,yes,,2,4,-0.3333,https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2025
+2026-01-27,2026-01,hold,0,4.5,yes,,2,2,0.0,https://www.bcentral.cl/documents/33528/8728407/Comunicado+RPM+enero+2026.pdf/c2980980-3d5e-d030-db27-7d79a742c1db?version=1.0&t=1793119600888
+2026-03-24,2026-03,hold,0,4.5,yes,,2,5,-0.4286,https://www.bcentral.cl/documents/33528/8728403/Comunicado+RPM+marzo+2026.pdf/a8d82bb5-4d51-3c93-bd00-77085bafbc23?version=1.0&t=1793119591750
+2026-04-28,2026-04,hold,0,4.5,yes,,2,0,1.0,https://www.bcentral.cl/documents/33528/8728199/Comunicado+RPM+abril+2026.pdf/b99736f6-df9c-6cd5-1c60-0e9325643b16?version=1.0&t=1793119582004
+2026-06-16,2026-06,hold,0,4.5,yes,,3,1,0.5,https://www.bcentral.cl/documents/33528/8413184/Comunicado+RPM+junio+2026.pdf/2cc685aa-2dc3-df8f-0593-ab62b0376bbd?version=1.0&t=1781667179834
+2026-07-28,2026-07,hold,0,4.5,yes,,4,3,0.1429,https://www.bcentral.cl/documents/33528/8532724/Comunicado+RPM+julio+2026.pdf/aadc0e99-211c-5da7-0671-889b70a71d87?version=1.0&t=1785285242155
 2026-09-08,2026-09,hold,0,4.5,yes,,2,1,0.3333,https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2026
+2026-10-27,2026-10,hold,0,4.5,yes,,5,2,0.4286,https://www.bcentral.cl/documents/33528/8728153/Comunicado+RPM+octubre+2026.pdf/c04e2f7b-1a4e-4dc5-881c-84c8e4610d17?version=1.0&t=1793144091280
 2026-12-15,2026-12,hike,25,4.75,no,50,6,5,0.0909,https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2026
