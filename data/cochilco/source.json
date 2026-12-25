@@ -1,0 +1,500 @@
+{
+ "source": "Comisión Chilena del Cobre (Cochilco), La Rueda and the monthly summary of LME prices",
+ "format": 1,
+ "updated": "2026-12-25T21:43:20+00:00",
+ "rows": 566,
+ "latest_daily_created": [
+  [
+   "2026-12-18",
+   "2026-12-18T10:18:10-03:00"
+  ],
+  [
+   "2026-12-21",
+   "2026-12-21T10:16:45-03:00"
+  ],
+  [
+   "2026-12-22",
+   "2026-12-22T10:22:48-03:00"
+  ],
+  [
+   "2026-12-23",
+   "2026-12-23T10:18:45-03:00"
+  ],
+  [
+   "2026-12-24",
+   "2026-12-24T10:17:44-03:00"
+  ]
+ ],
+ "files": {
+  "https://www.cochilco.cl/web/download/1012/2026/17118/noviembre-2026.pdf": {
+   "bytes": 92275,
+   "sha256": "403d2ff3b5d50c3cbf29c67069adbba57ffab6afcdd08a9f475dc22cf393527f",
+   "created": "2026-12-01T09:17:58-03:00",
+   "read": "2026-12-25T21:41:49+00:00",
+   "kind": "mensual",
+   "month": "2026-11",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/17048/octubre-2026.pdf": {
+   "bytes": 92060,
+   "sha256": "b1da54707cc2d8ea8d59400f5c028e25344561efef7f046aba8755fdb3c656ec",
+   "created": "2026-11-03T10:24:41-03:00",
+   "read": "2026-12-25T21:41:51+00:00",
+   "kind": "mensual",
+   "month": "2026-10",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16919/septiembre-2026.pdf": {
+   "bytes": 93014,
+   "sha256": "dc59458877756863e860026d6a3e5c4aebef27564a443c617e9580255546549e",
+   "created": "2026-10-01T10:47:48-03:00",
+   "read": "2026-12-25T21:41:52+00:00",
+   "kind": "mensual",
+   "month": "2026-09",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16848/agosto-2026.pdf": {
+   "bytes": 91839,
+   "sha256": "d9053c02bbf9a16565865accddc5a7df8102152891b0a298cf08f3ee08603fd8",
+   "created": "2026-09-10T14:26:33-03:00",
+   "read": "2026-12-25T21:41:54+00:00",
+   "kind": "mensual",
+   "month": "2026-08",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16847/julio-2026.pdf": {
+   "bytes": 177596,
+   "sha256": "137cb8026e9ccfa5223edf5e46203c243b187ffef91b4bde877de6e9c7e97683",
+   "created": "2026-08-04T10:11:11-04:00",
+   "read": "2026-12-25T21:41:56+00:00",
+   "kind": "mensual",
+   "month": "2026-07",
+   "days": 23,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16689/junio-2026.pdf": {
+   "bytes": 108497,
+   "sha256": "0756c1028513b841e748ec75ab220a5701ce46c3f1976c81f379caa09990b3c7",
+   "created": "2026-07-22T15:00:47-04:00",
+   "read": "2026-12-25T21:41:58+00:00",
+   "kind": "mensual",
+   "month": "2026-06",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16688/mayo-2026.pdf": {
+   "bytes": 108178,
+   "sha256": "03e37faee37eb7d053eb1bc65be2a2f0643bdc44fc1c6e73af40fbe084bc4ab2",
+   "created": "2026-07-22T15:10:00-04:00",
+   "read": "2026-12-25T21:41:59+00:00",
+   "kind": "mensual",
+   "month": "2026-05",
+   "days": 19,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/16687/abril-2026.pdf": {
+   "bytes": 107298,
+   "sha256": "f54a03d467031b040f5c4dc41b668b4fc36567225e66319934ca284a54f40d73",
+   "created": "2026-07-22T15:17:49-04:00",
+   "read": "2026-12-25T21:42:01+00:00",
+   "kind": "mensual",
+   "month": "2026-04",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/15665/marzo-2026.pdf": {
+   "bytes": 106014,
+   "sha256": "69d60a33006e7792823439c19956abe436745df9d0a70ad4bbea13291dda4bd5",
+   "created": "2026-04-10T11:36:37-04:00",
+   "read": "2026-12-25T21:42:03+00:00",
+   "kind": "mensual",
+   "month": "2026-03",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/15524/febrero-2026.pdf": {
+   "bytes": 105405,
+   "sha256": "941d2e3267f5c0388c5dea3293258fc51a4d5fc57bb948116b2de1b49e1858df",
+   "created": "2026-03-11T16:21:10-03:00",
+   "read": "2026-12-25T21:42:04+00:00",
+   "kind": "mensual",
+   "month": "2026-02",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1012/2026/15389/enero-2026.pdf": {
+   "bytes": 106108,
+   "sha256": "ca9aa98ec1e49c58f699562e6997444c594947520a9993581fbeaae0fc6a2526",
+   "created": "2026-02-06T09:26:59-03:00",
+   "read": "2026-12-25T21:42:06+00:00",
+   "kind": "mensual",
+   "month": "2026-01",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/980/2025/15349/diciembre-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:08+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/15226/noviembre-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:09+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/15225/octubre-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:11+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/14974/septiembre-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:13+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/14865/agosto-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:14+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/14805/julio-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:16+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13758/junio-2025.pdf": {
+   "bytes": 146702,
+   "sha256": "6ce35fa5002a4796adc913247c7d02efde901f886ca02687060b7ee7fb50a9f0",
+   "created": "2025-07-02T09:06:52-04:00",
+   "read": "2026-12-25T21:42:18+00:00",
+   "kind": "mensual",
+   "month": "2025-06",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13700/mayo-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: no month in the monthly summary",
+   "read": "2026-12-25T21:42:20+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13519/abril-2025.pdf": {
+   "bytes": 164399,
+   "sha256": "3112a7f6ba588881e27caa3cb2524add0d5bf9bd06029fd4638264ff2678147d",
+   "created": "2025-06-30T12:51:43-04:00",
+   "read": "2026-12-25T21:42:22+00:00",
+   "kind": "mensual",
+   "month": "2025-04",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13511/marzo-2025.pdf": {
+   "kind": "mensual",
+   "ok": false,
+   "error": "ValueError: 2025-03-31 00:00:00: 9673.0 US$/t is not 440.937 ¢/lb",
+   "read": "2026-12-25T21:42:23+00:00"
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13274/febrero-2025.pdf": {
+   "bytes": 164086,
+   "sha256": "341e3f526895b9d1cd97cd32663e769461a7aed4206e00f8d55185fb9b361050",
+   "created": "2025-03-25T17:27:29-03:00",
+   "read": "2026-12-25T21:42:25+00:00",
+   "kind": "mensual",
+   "month": "2025-02",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/980/2025/13150/enero-2025.pdf": {
+   "bytes": 107483,
+   "sha256": "e506ce441b93c6b976e44130c38542788a7d8349b28a10ab2e51448060f36fe5",
+   "created": "2025-02-20T17:42:36-03:00",
+   "read": "2026-12-25T21:42:27+00:00",
+   "kind": "mensual",
+   "month": "2025-01",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12996/diciembre-2024.pdf": {
+   "bytes": 174181,
+   "sha256": "cce4de79179dd222da0dbf6b851945ca77d14b863c0d86d5c63c2c9d8edfc483",
+   "created": "2025-01-07T17:48:15-03:00",
+   "read": "2026-12-25T21:42:29+00:00",
+   "kind": "mensual",
+   "month": "2024-12",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12995/noviembre-2024.pdf": {
+   "bytes": 164079,
+   "sha256": "4ea9f4f756d97179822f6485dcd05042806acea77978d841e2cb74ff25b24274",
+   "created": "2025-01-07T17:31:34-03:00",
+   "read": "2026-12-25T21:42:30+00:00",
+   "kind": "mensual",
+   "month": "2024-11",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12802/octubre2024.pdf": {
+   "bytes": 164542,
+   "sha256": "071dc46397a26a88dbc9ea041b64613a172c4e01d883c341b428106b56f3eccf",
+   "created": "2024-12-02T17:04:15-03:00",
+   "read": "2026-12-25T21:42:32+00:00",
+   "kind": "mensual",
+   "month": "2024-10",
+   "days": 23,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12535/septiembre-2024.pdf": {
+   "bytes": 164082,
+   "sha256": "e170021b7ba464ef965eb47ffd17712ec262f806effdd05cc674267ff55c936a",
+   "created": "2024-10-08T16:11:20-03:00",
+   "read": "2026-12-25T21:42:34+00:00",
+   "kind": "mensual",
+   "month": "2024-09",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12534/agosto-2024.pdf": {
+   "bytes": 165411,
+   "sha256": "10a43217e70b2376c64eda3fd22853115555e95e52fd8d0b42f50a5ff39ba844",
+   "created": "2024-09-03T12:14:35-04:00",
+   "read": "2026-12-25T21:42:36+00:00",
+   "kind": "mensual",
+   "month": "2024-08",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/12533/julio-2024.pdf": {
+   "bytes": 164554,
+   "sha256": "eed66e2bbfbd5292e7a03c42632644fe18255053a8e94f7af8f17f6f120ff11e",
+   "created": "2024-08-01T16:21:16-04:00",
+   "read": "2026-12-25T21:42:38+00:00",
+   "kind": "mensual",
+   "month": "2024-07",
+   "days": 23,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/11640/junio-2024.pdf": {
+   "bytes": 163973,
+   "sha256": "de9912725d359ac3077cc86523ed61ad94702187ecef90d3eff14e1be8e6df88",
+   "created": "2024-07-08T14:54:02-04:00",
+   "read": "2026-12-25T21:42:39+00:00",
+   "kind": "mensual",
+   "month": "2024-06",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/11639/abril-2024.pdf": {
+   "bytes": 163191,
+   "sha256": "754dd22cf27a199ed61d5520f3001495e0237440d9f5087e00071e55b4e2cd26",
+   "created": "2024-05-07T10:44:51-04:00",
+   "read": "2026-12-25T21:42:41+00:00",
+   "kind": "mensual",
+   "month": "2024-04",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/11638/marzo-2024.pdf": {
+   "bytes": 164224,
+   "sha256": "04aefa5320985098f260164ff5bdf36b552bf6853da118ee0835f0980980762f",
+   "created": "2024-04-01T14:50:35-03:00",
+   "read": "2026-12-25T21:42:43+00:00",
+   "kind": "mensual",
+   "month": "2024-03",
+   "days": 20,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/11637/febrero-2024.pdf": {
+   "bytes": 163104,
+   "sha256": "da331a61221f2e0087919089dc11e31ce4c6304b51ee36fe0bd686d9999896bd",
+   "created": "2024-04-01T14:43:41-03:00",
+   "read": "2026-12-25T21:42:45+00:00",
+   "kind": "mensual",
+   "month": "2024-02",
+   "days": 21,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/866/2024/9325/enero-2024.pdf": {
+   "bytes": 163117,
+   "sha256": "891a73aac2cd60cf5911f2219ddc6e2b4d79fca506bac23766603c774e0970e1",
+   "created": "2024-02-07T09:04:08-03:00",
+   "read": "2026-12-25T21:42:47+00:00",
+   "kind": "mensual",
+   "month": "2024-01",
+   "days": 22,
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17273/rueda-24-12-2026.pdf": {
+   "bytes": 163580,
+   "sha256": "519956005b2a46e7283a1c7c2947f66e1e48f5f8a0dac28fe0849af183cc0f0b",
+   "created": "2026-12-24T10:17:44-03:00",
+   "read": "2026-12-25T21:42:49+00:00",
+   "kind": "diaria",
+   "day": "2026-12-24",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17265/rueda-23-12-2026.pdf": {
+   "bytes": 163510,
+   "sha256": "d7f53ca1c981e99a18982886d41244fe638c02b343b4cef1ef697da28ddb27c2",
+   "created": "2026-12-23T10:18:45-03:00",
+   "read": "2026-12-25T21:42:50+00:00",
+   "kind": "diaria",
+   "day": "2026-12-23",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17236/rueda-22-12-2026.pdf": {
+   "bytes": 163621,
+   "sha256": "42f4b2fe2c880dce03a96c4fadd82499a68ad471e0c53e7ecc756dec8dc04a51",
+   "created": "2026-12-22T10:22:48-03:00",
+   "read": "2026-12-25T21:42:52+00:00",
+   "kind": "diaria",
+   "day": "2026-12-22",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17225/rueda-21-12-2026.pdf": {
+   "bytes": 163612,
+   "sha256": "63842bb0e119ae633f10ac7dc4cfbaf3f59e587c82951455f182f45ba91e490c",
+   "created": "2026-12-21T10:16:45-03:00",
+   "read": "2026-12-25T21:42:54+00:00",
+   "kind": "diaria",
+   "day": "2026-12-21",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17214/rueda-18-12-2026.pdf": {
+   "bytes": 163356,
+   "sha256": "7d2e76f5325195722f009d0f32ee0652f387ef539d467b760e780ef34cf9ccc9",
+   "created": "2026-12-18T10:18:10-03:00",
+   "read": "2026-12-25T21:42:56+00:00",
+   "kind": "diaria",
+   "day": "2026-12-18",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17212/rueda-17-12-2026.pdf": {
+   "bytes": 163879,
+   "sha256": "3185c4e1eead08d1ddd13f1e5cdde427498eff80a440e77a672771393ecb3e94",
+   "created": "2026-12-17T10:27:07-03:00",
+   "read": "2026-12-25T21:42:58+00:00",
+   "kind": "diaria",
+   "day": "2026-12-17",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17211/rueda-16-12-2026.pdf": {
+   "bytes": 163584,
+   "sha256": "3e97e370036bc85ebb00402bb98abb571ac0c6bd35b327e440af14801d7e2b0f",
+   "created": "2026-12-16T10:25:01-03:00",
+   "read": "2026-12-25T21:43:00+00:00",
+   "kind": "diaria",
+   "day": "2026-12-16",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17201/rueda-15-12-2026.pdf": {
+   "bytes": 163388,
+   "sha256": "96df18075335efe7372665ec0e7ff062cf4794b2bebde7a6fe02fee1e6d22159",
+   "created": "2026-12-15T10:22:11-03:00",
+   "read": "2026-12-25T21:43:01+00:00",
+   "kind": "diaria",
+   "day": "2026-12-15",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17195/rueda-14-12-2026.pdf": {
+   "bytes": 163694,
+   "sha256": "53a0f312eaaa845cab4a4a618b1aa6b36651f44c397cb8dadf1c16d8281728df",
+   "created": "2026-12-14T10:24:00-03:00",
+   "read": "2026-12-25T21:43:03+00:00",
+   "kind": "diaria",
+   "day": "2026-12-14",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17169/rueda-11-12-2026.pdf": {
+   "bytes": 163295,
+   "sha256": "31bd9c48d4b912470761c241b48dd28a2c8db6c2b3c1005e70d0526148ff81cc",
+   "created": "2026-12-11T10:31:23-03:00",
+   "read": "2026-12-25T21:43:05+00:00",
+   "kind": "diaria",
+   "day": "2026-12-11",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17166/rueda-10-12-2026.pdf": {
+   "bytes": 163298,
+   "sha256": "e4a801b1d26ad59787fb644441ef6118825d6eebc938c41ace7b2ff8cbc245da",
+   "created": "2026-12-10T10:17:47-03:00",
+   "read": "2026-12-25T21:43:07+00:00",
+   "kind": "diaria",
+   "day": "2026-12-10",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17157/rueda-09-12-2026.pdf": {
+   "bytes": 163316,
+   "sha256": "4356d925d1c0d0414d0aceb7b6a5ac572885874767c15e45044e6a2ad6c4f169",
+   "created": "2026-12-09T10:18:57-03:00",
+   "read": "2026-12-25T21:43:09+00:00",
+   "kind": "diaria",
+   "day": "2026-12-09",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17149/rueda-08-12-2026-2.pdf": {
+   "bytes": 162821,
+   "sha256": "18e2eaf165776613eeaa2570102aa2df3ff9c982090a5ff8e493315e0cd3fbb8",
+   "created": "2026-12-08T10:19:22-03:00",
+   "read": "2026-12-25T21:43:10+00:00",
+   "kind": "diaria",
+   "day": "2026-12-08",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17147/rueda-07-12-2026.pdf": {
+   "bytes": 163405,
+   "sha256": "c5f4cb0b93d9d8e9248f380c04bc9eeddd87d9daffbc3bd7927ac6002d619c83",
+   "created": "2026-12-07T10:18:35-03:00",
+   "read": "2026-12-25T21:43:12+00:00",
+   "kind": "diaria",
+   "day": "2026-12-07",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17140/rueda-04-12-2026.pdf": {
+   "bytes": 164037,
+   "sha256": "5bb31b59869d98361c491b4588a4881f9eac378bd9c4283f3a40f7f61207a4ff",
+   "created": "2026-12-04T10:21:36-03:00",
+   "read": "2026-12-25T21:43:14+00:00",
+   "kind": "diaria",
+   "day": "2026-12-04",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17124/rueda-03-12-2026.pdf": {
+   "bytes": 163866,
+   "sha256": "72f77c21882d908534907110d12a0d91bb6529793fbcad20b3e18eb305af5500",
+   "created": "2026-12-03T10:17:16-03:00",
+   "read": "2026-12-25T21:43:16+00:00",
+   "kind": "diaria",
+   "day": "2026-12-03",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17120/rueda-02-12-2026.pdf": {
+   "bytes": 163083,
+   "sha256": "2c14d1ce538178e55feb50b580bfbdf5c00a97b9b094862f33ebd328d53ec261",
+   "created": "2026-12-02T10:17:48-03:00",
+   "read": "2026-12-25T21:43:18+00:00",
+   "kind": "diaria",
+   "day": "2026-12-02",
+   "ok": true
+  },
+  "https://www.cochilco.cl/web/download/1042/diciembre-2026/17119/rueda-01-12-2026.pdf": {
+   "bytes": 163293,
+   "sha256": "b7a863f765cfe87974f6e6bd8ddeaa2dd0f1b8746e5dad8004d2fa53b5546ad9",
+   "created": "2026-12-01T10:28:53-03:00",
+   "read": "2026-12-25T21:43:19+00:00",
+   "kind": "diaria",
+   "day": "2026-12-01",
+   "ok": true
+  }
+ }
+}
