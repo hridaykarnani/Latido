@@ -60,7 +60,8 @@ def pull_vix(session, root: Path) -> str:
         raise RuntimeError(f"Cboe answered HTTP {answer.status_code}")
     series = parse_vix(answer.text)
     write_closes(series, root / "licensed" / f"{source.key}.csv", meta_for(source, [VIX_URL], [answer.content]))
-    return report("VIX", series)
+    posted = (getattr(answer, "headers", None) or {}).get("Last-Modified")  # measures how early Cboe updates it
+    return report("VIX", series) + (f"; file updated {posted}" if posted else "")
 
 
 def pull_sp500(session, root: Path) -> str:

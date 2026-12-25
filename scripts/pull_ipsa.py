@@ -19,7 +19,7 @@ import argparse
 import hashlib
 import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -115,7 +115,10 @@ def main(argv: list[str] | None = None) -> int:
             continue
         new[pd.Timestamp(day)], changes[pd.Timestamp(day)] = close.value, close.change
         files[day.isoformat()] = {"url": bulletin_url(day), "bytes": len(response.content),
-                                  "sha256": hashlib.sha256(response.content).hexdigest()}
+                                  "sha256": hashlib.sha256(response.content).hexdigest(),
+                                  # when the exchange posted it: the evening email (19:30 Santiago) needs the day's
+                                  # close, so the run logs this to measure how early the bulletin appears
+                                  "last_modified": (getattr(response, "headers", None) or {}).get("Last-Modified")}
     left = len(todo) - asked
     fresh = pd.Series(new, dtype="float64").sort_index()
     daily = merge_closes(cached, fresh) if len(fresh) else cached
@@ -140,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"IPSA ({SOURCE}): {len(fresh)} new closes from {asked} bulletins asked; {len(daily):,} closes from "
           f"{daily.index[0]:%Y-%m-%d} to {daily.index[-1]:%Y-%m-%d}; latest {daily.iloc[-1]:,.2f}"
           + (f"; {left} days still to read" if left else "; complete"))
+    for day_key in sorted(k for k in files if k >= (today - timedelta(days=3)).isoformat()):
+        posted = files[day_key].get("last_modified")
+        if posted and pd.Timestamp(day_key) in new:
+            print(f"IPSA bulletin of {day_key} posted {posted} (Last-Modified)")
     for problem in problems[:10]:
         print(f"::warning title=IPSA bulletin::{problem}")
     if corrected:
