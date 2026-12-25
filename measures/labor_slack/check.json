@@ -1,0 +1,12 @@
+{
+  "title_es": "Holgura del mercado laboral",
+  "title_en": "Labor market slack",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "slack_prime_employment",
+    "slack_unemployment",
+    "slack_su4",
+    "slack_ads"
+  ]
+}

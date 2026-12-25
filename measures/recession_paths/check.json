@@ -1,0 +1,13 @@
+{
+  "title_es": "Recesiones anteriores",
+  "title_en": "Past recessions",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "recession_current_gdp",
+    "recession_1998_gdp",
+    "recession_2008_gdp",
+    "recession_2019_gdp",
+    "recession_current_unemployment"
+  ]
+}

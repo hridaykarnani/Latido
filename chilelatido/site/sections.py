@@ -159,8 +159,8 @@ def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, m
 # ---------------------------------------------------------------- Actividad
 
 
-ACTIVITY_ORDER = ["imacec", "sectores", "seguimiento", "pib", "demanda", "hogares", "consumo", "confianza", "vivienda",
-                  "turismo", "regiones", "productividad", "compuesto", "datos"]
+ACTIVITY_ORDER = ["imacec", "sectores", "seguimiento", "pib", "demanda", "ingreso", "hogares", "consumo", "confianza",
+                  "vivienda", "turismo", "regiones", "productividad", "tendencia", "recesiones", "compuesto", "datos"]
 
 
 def activity_page(d: Data, f: F) -> Page:
@@ -415,6 +415,13 @@ def activity_page(d: Data, f: F) -> Page:
     if composite is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
+    # National income beside GDP, the gap to the pre-2019 trend and the comparison with past recessions; the sort
+    # below puts each in its place.
+    from chilelatido.site.income import income_section
+    from chilelatido.site.recessions import recession_section
+    from chilelatido.site.trend import trend_section
+
+    sections += [s for s in (income_section(d, f), trend_section(d, f), recession_section(d, f)) if s is not None]
     # The page's story: the month (Imacec, what drove it, the quarter it points to), the quarter (GDP and who spends), then
     # households, housing and regions, and the slow-moving measures last.
     sections.sort(key=lambda sec: ACTIVITY_ORDER.index(sec.id) if sec.id in ACTIVITY_ORDER else ACTIVITY_ORDER.index("datos"))
@@ -690,6 +697,13 @@ def jobs_page(d: Data, f: F) -> Page:
             if sec.id == "avisos":
                 sec.panels.append(extra)
                 break
+    from chilelatido.site.slack import slack_section
+
+    slack = slack_section(d, f)
+    if slack is not None:
+        ids = [sec.id for sec in sections]
+        at = ids.index("avisos") + 1 if "avisos" in ids else (ids.index("datos") if "datos" in ids else len(sections))
+        sections.insert(at, slack)
     return Page("empleo", t("Empleo", "Jobs"), t(
         "¿Cuán débil está el mercado laboral? Desocupación, empleo formal, avisos de trabajo y salarios.",
         "How weak is the labor market? Unemployment, formal jobs, job ads and wages."), sections)

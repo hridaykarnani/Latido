@@ -833,11 +833,57 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "Currencies: the Banco Central publishes each currency in units per dollar (for the Chilean peso, the observed "
               "dollar). The site uses the inverse, the value in dollars, so that a rise is a stronger currency. The 12-month "
               "change compares the latest quote with the one on the same day a year earlier, or the closest one before it."),
+            t("Ingreso nacional (Actividad): el ingreso nacional bruto disponible real del Banco Central (serie empalmada, "
+              "referencia 2018) junto al PIB, ambos sin desestacionalizar, cada trimestre frente al mismo trimestre del año "
+              "anterior. El ingreso parte del PIB y le agrega el efecto de los términos de intercambio, las rentas netas con "
+              "el exterior y las transferencias. El nivel compara sumas de cuatro trimestres con las de 2019.",
+              "National income (Activity): the Banco Central's real gross national disposable income (spliced series, 2018 "
+              "reference) beside GDP, both unadjusted, each quarter against the same quarter a year earlier. Income starts "
+              "from GDP and adds the effect of the terms of trade, net income from abroad and transfers. The level compares "
+              "sums of four quarters with those of 2019."),
+            t("Frente a la tendencia (Actividad): para cada serie se ajusta una recta al logaritmo en los cinco años hasta "
+              "septiembre de 2019 (series mensuales) o el tercer trimestre de 2019 (trimestrales), antes del estallido social "
+              "y de la pandemia, y se prolonga hasta hoy. La distancia es 100 × (observado / tendencia − 1). Las series sin "
+              "desestacionalizar se suavizan antes: el ingreso nacional en sumas de cuatro trimestres, el PIB por hora en "
+              "promedios de cuatro trimestres y las remuneraciones reales en promedios de 12 meses. Un nivel de precios sobre "
+              "su tendencia es una brecha acumulada, no una tasa de inflación.",
+              "Against the trend (Activity): for each series a straight line is fitted to its logarithm over the five years to "
+              "September 2019 (monthly series) or the third quarter of 2019 (quarterly), before the social unrest and the "
+              "pandemic, and carried forward to today. The gap is 100 × (actual / trend − 1). Unadjusted series are smoothed "
+              "first: national income as sums of four quarters, GDP per hour as averages of four quarters and real wages as "
+              "12-month averages. A price level above its trend is a cumulative gap, not an inflation rate."),
+            t("Recesiones anteriores (Actividad): a falta de un fechado oficial de los ciclos en Chile, una recesión es aquí "
+              "dos o más trimestres seguidos de caída del PIB desestacionalizado, y su máximo es el trimestre anterior a la "
+              "primera caída. Se comparan las que cayeron al menos 2% desde el máximo en los tres años siguientes (1998, 2008 "
+              "y 2019, que incluye la caída del segundo trimestre de 2020). El episodio actual parte en el mayor PIB de los "
+              "últimos ocho trimestres. Las cuentas nacionales, el IPSA y las colocaciones reales se miden como índice "
+              "(máximo = 100), la desocupación como cambio en puntos, y el empleo y los salarios reales en variación en 12 "
+              "meses, como vienen las series históricas del INE. La desocupación histórica se desestacionaliza con el mismo "
+              "método STL que el IPC, aplicado a la tasa.",
+              "Past recessions (Activity): Chile has no official dating of its cycles, so a recession is here two or more "
+              "quarters in a row of falling seasonally adjusted GDP, and its peak is the quarter before the first fall. "
+              "Compared are those whose GDP fell at least 2% below the peak within three years (1998, 2008 and 2019, which "
+              "takes in the fall of the second quarter of 2020). The current episode starts at the highest GDP of the last "
+              "eight quarters. National accounts, the IPSA and real loans are measured as an index (peak = 100), "
+              "unemployment as a change in points, and employment and real wages as 12-month changes, as INE's historical "
+              "series come. Historical unemployment is seasonally adjusted with the same STL method as the CPI, applied to "
+              "the rate."),
+            t("Holgura (Empleo): cuatro indicadores en una misma escala, cada uno medido como el número de desviaciones "
+              "estándar que lo separan de su promedio de los doce meses a septiembre de 2019. La desviación estándar es la de "
+              "sus valores mensuales desde 2010 (2017 para los avisos), sin marzo de 2020 a diciembre de 2021. La desocupación "
+              "y la subutilización van invertidas, así que positivo significa siempre menos holgura. La tasa de ocupación de "
+              "25 a 54 años y la SU4 se desestacionalizan con el método STL.",
+              "Slack (Jobs): four gauges on one scale, each measured as the number of standard deviations from its average of "
+              "the twelve months to September 2019. The standard deviation is that of its monthly values since 2010 (2017 for "
+              "job ads), leaving out March 2020 to December 2021. Unemployment and underutilization are flipped, so positive "
+              "always means less slack. The employment rate of 25 to 54 year olds and SU4 are seasonally adjusted with STL."),
             t("Varias medidas propias adaptan las de Econvitals: la inflación de fondo (su medida «ecuménica»), el costo "
-              "laboral unitario de tendencia, los indicadores compuestos, los avisos laborales por desocupado y las tasas "
-              "ajustadas por edad.",
+              "laboral unitario de tendencia, los indicadores compuestos, los avisos laborales por desocupado, las tasas "
+              "ajustadas por edad, la distancia a la tendencia, la comparación con recesiones anteriores y la holgura del "
+              "mercado laboral.",
               "Several house measures adapt Econvitals' own: underlying inflation (its \"ecumenical\" measure), trend unit "
-              "labor costs, the composite indicators, job ads per unemployed person and the age-adjusted rates."),
+              "labor costs, the composite indicators, job ads per unemployed person, the age-adjusted rates, the gap to the "
+              "trend, the comparison with past recessions and labor market slack."),
         ]),
         Topic("aportes", t("Aportes", "Contributions"), [
             t("Los gráficos de aportes apilan, en cada período, lo que cada parte sumó o restó a la variación del total: las "

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import pandas as pd
 from markupsafe import Markup
 
-from chilelatido.site.fmt import F
+from chilelatido.site.fmt import DASH, F
 
 
 def sparkline(series: pd.Series | None, points: int = 24) -> Markup:
@@ -237,8 +237,8 @@ def chart(
     download: bool = True,
     view_years: int | None = None,
 ) -> Chart:
-    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars, dots (each with its value
-    as a label), points (dots without labels), or stack and total:
+    """A chart from (name, series, slot[, kind]) tuples; kind is line (default), dashed (a dotted line, for a trend),
+    step, bars, dots (each with its value as a label), points (dots without labels), or stack and total:
     stacked bars of contributions (slot 0 is a neutral "other" part) with their total as a dark line.
 
     The data reach back to ``start`` (HISTORY_START by default, or ``since`` if that is earlier), and the chart opens
@@ -272,11 +272,14 @@ def chart(
             continue
         if kind == "step":
             shown = pd.Series({pd.Timestamp(d): v for d, v in steps(window, first_date.strftime("%Y-%m-%d"))})
-        elif daily and kind == "line":
+        elif daily and kind in ("line", "dashed"):
             shown = thin_daily(window, last - pd.DateOffset(years=DAILY_DETAIL_YEARS))
         else:
             shown = window
-        series_spec.append({"name": name, "slot": slot, "kind": kind, **encode(shown)})
+        if kind == "dashed":  # a line drawn dotted, as a trend carried forward
+            series_spec.append({"name": name, "slot": slot, "kind": "line", "dash": True, **encode(shown)})
+        else:
+            series_spec.append({"name": name, "slot": slot, "kind": kind, **encode(shown)})
     y = {"unit": unit, "decimals": decimals}
     if signed:
         y["signed"] = True
@@ -292,6 +295,52 @@ def chart(
     fmt = fmt or ((lambda v: f.pct(v, decimals, signed)) if unit == "%" else (lambda v: f.num(v, decimals, signed)))
     head, body = table(f, frames, frequency, rows, fmt)
     return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body, csv_text(f, frames) if download else "")
+
+
+EVENT_ZERO = pd.Timestamp("2000-01-01")  # charts.js draws quarter k from an event at EVENT_ZERO + k * EVENT_STEP
+EVENT_STEP = pd.Timedelta(days=91)
+
+
+def event_chart(
+    f: F,
+    cid: str,
+    title: str,
+    paths: list[tuple],
+    *,
+    xname: str,
+    unit: str = "",
+    decimals: int = 1,
+    signed: bool = False,
+    refs: list[dict] | None = None,
+    fmt=None,
+) -> Chart:
+    """Paths against quarters from an event (a recession comparison): ``paths`` are (name, series, slot) tuples, each
+    series indexed by the quarter k (0 at the event). charts.js labels the axis with k and names it ``xname``. The data
+    table and CSV list every quarter with each path's value."""
+    series_spec, frames = [], {}
+    for name, data, slot in paths:
+        if slot not in SLOTS:
+            raise ValueError(f"{cid}: color slot {slot} for {name!r}. The palette has slots {SLOTS}")
+        data = data.dropna() if data is not None else pd.Series(dtype=float)
+        points = [[(EVENT_ZERO + int(k) * EVENT_STEP).strftime("%Y-%m-%d"), round(float(v), 4)] for k, v in data.items()]
+        series_spec.append({"name": name, "slot": slot, "kind": "line", "points": points})
+        frames[name] = data
+    y = {"unit": unit, "decimals": decimals}
+    if signed:
+        y["signed"] = True
+    parts = {"y": y, "xfmt": "event", "xname": xname, "series": series_spec}
+    if refs:
+        parts["refs"] = refs
+    fmt = fmt or ((lambda v: f.pct(v, decimals, signed)) if unit == "%" else (lambda v: f.num(v, decimals, signed)))
+    ks = sorted({int(k) for s in frames.values() for k in s.index}, reverse=True)
+    word = f.t("Trimestre", "Quarter")
+    head = [f.t("Trimestres desde el máximo", "Quarters from the peak"), *frames]
+    body = [[f"{word} {f.num(k, 0, k != 0)}", *[fmt(frames[n].get(k)) if n in frames and k in frames[n].index else DASH
+                                                 for n in frames]] for k in ks]
+    lines = [",".join(["k", *[f'"{n}"' for n in frames]])]
+    for k in sorted(ks):
+        lines.append(",".join([str(k), *["" if k not in s.index else f"{float(s[k]):.4f}" for s in frames.values()]]))
+    return Chart(f"{f.lang.code}-{cid}", title, spec(f, **parts), head, body, "\n".join(lines) + "\n")
 
 
 def csv_text(f: F, frames: dict[str, pd.Series | None]) -> str:

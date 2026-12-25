@@ -127,7 +127,7 @@ unemployment_nsa,"Unemployment rate, unadjusted headline (ENE)",labor,BDE,F049.D
 unemployment_hist,"Unemployment rate, historical series since 1986 (INE, unadjusted)",labor,BDE,F049.DES.TAS.HIST.10.M,,"catalog: Tasas de desocupación, nacional, serie histórica; recession comparison before 2010"
 employed_sa,"Employed persons, seasonally adjusted (thousands)",labor,BDE,F049.OCU.PMT.INE.10.M,,"catalog: Personas ocupadas, total | Ajustada estacionalmente | INE | Mensual | Miles de Personas; INE"
 employed_nsa,"Employed persons, unadjusted (thousands)",labor,BDE,F049.OCU.PMT.INE9.01.M,,"catalog: Personas ocupadas, total | No Ajustada | INE | Mensual | Miles de Personas; INE; for the employment rate"
-employed_hist,"Employed persons, historical series since 1987 (INE, unadjusted, thousands)",labor,BDE,F049.OCU.PMT.HIST.01.M,,"catalog: Ocupados, serie histórica; recession comparison before 2010"
+employed_hist,"Employed persons, 12-month change, historical series since 1987 (INE, %)",labor,BDE,F049.OCU.PMT.HIST.01.M,,"catalog: Ocupados, serie histórica; recession comparison before 2010"
 labor_force_nsa,"Labor force, unadjusted (thousands)",labor,BDE,F049.FTR.PMT.INE9.01.M,,"catalog: Fuerza de trabajo, total | No Ajustada | INE | Mensual | Miles de Personas; INE; for the employment rate"
 employed_employers,"Employed: employers (ENE, thousands, unadjusted)",labor,BDE,F049.OCU.PMT.INE9.85.M,,"catalog: Empleo categoria : Empleadores, NENE; ENE moving quarters dated by their last month"
 employed_own_account,"Employed: own-account workers (ENE, thousands, unadjusted)",labor,BDE,F049.OCU.PMT.INE9.86.M,,"catalog: Empleo categoria : Trabajadores por Cuenta Propia, NENE; ENE moving quarters dated by their last month"
@@ -321,7 +321,7 @@ trade_weekly,Weekly exports and imports,external,BCCh web,,,ICS page at si3.bcen
 cpi_microdata,CPI price microdata (outlet level),prices,INE,,,INE IPC page > Bases de datos > Formato CSV
 ene_microdata,ENE microdata,labor,INE,,,INE ENE page
 wages_ir,Nominal wage index (IR),labor,BDE,G049.RMM.IND.INE23.NE.M,indice nominal de remuneraciones;empalmada,"catalog: Índice nominal de remuneraciones, serie empalmada, base 2023=100, INE; INE series republished in the BDE; real index G049.RMM.IND.INE23.R.M"
-wages_hist,"General wage index, nominal, historical series since 1977",labor,BDE,F049.RMU.IND.HIST.81.M,,"catalog: Índice general de remuneraciones , nominal, serie histórica; real wages in the recession comparison"
+wages_hist,"General wage index, nominal, 12-month change, historical series since 1977 (%)",labor,BDE,F049.RMU.IND.HIST.81.M,,"catalog: Índice general de remuneraciones , nominal, serie histórica; real wages in the recession comparison"
 labor_cost_icl,"Labor cost index (ICL), spliced, 2023 = 100",labor,BDE,G049.CMH.IND.INE23.NE.M,,"catalog: Índice de Costos Laborales, serie empalmada, base 2023=100, INE; INE series republished in the BDE; replaces the old-base labor_cost"
 wages_accommodation,Nominal wage index (IR) by sector: accommodation,labor,BDE,G049.RMM.IND.INEEP.2A.M,,"catalog: Actividades de Alojamiento y Servicio de Comidas \ Índice nominal de remuneraciones (IR), series empalmadas por actividad económica  \ INE \ Mensual \ Índice "
 wages_real_estate,Nominal wage index (IR) by sector: real_estate,labor,BDE,G049.RMM.IND.INEEP.2B.M,,"catalog: Actividades Inmobiliarias \ Índice nominal de remuneraciones (IR), series empalmadas por actividad económica  \ INE \ Mensual \ Índice "

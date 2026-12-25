@@ -1,0 +1,13 @@
+{
+  "title_es": "Ingreso nacional",
+  "title_en": "National income",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "national_income_yoy",
+    "national_income_gdp_yoy",
+    "national_income_gap",
+    "national_income_since_2019",
+    "national_income_gdp_since_2019"
+  ]
+}

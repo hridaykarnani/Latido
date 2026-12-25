@@ -21,19 +21,23 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-31 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
+35 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
 | [`composite_indicators`](composite_indicators/) | Composite activity and inflation indicators | Actividad |  |
 | [`gdp_tracker`](gdp_tracker/) | GDP tracker from the IMACEC | Actividad | yes |
 | [`household_income`](household_income/) | Households' real disposable income | Actividad |  |
+| [`national_income`](national_income/) | Real national income beside GDP | Actividad | yes |
 | [`productivity`](productivity/) | Apparent labor productivity | Actividad |  |
+| [`recession_paths`](recession_paths/) | The latest fall in GDP beside past recessions | Actividad |  |
 | [`regional_gdp`](regional_gdp/) | GDP by region | Actividad |  |
 | [`retail_28d`](retail_28d/) | Retail sales, 28 days | Actividad |  |
+| [`trend_gaps`](trend_gaps/) | Gap to the trend before October 2019 | Actividad |  |
 | [`age_adjusted_rates`](age_adjusted_rates/) | Age-adjusted participation and employment rates | Empleo | yes |
 | [`formal_jobs`](formal_jobs/) | Formal jobs | Empleo |  |
 | [`labor_rates`](labor_rates/) | Employment and participation rates | Empleo | yes |
+| [`labor_slack`](labor_slack/) | Four slack gauges on one scale | Empleo |  |
 | [`labor_tightness`](labor_tightness/) | Job ads per unemployed person | Empleo |  |
 | [`labor_underutilization`](labor_underutilization/) | Underutilization and informality | Empleo | yes |
 | [`real_wages`](real_wages/) | Real wages | Empleo |  |

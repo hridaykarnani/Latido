@@ -206,4 +206,48 @@ def site_measures(d: Data) -> dict[str, dict]:
     from chilelatido.site.long_rates import long_rates_measures
 
     out.update(long_rates_measures(d))
+    out.update(new_measures(d))
     return {k: v for k, v in out.items() if v is not None}
+
+
+def new_measures(d: Data) -> dict[str, dict | None]:
+    """National income, the gaps to the pre-2019 trend, the labor slack gauges and the recession comparison."""
+    out: dict[str, dict | None] = {}
+    from chilelatido.site.income import national_income, since_base
+
+    frame = national_income(d)
+    if frame is not None and not frame.empty:
+        out["national_income_yoy"] = _last(frame["income"])
+        out["national_income_gdp_yoy"] = _last(frame["gdp"])
+        out["national_income_gap"] = _last(frame["gap"])
+    when, income, gdp = since_base(d)
+    if when is not None:
+        out["national_income_since_2019"] = _entry(when, income)
+        out["national_income_gdp_since_2019"] = _entry(when, gdp)
+    from chilelatido.site.trend import gaps
+
+    for g in gaps(d):
+        out[f"trend_gap_{g.key}"] = _entry(g.when, g.gap)
+    from chilelatido.site.slack import gauges
+
+    for key, z in gauges(d).items():
+        out[f"slack_{key}"] = _last(z)
+    from chilelatido.site.recessions import paths
+
+    found, data = paths(d)
+    current = next((e for e in found if e.current), None)
+    if current is not None:
+        i_now = found.index(current)
+        gdp_now = data["gdp"][i_now]
+        k = max(gdp_now.index) if not gdp_now.empty else 0
+        if k > 0:
+            when = current.peak + pd.DateOffset(months=3 * k)
+            out["recession_current_gdp"] = _entry(when, gdp_now[k] - 100)
+            for i, e in enumerate(found):
+                if not e.current and k in data["gdp"][i].index:
+                    out[f"recession_{e.peak.year}_gdp"] = _entry(when, data["gdp"][i][k] - 100)
+        u_now = data["unemployment"][i_now]
+        k_u = max(u_now.index) if not u_now.empty else 0
+        if k_u > 0:
+            out["recession_current_unemployment"] = _entry(current.peak + pd.DateOffset(months=3 * k_u), u_now[k_u])
+    return out

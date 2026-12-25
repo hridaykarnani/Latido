@@ -1,0 +1,18 @@
+{
+  "title_es": "Distancia a la tendencia",
+  "title_en": "Gap to the trend",
+  "page": "actividad",
+  "tolerance": 1e-06,
+  "measures": [
+    "trend_gap_gdp_nonmining_sa",
+    "trend_gap_gdp_sa",
+    "trend_gap_consumption_private_sa",
+    "trend_gap_investment_sa",
+    "trend_gap_exports_gs_sa",
+    "trend_gap_national_income",
+    "trend_gap_per_hour",
+    "trend_gap_employed_sa",
+    "trend_gap_real_wages",
+    "trend_gap_cpi_index"
+  ]
+}

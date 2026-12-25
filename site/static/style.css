@@ -307,6 +307,7 @@ main:focus { outline: none; }
 .legend-key { width: 16px; height: 0; border-top: 2.5px solid; border-radius: 1px; }
 .legend-key.dot { width: 8px; height: 8px; border: 0; border-radius: 50%; }
 .legend-key.bar { width: 10px; height: 10px; border: 0; border-radius: 1px; }
+.legend-key.dash { border-top-style: dashed; }
 .legend-key:not(.dot):not(.bar) { background: none; }
 .chart-body { position: relative; width: 100%; min-height: 40px; outline: none; }
 .chart-body:focus-visible { box-shadow: 0 0 0 2px var(--lapis); }
@@ -360,6 +361,9 @@ main:focus { outline: none; }
 .view-buttons button + button { border-left: 1px solid var(--axis); }
 .view-buttons button:hover { color: var(--ink); background: var(--wash); }
 .view-buttons button[aria-pressed="true"] { color: var(--paper); background: var(--ink); font-weight: 600; }
+/* Many views (a series picker): the buttons wrap onto more lines instead of scrolling out of sight. */
+.view-buttons.many { display: flex; flex-wrap: wrap; gap: 6px; border: 0; overflow: visible; }
+.view-buttons.many button, .view-buttons.many button + button { border: 1px solid var(--axis); border-radius: 3px; }
 
 /* The range bar under a chart (as on FRED): presets, the period shown, the whole history in miniature. */
 .range { margin: 6px 0 2px; }

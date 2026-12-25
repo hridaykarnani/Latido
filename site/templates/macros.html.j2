@@ -21,7 +21,7 @@
 
 {% macro switch(c, v) %}
 <div class="chart-switch" data-key="{{ c.key }}">
-  <div class="view-buttons" role="group" aria-label="{{ v.s.view_label }}" hidden>
+  <div class="view-buttons{% if c.labels|length > 5 %} many{% endif %}" role="group" aria-label="{{ v.s.view_label }}" hidden>
   {% for label in c.labels %}<button type="button" data-view="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.index0 == c.default else 'false' }}">{{ label }}</button>{% endfor %}
   </div>
   {% for view in c.views %}{% set group = c.view_groups[loop.index0] %}{{ figure(view, v, hidden=group != c.default, view=group) }}{% endfor %}

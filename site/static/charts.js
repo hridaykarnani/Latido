@@ -15,6 +15,11 @@
   var QUARTERS_ES = ["1er", "2º", "3er", "4º"];
   var LOCALES = { en: "en-US", es: "es-CL" };
   var DAY = 86400000;
+  // Event-time charts (a recession comparison): the x axis counts quarters from an event, each drawn as a date
+  // EVENT_STEP after EVENT_ZERO, so the rest of the machinery (lines, crosshair, tooltip, table) works unchanged.
+  var EVENT_ZERO = Date.UTC(2000, 0, 1), EVENT_STEP = 91 * 86400000;
+  function eventK(t) { return Math.round((t - EVENT_ZERO) / EVENT_STEP); }
+  function signedInt(k) { return k > 0 ? "+" + k : k < 0 ? "\u2212" + (-k) : "0"; }
   var HEIGHT = 220;
   var M = { top: 14, right: 70, bottom: 24, left: 46 };
 
@@ -29,6 +34,7 @@
     return node;
   }
   function fmtDate(t, kind, lang) {
+    if (kind === "event") return (lang === "es" ? "Trimestre " : "Quarter ") + signedInt(eventK(t));
     var d = new Date(t);
     var month = (MONTHS[lang] || MONTHS.en)[d.getUTCMonth()];
     if (kind === "year") return String(d.getUTCFullYear());
@@ -89,11 +95,12 @@
   }
   function keyClass(s) {
     if (s.kind === "total") return "legend-key key-total";
-    return "legend-key key-" + s.slot + (s.kind === "dots" || s.kind === "points" ? " dot" : s.kind === "bars" || s.kind === "stack" ? " bar" : "");
+    return "legend-key key-" + s.slot + (s.kind === "dots" || s.kind === "points" ? " dot" : s.kind === "bars" || s.kind === "stack" ? " bar" : "") +
+      (s.dash ? " dash" : "");
   }
   function normalize(spec) {
     return spec.series.map(function (s) {
-      var out = { name: s.name, slot: s.slot, kind: s.kind, pts: [] };
+      var out = { name: s.name, slot: s.slot, kind: s.kind, dash: !!s.dash, pts: [] };
       if (s.kind === "segments") {
         out.pts = s.points.map(function (p) { return { t0: parse(p[0]), t1: parse(p[1]), v: p[2] }; });
       } else if (s.points) {
@@ -132,7 +139,7 @@
         pts.push(p);
       }
       if (s.kind === "step" && before) pts.unshift({ t: w0, v: before.v });
-      return { name: s.name, slot: s.slot, kind: s.kind, pts: pts };
+      return { name: s.name, slot: s.slot, kind: s.kind, dash: s.dash, pts: pts };
     }).filter(function (s) { return s.pts.length > 0; });
   }
 
@@ -419,7 +426,17 @@
       xl.textContent = text;
     }
     var months = (x1 - x0) / (30.44 * DAY);
-    if (months <= 30 && !hasBars) {
+    if (spec.xfmt === "event") {
+      // Quarters from the event: every one, two or four, always through zero, and the axis named at the right.
+      var k0 = Math.ceil(eventK(x0) - 1e-9), k1 = Math.floor(eventK(x1) + 1e-9);
+      var everyK = [1, 2, 4, 8].filter(function (n) { return (k1 - k0) / n <= maxLabels; })[0] || 8;
+      for (var k = k0; k <= k1; k++) if (k % everyK === 0) tick(EVENT_ZERO + k * EVENT_STEP, signedInt(k));
+      el("line", { x1: X(EVENT_ZERO), x2: X(EVENT_ZERO), y1: M.top, y2: M.top + plotH, "class": "ref-line" }, svg);
+      if (spec.xname) {
+        var xn = el("text", { x: M.left + 6, y: M.top + 12, "text-anchor": "start", "class": "axis-name" }, svg);
+        xn.textContent = spec.xname;
+      }
+    } else if (months <= 30 && !hasBars) {
       var stepM = [1, 2, 3, 6, 12].filter(function (m) { return months / m <= maxLabels; })[0] || 12;
       var d0 = new Date(x0);
       for (var mi = d0.getUTCFullYear() * 12 + d0.getUTCMonth() + 1; ; mi++) {
@@ -518,7 +535,7 @@
           d += (i ? "V" : "M" + X(p.t0).toFixed(1) + ",") + Y(p.v).toFixed(1) + "H" + X(p.t1).toFixed(1);
         });
       }
-      if (d) el("path", { d: d, "class": s.kind === "total" ? "series-line total-line" : "series-line slot-" + s.slot }, svg);
+      if (d) el("path", { d: d, "class": s.kind === "total" ? "series-line total-line" : "series-line slot-" + s.slot + (s.dash ? " dashed" : "") }, svg);
       if (s.kind === "total") {
         // The total of a stack: a dark line with a dot on each period while they are few enough to see.
         if (s.pts.length <= 60) s.pts.forEach(function (p) { el("circle", { cx: X(p.t), cy: Y(p.v), r: 2.6, "class": "total-dot" }, svg); });
@@ -547,7 +564,8 @@
       } else {
         var lastPt = s.pts[s.pts.length - 1];
         var lx = s.kind === "segments" ? X(lastPt.t1) : X(lastPt.t);
-        ends.push({ x: lx, y: Y(lastPt.v), v: lastPt.v, slot: s.slot });
+        // In a recession comparison the current episode ends mid-chart: its latest value is labeled all the same.
+        ends.push({ x: lx, y: Y(lastPt.v), v: lastPt.v, slot: s.slot, force: spec.xfmt === "event" && s.slot === 1 });
       }
     });
 
@@ -600,7 +618,7 @@
       }
     });
     stops = stops.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    var tol = spec.xfmt === "month" ? 20 * DAY : spec.xfmt === "quarter" ? 50 * DAY : spec.xfmt === "year" ? 200 * DAY : 45 * DAY;
+    var tol = spec.xfmt === "month" ? 20 * DAY : spec.xfmt === "quarter" || spec.xfmt === "event" ? 40 * DAY : spec.xfmt === "year" ? 200 * DAY : 45 * DAY;
     var cross = el("line", { y1: M.top, y2: M.top + plotH, "class": "crosshair", visibility: "hidden" }, svg);
     var hit = el("rect", { x: M.left, y: M.top, width: plotW, height: plotH, fill: "transparent" }, svg);
     var tip = document.createElement("div");
