@@ -132,6 +132,21 @@ def test_daily_series_with_history_are_pulled_from_january_of_last_year(paths):
     assert list(usd) == [800.0, 951.0, 1010.0, 1005.0]
 
 
+def test_a_new_code_for_a_key_replaces_its_history(paths):
+    series_root, store = paths
+    client = FakeClient({"X.D": payload("X.D", [("02-01-2020", "800"), ("19-12-2026", "1010")]),
+                         "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    run(client, paths)
+    registry = REGISTRY.copy()
+    registry.loc[registry["key"] == "usd", "bde_code"] = "Z.D"
+    new = FakeClient({"Z.D": payload("Z.D", [("21-12-2026", "4.75"), ("22-12-2026", "4.5")]),
+                      "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
+    pull_registry(new, store, registry, series_root=series_root, catalog_frequency={**FREQ, "Z.D": "DAILY"}, today=TODAY)
+    assert new.calls[0] == ("Z.D", None)  # the stored file was another series: full history, no window
+    assert list(read_series("usd", series_root)) == [4.75, 4.5]  # nothing of the old series is kept
+    assert read_meta(series_root).loc["usd", "code"] == "Z.D"
+
+
 def test_full_runs_ignore_the_window(paths):
     client = FakeClient({"X.D": payload("X.D", [("22-12-2026", "1")]), "Y.M": payload("Y.M", [("01-11-2026", "0.6")])})
     run(client, paths)

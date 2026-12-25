@@ -26,6 +26,7 @@ from chilelatido.site.home import Panel
 from chilelatido.site.sections import Grid, Section
 
 TABLE_ROWS = 8
+OPEN_YEARS = 5  # the charts open on the last five years, about forty meetings: the range bar reaches back to 2015
 RECENT = 4  # meetings the latest tone is compared with
 GAP_DAYS = 80  # regular meetings are four to eight weeks apart: a longer gap means statements that could not be read
 THEMES = [  # (column, slot, Spanish, English)
@@ -215,12 +216,12 @@ def support_grid(f: F, frame: pd.DataFrame, tpm: pd.Series | None = None) -> Gri
         f"Desde {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} comunicados y "
         f"{mi.meetings if mi is not None else 0} minutas. Como referencia, repetir la dirección del último cambio acierta "
         f"en {right} de {moves} reuniones siguientes que movieron la tasa, porque los ciclos de la TPM duran varias "
-        f"reuniones, pero falla en los {n_turns} cambios de dirección. Un cambio de dirección es una alza tras una baja o "
-        "una baja tras una alza. Las minutas se publican unas dos semanas después de su reunión, antes de la siguiente.",
+        f"reuniones, pero falla en los {n_turns} cambios de dirección. Un cambio de dirección es un alza tras una baja o "
+        "una baja tras un alza. Las minutas se publican después de su reunión y antes de la siguiente.",
         f"Since {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} statements and {mi.meetings if mi is not None else 0} "
         f"minutes. For reference, repeating the direction of the last move is right at {right} of {moves} next meetings "
         f"that moved the rate, because TPM cycles last several meetings, but it misses all {n_turns} turns. A turn is a "
-        "rise after a cut or a cut after a rise. Minutes come out about two weeks after their meeting, before the next one.")
+        "rise after a cut or a cut after a rise. Minutes come out after their meeting and before the next one.")
     return Grid(t("El tono frente a las decisiones", "The tone against the decisions"),
                 [t("Medida", "Measure"), t("Comunicados", "Statements"), t("Minutas", "Minutes")], rows, note)
 
@@ -231,22 +232,23 @@ def tone_section(d: Data, f: F) -> Section | None:
     if frame is None or len(frame) < 8:
         return None
     start = frame.index[0].strftime("%Y-%m-01")
+    opens = (frame.index[-1] - pd.DateOffset(years=OPEN_YEARS)).strftime("%Y-%m-01")
     tone = frame["tone"].astype(float)
     lines = [(t("Comunicado", "Statement"), tone, 1, "bars")]
     if "minutes_tone" in frame and pd.to_numeric(frame["minutes_tone"], errors="coerce").notna().sum() >= 8:
         lines.append((t("Minuta", "Minutes"), pd.to_numeric(frame["minutes_tone"], errors="coerce").dropna(), 2))
     views = [chart(f, "chart-rpm-tone", t("Tono de cada reunión, de −1 (expansivo) a +1 (restrictivo)",
                                           "Tone of each meeting, from −1 (dovish) to +1 (hawkish)"),
-                   lines, since=start, start=start, unit="", decimals=2, signed=True, xfmt="day", frequency="DAILY",
-                   refs=[{"name": "", "value": 0}], view_years=12)]
+                   lines, since=opens, start=start, unit="", decimals=2, signed=True, xfmt="day", frequency="DAILY",
+                   refs=[{"name": "", "value": 0}], view_years=OPEN_YEARS)]
     labels = [t("Tono", "Tone")]
     if all(col in frame for col, *_ in THEMES):
         parts = [(t(es, en), frame[col].astype(float), slot, "stack") for col, slot, es, en in THEMES]
         parts.append((t("Tono del comunicado", "Statement's tone"), tone, 1, "total"))
         views.append(chart(f, "chart-rpm-themes", t("Tono del comunicado por tema, aporte de cada tema",
                                                     "Statement's tone by theme, each theme's part"),
-                           parts, since=start, start=start, unit="", decimals=2, signed=True, xfmt="day",
-                           frequency="DAILY", view_years=12))
+                           parts, since=opens, start=start, unit="", decimals=2, signed=True, xfmt="day",
+                           frequency="DAILY", view_years=OPEN_YEARS))
         labels.append(t("Por tema", "By theme"))
     last = frame.iloc[-1]
     when = frame.index[-1]

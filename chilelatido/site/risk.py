@@ -176,7 +176,7 @@ def indicators(d: Data) -> list[Indicator]:
         cmf("total"), "MONTHLY", "%", 2)
     groups = [d(f"bls_standards_{g}") for g in ("consumer", "mortgage", "sme", "large")]
     if all(g is not None for g in groups):
-        standards = pd.concat(groups, axis=1, join="inner").mean(axis=1)
+        standards = pd.concat(groups, axis=1, join="inner", sort=True).mean(axis=1)
         add("standards", "bancos", "Estándares de crédito bancario, % neto más flexibles",
             "Bank lending standards, net % easier", -1, by_quarter(standards), "QUARTERLY", "", 0)
     # Markets
@@ -188,7 +188,7 @@ def indicators(d: Data) -> list[Indicator]:
             by_month(embig["chile"]), "MONTHLY", " pb", 0)
     b10, b2 = d("bcp_10y"), d("bcp_2y")
     if b10 is not None and b2 is not None:
-        both = pd.concat([b10, b2], axis=1, join="inner").dropna()
+        both = pd.concat([b10, b2], axis=1, join="inner", sort=True).dropna()
         add("curve", "mercados", "Pendiente de la curva, 10 menos 2 años, pp", "Yield curve, 10 minus 2 years, pp", -1,
             by_month(both.iloc[:, 0] - both.iloc[:, 1]), "MONTHLY", " pp", 2)
     ipsa = real(d, "ipsa")
@@ -263,10 +263,10 @@ def composite(found: list[Indicator]) -> tuple[pd.Series, dict[str, pd.Series], 
     for area, *_ in AREAS:
         members = [carried[i.key] for i in found if i.area == area and i.years >= MIN_YEARS]
         if members:
-            areas[area] = pd.concat(members, axis=1).mean(axis=1).dropna()
+            areas[area] = pd.concat(members, axis=1, sort=True).mean(axis=1).dropna()
     if not areas:
         return pd.Series(dtype=float), areas, per
-    table = pd.concat(list(areas.values()), axis=1)
+    table = pd.concat(list(areas.values()), axis=1, sort=True)
     overall = table.mean(axis=1)[table.notna().sum(axis=1) >= len(areas) - 1].dropna()
     return overall, areas, per
 
@@ -300,7 +300,7 @@ def signals(d: Data) -> list[Signal]:
 
     b10, b2 = d("bcp_10y"), d("bcp_2y")
     if b10 is not None and b2 is not None:
-        both = pd.concat([b10, b2], axis=1, join="inner").dropna()
+        both = pd.concat([b10, b2], axis=1, join="inner", sort=True).dropna()
         add("curve", "Curva invertida: 10 años bajo 2 años", "Inverted curve: 10 years below 2 years",
             by_month(both.iloc[:, 0] - both.iloc[:, 1]), lambda v: v < 0, " pp", 2)
     rate = unemployment_sa(d)

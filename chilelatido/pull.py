@@ -116,6 +116,10 @@ def pull_registry(
         key, code = row.key, row.bde_code
         frequency = frequency_of(code, catalog_frequency)
         existing = read_series(key, series_root)
+        stored_code = str(meta.loc[key, "code"]) if key in meta.index and "code" in meta.columns else ""
+        if existing is not None and stored_code not in ("", "nan", code):
+            # The registry gave the key a new code: the stored file is another series, so pull it in full and replace it.
+            existing = None
         start = window_start_for(frequency, existing is not None, full, today)
         outcome = PullOutcome(key=key, code=code, status="error", window_start=str(start or ""))
         try:
