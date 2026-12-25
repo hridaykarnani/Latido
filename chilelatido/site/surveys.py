@@ -69,6 +69,41 @@ def _when(f: F, q: Question, when: pd.Timestamp) -> str:
     return f.day(when) if q.survey == "EOF" else f.period(when, "MONTHLY")
 
 
+NEXT_MEETING = ("eee_tpm_next", "eof_tpm")  # the surveys' question about the policy rate at the next meeting
+
+
+def meeting_days(d: Data) -> list[pd.Timestamp]:
+    """Policy meetings: those with a statement (data/bcch/rpm.csv) and the coming ones in the release calendar."""
+    days: set[pd.Timestamp] = set()
+    frame = d.rpm()
+    if frame is not None:
+        days.update(pd.DatetimeIndex(frame.index).normalize())
+    cal = d.calendar
+    if cal is not None and not cal.empty and "release" in cal:
+        rows = cal[cal["release"].astype(str).str.contains("Reunión de Política Monetaria", case=False, regex=False)]
+        days.update(pd.to_datetime(rows["date"], errors="coerce").dropna())
+    return sorted(days)
+
+
+def meeting_after(d: Data, when: pd.Timestamp) -> pd.Timestamp | None:
+    """The first policy meeting on or after a survey's date: the meeting its question about the next one is about. The
+    EEE is dated by its month, and its round comes out before that month's meeting."""
+    for day in meeting_days(d):
+        if day >= pd.Timestamp(when).normalize():
+            return day
+    return None
+
+
+def _label(d: Data, f: F, q: Question, when: pd.Timestamp) -> str:
+    """The question as asked. For the next meeting, the meeting it is about, so a median read after that meeting (and
+    before the next round) is not taken for the following one."""
+    if q.key in NEXT_MEETING:
+        meeting = meeting_after(d, when)
+        if meeting is not None:
+            return f.t(f"TPM en la reunión del {f.day(meeting)}", f"Policy rate at the {f.day(meeting)} meeting")
+    return f.t(q.es, q.en)
+
+
 def survey_rows(d: Data, f: F) -> list[list[str]]:
     rows = []
     for q in gdp_questions(d) + OTHER_QUESTIONS:
@@ -83,7 +118,7 @@ def survey_rows(d: Data, f: F) -> list[list[str]]:
             today = d(q.now)
             if today is not None and not today.dropna().empty:
                 now = float(today.dropna().iloc[-1])
-        rows.append([f.t(q.es, q.en), _value(f, q, value), f"{q.survey}, {_when(f, q, when)}", _value(f, q, before),
+        rows.append([_label(d, f, q, when), _value(f, q, value), f"{q.survey}, {_when(f, q, when)}", _value(f, q, before),
                      _value(f, q, now) if q.now else ""])
     return rows
 
@@ -134,11 +169,13 @@ def surveys_section(d: Data, f: F):
         rows,
         t("EEE: Encuesta de Expectativas Económicas del Banco Central, mensual, a economistas. Fechada por el mes de la "
           "encuesta. EOF: Encuesta de Operadores Financieros, dos rondas al mes. Fechada por el día de cada ronda. PIB e "
-          "inflación: variación en 12 meses. Dólar: pesos por dólar. Anterior: la ronda previa de la misma encuesta. Hoy: la "
+          "inflación: variación en 12 meses. Dólar: pesos por dólar. La pregunta por la próxima reunión se refiere a la primera "
+          "reunión después de la encuesta, que la fila nombra. Anterior: la ronda previa de la misma encuesta. Hoy: la "
           "TPM vigente, el dólar observado y la inflación en 12 meses del INE, para comparar.",
           "EEE: the Banco Central's monthly survey of economists, dated by survey month. EOF: the survey of financial "
           "traders, two rounds a month, dated by the day of each round. GDP and inflation: 12-month changes. Dollar: pesos "
-          "per dollar. Previous: the same survey's round before. Today: the policy rate in force, the observed dollar and "
-          "INE's 12-month inflation, for comparison."),
+          "per dollar. The question about the next meeting refers to the first meeting after the survey, which the row names. "
+          "Previous: the same survey's round before. Today: the policy rate in force, the observed dollar and INE's 12-month "
+          "inflation, for comparison."),
     )
     return Section("encuestas", t("Encuestas", "Surveys"), intro, [], grids=[grid])

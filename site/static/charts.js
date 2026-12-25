@@ -947,6 +947,7 @@
     var w = document.documentElement.clientWidth;
     if (w === lastWidth) return;
     lastWidth = w;
+    if (typeof markNavOverflow === "function") markNavOverflow();
     clearTimeout(timer);
     timer = setTimeout(drawAll, 120);
   }
@@ -1205,7 +1206,18 @@
   Object.keys(PICKS).forEach(function (k) { applyPicks(PICKS[k]); });
 
   // On narrow screens the menu scrolls sideways: bring the current page's item into view.
+  // The menu scrolls sideways only when its items do not fit: mark it then, so it fades at the right edge as a hint.
+  function markNavOverflow() {
+    var navs = document.querySelectorAll(".site-nav");
+    for (var i = 0; i < navs.length; i++) {
+      var list = navs[i].querySelector("ul"), items = list ? list.querySelectorAll("li") : [];
+      if (!items.length || !list.clientWidth) continue;
+      var end = items[items.length - 1].getBoundingClientRect().right - list.getBoundingClientRect().left + list.scrollLeft;
+      navs[i].classList.toggle("scrolls", end > list.clientWidth + 1);
+    }
+  }
   function showCurrentNav() {
+    markNavOverflow();
     var links = document.querySelectorAll(".lang-version:not([hidden]) .site-nav a[aria-current]");
     for (var i = 0; i < links.length; i++) {
       var list = links[i].closest("ul");

@@ -66,3 +66,19 @@ def test_policy_chart_adds_the_economists_dots(tmp_path):
 def test_no_section_without_surveys(tmp_path):
     write_series("tpm", pd.Series([4.75], index=pd.to_datetime(["2026-12-16"])), tmp_path)
     assert surveys_section(Data(tmp_path), F(ES)) is None
+
+
+def test_next_meeting_rows_name_the_meeting_the_survey_asked_about(tmp_path):
+    root = tmp_path / "series"
+    write_surveys(root)
+    (tmp_path / "bcch").mkdir()
+    (tmp_path / "bcch" / "rpm.csv").write_text("date,action,level\n2026-12-15,hike,4.75\n")  # synthetic
+    calendar = tmp_path / "calendar.csv"
+    calendar.write_text("date,time,source,category,release,url\n"  # synthetic
+                        "2027-01-26,18:00,BCCh,Política Monetaria,Reunión de Política Monetaria (RPM) - enero 2027,\n")
+    rows = survey_rows(Data(root, calendar), F(ES))
+    labels = [r[0] for r in rows if r[0].startswith("TPM en la reunión")]
+    # The EEE of December came out before the December meeting, the EOF of December 22 after it.
+    assert labels == ["TPM en la reunión del 15 dic 2026", "TPM en la reunión del 26 ene 2027"]
+    en = [r[0] for r in survey_rows(Data(root, calendar), F(EN)) if r[0].startswith("Policy rate at")]
+    assert en == ["Policy rate at the Dec 15, 2026 meeting", "Policy rate at the Jan 26, 2027 meeting"]

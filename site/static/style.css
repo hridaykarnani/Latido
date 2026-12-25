@@ -554,9 +554,18 @@ main:focus { outline: none; }
 .site-footer a { color: var(--band-ink); }
 
 /* ---------------------------------------------------------------- narrower screens */
+/* The menu scrolls sideways only when its items do not fit (charts.js marks it .scrolls): then it fades at the right. */
+.site-nav.scrolls { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+.site-nav.scrolls ul { padding-right: 40px; }
 @media (max-width: 1240px) {
-  .site-nav { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
-  .site-nav ul { padding-right: 40px; }
+  /* The search folds into its button, so the menu keeps its room on laptops and tablets. */
+  .search-toggle { display: inline-flex; }
+  .search-box { display: none; }
+  .site-search { position: static; }
+  .site-search.open .search-box { display: block; position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
+    padding: 10px 28px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); box-shadow: var(--shadow); }
+  .site-search.open .search-field { width: 100%; height: 42px; }
+  .site-search.open .search-results { position: static; width: auto; margin-top: 8px; max-height: 60vh; box-shadow: none; }
 }
 @media (max-width: 1080px) {
   /* Three across, five rows. */
@@ -588,16 +597,11 @@ main:focus { outline: none; }
   .masthead.slim .mast-sub { font-size: 13.5px; }
   .masthead.slim .mast-date { display: none; }
   .navbar .wrap { gap: 8px; min-height: 48px; }
-  .site-nav { -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
-  .site-nav ul { gap: 0 18px; padding-right: 44px; }
+  .site-nav.scrolls { -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
+  .site-nav ul { gap: 0 18px; }
+  .site-nav.scrolls ul { padding-right: 44px; }
   .site-nav a { font-size: 14.5px; padding: 13px 0 11px; }
-  .search-toggle { display: inline-flex; }
-  .search-box { display: none; }
-  .site-search { position: static; }
-  .site-search.open .search-box { display: block; position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
-    padding: 10px 16px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); box-shadow: var(--shadow); }
-  .site-search.open .search-field { width: 100%; height: 42px; }
-  .site-search.open .search-results { position: static; width: auto; margin-top: 8px; max-height: 60vh; box-shadow: none; }
+  .site-search.open .search-box { padding: 10px 16px 14px; }
   .search-key { display: none; }
   .lang-toggle { padding: 4px 10px; min-height: 36px; font-size: 13.5px; }
   .page-head h1 { font-size: 42px; }
