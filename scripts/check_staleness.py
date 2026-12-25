@@ -40,7 +40,7 @@ SLOW = {
 }
 
 # Series that stop by design: the 2023 basket's weights, and the survey's expectations for a year that has ended.
-FIXED = ["cpi_w*", "eee_gdp_*"]
+FIXED = ["cpi_w*", "eee_gdp_*", "prc_8y"]  # prc_8y: the PRC stopped in 2002 (the BCU replaced it)
 
 
 def period_end(when: pd.Timestamp, frequency: str) -> pd.Timestamp:
