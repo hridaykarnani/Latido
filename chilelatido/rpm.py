@@ -1,35 +1,49 @@
-"""The Banco Central's monetary policy statements (comunicados de la Reunión de Política Monetaria, RPM): where they are,
-a reader for each statement's date, decision and vote, and a dictionary score of its tone.
+"""The Banco Central's monetary policy meetings (Reunión de Política Monetaria, RPM): where their statements and minutes
+are, a reader for each statement's date, decision and vote, and a dictionary score of the tone of statements and minutes.
 
-- Statements: one page per regular meeting, https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-<mes>-<año>,
-  with the meeting's month and year in Spanish (`statement_url`). The page has the meeting's date ("miércoles, 31 de
-  enero de 2024"), the decision ("acordó mantener la tasa de interés de política monetaria en 4,75%", "acordó reducir la
-  tasa ... en 100 puntos base, hasta 7,25%"), how the Consejo voted, and the statement's paragraphs. A month without a
-  meeting gives a page without a statement (`parse_statement` returns None). Extraordinary meetings (March 16, 2020)
-  have other addresses and are left out.
+- Documents: the documentation page (`DOCS`) has a year filter, a Liferay resource (`docs_year_url`) that answers with
+  JSON: one row per meeting from 2015, with its date ("22 y 23 de Octubre de 2019": the decision is on the last day), the
+  statement (comunicado) and the minutes (minuta) as links, PDFs for most years (`parse_docs`). Statements also have a page
+  from December 2019, https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-<mes>-<año> (`statement_url`,
+  `parse_statement`), used when a meeting's row has no statement link.
+- Statements: the decision ("acordó mantener la tasa de interés de política monetaria en 4,75%", "acordó reducir la tasa
+  ... en 100 puntos base, hasta 7,25%", `parse_decision`), how the Consejo voted and what a dissent asked for
+  (`parse_vote`), and the reasoning: the paragraphs after the decision, without the closing lines on when the minutes
+  come out (`parse_statement_text` for a PDF's text, which takes the meeting's date from the documentation table).
+- Minutes: published about two weeks after the meeting, before the next one. The tone reads the Consejo's discussion and
+  its analysis of the options: from the first numbered section after the attendance list to the section on the decision,
+  which holds the votes (`minutes_sentences`). Running headers are dropped.
 - Tone (`tone`): an adaptation of Apel and Blix Grimaldi (2012, "The information content of central bank minutes",
   Riksbank working paper 261), who count combinations of a subject (inflation, growth, the economy) with a word for its
-  direction (rising, falling). Here each direction word (aumento, alza, mayor; disminución, baja, menor) counts once,
-  matched to the nearest subject in the same sentence within `WINDOW` words. A subject whose rise argues for a higher
-  rate (inflation, activity, wages, credit, the TPM itself) makes a rise hawkish (+1) and a fall dovish (-1); for slack
-  and the monetary impulse (holguras, desempleo, impulso, estímulo) the signs flip. A few words carry a stance on their
-  own when monetary policy is named near them (restrictiva +1, expansiva -1: "condiciones de crédito restrictivas" is
-  about banks, not the Consejo), and desinflación (-1) always does. The score is (hawkish - dovish) / (hawkish + dovish), from -1
-  (all dovish) to +1 (all hawkish), 0 when nothing matches. The decision's paragraph, with the vote, is left out (the
-  score reads the reasoning, not the decision), and so are the closing lines on when the minutes come out.
+  direction (rising, falling). Here each direction word (aumento, alza, mayor, subir; disminución, baja, menor) counts
+  once, matched to the nearest subject in the same sentence within `WINDOW` words. A comparative next to another
+  direction word modifies it instead (`COMPARATIVES`: "una debilidad mayor" is one dovish word, "un menor aumento" too). A subject whose rise argues for a
+  higher rate (inflation, activity, wages, credit, the TPM itself) makes a rise hawkish (+1) and a fall dovish (-1); for
+  slack and the monetary impulse (holguras, desempleo, impulso, estímulo) the signs flip. A few words carry a stance on
+  their own when monetary policy is named near them (restrictiva +1, expansiva -1: "condiciones de crédito
+  restrictivas" is about banks, not the Consejo), and desinflación (-1) always does. The score is (hawkish - dovish) /
+  (hawkish + dovish), from -1 (all dovish) to +1 (all hawkish), 0 when nothing matches. Each scored word also has a
+  theme (`THEMES`: inflation, activity, slack, policy), and the themes' net counts over the same denominator add up to
+  the tone (`by_theme`).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
+from urllib.parse import urlencode
 
 import pandas as pd
 
 from chilelatido.calendar import MONTHS, _fold
 
 PAGE = "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-{month}-{year}"
-START = 2010  # the first year whose months are tried
+DOCS = "https://www.bcentral.cl/es/areas/politica-monetaria/reunion-de-politica-monetaria-rpm/documentacion-rpm"
+DOCS_FILTER = (DOCS + "?p_p_id=BcentralFiltroPorAnio_INSTANCE_LMCbpr6NoiPq&p_p_lifecycle=2&p_p_state=normal"
+               "&p_p_mode=view&p_p_resource_id=filtrar&p_p_cacheability=cacheLevelPage")
+DOCS_START = 2015  # the year filter's first year
+PAGES_START = pd.Timestamp("2019-12-01")  # statement pages exist from here
 
 # Subjects: +1 when a rise argues for a higher policy rate, -1 when a rise argues for a lower one.
 TOPICS: dict[str, int] = {
@@ -40,12 +54,32 @@ TOPICS: dict[str, int] = {
     "tpm": 1,
     "holguras": -1, "holgura": -1, "desempleo": -1, "desocupacion": -1, "impulso": -1, "estimulo": -1,
 }
+# What each subject and stance word is about, for the decomposition of the tone.
+THEMES: dict[str, str] = {
+    **{w: "inflation" for w in ("inflacion", "inflaciones", "inflacionaria", "inflacionarias", "inflacionario",
+                                "inflacionarios", "ipc", "subyacente", "salarios", "remuneraciones", "costos",
+                                "desinflacion")},
+    **{w: "activity" for w in ("actividad", "demanda", "consumo", "inversion", "crecimiento", "pib", "imacec", "empleo",
+                               "credito", "economia", "mercadolaboral")},
+    **{w: "slack" for w in ("holguras", "holgura", "desempleo", "desocupacion")},
+    **{w: "policy" for w in ("tpm", "impulso", "estimulo", "restrictiva", "restrictivo", "restrictivas", "restrictivos",
+                             "contractiva", "contractivo", "expansiva", "expansivo", "expansivas", "expansivos")},
+}
+THEME_ORDER = ["inflation", "activity", "slack", "policy"]
 # Direction words, after accents are dropped: exact words, then prefixes.
-UP_WORDS = {"alza", "alzas", "mayor", "mayores", "superior", "superiores", "porsobre", "porencima"}
-UP_PREFIXES = ("aument", "increment", "elevad", "elevar", "elevaci", "acelera", "repunt", "persist")
-DOWN_WORDS = {"baja", "bajas", "bajado", "bajar", "bajando", "bajos", "menor", "menores", "inferior", "inferiores",
-              "pordebajo", "caida", "caidas", "cayo", "cayeron", "caer", "cae", "caen", "caido"}
-DOWN_PREFIXES = ("dismin", "reduc", "recort", "desaceler", "debil", "deterior", "contracc", "modera", "retroce", "retir")
+UP_WORDS = {"alza", "alzas", "mayor", "mayores", "superior", "superiores", "porsobre", "porencima", "alta", "altas",
+            "alto", "altos", "subir", "subio", "subida", "subidas", "subiendo", "subiera", "subieran", "suba", "suban",
+            "sube", "suben", "subira", "subiran"}
+UP_PREFIXES = ("aument", "increment", "elevad", "elevar", "elevaci", "acelera", "repunt", "persist", "robust")
+DOWN_WORDS = {"baja", "bajas", "bajado", "bajar", "bajando", "bajos", "bajara", "bajaran", "bajaron", "menor",
+              "menores", "inferior", "inferiores", "pordebajo", "caida", "caidas", "cayo", "cayeron", "caer", "cae",
+              "caen", "caido"}
+DOWN_PREFIXES = ("dismin", "reduc", "recort", "rebaj", "desaceler", "debil", "deterior", "contracc", "contraid",
+                 "contrajo", "contraer", "modera", "retroce", "retir", "descens", "descend")
+# Comparatives: next to another direction word they modify it rather than the subject ("una debilidad mayor", "un
+# menor aumento"), so the two count once, with the product of their signs.
+COMPARATIVES = {"mayor", "mayores", "menor", "menores", "superior", "superiores", "inferior", "inferiores", "alta",
+                "altas", "alto", "altos"}
 # Words that carry a stance by themselves.
 STANCE: dict[str, int] = {
     "restrictiva": 1, "restrictivo": 1, "restrictivas": 1, "restrictivos": 1, "contractiva": 1, "contractivo": 1,
@@ -61,7 +95,7 @@ PHRASES = [  # joined before the text is split into words
 WINDOW = 4
 BOILERPLATE = ("se publicara", "proxima reunion", "comunicado respectivo")
 
-DATE = re.compile(r"(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:de|del)\s+(\d{4})", re.IGNORECASE)
+DATE = re.compile(r"(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:de\s+|del\s+)?(\d{4})", re.IGNORECASE)
 ACTION = re.compile(r"acord[oó]\s+(mantener|reducir|recortar|disminuir|bajar|rebajar|incrementar|aumentar|subir|"
                     r"elevar)\s+(?:la\s+)?(?:tasa|tpm)", re.IGNORECASE)
 CUTS = {"reducir", "recortar", "disminuir", "bajar", "rebajar"}
@@ -71,10 +105,55 @@ TO_LEVEL = re.compile(r"hasta\s+(?:un\s+)?(\d+(?:,\d+)?)\s*%", re.IGNORECASE)
 HOLD_LEVEL = re.compile(r"(?:monetaria|tpm)\s+en\s+(?:un\s+)?(\d+(?:,\d+)?)\s*%", re.IGNORECASE)
 DISSENT = re.compile(r"vot(?:ó|o|aron)\s+por\s+(mantener|reducir|recortar|disminuir|bajar|rebajar|incrementar|"
                      r"aumentar|subir|elevar)([^.]*)", re.IGNORECASE)
+VOTE_WORDS = ("unanimidad", "voto", "votó", "votaron", "decisión", "asimismo")
+# Minutes: the running header on each page, the first numbered section and the decision's section.
+MINUTES_HEADER = re.compile(r"MINUTA\s+(?:DE\s+LA\s+)?REUNI[ÓO]N\s+DE\s+POL[ÍI]TICA\s+MONETARIA\s*[A-ZÁÉÍÓÚ]*\s*(?:DE\s+)?"
+                            r"(?:\d{4})?\s*(?:\d{1,2}(?=\s))?")
+MINUTES_START = re.compile(r"(?:^|\s)1\.\s+[A-ZÁÉÍÓÚ]")
+MINUTES_END = re.compile(r"(?:^|\s)\d\.\s+(?:Decisi[óo]n|Acuerdo)\s+de\s+(?:la\s+)?pol[íi]tica\s+monetaria", re.IGNORECASE)
 
 
 def statement_url(year: int, month: int) -> str:
     return PAGE.format(month=MONTHS[month - 1], year=year)
+
+
+def docs_year_url(year: int, start: int = 0, end: int = 12) -> str:
+    """The documentation page's year filter: the meetings of one year, rows ``start`` to ``end``."""
+    return DOCS_FILTER + "&" + urlencode([
+        ("cmd1", "filtro11"), ("cantPag11", start), ("cantPag1Fin1", end), ("cantPag21", 12), ("cantPag2Fin1", 24),
+        ("cantPag31", 12), ("cantPag3Fin1", 24), ("anioFiltro11", year)])
+
+
+@dataclass
+class Meeting:
+    date: pd.Timestamp
+    statement: str  # link, or "" when the row has none
+    minutes: str
+
+
+def parse_docs(text: str) -> tuple[list[Meeting], bool]:
+    """The meetings in one answer of the year filter, and whether it says more rows follow."""
+    data = json.loads(text)
+    block = data[0] if isinstance(data, list) and data else data
+    if not isinstance(block, dict):
+        return [], False
+    rows = block.get("data") or {}
+    items = rows.values() if isinstance(rows, dict) else rows
+    out = []
+    for row in items:
+        if not isinstance(row, dict) or not row:
+            continue
+        date = _date(str(row.get("1", "")))
+        if date is None:
+            continue
+
+        def link(key: str, row: dict = row) -> str:
+            value = str(row.get(key) or "").strip()
+            return value.replace("&amp;", "&") if value.startswith("http") else ""
+
+        out.append(Meeting(date, link("2"), link("3")))
+    more = str(block.get("vieneMas1", "no")).strip().lower() in ("si", "sí")
+    return out, more
 
 
 @dataclass
@@ -171,28 +250,7 @@ def parse_statement(html: str, url: str) -> Statement | None:
     return Statement(url, date, action, change, level, unanimous, dissent, paragraphs)
 
 
-# The documentation page links each statement of the current year as a PDF ("Comunicado RPM enero 2026.pdf"); in 2026
-# most statements have no comunicado-rpm page.
-DOCS = "https://www.bcentral.cl/es/areas/politica-monetaria/reunion-de-politica-monetaria-rpm/documentacion-rpm"
-PDF_LINK = re.compile(r'href="([^"]*/Comunicado(?:\+|%20| )RPM(?:\+|%20| )([A-Za-z]+)(?:\+|%20| )(\d{4})\.pdf[^"]*)"',
-                      re.IGNORECASE)
-VOTE_WORDS = ("unanimidad", "voto", "votó", "votaron", "decisión", "asimismo")
-
-
-def statement_pdfs(html: str) -> dict[str, str]:
-    """{'2026-01': address} for the statement PDFs a documentation page links to."""
-    from urllib.parse import urljoin
-
-    out = {}
-    for link, month, year in PDF_LINK.findall(html):
-        name = _fold(month)
-        name = "septiembre" if name == "setiembre" else name
-        if name in MONTHS:
-            out[f"{int(year)}-{MONTHS.index(name) + 1:02d}"] = urljoin(DOCS, link.replace("&amp;", "&"))
-    return out
-
-
-def pdf_statement_text(data: bytes) -> str:
+def pdf_text(data: bytes) -> str:
     from io import BytesIO
 
     from pypdf import PdfReader
@@ -201,15 +259,20 @@ def pdf_statement_text(data: bytes) -> str:
     return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
-def parse_statement_text(text: str, url: str) -> Statement | None:
-    """A statement from its PDF's text: the same decision, vote and reasoning as `parse_statement` reads from a page.
-    Lines are joined, so the reasoning comes as sentences rather than paragraphs (the tone reads sentences)."""
+def _join_lines(text: str) -> str:
     text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
-    text = " ".join(text.split())
+    return " ".join(text.split())
+
+
+def parse_statement_text(text: str, url: str, date: pd.Timestamp | None = None) -> Statement | None:
+    """A statement from its PDF's text: the same decision, vote and reasoning as `parse_statement` reads from a page.
+    Lines are joined, so the reasoning comes as sentences rather than paragraphs (the tone reads sentences). ``date``,
+    the meeting's date from the documentation table, takes the place of the first date in the text."""
+    text = _join_lines(text)
     found = ACTION.search(text)
     if not found:
         return None
-    date = _date(text[:found.start()]) or _date(text)
+    date = date or _date(text[:found.start()]) or _date(text)
     if date is None:
         return None
     rest = sentences([text[found.start():]])
@@ -228,6 +291,19 @@ def parse_statement_text(text: str, url: str) -> Statement | None:
     return Statement(url, date, action, change, level, unanimous, dissent, reasoning)
 
 
+def minutes_sentences(text: str) -> list[str]:
+    """The sentences of a minutes' discussion: from the first numbered section after the attendance list up to the
+    section on the decision (the votes), without the running headers. Empty when the text has no such sections."""
+    text = MINUTES_HEADER.sub(" ", text)
+    text = _join_lines(text)
+    start = MINUTES_START.search(text)
+    if not start:
+        return []
+    ends = list(MINUTES_END.finditer(text, start.end()))
+    body = text[start.start():ends[-1].start()] if ends else text[start.start():]
+    return [s for s in sentences([body]) if len(s.split()) >= 4]
+
+
 def _date(text: str) -> pd.Timestamp | None:
     found = DATE.search(text or "")
     if not found:
@@ -238,7 +314,10 @@ def _date(text: str) -> pd.Timestamp | None:
         month = "septiembre"
     if month not in MONTHS:
         return None
-    return pd.Timestamp(int(year), MONTHS.index(month) + 1, int(day))
+    try:
+        return pd.Timestamp(int(year), MONTHS.index(month) + 1, int(day))
+    except ValueError:
+        return None
 
 
 # ---------------------------------------------------------------- tone
@@ -271,13 +350,23 @@ def matches(paragraphs: list[str]) -> list[tuple[str, str, int]]:
     found = []
     for sentence in sentences(paragraphs):
         tokens = words(sentence)
+        signs = [direction(w) for w in tokens]
+        # A comparative beside another direction word folds into it: "mayor caída" is one fall, "menor aumento" one
+        # smaller rise (dovish), "menor caída" one smaller fall (hawkish).
+        for i, word in enumerate(tokens):
+            if word in COMPARATIVES and signs[i]:
+                for j in (i + 1, i - 1):
+                    if 0 <= j < len(tokens) and signs[j] and tokens[j] not in COMPARATIVES:
+                        signs[j] *= signs[i]
+                        signs[i] = 0
+                        break
         for i, word in enumerate(tokens):
             if word in STANCE:
                 around = tokens[max(0, i - WINDOW):i + WINDOW + 1]
                 if word in ALWAYS or POLICY.intersection(around):
                     found.append((word, "", STANCE[word]))
                 continue
-            sign = direction(word)
+            sign = signs[i]
             if not sign:
                 continue
             # The nearest subject, the one before on a tie ("la inflación ha seguido disminuyendo y la actividad").
@@ -289,9 +378,25 @@ def matches(paragraphs: list[str]) -> list[tuple[str, str, int]]:
     return found
 
 
+def theme(word: str, topic: str) -> str:
+    """The theme a scored word belongs to: its subject's, or the stance word's own."""
+    return THEMES.get(topic or word, "policy")
+
+
 def tone(paragraphs: list[str]) -> tuple[int, int, float]:
     """(hawkish words, dovish words, (hawkish - dovish) / (hawkish + dovish))."""
     signs = [s for _, _, s in matches(paragraphs)]
     hawkish, dovish = sum(1 for s in signs if s > 0), sum(1 for s in signs if s < 0)
     total = hawkish + dovish
     return hawkish, dovish, (hawkish - dovish) / total if total else 0.0
+
+
+def by_theme(found: list[tuple[str, str, int]]) -> dict[str, float]:
+    """Each theme's net count over all scored words: the parts add up to the tone."""
+    total = len(found)
+    out = dict.fromkeys(THEME_ORDER, 0.0)
+    if not total:
+        return out
+    for word, topic, sign in found:
+        out[theme(word, topic)] += sign / total
+    return out

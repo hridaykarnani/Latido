@@ -1,16 +1,15 @@
-"""Update data/bcch/rpm.csv, the Banco Central's monetary policy statements: each regular meeting's date, decision,
-vote and tone score (chilelatido.rpm), with the scored words in data/bcch/rpm_terms.csv.
+"""Update data/bcch/rpm.csv, the Banco Central's monetary policy meetings since 2015: each meeting's date, decision,
+vote and the tone of its statement and minutes (chilelatido.rpm), with every scored word in data/bcch/rpm_terms.csv.
 
-Usage:  python scripts/pull_rpm.py [--seconds 600] [--refresh] [--docs]
-Runs with the morning pull and task rpm. Tries the statement page of every month from chilelatido.rpm.START to the
-current month (comunicado-rpm-<mes>-<año>), each archived under data/vintages/web/ before it is read. A month already
-read is not read again unless the reader changed (FORMAT) or --refresh is given. A month without a statement is tried
-again only while it is recent (the current and the previous two months), so a new meeting appears the evening it is
-published. Then the documentation page (archived too): the statements it links as PDFs ("Comunicado RPM enero
-2026.pdf", the current year's) are read for the months without a page. --docs also lists the page's links to
-statements and minutes.
-data/bcch/rpm_source.json records each statement read (address, SHA-256) and the months without one. Exit codes: 0
-updated or unchanged, 1 the newest pages could not be read (the files are left as they were).
+Usage:  python scripts/pull_rpm.py [--seconds 900] [--refresh] [--docs]
+Runs with the morning pull and task rpm. First the documentation page's year filter, one answer per year from
+chilelatido.rpm.DOCS_START (the current and previous years on every run, earlier years once): each meeting's date and
+the links to its statement and minutes. Then each meeting's statement (its PDF, or the comunicado-rpm page when the row
+has no statement link) and minutes, each read once: a document is read again only when its link changes, when the
+reader changes (FORMAT) or with --refresh. Minutes come out about two weeks after the meeting, so a meeting may have a
+statement and no minutes yet. Every answer and file is archived under data/vintages/web/ before it is read.
+data/bcch/rpm_source.json records the years read and each document's link and SHA-256. --docs also prints the meetings
+each year lists. Exit codes: 0 updated or unchanged, 1 nothing could be read (the files are left as they were).
 """
 
 from __future__ import annotations
@@ -18,10 +17,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,14 +29,19 @@ import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
 from chilelatido.rpm import (  # noqa: E402
-    DOCS,
-    START,
+    DOCS_START,
+    PAGES_START,
+    Meeting,
+    by_theme,
+    docs_year_url,
     matches,
+    minutes_sentences,
+    parse_docs,
     parse_statement,
     parse_statement_text,
-    pdf_statement_text,
-    statement_pdfs,
+    pdf_text,
     statement_url,
+    theme,
     tone,
 )
 from chilelatido.vintage import VintageStore  # noqa: E402
@@ -47,146 +50,199 @@ from chilelatido.web import _decode, fetch  # noqa: E402
 OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
-FORMAT = 1  # bump when the reader or the dictionary changes: every statement is read again
-RECENT = 2  # months before the current one whose missing statement is tried again
-COLUMNS = ["date", "month", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
-           "url"]
+FORMAT = 2  # bump when the reader or the dictionary changes: every document is read again
+COLUMNS = ["date", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
+           "tone_inflation", "tone_activity", "tone_slack", "tone_policy", "url", "minutes_hawkish", "minutes_dovish",
+           "minutes_tone", "minutes_url"]
+TERM_COLUMNS = ["date", "source", "word", "topic", "theme", "sign", "count"]
 
 
 def load_state() -> dict:
     if STATE.exists():
         return json.loads(STATE.read_text(encoding="utf-8"))
-    return {"format": FORMAT, "found": {}, "missing": {}}
+    return {"format": FORMAT, "years": {}, "statements": {}, "minutes": {}}
 
 
-def load(path: Path) -> pd.DataFrame | None:
-    return pd.read_csv(path) if path.exists() else None
+def load_rows() -> tuple[dict, dict]:
+    rows, terms = {}, {}
+    if OUT.exists():
+        frame = pd.read_csv(OUT, dtype={"date": str})
+        if "date" in frame and "tone_inflation" in frame:  # the format-2 file
+            rows = {r["date"]: {k: (None if pd.isna(v) else v) for k, v in r.items()} for r in frame.to_dict("records")}
+    if TERMS.exists() and rows:
+        frame = pd.read_csv(TERMS, dtype={"date": str})
+        if "source" in frame:
+            for (date, source), group in frame.groupby(["date", "source"]):
+                terms[(date, source)] = group.drop(columns=["date", "source"]).to_dict("records")
+    return rows, terms
 
 
-def months(today: pd.Timestamp) -> list[tuple[int, int]]:
-    out = []
-    for year in range(START, today.year + 1):
-        for month in range(1, 13):
-            if (year, month) > (today.year, today.month):
-                break
-            out.append((year, month))
-    return out
+def counted(found: list[tuple[str, str, int]]) -> list[dict]:
+    tally: dict[tuple, int] = {}
+    for word, topic, sign in found:
+        tally[(word, topic, sign)] = tally.get((word, topic, sign), 0) + 1
+    return [{"word": w, "topic": t, "theme": theme(w, t), "sign": s, "count": c} for (w, t, s), c in sorted(tally.items())]
 
 
-def addresses(year: int, month: int) -> list[str]:
-    url = statement_url(year, month)
-    return [url, url.replace("-septiembre-", "-setiembre-")] if month == 9 else [url]
+def is_pdf(content: bytes) -> bool:
+    return content[:5] == b"%PDF-"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--seconds", type=float, default=600, help="stop trying new months after this many seconds")
-    parser.add_argument("--refresh", action="store_true", help="read every statement again")
-    parser.add_argument("--docs", action="store_true", help="also list the documentation page's links")
+    parser.add_argument("--seconds", type=float, default=900, help="stop reading new documents after this many seconds")
+    parser.add_argument("--refresh", action="store_true", help="read every year and document again")
+    parser.add_argument("--docs", action="store_true", help="print the meetings each year lists")
     args = parser.parse_args()
     started = time.monotonic()
     store = VintageStore(ROOT / "data" / "vintages")
     session = requests.Session()
     state = load_state()
+    rows, terms = load_rows()
     if args.refresh or state.get("format") != FORMAT:
-        print(f"Reader format {state.get('format')} -> {FORMAT}: every statement is read again." if not args.refresh
-              else "Reading every statement again.")
-        state = {"format": FORMAT, "found": {}, "missing": state.get("missing", {}) if not args.refresh else {}}
+        print(f"Reader format {state.get('format')} -> {FORMAT}: every year and document is read again."
+              if not args.refresh else "Reading every year and document again.")
+        state = {"format": FORMAT, "years": {}, "statements": {}, "minutes": {}}
         rows, terms = {}, {}
-    else:
-        old, old_terms = load(OUT), load(TERMS)
-        rows = {r["month"]: r for r in old.to_dict("records")} if old is not None else {}
-        terms = ({k: g.drop(columns="month").to_dict("records") for k, g in old_terms.groupby("month")}
-                 if old_terms is not None else {})
-    today = pd.Timestamp(datetime.now(timezone.utc).date())
-    recent = {(d.year, d.month) for d in pd.date_range(today - pd.DateOffset(months=RECENT), today, freq="MS")}
-    recent.add((today.year, today.month))
-    read = errors = 0
-    out_of_time = False
-    for year, month in months(today):
-        key = f"{year}-{month:02d}"
-        if key in state["found"] and key in rows:
+    today = pd.Timestamp(datetime.now(UTC).date())
+
+    # 1. The meetings, year by year.
+    meetings: dict[str, Meeting] = {
+        d: Meeting(pd.Timestamp(d), v.get("statement", ""), v.get("minutes", ""))
+        for d, v in state.get("meetings", {}).items()}
+    errors = 0
+    for year in range(DOCS_START, today.year + 1):
+        if str(year) in state["years"] and year < today.year - 1:
             continue
-        if key in state["missing"] and (year, month) not in recent:
-            continue
-        if time.monotonic() - started > args.seconds:
-            out_of_time = True
-            break
-        statement = None
-        for url in addresses(year, month):
+        found, start = [], 0
+        while True:
             try:
-                page = fetch(url, store, session, timeout=60)
+                answer = fetch(docs_year_url(year, start, start + 12), store, session, timeout=60)
             except requests.RequestException as exc:
-                print(f"{key}: {type(exc).__name__}")
+                print(f"{year}: {type(exc).__name__}")
                 errors += 1
                 break
             time.sleep(0.4)
-            if page.status != 200:
-                continue
-            statement = parse_statement(_decode(page.content), url)
-            if statement is not None:
+            if answer.status != 200:
+                print(f"{year}: HTTP {answer.status}")
+                errors += 1
                 break
-        if statement is None:
-            state["missing"][key] = today.strftime("%Y-%m-%d")
+            try:
+                page, more = parse_docs(_decode(answer.content))
+            except ValueError as exc:
+                print(f"{year}: not the expected JSON ({exc})")
+                errors += 1
+                break
+            found += page
+            if not more or not page or start >= 48:
+                break
+            start += 12
+        if not found:
             continue
-        keep(key, statement, page.content, rows, terms, state, today)
-        read += 1
-    # Statements published only as PDFs (most of 2026's): the documentation page links the current year's.
-    try:
-        docs = fetch(DOCS, store, session)
-        pdfs = statement_pdfs(_decode(docs.content)) if docs.status == 200 else {}
-    except requests.RequestException as exc:
-        print(f"Documentation page: {type(exc).__name__}")
-        docs, pdfs = None, {}
-    if args.docs and docs is not None:
-        list_links(docs)
-    for key, url in sorted(pdfs.items()):
-        if key in rows and (str(rows[key]["url"]) == url or ".pdf" not in str(rows[key]["url"])):
-            continue  # read already, from its page or from this same PDF
-        try:
-            pdf = fetch(url, store, session, timeout=90)
-        except requests.RequestException as exc:
-            print(f"{key} PDF: {type(exc).__name__}")
-            continue
-        time.sleep(0.4)
-        if pdf.status != 200 or pdf.content[:5] != b"%PDF-":
-            print(f"{key} PDF: HTTP {pdf.status}, not a PDF")
-            continue
-        statement = parse_statement_text(pdf_statement_text(pdf.content), url)
-        if statement is None:
-            print(f"{key} PDF: no decision found")
-            continue
-        keep(key, statement, pdf.content, rows, terms, state, today)
-        read += 1
-    if errors and not rows:
-        print("No statement could be read; files left as they were.")
+        for m in found:
+            meetings[m.date.strftime("%Y-%m-%d")] = m
+        state["years"][str(year)] = {"read": today.strftime("%Y-%m-%d"), "meetings": len(found)}
+        if args.docs:
+            for m in sorted(found, key=lambda m: m.date):
+                print(f"  {m.date:%Y-%m-%d} statement {'yes' if m.statement else 'no '} minutes "
+                      f"{'yes' if m.minutes else 'no '} {m.statement[:110]}")
+    state["meetings"] = {d: {"statement": m.statement, "minutes": m.minutes} for d, m in sorted(meetings.items())}
+    print(f"Meetings listed: {len(meetings)}, {min(meetings) if meetings else '-'} to {max(meetings) if meetings else '-'}.")
+
+    # 2. Statements and minutes.
+    read = 0
+    out_of_time = False
+    for key in sorted(meetings):
+        m = meetings[key]
+        if time.monotonic() - started > args.seconds:
+            out_of_time = True
+            break
+        done = state["statements"].get(key, {})
+        if key not in rows or (m.statement and done.get("link") != m.statement):
+            statement, content, link = read_statement(m, store, session)
+            if statement is not None:
+                keep_statement(key, statement, content, link, rows, terms, state)
+                read += 1
+            elif key not in rows:
+                print(f"{key}: no statement read ({link or 'no link'})")
+        if key in rows and m.minutes and state["minutes"].get(key, {}).get("link") != m.minutes:
+            try:
+                pdf = fetch(m.minutes, store, session, timeout=120)
+            except requests.RequestException as exc:
+                print(f"{key} minutes: {type(exc).__name__}")
+                continue
+            time.sleep(0.4)
+            if pdf.status != 200 or not is_pdf(pdf.content):
+                print(f"{key} minutes: HTTP {pdf.status}, not a PDF")
+                continue
+            body = minutes_sentences(pdf_text(pdf.content))
+            if not body:
+                print(f"{key} minutes: no discussion found")
+                state["minutes"][key] = {"link": m.minutes, "sha256": hashlib.sha256(pdf.content).hexdigest(),
+                                         "unusable": True}
+                continue
+            found = matches(body)
+            hawkish, dovish, score = tone(body)
+            rows[key].update({"minutes_hawkish": hawkish, "minutes_dovish": dovish, "minutes_tone": round(score, 4),
+                              "minutes_url": m.minutes})
+            terms[(key, "minutes")] = counted(found)
+            state["minutes"][key] = {"link": m.minutes, "sha256": hashlib.sha256(pdf.content).hexdigest(),
+                                     "sentences": len(body)}
+            read += 1
+            print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences)")
+    if not rows:
+        print("Nothing could be read; files left as they were.")
         return 1
     write(rows, terms, state)
     if out_of_time:
-        print(f"Stopped after {args.seconds:.0f} seconds: the remaining months are read on the next runs.")
-    print(f"Read {read} statements this run, {len(rows)} in all"
-          + (f", {min(rows)} to {max(rows)}." if rows else "."))
+        print(f"Stopped after {args.seconds:.0f} seconds: the remaining documents are read on the next runs.")
+    print(f"Read {read} documents this run. {len(rows)} meetings with a statement, "
+          f"{sum(1 for r in rows.values() if r.get('minutes_tone') is not None)} with minutes, "
+          f"{min(rows)} to {max(rows)}.")
     summary(rows)
     return 0
 
 
-def keep(key: str, statement, content: bytes, rows: dict, terms: dict, state: dict, today: pd.Timestamp) -> None:
-    state["missing"].pop(key, None)
+def read_statement(m: Meeting, store: VintageStore, session: requests.Session):
+    """The meeting's statement from its link (a PDF or a page), else from the comunicado-rpm page of its month."""
+    links = [m.statement] if m.statement else []
+    if m.date >= PAGES_START:
+        links.append(statement_url(m.date.year, m.date.month))
+    for link in links:
+        try:
+            got = fetch(link, store, session, timeout=90)
+        except requests.RequestException as exc:
+            print(f"{m.date:%Y-%m-%d}: {type(exc).__name__}")
+            continue
+        time.sleep(0.4)
+        if got.status != 200:
+            continue
+        if is_pdf(got.content):
+            statement = parse_statement_text(pdf_text(got.content), link, m.date)
+        else:
+            statement = parse_statement(_decode(got.content), link)
+            if statement is not None and abs((statement.date - m.date).days) > 3:
+                statement = None  # another meeting of the same month
+        if statement is not None:
+            statement.date = m.date
+            return statement, got.content, link
+    return None, b"", links[0] if links else ""
+
+
+def keep_statement(key: str, statement, content: bytes, link: str, rows: dict, terms: dict, state: dict) -> None:
+    found = matches(statement.paragraphs)
     hawkish, dovish, score = tone(statement.paragraphs)
-    rows[key] = {"date": statement.date.strftime("%Y-%m-%d"), "month": key, "action": statement.action,
-                 "change_bp": statement.change_bp, "level": statement.level,
+    themes = by_theme(found)
+    old = rows.get(key, {})
+    rows[key] = {"date": key, "action": statement.action, "change_bp": statement.change_bp, "level": statement.level,
                  "unanimous": {True: "yes", False: "no", None: ""}[statement.unanimous],
-                 "dissent_bp": statement.dissent_bp, "hawkish": hawkish, "dovish": dovish,
-                 "tone": round(score, 4), "url": statement.url}
-    counted: dict[tuple, int] = {}
-    for word, topic, sign in matches(statement.paragraphs):
-        counted[(word, topic, sign)] = counted.get((word, topic, sign), 0) + 1
-    terms[key] = [{"word": w, "topic": t, "sign": s, "count": c} for (w, t, s), c in sorted(counted.items())]
-    state["found"][key] = {"url": statement.url, "sha256": hashlib.sha256(content).hexdigest(),
-                           "read": today.strftime("%Y-%m-%d")}
-    print(f"{key}: {statement.date:%Y-%m-%d} {statement.action} {statement.change_bp:+d} bp to {statement.level}%, "
-          f"unanimous {statement.unanimous}, tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words)"
-          + (" [PDF]" if statement.url.split("?")[0].endswith(".pdf") or ".pdf/" in statement.url else ""))
+                 "dissent_bp": statement.dissent_bp, "hawkish": hawkish, "dovish": dovish, "tone": round(score, 4),
+                 **{f"tone_{t}": round(v, 4) for t, v in themes.items()}, "url": link,
+                 **{k: old.get(k) for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url")}}
+    terms[(key, "statement")] = counted(found)
+    state["statements"][key] = {"link": link, "sha256": hashlib.sha256(content).hexdigest()}
+    print(f"{key}: {statement.action} {statement.change_bp:+d} bp to {statement.level}%, unanimous "
+          f"{statement.unanimous}, tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words)")
 
 
 def write(rows: dict, terms: dict, state: dict) -> None:
@@ -194,37 +250,34 @@ def write(rows: dict, terms: dict, state: dict) -> None:
     table = pd.DataFrame([rows[k] for k in sorted(rows)], columns=COLUMNS)
     for col in ("change_bp", "hawkish", "dovish"):
         table[col] = table[col].astype(int)
-    table["dissent_bp"] = table["dissent_bp"].astype("Int64")
+    for col in ("dissent_bp", "minutes_hawkish", "minutes_dovish"):
+        table[col] = pd.to_numeric(table[col]).astype("Int64")
     table.to_csv(OUT, index=False)
-    flat = [{"month": k, **t} for k in sorted(terms) if k in rows for t in terms[k]]
-    pd.DataFrame(flat, columns=["month", "word", "topic", "sign", "count"]).to_csv(TERMS, index=False)
-    STATE.write_text(json.dumps(state, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    flat = [{"date": d, "source": src, **t} for (d, src) in sorted(terms) if d in rows for t in terms[(d, src)]]
+    pd.DataFrame(flat, columns=TERM_COLUMNS).to_csv(TERMS, index=False)
+    STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Wrote {OUT.relative_to(ROOT)} ({len(table)} meetings) and {TERMS.relative_to(ROOT)} ({len(flat)} rows).")
 
 
 def summary(rows: dict) -> None:
-    """How the tone lines up with the decisions: its correlation with the change at the same meeting and the next."""
-    if len(rows) < 6:
+    """How each tone lines up with the decisions: correlation with the change at the same meeting and the next, and
+    how often its sign matched the next move, against repeating the last move."""
+    if len(rows) < 8:
         return
     table = pd.DataFrame([rows[k] for k in sorted(rows)])
     table["next_bp"] = table["change_bp"].shift(-1)
-    same = table["tone"].corr(table["change_bp"])
-    nxt = table["tone"].corr(table["next_bp"])
     moved = table.dropna(subset=["next_bp"])
     moved = moved[moved["next_bp"] != 0]
-    agree = ((moved["tone"] > 0) == (moved["next_bp"] > 0)).mean() if len(moved) else float("nan")
-    print(f"Tone against the decisions: correlation {same:+.2f} with the same meeting's change, {nxt:+.2f} with the "
-          f"next meeting's; at the {len(moved)} next meetings that moved the rate, the tone's sign matched the move's "
-          f"{agree:.0%} of the time.")
-
-
-def list_links(page) -> None:
-    text = _decode(page.content)
-    links = sorted(set(re.findall(r'href="([^"]*(?:minuta|comunicado|rpm)[^"]*)"', text, re.IGNORECASE)))
-    print(f"Documentation page: HTTP {page.status}, {len(text):,} characters, {len(links)} links to statements or "
-          "minutes:")
-    for link in links[:60]:
-        print("  ", link[:200])
+    last_move = table["change_bp"].astype(float).replace(0.0, float("nan")).ffill()
+    naive = ((last_move.loc[moved.index] > 0) == (moved["next_bp"] > 0)).mean()
+    for col, name in (("tone", "statements"), ("minutes_tone", "minutes")):
+        t = pd.to_numeric(table[col], errors="coerce")
+        ok = moved[pd.to_numeric(moved[col], errors="coerce").notna()]
+        match = ((pd.to_numeric(ok[col]) > 0) == (ok["next_bp"] > 0)).mean() if len(ok) else float("nan")
+        print(f"Tone of the {name}: correlation {t.corr(table['change_bp']):+.2f} with the same meeting's change, "
+              f"{t.corr(table['next_bp']):+.2f} with the next meeting's. At the {len(ok)} next meetings that moved the "
+              f"rate, its sign matched the move {match:.0%} of the time.")
+    print(f"Repeating the direction of the last move matched {naive:.0%} of those moves.")
 
 
 if __name__ == "__main__":

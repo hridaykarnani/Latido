@@ -68,16 +68,43 @@ def test_phrases_are_joined_before_matching():
     assert tone([]) == (0, 0, 0.0)
 
 
-def test_statement_pdfs_on_the_documentation_page():
-    from chilelatido.rpm import statement_pdfs
+def test_the_documentation_table_lists_each_meetings_documents():
+    from chilelatido.rpm import docs_year_url, parse_docs
 
-    html = ('<a href="https://www.bcentral.cl/documents/33528/1/Comunicado+RPM+enero+2031.pdf/abc?version=1.0&amp;t=1">'
-            '</a><a href="/documents/33528/2/Comunicado+RPM+septiembre+2031.pdf/def"></a>'
-            '<a href="/documents/33528/3/Minuta+RPM+Enero+2031.pdf/ghi"></a>')  # synthetic links
-    found = statement_pdfs(html)
-    assert sorted(found) == ["2031-01", "2031-09"]
-    assert found["2031-01"].endswith("abc?version=1.0&t=1")
-    assert found["2031-09"].startswith("https://www.bcentral.cl/documents/33528/2/")
+    # Synthetic answer in the layout of the year filter's JSON: rows keyed by number, some empty, links as plain text.
+    text = ('[{"data":{"1":{"1":"4 de diciembre de 2031","2":"https://www.bcentral.cl/documents/1/rpm04122031.pdf/x?'
+            'version=1.1&t=1","3":"https://www.bcentral.cl/documents/2/Minuta_RPM_diciembre_2031.pdf/y","4":"","5":""},'
+            '"2":{"1":"22 y 23 de Octubre de 2031","2":"https://www.bcentral.cl/documents/3/rpm23102031.pdf/z",'
+            '"3":"{}","4":"{}","5":"{}"},"3":{},"4":{"1":"12 de Febrero 2031","2":"","3":""}},"tab":"tab1",'
+            '"inicio":0,"fin":12,"vieneMas1":"no"}]')
+    meetings, more = parse_docs(text)
+    assert not more
+    assert [m.date for m in meetings] == [pd.Timestamp("2031-12-04"), pd.Timestamp("2031-10-23"),
+                                          pd.Timestamp("2031-02-12")]
+    assert meetings[0].statement.endswith("rpm04122031.pdf/x?version=1.1&t=1")
+    assert meetings[0].minutes.endswith("Minuta_RPM_diciembre_2031.pdf/y")
+    assert meetings[1].minutes == "" and meetings[2].statement == ""
+    url = docs_year_url(2019)
+    assert "p_p_resource_id=filtrar" in url and url.endswith("anioFiltro11=2019") and "cantPag11=0" in url
+
+
+def test_the_minutes_discussion_runs_from_the_first_section_to_the_decision():
+    from chilelatido.rpm import by_theme, matches, minutes_sentences
+
+    text = ("MINUTA REUNIÓN DE POLÍTICA MONETARIA\nDICIEMBRE 2031\n2\nREUNIÓN DE POLÍTICA MONETARIA\nAsisten la "
+            "Presidenta y los Consejeros.\n1. Antecedentes\nLa inflación había aumentado más de lo previsto.\n"
+            "MINUTA REUNIÓN DE POLÍTICA MONETARIA\nDICIEMBRE 2031\n3\nLa actividad mostraba una debilidad mayor.\n"
+            "2. Análisis de las opciones\nVarios Consejeros consideraron que subir la TPM era lo adecuado.\n"
+            "3. Decisión de política monetaria\nLos Consejeros votaron por aumentar la TPM en 25 puntos base.\n")
+    body = minutes_sentences(text)  # synthetic text in the layout of a minutes PDF
+    assert body[0].startswith("Antecedentes La inflación")
+    assert not any("MINUTA" in s or "votaron" in s or "Asisten" in s for s in body)
+    found = matches(body)
+    assert sorted(found) == sorted([("aumentado", "inflacion", 1), ("debilidad", "actividad", -1),
+                                    ("subir", "tpm", 1)])
+    parts = by_theme(found)
+    assert parts == {"inflation": 1 / 3, "activity": -1 / 3, "slack": 0.0, "policy": 1 / 3}
+    assert abs(sum(parts.values()) - 1 / 3) < 1e-12  # the themes add up to the tone, (2 - 1) / 3
 
 
 def test_a_statement_read_from_its_pdf_text():
@@ -90,6 +117,7 @@ def test_a_statement_read_from_its_pdf_text():
             "adicionales.\nLa Minuta correspondiente a esta Reunión se publicará el jueves 12 de febrero de 2031.\n")
     s = parse_statement_text(text, "u")  # synthetic text in the layout of a statement PDF
     assert (s.date, s.action, s.level, s.unanimous) == (pd.Timestamp("2031-01-27"), "hold", 4.5, True)
+    assert parse_statement_text(text, "u", pd.Timestamp("2031-01-28")).date == pd.Timestamp("2031-01-28")
     assert s.paragraphs == ["La inflación ha seguido disminuyendo y la actividad muestra un menor dinamismo.",
                             "El Consejo estima que la TPM tendrá reducciones adicionales."]
     assert tone(s.paragraphs) == (0, 3, -1.0)
