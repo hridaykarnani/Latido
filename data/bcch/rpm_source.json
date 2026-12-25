@@ -1,6 +1,366 @@
 {
  "format": 2,
  "meetings": {
+  "2015-01-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_096787_es.pdf/1fddedc5-515a-333d-00a9-406652d912ce?version=1.1&t=1655230226900",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_095771_es.pdf/dbef1044-243e-9bf3-d8bf-0bb33b1382da?version=1.1&t=1655230226890"
+  },
+  "2015-02-12": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_100172_es.pdf/b9aaa9e8-750d-c7df-27a3-e2a67de467b2?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_097565_es.pdf/afd954b3-a951-5a6a-5156-7a615586b053?version=1.1&t=1655230226900"
+  },
+  "2015-03-19": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_100329_es.pdf/bce4c826-3a2c-9423-a519-103328224b03?version=1.1&t=1655230226866",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_100170_es.pdf/1423de52-8224-5f58-9d06-69f39b9c053f?version=1.1&t=1655230226883"
+  },
+  "2015-04-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_101996_es.pdf/e2305178-102a-0cf5-59ea-e4157c4c508d?version=1.1&t=1655230226866",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_101993_es.pdf/6cf90533-0c53-d92a-d580-ec1f458f8760?version=1.1&t=1655230226870"
+  },
+  "2015-05-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_mayo2015.pdf/7cd8e9f8-873c-4e3a-b7fc-ea49978ccf08?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_102592_es.pdf/07098390-8c9f-eb76-77d2-da002dda1dea?version=1.1&t=1655230226886"
+  },
+  "2015-06-11": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104765_es.pdf/66f0a8c0-02d9-b64c-5320-48c994918bd7?version=1.1&t=1655230226863",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104266_es.pdf/18e36031-3817-ff2e-dec5-1dbbf3ffb4a7?version=1.1&t=1655230226883"
+  },
+  "2015-07-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_106637_es.pdf/64d99022-9031-c644-db1b-bddbcd05deeb?version=1.1&t=1655230226870",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_105679_es.pdf/d05ae1aa-9a7d-20ba-20b5-0daa5375b013?version=1.1&t=1655230226863"
+  },
+  "2015-08-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_135865_es.pdf/ae25ea9f-d8bc-6cef-1603-6853a9d81917?version=1.1&t=1655230226903",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_107177_es.pdf/6c53c23f-4dbf-2501-daf2-f746e6e6ea9b?version=1.1&t=1655230226866"
+  },
+  "2015-09-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_137027_es.pdf/f25a95a7-2df7-e2b4-f276-4de6d161db3d?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_136365_es.pdf/f6e36a8d-66d7-61fa-ed4b-757e697681a4?version=1.1&t=1655230226880"
+  },
+  "2015-10-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_139598_es%2B%25282%2529.pdf/8517b030-0f21-a067-6b65-0eec4b0f5ff3?version=1.1&t=1655230226883",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_137372_es.pdf/ffad3f37-5199-db4f-a16f-414fa6d88b89?version=1.1&t=1655230226896"
+  },
+  "2015-11-12": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_140318_es.pdf/e17d8ef0-6a8b-1321-a268-6322d0d0be35?version=1.1&t=1655230226883",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_139984_es.pdf/41512f71-184e-d6a3-20f8-7f304e48807f?version=1.1&t=1655230226883"
+  },
+  "2015-12-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_103899_es.pdf/4ff64085-ec00-973c-4ecc-ec424759211d?version=1.1&t=1655230226883",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_140647_es.pdf/d55991d0-06f8-3b03-8081-5a3ea2cb9ef6?version=1.1&t=1655230226883"
+  },
+  "2016-01-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104306_es.pdf/232dadae-1d06-6733-0b73-deb8adb64199?version=1.1&t=1655230226900",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104040_es.pdf/27ab48ca-837f-c146-ff6f-df671b435489?version=1.1&t=1655230226873"
+  },
+  "2016-02-11": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104802_es.pdf/2e514190-517f-870d-95b1-455b36eaf808?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104433_es.pdf/c4edc8e9-f18a-7244-f0e5-4dab98b85e27?version=1.1&t=1655230226893"
+  },
+  "2016-03-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_161015_es.pdf/5c42e712-5251-a720-d884-ac14873842bb?version=1.1&t=1655230226866",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_160884_es.pdf/7746fa07-de40-729c-575e-8b99a1ceb3da?version=1.1&t=1655230226900"
+  },
+  "2016-04-12": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_161193_es.pdf/20cde020-36f4-a379-7ea8-eff58258e715?version=1.1&t=1655230226866",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_161120_es.pdf/bf0779a9-70fd-7290-cc19-530c272afb6e?version=1.1&t=1655230226880"
+  },
+  "2016-05-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_164625_es.pdf/381c848f-8d61-3dab-319a-5dd50123d2c9?version=1.1&t=1655230226900",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_161389_es.pdf/678cd22e-979f-0149-dd8c-f53964394529?version=1.1&t=1655230226876"
+  },
+  "2016-06-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_164864_es.pdf/b2621dd3-6137-b4b3-04c0-809753a864d4?version=1.1&t=1655230226876",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_164760_es.pdf/c20e74f1-6a70-4cc5-4937-e5a2ac4d79b6?version=1.1&t=1655230226903"
+  },
+  "2016-07-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_165040_es.pdf/63aa5baf-743b-d445-7046-36571548cd17?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_164967_es.pdf/e19772b5-054f-59cc-163d-2d80e93fccc6?version=1.1&t=1655230226900"
+  },
+  "2016-08-11": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_165283_es.pdf/e0ffc6ae-1d66-427d-c9e7-7b40d8779b63?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_165150_es.pdf/69a62055-c1f0-6db9-3120-8a2cdf84b707?version=1.1&t=1655230226896"
+  },
+  "2016-09-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_169189_es.pdf/b11cd4d8-dbec-8cb9-932f-bbdbc37d4793?version=1.1&t=1655230226900",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_168273_es.pdf/4c19435f-6f32-fe88-25df-f93d2d13f79e?version=1.1&t=1655230226876"
+  },
+  "2016-10-18": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_169829_es.pdf/85ee753c-72cc-57b9-8ceb-1939e627b849?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_169665_es.pdf/b11abb5d-8522-f0bc-a103-6414cad330c9?version=1.1&t=1655230226903"
+  },
+  "2016-11-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_170201_es.pdf/e9923266-6578-39c8-2e9f-feb22fe43f2c?version=1.1&t=1655230226863",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_169989_es.pdf/84e0bdf8-345a-c97b-9f04-ae252cc7aa5f?version=1.3&t=1692397177720"
+  },
+  "2016-12-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_170634_es.pdf/97fdf6aa-5eea-7c27-3e42-bf8432c41819?version=1.1&t=1655230226903",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_170380_es.pdf/29b9aec2-3c84-c1ac-b8d1-435416a1fbe1?version=1.3&t=1692396987843"
+  },
+  "2017-01-19": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171080_es.pdf/9e059ea9-b86f-b67f-1819-592031458db8?version=1.1&t=1655230226896",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_170923_es.pdf/bdb7318d-991c-a444-f926-e73f490c86a1?version=1.3&t=1692396759653"
+  },
+  "2017-02-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171348_es.pdf/cccd30aa-a036-6fb7-c8be-2da447e3cf5f?version=1.1&t=1655230226900",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171258_es.pdf/ca5c4491-a285-682c-3221-e630d48f37f5?version=1.4&t=1692629052106"
+  },
+  "2017-03-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171643_es.pdf/0c88ad32-afc2-84e1-e701-013a618cc004?version=1.1&t=1655230226876",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171486_es.pdf/eec1fe56-04f6-2126-0f6e-0e438edc827d?version=1.3&t=1692396015193"
+  },
+  "2017-04-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_172006_es.pdf/df4d9858-591a-bbe0-9475-0687ceeadb98?version=1.1&t=1655230226870",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171828_es.pdf/3c48a771-daba-799a-a4ff-5df8757cf764?version=1.3&t=1692395817956"
+  },
+  "2017-05-18": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_172353_es.pdf/97ddf4d5-500f-853e-79a1-a162d65aa511?version=1.1&t=1655230226893",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_172235_es.pdf/e2ecbb68-ef59-8bdf-9bf6-c93c06305b99?version=1.3&t=1692395436130"
+  },
+  "2017-06-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio2017.pdf/626b8408-8fb3-ab6d-b6e6-9e36cfcac430?version=1.1&t=1655230226883",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_172533_es.pdf/4b8a9a2f-d01d-e5b3-8c33-c8522a90a786?version=1.3&t=1692395258490"
+  },
+  "2017-07-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/rpm_minuta_julio2017.pdf/b17634c3-1570-1c95-0734-7a6be922aa58?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm13072017.pdf/9d6c581d-0848-03aa-f5a0-b5f98a10c58b?version=1.3&t=1692395067636"
+  },
+  "2017-08-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_agosto2017.pdf/0bbc191e-3c24-4096-ad53-614f3b8ccd5e?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm17082017.pdf/c05695e6-3584-2837-99ca-89e26efa5fa4?version=1.3&t=1692394867523"
+  },
+  "2017-09-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre2017%2B%25282%2529.pdf/93308f52-029a-672e-9995-c5e44fa77d58?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm14092017.pdf/8f02ca83-af5c-4d55-5832-28dd28b641cf?version=1.3&t=1692394678820"
+  },
+  "2017-10-19": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_oct_2017.pdf/f01bb62a-e45e-7716-94b6-6da50b9ce9c6?version=1.1&t=1655230226896",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm19102017.pdf/457fb903-2417-48ac-fc82-2ddb86ed2af2?version=1.3&t=1692394483156"
+  },
+  "2017-11-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_noviembre_2017.pdf/75a76ba0-1225-d128-55e8-92c35eb14da5?version=1.1&t=1655230226883",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm14112017.pdf/a6d02117-ddc9-3eec-7ebb-09483954fdfa?version=1.3&t=1692394301723"
+  },
+  "2017-12-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_diciembre2017.pdf/bf31f3b4-7140-52e0-15b4-c5b7265799af?version=1.1&t=1655230226870",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm_14122017.pdf/466d238a-c53c-328e-42da-c6d6b0c153a1?version=1.3&t=1692393994013"
+  },
+  "2018-02-01": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_enero_febrero2018.pdf/37292437-dba4-50e4-ebd7-772787840ca2?version=1.1&t=1655230226890",
+   "statement": "https://www.bcentral.cl/documents/33528/170270/rpm01022018.pdf/c43f3cca-dd66-fed4-feaf-071ddaa3e776?version=1.3&t=1692393595366"
+  },
+  "2019-06-07": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio_2019.pdf/78e85fc4-0df2-dd13-6345-eb25ce74b028?version=1.1&t=1655230226886",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm07062019.pdf/6d5d14bb-7f3a-371f-bdf8-1909b64914ba?version=1.2&t=1692028897346"
+  },
+  "2019-07-18": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_julio_2019.pdf/8c08d38d-273a-e7c9-95c7-2ecebda31b2b?version=1.1&t=1655230226870",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm18072019.pdf/49194b21-d3a3-6957-2a4a-25aac8afc349?version=1.2&t=1692028229956"
+  },
+  "2019-09-03": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre_2019.pdf/8031b305-f9c8-e50b-d0f9-a89fa9972150?version=1.1&t=1655230226873",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm03092019.pdf/b1c47efb-9aeb-907f-7477-eac26197b7c8?version=1.2&t=1692024172220"
+  },
+  "2019-10-23": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2019.pdf/40977f33-46e6-b71d-a8dc-8593c51dc65c?version=1.0&t=1575491348256",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm23102019.pdf/022596ce-8865-5c92-a0c8-bc3e64621ce3?version=1.2&t=1692023257666"
+  },
+  "2019-12-04": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_diciembre_2019.pdf/202ff1bf-3ec0-95c7-75a4-fc11fe81c34a?version=1.0&t=1576699499643",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm04122019.pdf/25ad666d-bb65-d03e-4f98-517cd5a8788e?version=1.1&t=1692022598053"
+  },
+  "2020-01-29": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minutaRPMEnero2020.pdf/4cafd7e1-f481-9e34-0428-b2813d637913?version=1.1&t=1695407769413",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm29012020.pdf/982e3e24-e8c1-e61a-86b7-1133a0a8e40d?version=1.2&t=1692021635256"
+  },
+  "2020-03-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_16_marzo_2020.pdf/09affd34-9304-d831-a136-d9cdda346504?version=1.0&t=1585339340683",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm16032020.pdf/be28883c-a1c9-f01e-1e9c-ec2efa55ba68?version=1.1&t=1692019986653"
+  },
+  "2020-03-31": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_31_marzo_2020.pdf/8ea58c9f-f97d-6952-6d98-ce447159b408?version=1.0&t=1586988168093",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm31032020.pdf/8c0fe3cc-0d50-7799-8788-45f44f8e7ff8?version=1.1&t=1692018631856"
+  },
+  "2020-05-06": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_mayo_2020.pdf/5cfd51ff-0d63-35ff-9292-bb04a4872c7e?version=1.0&t=1590007367873",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm06052020.pdf/0e0c8d3e-f77b-811d-bd0d-f6f2ed9b5fcb?version=1.2&t=1691943314493"
+  },
+  "2020-06-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_junio_2020.pdf/2a2df187-5a4d-0216-1710-e14c9515f743?version=1.1&t=1695332028880",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm16062020.pdf/4ee8096e-6d92-2938-188d-01d5a2fc5fb8?version=1.1&t=1691942971466"
+  },
+  "2020-07-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_julio_2020.pdf/98fd95eb-98f1-ab87-f9d1-fc117244690b?version=1.2&t=1695329247826",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm15072020.pdf/2feb97a8-fefa-7561-1e32-e01c283c73c3?version=1.1&t=1691942635653"
+  },
+  "2020-09-01": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre_2020.pdf/12bd1e1e-5846-d0d8-a25a-cd4b4e52312f?version=1.1&t=1695327039930",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm01092020.pdf/90a6a680-25f5-1e3b-dbd2-5bd784888708?version=1.1&t=1691942215153"
+  },
+  "2020-10-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2020.pdf/76c83557-2b06-6ad7-2972-4c0d5b528eb1?version=1.1&t=1695501524830",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/comunicado_rpm_15102020.pdf/dd87845e-1789-de30-c10a-c99cbf237af3?version=1.1&t=1691786077760"
+  },
+  "2020-12-07": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_diciembre_2020.pdf/4a983c41-6afb-4b64-1b89-20ef61448ac3?version=1.1&t=1695499821413",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/07122020-RPM.pdf/11b085ea-dcf4-d738-3d15-65d3c8af7be0?version=1.1&t=1691781850530"
+  },
+  "2021-01-27": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_enero_2021.pdf/80caccd9-c130-504b-d107-c988d55dac32?version=1.0&t=1613006114893",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/27012021_comunicado_RPM.pdf/1f59dc46-8edc-ce88-55ec-bcaf914e5ec4?version=1.1&t=1691776567706"
+  },
+  "2021-03-30": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_marzo_2021.pdf/da5c351a-655f-8d04-2b4d-91ec3ff3430c?version=1.0&t=1618426221123",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/30032021_rpm.pdf/b8159555-dcfe-737c-5151-755d78bbf803?version=1.1&t=1691776383193"
+  },
+  "2021-05-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_mayo_2021.pdf/5ea25c64-cb67-6a72-083f-db44b66d978d?version=1.0&t=1622233291856",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/13052021_comunicaco_rpm.pdf/03e97588-683c-83d7-c058-fd46d23670af?version=1.1&t=1691771686416"
+  },
+  "2021-06-08": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio_2021.pdf/9ba4c8e8-b931-c6dd-3914-98f5dfa86f26?version=1.0&t=1624447778376",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/RPM_08062021_comunicado.pdf/ed1fad15-f9f2-7185-f13d-9756326004b2?version=1.1&t=1691771113300"
+  },
+  "2021-07-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_julio_2021.pdf/30bceca4-e638-18c8-c7ef-e21160573ef7?version=1.0&t=1627643855150",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/julio_14_2021_comunicado_rpm.pdf/3c4c64e7-7314-7029-a204-8b80b7b7764f?version=1.1&t=1691770866283"
+  },
+  "2021-08-31": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3191372/Minuta_RPM_agosto2021.pdf/26d67f08-78de-01db-35a7-a50cf4e4631b?version=1.2&t=1695747046520",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/comunicado_31082021_rpm.pdf/33d9def1-8367-60b4-786d-849c92a8affd?version=1.1&t=1691770007320"
+  },
+  "2021-10-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2021.pdf/b0e3115a-a7aa-ee75-01ff-bdc572f58bb5?version=1.2&t=1695746852046",
+   "statement": "https://www.bcentral.cl/documents/33528/3225953/13octubre2021_Comunicado_RPM.pdf/af6dd5e2-ac96-2143-8ada-399496498a21?version=1.1&t=1691769028363"
+  },
+  "2021-12-14": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3341084/Minuta_rpm_diciembre2021.pdf/8a6e68fe-2d6b-a3e9-c5cd-5112aca4468c?version=1.1&t=1695746651396",
+   "statement": "https://www.bcentral.cl/documents/33528/3225953/ComunicadoReunionRPM_14Diciembre2021.pdf/8664e1e1-2b6e-0fc6-ca1d-1f7f435109fb?version=1.1&t=1691766767633"
+  },
+  "2022-01-26": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_enero_2022.pdf/4d5ee302-60fe-a492-c27e-64c6222213a9?version=1.1&t=1695746412210",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/RPM-comunicado-26012022.pdf/9af46299-f92a-b8ec-0549-f649825cb283?version=1.1&t=1691762506946"
+  },
+  "2022-03-29": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_marzo_2022.pdf/21854a6a-2fa5-382b-16af-bbef5c200fd9?version=1.1&t=1695746053956",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/29-03-2022RPM_Comunicado.pdf/a99b32a2-d6ff-4d52-a2c3-f8e1e08e6c55?version=1.1&t=1691761522246"
+  },
+  "2022-05-05": {
+   "minutes": "https://www.bcentral.cl/documents/33528/170270/minuta_rpm_mayo2022.pdf/b95c5bc8-ebe2-b5c5-da4c-75bc7aa529b8?version=1.2&t=1695745881393",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/rpm_mayo_05_2022.pdf/8957df3b-19ac-ebdf-42d1-643b1e73d5ba?version=2.0&t=1787073088054"
+  },
+  "2022-06-07": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_junio_2022.pdf/633787ed-0e54-2b48-b49d-f31af3fe44b8?version=1.1&t=1695745325016",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/rpm_comunicado_07062022.pdf/cc997380-61e6-84cc-e00f-38a57671a863?version=1.1&t=1691700827230"
+  },
+  "2022-07-13": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_julio_2022.pdf/276b66dd-4d33-8513-faeb-8f364bd3eb43?version=1.1&t=1695674562996",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/comunicado-rpm-13072022.pdf/c44f8d2a-0cdb-2550-b9e7-412bf6d1323e?version=1.1&t=1691700524156"
+  },
+  "2022-09-06": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_septiembre_2022.pdf/47f76ee9-64e7-25a7-632c-b005ec107e29?version=1.1&t=1695674292926",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/rpm_06_septiembre_2022.pdf/1d115849-7ce8-b7b4-9a0f-cf9110eeb9ec?version=1.1&t=1691699869566"
+  },
+  "2022-10-12": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_octubre_2022.pdf/b76c0a88-f825-d172-71f7-0964723cd823?version=1.1&t=1695673752066",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/rpm_12_octubre_2022.pdf/fa055b30-c48a-44a6-05c4-af452ef66531?version=2.0&t=1787073063522"
+  },
+  "2022-12-06": {
+   "minutes": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_diciembre_2022.pdf/22043fa1-bf51-2af1-fbb2-f31a955069f6?version=1.2&t=1695673559540",
+   "statement": "https://www.bcentral.cl/documents/33528/3379419/rpm_6_diciembre_2022.pdf/968ddfc3-527c-f1db-4992-bb034916096f?version=1.1&t=1691698710676"
+  },
+  "2023-01-26": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4024277/minuta_RPM_enero_2023.pdf/1e8bd2ad-99ff-10d3-9ab1-c36412ac93df?version=1.1&t=1695673166146",
+   "statement": "https://www.bcentral.cl/documents/33528/133205/rpm_26_enero_2023.pdf/1afe16aa-13dd-3b14-7502-69113c0bb2de?version=2.0&t=1787073037442"
+  },
+  "2023-04-04": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4137240/minuta_RPM_abril_2023.pdf/8f5d1058-d29b-2793-95b9-63560034184c?version=1.1&t=1695668976336",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-abril-2023.pdf/836e78ac-8bcf-af29-00cf-ee938936cc8b?version=2.0&t=1787073092593"
+  },
+  "2023-05-12": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4214226/minuta_RPM_mayo_2023.pdf/e6a1c90b-51cf-2a03-6dd1-a79e872858bc?version=1.1&t=1695672197100",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-mayo-2023.pdf/dd8e4f82-4a1a-cc55-fd3d-d64f201d5f02?version=2.0&t=1786583201852"
+  },
+  "2023-06-19": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4303786/Minuta-RPM-junio-2023.pdf/810eb618-2b44-54a7-5caa-d7f8f5096599?version=1.1&t=1695666413153",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-junio-2023.pdf/c965982e-cbbd-0d60-fe52-759ef6449c26?version=2.0&t=1787073216091"
+  },
+  "2023-07-28": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4399114/minuta_RPM_julio_2023.pdf/966ac18d-08f4-28bc-d431-69558091f196?version=1.1&t=1698332454323",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/comunicado-rpm-28072023.pdf/66baaec6-f2a7-4112-10e5-bd72a58c049d?version=1.0&t=1690576739013"
+  },
+  "2023-09-05": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4684846/Minuta_RPM_septiembre_2023.pdf/25334c76-ba8a-cced-a1eb-b5bc9804f54d?version=1.0&t=1695328046293",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-septiembre-2023-comunicado.pdf/5a8ca7de-8209-2378-5bb9-3e595f611a93?version=1.0&t=1693946419456"
+  },
+  "2023-10-26": {
+   "minutes": "https://www.bcentral.cl/documents/33528/4963456/Minuta-RPM-octubre-2023.pdf/d8bde9f4-e1b2-74fb-b2b1-ec32af87b6b3?version=1.1&t=1699922936733",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-octubre-26102023.pdf/0c1e60e4-2335-d951-085a-eb036ab362bc?version=1.0&t=1698353572276"
+  },
+  "2023-12-20": {
+   "minutes": "https://www.bcentral.cl/documents/33528/5075095/Minuta-RPM-diciembre-2023.pdf/617b6fcb-d0a4-08a3-0464-d81411da9969?version=1.1&t=1704407970036",
+   "statement": "https://www.bcentral.cl/documents/33528/4106312/rpm-diciembre-2023.pdf/4202ee16-a7f4-1029-7018-8b9118e88c5f?version=1.0&t=1703018416640"
+  },
+  "2024-01-31": {
+   "minutes": "https://www.bcentral.cl/documents/33528/5354039/Minuta-RPM-enero-2024.pdf/ab38dc52-3abb-e5f0-5c07-163aa8ddf220?version=1.0&t=1707954459423",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/Comunicado-RPM-enero-2024.pdf/90aa00ee-67e0-73e5-0fc4-6e81637cb474?version=2.0&t=1787072971886"
+  },
+  "2024-04-02": {
+   "minutes": "https://www.bcentral.cl/documents/33528/5671800/Minuta-RPM-abril-2024.pdf/a15c0ef2-a001-e644-4ec3-305ef7b06273?version=2.0&t=1713326341796",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/Comunicado-RPM-abril-2024.pdf/74a02200-0792-9aff-5f6f-2478e079a21d?version=1.0&t=1712101375957"
+  },
+  "2024-05-23": {
+   "minutes": "https://www.bcentral.cl/documents/33528/5925766/Minuta-RPM-mayo-2024.pdf/0507a32c-f903-3d66-ed35-ef6b86bf1855?version=1.0&t=1717711734146",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-mayo-2024.pdf/34b0a152-3c8a-fc9a-f62e-1e7d585c99e8?version=1.0&t=1716510907805"
+  },
+  "2024-06-18": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6033224/minuta-rpm-junio-2024.pdf/1f13accc-6b01-213f-a502-538ae42eb46c?version=1.0&t=1720110721860",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-junio-2024.pdf/a2d89598-e13b-cdfd-6b99-af5096134333?version=1.0&t=1718833944249"
+  },
+  "2024-07-31": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6202176/Minuta+RPM+julio+2024.pdf/6c8353bf-e74e-3ae9-272b-ced938b41aa6?version=1.0&t=1723671237878",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-julio-2024.pdf/01369a12-319d-58d8-da73-c3cd5f392ef4?version=1.0&t=1722473392372"
+  },
+  "2024-09-03": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6351701/Minuta+RPM+septiembre+2024.pdf/15900a62-28b3-00c2-7ca8-05b9bf639189?version=1.0&t=1726595709370",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+septiembre+2024.pdf/28171481-450d-7220-6b8e-a5a379ec87dd?version=1.0&t=1725410633056"
+  },
+  "2024-10-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6552107/Minuta+RPM+octubre+2024.pdf/3d53c59a-5edc-a107-01a0-0286e2fd5ad2?version=1.0&t=1730745250055",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+octubre+2024.pdf/fd8bb2a8-8d11-3771-593c-ba3bd58ddeb5?version=1.0&t=1729207199086"
+  },
+  "2024-12-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6796954/Minuta+RPM+diciembre+2024.pdf/fd374c0f-e29a-9a88-f5d2-973bf50d61bc?version=1.0&t=1736293801836",
+   "statement": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+diciembre+2024.pdf/8462c165-47e3-f9b6-335e-d286e89c9139?version=2.0&t=1736294414319"
+  },
+  "2025-01-28": {
+   "minutes": "https://www.bcentral.cl/documents/33528/6919302/Minuta+RPM+enero+2025.pdf/954c3383-d635-7815-147c-398944a144fd?version=1.0&t=1739313135182",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+enero+2025.pdf/32c791c6-8f7f-c556-89ac-5ea72f5b4ec8?version=1.0&t=1738166677356"
+  },
+  "2025-03-21": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7097382/Minuta+RPM+marzo+2025.pdf/06b8cfb2-e972-874f-e266-2fbd830ae848?version=1.0&t=1743809961789",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+marzo+2025.pdf/de5ce857-f313-c3c6-274d-dacf3259ea16?version=1.0&t=1742599171800"
+  },
+  "2025-04-29": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7220317/Minuta+RPM+abril+2025.pdf/4aa24340-dbd5-ba5c-451d-dd9dec9c5ccb?version=1.0&t=1747269947020",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+abril+2025.pdf/76a28054-a0f8-f0e1-94e1-0dc71a80ab0d?version=1.0&t=1745976313010"
+  },
+  "2025-06-17": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7390015/Minuta+RPM+Junio+2025.pdf/b6843f8a-42fb-3d6b-ff81-956bb95ad08e?version=1.0&t=1751559040871",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+junio+2025.pdf/c5521da9-f40c-8f54-a173-a4f0507edf88?version=1.0&t=1750207637357"
+  },
+  "2025-07-29": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7548724/Minuta+RPM+Julio+2025.pdf/06ca3a13-bb41-6540-c153-f11681c63321?version=1.0&t=1755046216284",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+julio+2025.pdf/3d490924-b23c-b1b6-4b50-38d47252a19a?version=2.0&t=1757490154824"
+  },
+  "2025-09-09": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7688599/Minuta+RPM+Septiembre+2025.pdf/edd92b58-ad02-4501-7dda-cb80b34162d7?version=1.0&t=1758846043866",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+septiembre+2025.pdf/1f7b5abc-1802-2751-b55a-64879fa793bf?version=2.0&t=1757490027568"
+  },
+  "2025-10-28": {
+   "minutes": "https://www.bcentral.cl/documents/33528/7854006/Minuta+RPM+Octubre+2025.pdf/6ccf03bf-fd69-0b73-c23b-f8a1e0437c5c?version=1.0&t=1762972428685",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+octubre+2025.pdf/edbe57cd-4ad4-b670-e522-56058acd84c3?version=1.0&t=1761752462225"
+  },
   "2025-12-16": {
    "minutes": "https://www.bcentral.cl/documents/33528/8019743/Minuta+RPM+Diciembre+2025.pdf/36ed3291-b55d-ade8-2506-c73048543ceb?version=1.0&t=1767378999627",
    "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+diciembre+2025.pdf/500f27ed-f830-8930-946b-9125880abf83?version=1.0&t=1765928865759"
@@ -39,6 +399,446 @@
   }
  },
  "minutes": {
+  "2015-01-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_096787_es.pdf/1fddedc5-515a-333d-00a9-406652d912ce?version=1.1&t=1655230226900",
+   "sentences": 31,
+   "sha256": "f11b83f57b5ca9d7fa7218fd7768c01ef35a0d1bd8350bcbb7afdf36682b23dc"
+  },
+  "2015-02-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_100172_es.pdf/b9aaa9e8-750d-c7df-27a3-e2a67de467b2?version=1.1&t=1655230226886",
+   "sentences": 33,
+   "sha256": "b80e734210fe903f246ccba4d8a842d6d02c4bced596de2cb041c2b66700a271"
+  },
+  "2015-03-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_100329_es.pdf/bce4c826-3a2c-9423-a519-103328224b03?version=1.1&t=1655230226866",
+   "sentences": 34,
+   "sha256": "5a2d72ed675016470c00d30a29257c4c4850ea4733b208c3af5653ee8fbd196b"
+  },
+  "2015-04-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_101996_es.pdf/e2305178-102a-0cf5-59ea-e4157c4c508d?version=1.1&t=1655230226866",
+   "sentences": 32,
+   "sha256": "1e230b611e08956a658288fd7cb78bea696bb83b9110f42b1d3788c83f56f3ee"
+  },
+  "2015-05-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_mayo2015.pdf/7cd8e9f8-873c-4e3a-b7fc-ea49978ccf08?version=1.1&t=1655230226890",
+   "sentences": 23,
+   "sha256": "1072d46c7a0d47e03a80883032d322ac351423e67bb855bc19774880b9063a51"
+  },
+  "2015-06-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104765_es.pdf/66f0a8c0-02d9-b64c-5320-48c994918bd7?version=1.1&t=1655230226863",
+   "sentences": 26,
+   "sha256": "392b2d2d43bbad331945ae8b767d21786505ad1d9d853c8b859de5b48fcf5280"
+  },
+  "2015-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_106637_es.pdf/64d99022-9031-c644-db1b-bddbcd05deeb?version=1.1&t=1655230226870",
+   "sentences": 31,
+   "sha256": "f3a2ba9903c0eb0d20d892d24b815ababd342288064c27555a1948126cd8403e"
+  },
+  "2015-08-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_135865_es.pdf/ae25ea9f-d8bc-6cef-1603-6853a9d81917?version=1.1&t=1655230226903",
+   "sentences": 19,
+   "sha256": "c59e653c29f90816b70f2c62e88570b29fc9d3d7d0e54d0493403b2d39da7b37"
+  },
+  "2015-09-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_137027_es.pdf/f25a95a7-2df7-e2b4-f276-4de6d161db3d?version=1.1&t=1655230226886",
+   "sentences": 24,
+   "sha256": "fd55434c4a0d49f761029f9b150a67f477017acc1f84cc96bed580e9f3ba9a49"
+  },
+  "2015-10-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_139598_es%2B%25282%2529.pdf/8517b030-0f21-a067-6b65-0eec4b0f5ff3?version=1.1&t=1655230226883",
+   "sentences": 28,
+   "sha256": "0526500a09bf8e4e0b7bd586f438d54c201aae2db12e24765b080d8bfccd6a12"
+  },
+  "2015-11-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_140318_es.pdf/e17d8ef0-6a8b-1321-a268-6322d0d0be35?version=1.1&t=1655230226883",
+   "sentences": 28,
+   "sha256": "127faca3ae5fae797e9e810d262dcf60152528f0bd89f49a363b5e44799a1bc8"
+  },
+  "2015-12-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_103899_es.pdf/4ff64085-ec00-973c-4ecc-ec424759211d?version=1.1&t=1655230226883",
+   "sentences": 27,
+   "sha256": "0a86424ac5def242b2037c89029b9eff3e915e42ae1975e990c070b4dd49fbb7"
+  },
+  "2016-01-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104306_es.pdf/232dadae-1d06-6733-0b73-deb8adb64199?version=1.1&t=1655230226900",
+   "sentences": 31,
+   "sha256": "dbb5dd7cb86ee6f507eb858aa3c247e35ef4fdf50a44a3792ea93c3ae25ecb11"
+  },
+  "2016-02-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_104802_es.pdf/2e514190-517f-870d-95b1-455b36eaf808?version=1.1&t=1655230226886",
+   "sentences": 37,
+   "sha256": "c5179e31f5d327dfadd00fc57d03152cd57db1aff4dddad15ca617707ab66f01"
+  },
+  "2016-03-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_161015_es.pdf/5c42e712-5251-a720-d884-ac14873842bb?version=1.1&t=1655230226866",
+   "sentences": 50,
+   "sha256": "79880b9288b6f907ada396e3c06955abbd612634a6e0bfb8e593860e4256f35f"
+  },
+  "2016-04-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_161193_es.pdf/20cde020-36f4-a379-7ea8-eff58258e715?version=1.1&t=1655230226866",
+   "sentences": 31,
+   "sha256": "dede223003c7aed0e6b403ebd3a1500f965d996212db1a404c82a414a095c71f"
+  },
+  "2016-05-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_164625_es.pdf/381c848f-8d61-3dab-319a-5dd50123d2c9?version=1.1&t=1655230226900",
+   "sentences": 21,
+   "sha256": "50fb6d277e2a8f06782b7d030d87edd2e0b7adbdec5ea39a9c39e074b9289c41"
+  },
+  "2016-06-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_164864_es.pdf/b2621dd3-6137-b4b3-04c0-809753a864d4?version=1.1&t=1655230226876",
+   "sentences": 31,
+   "sha256": "5188eb8b7d1f031a57a27c6fd708cba335a56394f874cc892a057513fd608694"
+  },
+  "2016-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_165040_es.pdf/63aa5baf-743b-d445-7046-36571548cd17?version=1.1&t=1655230226890",
+   "sentences": 28,
+   "sha256": "c7953fef670cb51c0d5677ad7b4d1255752f57dcb90378350abf0090cb1dda90"
+  },
+  "2016-08-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_165283_es.pdf/e0ffc6ae-1d66-427d-c9e7-7b40d8779b63?version=1.1&t=1655230226890",
+   "sentences": 22,
+   "sha256": "332bf307b593d7e26422679bfd83c84eabdad7dc01e5fa498ba5970a0ba4ddd6"
+  },
+  "2016-09-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_169189_es.pdf/b11cd4d8-dbec-8cb9-932f-bbdbc37d4793?version=1.1&t=1655230226900",
+   "sentences": 41,
+   "sha256": "2bec646ab37cf352da1c2848a77fcae8a815ccf34fca7464fedd4aaa1ea6cd24"
+  },
+  "2016-10-18": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_169829_es.pdf/85ee753c-72cc-57b9-8ceb-1939e627b849?version=1.1&t=1655230226886",
+   "sentences": 40,
+   "sha256": "8859ab111ba9172dd4d625eb0ca65cd6a65fbeda95edc6c5ad1167cf50200a17"
+  },
+  "2016-11-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_170201_es.pdf/e9923266-6578-39c8-2e9f-feb22fe43f2c?version=1.1&t=1655230226863",
+   "sentences": 45,
+   "sha256": "ae27510d181d3c0cc6a22d27dde1e4d6d86df678b79d8f2d9bf11c5396aca1aa"
+  },
+  "2016-12-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_170634_es.pdf/97fdf6aa-5eea-7c27-3e42-bf8432c41819?version=1.1&t=1655230226903",
+   "sentences": 30,
+   "sha256": "e251f4cd739d88389e35e245e41f86daace44798689880d27ccd21cf94ead353"
+  },
+  "2017-01-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171080_es.pdf/9e059ea9-b86f-b67f-1819-592031458db8?version=1.1&t=1655230226896",
+   "sentences": 36,
+   "sha256": "85d0f03e95bf90260aab03a513d64120e11b63c62030a08566823b0fb9288a80"
+  },
+  "2017-02-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171348_es.pdf/cccd30aa-a036-6fb7-c8be-2da447e3cf5f?version=1.1&t=1655230226900",
+   "sentences": 35,
+   "sha256": "fd9cb98d0f0fa88e5db9fc162c4ae8fcbb65c41fc32d5099038c1954633a008b"
+  },
+  "2017-03-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_171643_es.pdf/0c88ad32-afc2-84e1-e701-013a618cc004?version=1.1&t=1655230226876",
+   "sentences": 17,
+   "sha256": "ad5b4d80fd2051f336644d812f925edfcfc9d398720881c8babc4b6e304f4e2a"
+  },
+  "2017-04-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_172006_es.pdf/df4d9858-591a-bbe0-9475-0687ceeadb98?version=1.1&t=1655230226870",
+   "sentences": 42,
+   "sha256": "c3718093436bdf5bda75934fc3eecc392b659362ed3ed2667d9d1eda0c6bf04e"
+  },
+  "2017-05-18": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_172353_es.pdf/97ddf4d5-500f-853e-79a1-a162d65aa511?version=1.1&t=1655230226893",
+   "sentences": 33,
+   "sha256": "743f2e262838de5a215ef1710af6d04edcdeeb087852625a083a559e92326575"
+  },
+  "2017-06-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio2017.pdf/626b8408-8fb3-ab6d-b6e6-9e36cfcac430?version=1.1&t=1655230226883",
+   "sentences": 20,
+   "sha256": "9b80a1d83e51ab0641365ccd35a30cd5683b00fb2d3185dc0eb7c4b0f43695f4"
+  },
+  "2017-07-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm_minuta_julio2017.pdf/b17634c3-1570-1c95-0734-7a6be922aa58?version=1.1&t=1655230226890",
+   "sentences": 36,
+   "sha256": "bba1c7412a923eb8cb53d89245d5f6a4e4e324665fe035c7345f61d4fed0a205"
+  },
+  "2017-08-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_agosto2017.pdf/0bbc191e-3c24-4096-ad53-614f3b8ccd5e?version=1.1&t=1655230226890",
+   "sentences": 31,
+   "sha256": "791fe08b8637460f5fd38431e8dfdcb414f80b3ff234de4b876a9b42d6ea15bd"
+  },
+  "2017-09-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre2017%2B%25282%2529.pdf/93308f52-029a-672e-9995-c5e44fa77d58?version=1.1&t=1655230226886",
+   "sentences": 53,
+   "sha256": "5148a4595f9d67927830716f2ade68e871f65548a22e09398d480c63a9617c42"
+  },
+  "2017-10-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_oct_2017.pdf/f01bb62a-e45e-7716-94b6-6da50b9ce9c6?version=1.1&t=1655230226896",
+   "sentences": 40,
+   "sha256": "cf010d3073edeb8f3e780e84802287c227f4b37fc140bb7a786beeabeb157d8a"
+  },
+  "2017-11-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_noviembre_2017.pdf/75a76ba0-1225-d128-55e8-92c35eb14da5?version=1.1&t=1655230226883",
+   "sentences": 46,
+   "sha256": "34030ffe4bff8bfcfcac3cff93a09428d1d7ad411e475e0a8072b17da34a0a51"
+  },
+  "2017-12-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_diciembre2017.pdf/bf31f3b4-7140-52e0-15b4-c5b7265799af?version=1.1&t=1655230226870",
+   "sentences": 35,
+   "sha256": "730c4d0e762e4360e25f42f2d70c896e7d4f85cef3ea067c29862c22dad5c3fd"
+  },
+  "2018-02-01": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_enero_febrero2018.pdf/37292437-dba4-50e4-ebd7-772787840ca2?version=1.1&t=1655230226890",
+   "sentences": 133,
+   "sha256": "2602cc7399052a5cf269ea780e233c465ae39051ab2e12243f87cff79553acf3"
+  },
+  "2019-06-07": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio_2019.pdf/78e85fc4-0df2-dd13-6345-eb25ce74b028?version=1.1&t=1655230226886",
+   "sentences": 40,
+   "sha256": "efd1d2f29ac55f4edd2dc60e10ec9e8c5e7b8ec087fcbf7ac24273a5b33d2f9d"
+  },
+  "2019-07-18": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_julio_2019.pdf/8c08d38d-273a-e7c9-95c7-2ecebda31b2b?version=1.1&t=1655230226870",
+   "sentences": 132,
+   "sha256": "b659c7ffdfb4b72db7cd6a02c0f933a1cc4afbda87dce2333e69d252eac50b7c"
+  },
+  "2019-09-03": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre_2019.pdf/8031b305-f9c8-e50b-d0f9-a89fa9972150?version=1.1&t=1655230226873",
+   "sentences": 56,
+   "sha256": "fa7dd37fe0f4683584ef79944a7853ed56775da4a86c338fde2bff95d4bc7972"
+  },
+  "2019-10-23": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2019.pdf/40977f33-46e6-b71d-a8dc-8593c51dc65c?version=1.0&t=1575491348256",
+   "sentences": 87,
+   "sha256": "b70fa3c756d9390f9b4a3d8ae8495dd1f3b05100cbeb6c69781edc494f12faf7"
+  },
+  "2019-12-04": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_diciembre_2019.pdf/202ff1bf-3ec0-95c7-75a4-fc11fe81c34a?version=1.0&t=1576699499643",
+   "sentences": 35,
+   "sha256": "193b4db2582f0e4f791d93d6d7b1462bf52397cd022aff455f12302cab2093b7"
+  },
+  "2020-01-29": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minutaRPMEnero2020.pdf/4cafd7e1-f481-9e34-0428-b2813d637913?version=1.1&t=1695407769413",
+   "sentences": 89,
+   "sha256": "c4445eb721f1fd8fa623227a68032decab2661ccbaab769bef108c8cbcc50812"
+  },
+  "2020-03-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_16_marzo_2020.pdf/09affd34-9304-d831-a136-d9cdda346504?version=1.0&t=1585339340683",
+   "sentences": 30,
+   "sha256": "8080fae713ec9e33b4a4bddf1845e2f9d3e06db0485ae078f728c2d5f7b4926b"
+  },
+  "2020-03-31": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_31_marzo_2020.pdf/8ea58c9f-f97d-6952-6d98-ce447159b408?version=1.0&t=1586988168093",
+   "sentences": 30,
+   "sha256": "ab0e9c8ad10ff30dad0ee809ac40a922ea94817a412ea2557f2f19f0c9283db6"
+  },
+  "2020-05-06": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_mayo_2020.pdf/5cfd51ff-0d63-35ff-9292-bb04a4872c7e?version=1.0&t=1590007367873",
+   "sentences": 109,
+   "sha256": "1248dc87b247682360f9ec1f5e574537a11961d6321383e9825d744dd7b48116"
+  },
+  "2020-09-01": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_septiembre_2020.pdf/12bd1e1e-5846-d0d8-a25a-cd4b4e52312f?version=1.1&t=1695327039930",
+   "sentences": 23,
+   "sha256": "734f6b31fff72276f9d27092c34c41d2f19b490f50bef63607775917287514ba"
+  },
+  "2020-10-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2020.pdf/76c83557-2b06-6ad7-2972-4c0d5b528eb1?version=1.1&t=1695501524830",
+   "sentences": 86,
+   "sha256": "84183e9833752a3a54ca568cf53976409166ae5d3ed7754e3a95c274a6a95a6a"
+  },
+  "2020-12-07": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_diciembre_2020.pdf/4a983c41-6afb-4b64-1b89-20ef61448ac3?version=1.1&t=1695499821413",
+   "sentences": 35,
+   "sha256": "b0cb010e9c36f046a4c2351a0d59a271fdad09419d7177220ec45b509943cbc7"
+  },
+  "2021-01-27": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_enero_2021.pdf/80caccd9-c130-504b-d107-c988d55dac32?version=1.0&t=1613006114893",
+   "sentences": 76,
+   "sha256": "e2789675f34b77de436a817938d0ed1e6ba9a986d3e3a49920ed73ada54ed5de"
+  },
+  "2021-03-30": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_marzo_2021.pdf/da5c351a-655f-8d04-2b4d-91ec3ff3430c?version=1.0&t=1618426221123",
+   "sentences": 32,
+   "sha256": "8694464142e917688defb0a07c2963d7e8fb121f839709eccfa80ddc5d400c24"
+  },
+  "2021-05-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_mayo_2021.pdf/5ea25c64-cb67-6a72-083f-db44b66d978d?version=1.0&t=1622233291856",
+   "sentences": 99,
+   "sha256": "ed0a3e8496a70e37ec50fb543df41dd39d629af89d0756d006de26e7b0242162"
+  },
+  "2021-06-08": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_junio_2021.pdf/9ba4c8e8-b931-c6dd-3914-98f5dfa86f26?version=1.0&t=1624447778376",
+   "sentences": 35,
+   "sha256": "ee3d527d301040a4b42d391327e0679a4a62ee604c661f4f9106da578b2c902f"
+  },
+  "2021-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_RPM_julio_2021.pdf/30bceca4-e638-18c8-c7ef-e21160573ef7?version=1.0&t=1627643855150",
+   "sentences": 97,
+   "sha256": "6e0baf1b31667ae2623085e28cc8c8f04cc8dc75984a82687f82e77fa146371a"
+  },
+  "2021-08-31": {
+   "link": "https://www.bcentral.cl/documents/33528/3191372/Minuta_RPM_agosto2021.pdf/26d67f08-78de-01db-35a7-a50cf4e4631b?version=1.2&t=1695747046520",
+   "sentences": 54,
+   "sha256": "5185834593f9a05267b8381d4d8e080d128e4bffd21eb96a75fc7e0af2220b50"
+  },
+  "2021-10-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_octubre_2021.pdf/b0e3115a-a7aa-ee75-01ff-bdc572f58bb5?version=1.2&t=1695746852046",
+   "sentences": 111,
+   "sha256": "60a7c2d9905b93b82636000b58ce7da1bfc1b9bdc70706503d426714621b8af2"
+  },
+  "2021-12-14": {
+   "link": "https://www.bcentral.cl/documents/33528/3341084/Minuta_rpm_diciembre2021.pdf/8a6e68fe-2d6b-a3e9-c5cd-5112aca4468c?version=1.1&t=1695746651396",
+   "sentences": 48,
+   "sha256": "802207fcb4ef85ef4515f5486bdad6e42303bffd566273b1fd36ebc8854aaff1"
+  },
+  "2022-01-26": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_enero_2022.pdf/4d5ee302-60fe-a492-c27e-64c6222213a9?version=1.1&t=1695746412210",
+   "sentences": 86,
+   "sha256": "21b760b0bfe746e964ed354235116360c9a9550f29daa9eb40f82c8b27eb8caf"
+  },
+  "2022-03-29": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/Minuta_RPM_marzo_2022.pdf/21854a6a-2fa5-382b-16af-bbef5c200fd9?version=1.1&t=1695746053956",
+   "sentences": 31,
+   "sha256": "79115b8fa36d1b2416276f5aef1e3017449202daf67ad243295765126bda7bdf"
+  },
+  "2022-05-05": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/minuta_rpm_mayo2022.pdf/b95c5bc8-ebe2-b5c5-da4c-75bc7aa529b8?version=1.2&t=1695745881393",
+   "sentences": 78,
+   "sha256": "fe6e5bb85f1a90f27d44a23e5f98b2f0e0645b7312599eb33f5ae96f8da90d92"
+  },
+  "2022-06-07": {
+   "link": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_junio_2022.pdf/633787ed-0e54-2b48-b49d-f31af3fe44b8?version=1.1&t=1695745325016",
+   "sentences": 51,
+   "sha256": "4d04198ce91d0873418f0891c53fcb2e071f4424e95e1f07c0c7183db70074fb"
+  },
+  "2022-07-13": {
+   "link": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_julio_2022.pdf/276b66dd-4d33-8513-faeb-8f364bd3eb43?version=1.1&t=1695674562996",
+   "sentences": 72,
+   "sha256": "7619da2cc2a9bcf006fb671a43b4953661e97815d8a0f9a6746f6933b2f7ed60"
+  },
+  "2022-09-06": {
+   "link": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_septiembre_2022.pdf/47f76ee9-64e7-25a7-632c-b005ec107e29?version=1.1&t=1695674292926",
+   "sentences": 58,
+   "sha256": "b81cf9435d70383524d1a387cc23ea4d745b6704a46a1950b333bd7f8f9e913c"
+  },
+  "2022-10-12": {
+   "link": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_octubre_2022.pdf/b76c0a88-f825-d172-71f7-0964723cd823?version=1.1&t=1695673752066",
+   "sentences": 82,
+   "sha256": "a369a4e3d2a04ff8c49ea54fa4efaf60bd032779f854a1df0ada490e5f44b863"
+  },
+  "2022-12-06": {
+   "link": "https://www.bcentral.cl/documents/33528/3605781/minuta_RPM_diciembre_2022.pdf/22043fa1-bf51-2af1-fbb2-f31a955069f6?version=1.2&t=1695673559540",
+   "sentences": 35,
+   "sha256": "029c9dbea4d2be63c184542e4f64d6facb61f3d43e32894d7f9be9c91a4318e5"
+  },
+  "2023-01-26": {
+   "link": "https://www.bcentral.cl/documents/33528/4024277/minuta_RPM_enero_2023.pdf/1e8bd2ad-99ff-10d3-9ab1-c36412ac93df?version=1.1&t=1695673166146",
+   "sentences": 99,
+   "sha256": "81c0525302ea5d74437564b60a5a5cf8612369337743912c61c1981492e621b1"
+  },
+  "2023-04-04": {
+   "link": "https://www.bcentral.cl/documents/33528/4137240/minuta_RPM_abril_2023.pdf/8f5d1058-d29b-2793-95b9-63560034184c?version=1.1&t=1695668976336",
+   "sentences": 63,
+   "sha256": "c476ec358b17a71d1b23bc6f394476c28d4c7b2fb56bbd381c8012e2f75331cb"
+  },
+  "2023-05-12": {
+   "link": "https://www.bcentral.cl/documents/33528/4214226/minuta_RPM_mayo_2023.pdf/e6a1c90b-51cf-2a03-6dd1-a79e872858bc?version=1.1&t=1695672197100",
+   "sentences": 66,
+   "sha256": "d1aa986e330fe8ec788d1449c413cf76b224b492f78b9cc4119fcd3be24f1e4d"
+  },
+  "2023-06-19": {
+   "link": "https://www.bcentral.cl/documents/33528/4303786/Minuta-RPM-junio-2023.pdf/810eb618-2b44-54a7-5caa-d7f8f5096599?version=1.1&t=1695666413153",
+   "sentences": 67,
+   "sha256": "fb74c52c5496f5875b8235dcde6fd0bbdf77cca0a9ddac6b17ecfa7d940d3c63"
+  },
+  "2023-07-28": {
+   "link": "https://www.bcentral.cl/documents/33528/4399114/minuta_RPM_julio_2023.pdf/966ac18d-08f4-28bc-d431-69558091f196?version=1.1&t=1698332454323",
+   "sentences": 74,
+   "sha256": "cbb635f856eb35133325331d9d9bd318097f0bad530a21d976b34c07aaeb217f"
+  },
+  "2023-09-05": {
+   "link": "https://www.bcentral.cl/documents/33528/4684846/Minuta_RPM_septiembre_2023.pdf/25334c76-ba8a-cced-a1eb-b5bc9804f54d?version=1.0&t=1695328046293",
+   "sentences": 43,
+   "sha256": "51f836fe6760d70974530cd5e6934878ed25c31974166b3b884f1fd20e440b65"
+  },
+  "2023-10-26": {
+   "link": "https://www.bcentral.cl/documents/33528/4963456/Minuta-RPM-octubre-2023.pdf/d8bde9f4-e1b2-74fb-b2b1-ec32af87b6b3?version=1.1&t=1699922936733",
+   "sentences": 81,
+   "sha256": "cc5ec7df8096d8207ad1b290bedfcbdc67b2f23118fa0430129652c5a08657d6"
+  },
+  "2023-12-20": {
+   "link": "https://www.bcentral.cl/documents/33528/5075095/Minuta-RPM-diciembre-2023.pdf/617b6fcb-d0a4-08a3-0464-d81411da9969?version=1.1&t=1704407970036",
+   "sentences": 35,
+   "sha256": "14ff3346011f5ab6e798ecfc2138cb02d65983823edf101c126d67c1e5572cd2"
+  },
+  "2024-01-31": {
+   "link": "https://www.bcentral.cl/documents/33528/5354039/Minuta-RPM-enero-2024.pdf/ab38dc52-3abb-e5f0-5c07-163aa8ddf220?version=1.0&t=1707954459423",
+   "sentences": 57,
+   "sha256": "0897302ccb56e13f4853bae36f1218296a2b90be663deee60d128e7b06731c01"
+  },
+  "2024-04-02": {
+   "link": "https://www.bcentral.cl/documents/33528/5671800/Minuta-RPM-abril-2024.pdf/a15c0ef2-a001-e644-4ec3-305ef7b06273?version=2.0&t=1713326341796",
+   "sentences": 31,
+   "sha256": "2791a970adae96bf03d163b8d6110a6f4bdd036a4ec64edd0ba85ba18dbbbf5b"
+  },
+  "2024-05-23": {
+   "link": "https://www.bcentral.cl/documents/33528/5925766/Minuta-RPM-mayo-2024.pdf/0507a32c-f903-3d66-ed35-ef6b86bf1855?version=1.0&t=1717711734146",
+   "sentences": 66,
+   "sha256": "139b5bc8dda4dba572682608d6d286f500ed5a385c38528dd03d08dc153e2c78"
+  },
+  "2024-06-18": {
+   "link": "https://www.bcentral.cl/documents/33528/6033224/minuta-rpm-junio-2024.pdf/1f13accc-6b01-213f-a502-538ae42eb46c?version=1.0&t=1720110721860",
+   "sentences": 62,
+   "sha256": "40dffa7b4e98bc87cf8410043789a1ddf4c37a9f3e2897c8b3fc383db27dd29d"
+  },
+  "2024-07-31": {
+   "link": "https://www.bcentral.cl/documents/33528/6202176/Minuta+RPM+julio+2024.pdf/6c8353bf-e74e-3ae9-272b-ced938b41aa6?version=1.0&t=1723671237878",
+   "sentences": 79,
+   "sha256": "9cdbaca9e500facdc526199f3713ba5ddc3b1bac99dc4bba15e324006f7b0293"
+  },
+  "2024-09-03": {
+   "link": "https://www.bcentral.cl/documents/33528/6351701/Minuta+RPM+septiembre+2024.pdf/15900a62-28b3-00c2-7ca8-05b9bf639189?version=1.0&t=1726595709370",
+   "sentences": 54,
+   "sha256": "4b9f7c085a69c4bc477b0960639e770e40cee54ace0e83327a730c51845c9beb"
+  },
+  "2024-10-17": {
+   "link": "https://www.bcentral.cl/documents/33528/6552107/Minuta+RPM+octubre+2024.pdf/3d53c59a-5edc-a107-01a0-0286e2fd5ad2?version=1.0&t=1730745250055",
+   "sentences": 69,
+   "sha256": "75ed5250be74bf09d1e76f28227aebf657e72612e9ca6a26cd8c567bc9fca4f3"
+  },
+  "2024-12-17": {
+   "link": "https://www.bcentral.cl/documents/33528/6796954/Minuta+RPM+diciembre+2024.pdf/fd374c0f-e29a-9a88-f5d2-973bf50d61bc?version=1.0&t=1736293801836",
+   "sentences": 41,
+   "sha256": "8013993721032e1b1ffe820baeac9d3637e676601ccb00fc822b157f3e91eaf9"
+  },
+  "2025-01-28": {
+   "link": "https://www.bcentral.cl/documents/33528/6919302/Minuta+RPM+enero+2025.pdf/954c3383-d635-7815-147c-398944a144fd?version=1.0&t=1739313135182",
+   "sentences": 73,
+   "sha256": "8c7462cd4d45c794ddfbb8e12163502ad6ecba3db669cdbd7e4430e2f59d59c4"
+  },
+  "2025-03-21": {
+   "link": "https://www.bcentral.cl/documents/33528/7097382/Minuta+RPM+marzo+2025.pdf/06b8cfb2-e972-874f-e266-2fbd830ae848?version=1.0&t=1743809961789",
+   "sentences": 58,
+   "sha256": "d7c9b28e0654dd2c94ed48dcd59b9913e27d572ebe9c955360bf7f821c511021"
+  },
+  "2025-04-29": {
+   "link": "https://www.bcentral.cl/documents/33528/7220317/Minuta+RPM+abril+2025.pdf/4aa24340-dbd5-ba5c-451d-dd9dec9c5ccb?version=1.0&t=1747269947020",
+   "sentences": 74,
+   "sha256": "ef3ae808959b4899384dd209763608d9c68043da846df5e01efa4d2db0517147"
+  },
+  "2025-06-17": {
+   "link": "https://www.bcentral.cl/documents/33528/7390015/Minuta+RPM+Junio+2025.pdf/b6843f8a-42fb-3d6b-ff81-956bb95ad08e?version=1.0&t=1751559040871",
+   "sentences": 69,
+   "sha256": "5503278bab9073ff22c158eb25cb8a9179fef26b31dd23b5d9f79d7388cd8a4a"
+  },
+  "2025-07-29": {
+   "link": "https://www.bcentral.cl/documents/33528/7548724/Minuta+RPM+Julio+2025.pdf/06ca3a13-bb41-6540-c153-f11681c63321?version=1.0&t=1755046216284",
+   "sentences": 59,
+   "sha256": "f44668f6db927adf93520ace71967ee322bfbd921dbd349b7b62dd97596bd168"
+  },
+  "2025-09-09": {
+   "link": "https://www.bcentral.cl/documents/33528/7688599/Minuta+RPM+Septiembre+2025.pdf/edd92b58-ad02-4501-7dda-cb80b34162d7?version=1.0&t=1758846043866",
+   "sentences": 82,
+   "sha256": "c0b2074ce05839b6ed9c3d727894f301963dd01e8176eb0639b15d3c3c997325"
+  },
+  "2025-10-28": {
+   "link": "https://www.bcentral.cl/documents/33528/7854006/Minuta+RPM+Octubre+2025.pdf/6ccf03bf-fd69-0b73-c23b-f8a1e0437c5c?version=1.0&t=1762972428685",
+   "sentences": 63,
+   "sha256": "c0dfb23b62adc41601f3ebe61c306dc6eed3e7c0903a6c6891bc0248da8c1c8f"
+  },
   "2025-12-16": {
    "link": "https://www.bcentral.cl/documents/33528/8019743/Minuta+RPM+Diciembre+2025.pdf/36ed3291-b55d-ade8-2506-c73048543ceb?version=1.0&t=1767378999627",
    "sentences": 54,
@@ -86,6 +886,366 @@
   }
  },
  "statements": {
+  "2015-01-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_095771_es.pdf/dbef1044-243e-9bf3-d8bf-0bb33b1382da?version=1.1&t=1655230226890",
+   "sha256": "6765e139b37043ae63ce36888fde1d2ca61ae507de6b995c2be50b96e7799f26"
+  },
+  "2015-02-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_097565_es.pdf/afd954b3-a951-5a6a-5156-7a615586b053?version=1.1&t=1655230226900",
+   "sha256": "72433669aeba9f8da9b534d48eb45c9d754651ab787e1446f4aae1e97145770f"
+  },
+  "2015-03-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_100170_es.pdf/1423de52-8224-5f58-9d06-69f39b9c053f?version=1.1&t=1655230226883",
+   "sha256": "9fa305a948ae763e3eea83794261df0bbd568c501ba5819ca187989d3940adb4"
+  },
+  "2015-04-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_101993_es.pdf/6cf90533-0c53-d92a-d580-ec1f458f8760?version=1.1&t=1655230226870",
+   "sha256": "e239344e545c4de2d9fd4b7dda5db0cee26bc045604cadc063be6db839eb1079"
+  },
+  "2015-05-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_102592_es.pdf/07098390-8c9f-eb76-77d2-da002dda1dea?version=1.1&t=1655230226886",
+   "sha256": "bcfb2f7fcd6a6b1d2aece6fd90493055d6eaaa13fcce6a6d423bfadee4a4e636"
+  },
+  "2015-06-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104266_es.pdf/18e36031-3817-ff2e-dec5-1dbbf3ffb4a7?version=1.1&t=1655230226883",
+   "sha256": "46484a56f2152b69219a3ca21ef1505a1c8ecb4ca46a9f2d6a183c97186399e6"
+  },
+  "2015-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_105679_es.pdf/d05ae1aa-9a7d-20ba-20b5-0daa5375b013?version=1.1&t=1655230226863",
+   "sha256": "5879ad8b27372abf4dd0cd0c421ba56182d9a7d03312045cfd6d63072402a81a"
+  },
+  "2015-08-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_107177_es.pdf/6c53c23f-4dbf-2501-daf2-f746e6e6ea9b?version=1.1&t=1655230226866",
+   "sha256": "658a166d461e47df5cff3f9d7ad614358e9a43b63785ae9c1c7d1d7a1d9f249e"
+  },
+  "2015-09-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_136365_es.pdf/f6e36a8d-66d7-61fa-ed4b-757e697681a4?version=1.1&t=1655230226880",
+   "sha256": "e7959f4a9f7094faf12045803adcdeaf0b1be030b79797e1dd02967359c668ec"
+  },
+  "2015-10-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_137372_es.pdf/ffad3f37-5199-db4f-a16f-414fa6d88b89?version=1.1&t=1655230226896",
+   "sha256": "2e308842051189daedc751de41ec3659a411306c051e95dd8b2def814004970e"
+  },
+  "2015-11-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_139984_es.pdf/41512f71-184e-d6a3-20f8-7f304e48807f?version=1.1&t=1655230226883",
+   "sha256": "53a59a3bb27299df3cdb0b4fdf2f2dd806b6c2fc5f866407bf635b7710e67b47"
+  },
+  "2015-12-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_140647_es.pdf/d55991d0-06f8-3b03-8081-5a3ea2cb9ef6?version=1.1&t=1655230226883",
+   "sha256": "2d2df6f9ec95abffbf2ef84a7f29061c04afe05f1cdbb931530c93f356242344"
+  },
+  "2016-01-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104040_es.pdf/27ab48ca-837f-c146-ff6f-df671b435489?version=1.1&t=1655230226873",
+   "sha256": "39fb89dc8da223434d6781467d0256f631f06f67becb84e850d4dc371022ddb5"
+  },
+  "2016-02-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_104433_es.pdf/c4edc8e9-f18a-7244-f0e5-4dab98b85e27?version=1.1&t=1655230226893",
+   "sha256": "21c86d9672bf49a0107987ffe5ae47c32593396e247067e31cd9a1191034792b"
+  },
+  "2016-03-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_160884_es.pdf/7746fa07-de40-729c-575e-8b99a1ceb3da?version=1.1&t=1655230226900",
+   "sha256": "efc94c9a9b4c31791820ca682f29710e7be7737e9f0daacc23f3b3ed10bc3b2d"
+  },
+  "2016-04-12": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_161120_es.pdf/bf0779a9-70fd-7290-cc19-530c272afb6e?version=1.1&t=1655230226880",
+   "sha256": "37b15e83c7e5aff26691e8b4c056a21acd55f567462d8699d026da9d7482e86a"
+  },
+  "2016-05-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_161389_es.pdf/678cd22e-979f-0149-dd8c-f53964394529?version=1.1&t=1655230226876",
+   "sha256": "d8ab371de705a901e8f6237f0762e03df7ff217cfc6860e71e7019c0e61de40c"
+  },
+  "2016-06-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_164760_es.pdf/c20e74f1-6a70-4cc5-4937-e5a2ac4d79b6?version=1.1&t=1655230226903",
+   "sha256": "dbccda1333a1e78e33623c8bbaf46ce7a2aaee110d977d2e5032efb2a61262dc"
+  },
+  "2016-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_164967_es.pdf/e19772b5-054f-59cc-163d-2d80e93fccc6?version=1.1&t=1655230226900",
+   "sha256": "a07994d7de9e4d9d55f28cae10e7095f48b2b5599cb61139eff36e971f227f56"
+  },
+  "2016-08-11": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_165150_es.pdf/69a62055-c1f0-6db9-3120-8a2cdf84b707?version=1.1&t=1655230226896",
+   "sha256": "cd9c9c412a9b6868fe9f228d9abad2c27d1d962056ee32880f0242bce2f8d803"
+  },
+  "2016-09-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_168273_es.pdf/4c19435f-6f32-fe88-25df-f93d2d13f79e?version=1.1&t=1655230226876",
+   "sha256": "fcfcce46d12ea651475bbabfed8a26e9f6ffc1e237b9ee2a84233271db0e2bbc"
+  },
+  "2016-10-18": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_169665_es.pdf/b11abb5d-8522-f0bc-a103-6414cad330c9?version=1.1&t=1655230226903",
+   "sha256": "a4a46b0fcc9c1cd01072bb62d258e55eace5c998f5c5d396d0cf566b6386c078"
+  },
+  "2016-11-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_169989_es.pdf/84e0bdf8-345a-c97b-9f04-ae252cc7aa5f?version=1.3&t=1692397177720",
+   "sha256": "d755e80e2cb8cc07e9f4d6b18ca9521e10e127f1fa9a42924deeaf5dc9869886"
+  },
+  "2016-12-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_170380_es.pdf/29b9aec2-3c84-c1ac-b8d1-435416a1fbe1?version=1.3&t=1692396987843",
+   "sha256": "cd84582fbe4188084ab77617b6b3f960242ee814becd43316f167e7a93264e63"
+  },
+  "2017-01-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_170923_es.pdf/bdb7318d-991c-a444-f926-e73f490c86a1?version=1.3&t=1692396759653",
+   "sha256": "8b1aca5bc2121d1ff4f8477f2c2f54b910fc3b4ee5319cbc3ce87fae4adcb3f6"
+  },
+  "2017-02-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171258_es.pdf/ca5c4491-a285-682c-3221-e630d48f37f5?version=1.4&t=1692629052106",
+   "sha256": "48461ee1a96ae8647b4e7131295e7e8fb171687513e3126f548f59e9be069aa6"
+  },
+  "2017-03-16": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171486_es.pdf/eec1fe56-04f6-2126-0f6e-0e438edc827d?version=1.3&t=1692396015193",
+   "sha256": "72b645b0af20a58a51453f34d183952e2f2336100c2018800098feb263f8b0ec"
+  },
+  "2017-04-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_171828_es.pdf/3c48a771-daba-799a-a4ff-5df8757cf764?version=1.3&t=1692395817956",
+   "sha256": "873b7d1e4d192144b8f4407d0769796bf20f5b35b9104a11c550c564b49c373c"
+  },
+  "2017-05-18": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_172235_es.pdf/e2ecbb68-ef59-8bdf-9bf6-c93c06305b99?version=1.3&t=1692395436130",
+   "sha256": "2d412c2b6edc45f26d30a1ce8738f8a62a8a87bd87467aa0a3030d431f194dbd"
+  },
+  "2017-06-15": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/bcch_comunicado_172533_es.pdf/4b8a9a2f-d01d-e5b3-8c33-c8522a90a786?version=1.3&t=1692395258490",
+   "sha256": "4f7405e05de34a566ceeb6528d3cfe37f08e1b8eeb0e608ac546e1486cb36e47"
+  },
+  "2017-07-13": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm13072017.pdf/9d6c581d-0848-03aa-f5a0-b5f98a10c58b?version=1.3&t=1692395067636",
+   "sha256": "df5f215de4fef03902d14210241def5da9ba2739cc80577c0d16a0cfa0b2a9c5"
+  },
+  "2017-08-17": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm17082017.pdf/c05695e6-3584-2837-99ca-89e26efa5fa4?version=1.3&t=1692394867523",
+   "sha256": "94eb45f5cabdc3e9a88129b60de9ed1265508a8290f77cfaa4a4335a40f65e9b"
+  },
+  "2017-09-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm14092017.pdf/8f02ca83-af5c-4d55-5832-28dd28b641cf?version=1.3&t=1692394678820",
+   "sha256": "e32080e419b5c66c97e5aede307daa03d29cf588d6c2e4c91e280db9ea0421d3"
+  },
+  "2017-10-19": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm19102017.pdf/457fb903-2417-48ac-fc82-2ddb86ed2af2?version=1.3&t=1692394483156",
+   "sha256": "c79e5fcdea2de3d86de683c687ad545022d5fb2211b8bbc66d87aef5ee82c174"
+  },
+  "2017-11-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm14112017.pdf/a6d02117-ddc9-3eec-7ebb-09483954fdfa?version=1.3&t=1692394301723",
+   "sha256": "240fa6bb8e64790de3f9a74dcd9969b6f8b9bb59e77140366b63d327ef238db6"
+  },
+  "2017-12-14": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm_14122017.pdf/466d238a-c53c-328e-42da-c6d6b0c153a1?version=1.3&t=1692393994013",
+   "sha256": "00ac4c782955ee0ba069f8a79c9cd12cbe32816344713839c5def12603161140"
+  },
+  "2018-02-01": {
+   "link": "https://www.bcentral.cl/documents/33528/170270/rpm01022018.pdf/c43f3cca-dd66-fed4-feaf-071ddaa3e776?version=1.3&t=1692393595366",
+   "sha256": "1fa2b2eb382c532498fdc6e9ab3b09a652b01363c6e3352f9fe757a41f9b66b9"
+  },
+  "2019-06-07": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm07062019.pdf/6d5d14bb-7f3a-371f-bdf8-1909b64914ba?version=1.2&t=1692028897346",
+   "sha256": "52d613b3efb8dba40e689679a91ad6606636ed1b80cff55ed234df1d9fa83beb"
+  },
+  "2019-07-18": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm18072019.pdf/49194b21-d3a3-6957-2a4a-25aac8afc349?version=1.2&t=1692028229956",
+   "sha256": "661bdfad5dafa77631ad8a5c6a022b9d68690e692e690e9d6a4ebd857ab4746f"
+  },
+  "2019-09-03": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm03092019.pdf/b1c47efb-9aeb-907f-7477-eac26197b7c8?version=1.2&t=1692024172220",
+   "sha256": "fab0c4f396d5e20b3dba72a1a82a93626adc61e063b47ed59f34c758602bac78"
+  },
+  "2019-10-23": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm23102019.pdf/022596ce-8865-5c92-a0c8-bc3e64621ce3?version=1.2&t=1692023257666",
+   "sha256": "8ade7d3a79d9097792bf994b3ffe2d9d97de9997dbf37f8453e9b58b2d624ace"
+  },
+  "2019-12-04": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm04122019.pdf/25ad666d-bb65-d03e-4f98-517cd5a8788e?version=1.1&t=1692022598053",
+   "sha256": "57681f79e69395c704cad6f625774747abce9f5b0a67334b8a9209f03d858ae7"
+  },
+  "2020-01-29": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm29012020.pdf/982e3e24-e8c1-e61a-86b7-1133a0a8e40d?version=1.2&t=1692021635256",
+   "sha256": "ff8da1cd087fc5a40c056db6c80fe0dcfba5aaf5131cb48343d4704f23aee3dc"
+  },
+  "2020-03-16": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm16032020.pdf/be28883c-a1c9-f01e-1e9c-ec2efa55ba68?version=1.1&t=1692019986653",
+   "sha256": "1e77ad29947b7498e7d51fa9102d0f09a8a6b206cd74c38f0976abf687e7c64d"
+  },
+  "2020-03-31": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm31032020.pdf/8c0fe3cc-0d50-7799-8788-45f44f8e7ff8?version=1.1&t=1692018631856",
+   "sha256": "87f7b734e63e165547d2a84a53fb4568e8f712bda711f25a10e6620e1a5d5adc"
+  },
+  "2020-05-06": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm06052020.pdf/0e0c8d3e-f77b-811d-bd0d-f6f2ed9b5fcb?version=1.2&t=1691943314493",
+   "sha256": "22752460d8a785cf004e2b2db26088e19fcbe46bba1bada26d37a9edf1ccc286"
+  },
+  "2020-06-16": {
+   "failed": "2026-12-25",
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm16062020.pdf/4ee8096e-6d92-2938-188d-01d5a2fc5fb8?version=1.1&t=1691942971466"
+  },
+  "2020-07-15": {
+   "failed": "2026-12-25",
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm15072020.pdf/2feb97a8-fefa-7561-1e32-e01c283c73c3?version=1.1&t=1691942635653"
+  },
+  "2020-09-01": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm01092020.pdf/90a6a680-25f5-1e3b-dbd2-5bd784888708?version=1.1&t=1691942215153",
+   "sha256": "8257309fb9d8d55ff06155dfcb7721f2e2e46ccfeffa65bda983e3da3689b412"
+  },
+  "2020-10-15": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/comunicado_rpm_15102020.pdf/dd87845e-1789-de30-c10a-c99cbf237af3?version=1.1&t=1691786077760",
+   "sha256": "553fe52cc6f4952db37fb0c3f13408f07d38c142b7fc7a2f10fc692fefdb84ca"
+  },
+  "2020-12-07": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/07122020-RPM.pdf/11b085ea-dcf4-d738-3d15-65d3c8af7be0?version=1.1&t=1691781850530",
+   "sha256": "fe08886e9ee4cbaed9f149a8525baf19f343c1a051041f5a1727d44131a43b6b"
+  },
+  "2021-01-27": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/27012021_comunicado_RPM.pdf/1f59dc46-8edc-ce88-55ec-bcaf914e5ec4?version=1.1&t=1691776567706",
+   "sha256": "ebed7dd9bba90823e0db4d40da7daaf3791675f20dc30ef8d6cc67bbe5eedf8c"
+  },
+  "2021-03-30": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/30032021_rpm.pdf/b8159555-dcfe-737c-5151-755d78bbf803?version=1.1&t=1691776383193",
+   "sha256": "34d36e491b148e073950aacf100a4e43ede442ba73f98b8537bed55f9c85edf6"
+  },
+  "2021-05-13": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/13052021_comunicaco_rpm.pdf/03e97588-683c-83d7-c058-fd46d23670af?version=1.1&t=1691771686416",
+   "sha256": "179ffb23bc52f43ea54eb3646b2d9703c8fe0e8551abba64b532fda22ca88b21"
+  },
+  "2021-06-08": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/RPM_08062021_comunicado.pdf/ed1fad15-f9f2-7185-f13d-9756326004b2?version=1.1&t=1691771113300",
+   "sha256": "b2d68a6cd259d7bec5f6d02d7491c2f1cc887c51dda14523f3322c185b7824cc"
+  },
+  "2021-07-14": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/julio_14_2021_comunicado_rpm.pdf/3c4c64e7-7314-7029-a204-8b80b7b7764f?version=1.1&t=1691770866283",
+   "sha256": "182ca301acb65b4aa6ac79255317e30487fc3a66d36603d0c28f6e6a8d688638"
+  },
+  "2021-08-31": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/comunicado_31082021_rpm.pdf/33d9def1-8367-60b4-786d-849c92a8affd?version=1.1&t=1691770007320",
+   "sha256": "0864acdb6b3b1f46b69124f6c2aa2d039bb46534a30be8125596686f06aa7bca"
+  },
+  "2021-10-13": {
+   "link": "https://www.bcentral.cl/documents/33528/3225953/13octubre2021_Comunicado_RPM.pdf/af6dd5e2-ac96-2143-8ada-399496498a21?version=1.1&t=1691769028363",
+   "sha256": "815620aa20cfa844f8ee49599e8ce5e0bfa8f8b565636d23affa5ff9e3f49b1f"
+  },
+  "2021-12-14": {
+   "link": "https://www.bcentral.cl/documents/33528/3225953/ComunicadoReunionRPM_14Diciembre2021.pdf/8664e1e1-2b6e-0fc6-ca1d-1f7f435109fb?version=1.1&t=1691766767633",
+   "sha256": "61474757e56a4bbcf979dd3c8fed516a406a8f05274c8d3f10d6e01dc415a003"
+  },
+  "2022-01-26": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/RPM-comunicado-26012022.pdf/9af46299-f92a-b8ec-0549-f649825cb283?version=1.1&t=1691762506946",
+   "sha256": "45a5c573796373fa3146ab2d3b21263ecb6594dd4a68ef6a8cfe26394560a569"
+  },
+  "2022-03-29": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/29-03-2022RPM_Comunicado.pdf/a99b32a2-d6ff-4d52-a2c3-f8e1e08e6c55?version=1.1&t=1691761522246",
+   "sha256": "ada8f80d516553356ce34f23c9dc4ba21d61121dfa58804a918e867f0b89de85"
+  },
+  "2022-05-05": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/rpm_mayo_05_2022.pdf/8957df3b-19ac-ebdf-42d1-643b1e73d5ba?version=2.0&t=1787073088054",
+   "sha256": "05d8c86acc82fb4a7fbfd48784cdff3a50791cc7566c8884ee0f5093f2e2c558"
+  },
+  "2022-06-07": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/rpm_comunicado_07062022.pdf/cc997380-61e6-84cc-e00f-38a57671a863?version=1.1&t=1691700827230",
+   "sha256": "9e2e8eb72ac8542b7f6af88452cee1d176114079e027fbc3f23272b988854d86"
+  },
+  "2022-07-13": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/comunicado-rpm-13072022.pdf/c44f8d2a-0cdb-2550-b9e7-412bf6d1323e?version=1.1&t=1691700524156",
+   "sha256": "8db2ab40248f17f7e704a3b0100959b6aafbc16abdee8955e13a17ed2b0231d2"
+  },
+  "2022-09-06": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/rpm_06_septiembre_2022.pdf/1d115849-7ce8-b7b4-9a0f-cf9110eeb9ec?version=1.1&t=1691699869566",
+   "sha256": "fdd29e5b2e41d59b7b935a965b8f7904bc5789b8cdbc301a8e53dd9941c10897"
+  },
+  "2022-10-12": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/rpm_12_octubre_2022.pdf/fa055b30-c48a-44a6-05c4-af452ef66531?version=2.0&t=1787073063522",
+   "sha256": "ed84f49c9cc3b94be458dee0ae9347b21bb8e25af80eb974949e5c4273f25b2f"
+  },
+  "2022-12-06": {
+   "link": "https://www.bcentral.cl/documents/33528/3379419/rpm_6_diciembre_2022.pdf/968ddfc3-527c-f1db-4992-bb034916096f?version=1.1&t=1691698710676",
+   "sha256": "5f5e3c4012c18bfee0942fa72f62aa2088d2349798e48563e31d4048c8446d2f"
+  },
+  "2023-01-26": {
+   "link": "https://www.bcentral.cl/documents/33528/133205/rpm_26_enero_2023.pdf/1afe16aa-13dd-3b14-7502-69113c0bb2de?version=2.0&t=1787073037442",
+   "sha256": "ca07640c39763053fcb38ae0079219cbb5c9f328a6eedc0302eaf10560942a03"
+  },
+  "2023-04-04": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-abril-2023.pdf/836e78ac-8bcf-af29-00cf-ee938936cc8b?version=2.0&t=1787073092593",
+   "sha256": "7036899b8e60d82f326f4dea94e39e9ff8fbaae643e98a308dcb839c402aa980"
+  },
+  "2023-05-12": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-mayo-2023.pdf/dd8e4f82-4a1a-cc55-fd3d-d64f201d5f02?version=2.0&t=1786583201852",
+   "sha256": "5de6b15e55ac6dfef1f465a7c978a97b467402e72b092d4712275b0a21d45e8d"
+  },
+  "2023-06-19": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-junio-2023.pdf/c965982e-cbbd-0d60-fe52-759ef6449c26?version=2.0&t=1787073216091",
+   "sha256": "f91c174c7ceba16cec03132d72773b70290db78c6e25ae847cd769639750d797"
+  },
+  "2023-07-28": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/comunicado-rpm-28072023.pdf/66baaec6-f2a7-4112-10e5-bd72a58c049d?version=1.0&t=1690576739013",
+   "sha256": "5b6d549b3c65b4df7172f0a2fb19a429027de457856396e726ac899839500305"
+  },
+  "2023-09-05": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-septiembre-2023-comunicado.pdf/5a8ca7de-8209-2378-5bb9-3e595f611a93?version=1.0&t=1693946419456",
+   "sha256": "8d3ada2e13251b1e4254bda9b626f9a6b7bf0a079a868324804ad43aa7c98b42"
+  },
+  "2023-10-26": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-octubre-26102023.pdf/0c1e60e4-2335-d951-085a-eb036ab362bc?version=1.0&t=1698353572276",
+   "sha256": "a4dd7042fc35e543d86e844c0dda0d6a1dcdcefd6efe51eaf92f913cde695614"
+  },
+  "2023-12-20": {
+   "link": "https://www.bcentral.cl/documents/33528/4106312/rpm-diciembre-2023.pdf/4202ee16-a7f4-1029-7018-8b9118e88c5f?version=1.0&t=1703018416640",
+   "sha256": "54ef6945ae31ff0cab2cd7daf11ebcc1b1bb3bcb2211b1351571d0fcb1f2d80f"
+  },
+  "2024-01-31": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/Comunicado-RPM-enero-2024.pdf/90aa00ee-67e0-73e5-0fc4-6e81637cb474?version=2.0&t=1787072971886",
+   "sha256": "dc41b0abc06ed3378b53ea0d79ef01528ee4a4a190eff76b1c9020df1b908549"
+  },
+  "2024-04-02": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/Comunicado-RPM-abril-2024.pdf/74a02200-0792-9aff-5f6f-2478e079a21d?version=1.0&t=1712101375957",
+   "sha256": "3eb077796775d29352913b130f6af6438cd5bea523b83bab3d6bb75f87c40720"
+  },
+  "2024-05-23": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-mayo-2024.pdf/34b0a152-3c8a-fc9a-f62e-1e7d585c99e8?version=1.0&t=1716510907805",
+   "sha256": "e77e49809080b8176c9b46ce9e2f5cb02148eeeef9cf2e9b9954c5c579c7e333"
+  },
+  "2024-06-18": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-junio-2024.pdf/a2d89598-e13b-cdfd-6b99-af5096134333?version=1.0&t=1718833944249",
+   "sha256": "0ec4a517b4d11b15ed0faff1a6d3bd5e4075fcaf638c7945e8049e28c454e417"
+  },
+  "2024-07-31": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/comunicado-RPM-julio-2024.pdf/01369a12-319d-58d8-da73-c3cd5f392ef4?version=1.0&t=1722473392372",
+   "sha256": "5674130cf8394f6ce9d8826a905e17da01e254be99101a5a11d6996358b8b8bd"
+  },
+  "2024-09-03": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+septiembre+2024.pdf/28171481-450d-7220-6b8e-a5a379ec87dd?version=1.0&t=1725410633056",
+   "sha256": "e0fdbf1505d4a2c074edf7fe3178452ea9249e7573f1d3cce2f16110671814a5"
+  },
+  "2024-10-17": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+octubre+2024.pdf/fd8bb2a8-8d11-3771-593c-ba3bd58ddeb5?version=1.0&t=1729207199086",
+   "sha256": "7bda46ff8da6a8081442875e997b9fe05222921aa18976e89aa96d767595fd46"
+  },
+  "2024-12-17": {
+   "link": "https://www.bcentral.cl/documents/33528/5297700/Comunicado+RPM+diciembre+2024.pdf/8462c165-47e3-f9b6-335e-d286e89c9139?version=2.0&t=1736294414319",
+   "sha256": "25401f4e01af8dad0bed25c7eb40307704c5f2d024f6b7007326248ec7a47fe9"
+  },
+  "2025-01-28": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+enero+2025.pdf/32c791c6-8f7f-c556-89ac-5ea72f5b4ec8?version=1.0&t=1738166677356",
+   "sha256": "2ab42996572d4e4c497c3e4ea9c821703bf2ec8ab665d68a36e57a88d65c697f"
+  },
+  "2025-03-21": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+marzo+2025.pdf/de5ce857-f313-c3c6-274d-dacf3259ea16?version=1.0&t=1742599171800",
+   "sha256": "84d38552c66df52a4da1bec71f9bdfa5ccd959d69214830b5354ff48f63a37c0"
+  },
+  "2025-04-29": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+abril+2025.pdf/76a28054-a0f8-f0e1-94e1-0dc71a80ab0d?version=1.0&t=1745976313010",
+   "sha256": "4654070f32992255717a92803cc78d6ed9135789a6e0b40015d4b0d7f9e75cba"
+  },
+  "2025-06-17": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+junio+2025.pdf/c5521da9-f40c-8f54-a173-a4f0507edf88?version=1.0&t=1750207637357",
+   "sha256": "43464030ed20270346b9ae05be9d22836848a7579def77531ab93fba148803e3"
+  },
+  "2025-07-29": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+julio+2025.pdf/3d490924-b23c-b1b6-4b50-38d47252a19a?version=2.0&t=1757490154824",
+   "sha256": "47a274c366e2c69eefd19e14466d4f56de104b924d48cb49b03de3c0a92fb887"
+  },
+  "2025-09-09": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+septiembre+2025.pdf/1f7b5abc-1802-2751-b55a-64879fa793bf?version=2.0&t=1757490027568",
+   "sha256": "d996b984bf866b669dd1c764eca1b709485efcefb744f4be99bc626ff752c53a"
+  },
+  "2025-10-28": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+octubre+2025.pdf/edbe57cd-4ad4-b670-e522-56058acd84c3?version=1.0&t=1761752462225",
+   "sha256": "d40ec0cbfb8e28731f3a1e1cb7af5b9aefdf97d560e34a5a0c829404a27fa2d0"
+  },
   "2025-12-16": {
    "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+diciembre+2025.pdf/500f27ed-f830-8930-946b-9125880abf83?version=1.0&t=1765928865759",
    "sha256": "e75ee788f5e262b7e484c655a9d8b4363f25646af49701ab24b09d5ddd3ef64f"
@@ -124,6 +1284,50 @@
   }
  },
  "years": {
+  "2015": {
+   "meetings": 12,
+   "read": "2026-12-25"
+  },
+  "2016": {
+   "meetings": 12,
+   "read": "2026-12-25"
+  },
+  "2017": {
+   "meetings": 12,
+   "read": "2026-12-25"
+  },
+  "2018": {
+   "meetings": 1,
+   "read": "2026-12-25"
+  },
+  "2019": {
+   "meetings": 5,
+   "read": "2026-12-25"
+  },
+  "2020": {
+   "meetings": 9,
+   "read": "2026-12-25"
+  },
+  "2021": {
+   "meetings": 8,
+   "read": "2026-12-25"
+  },
+  "2022": {
+   "meetings": 8,
+   "read": "2026-12-25"
+  },
+  "2023": {
+   "meetings": 8,
+   "read": "2026-12-25"
+  },
+  "2024": {
+   "meetings": 8,
+   "read": "2026-12-25"
+  },
+  "2025": {
+   "meetings": 7,
+   "read": "2026-12-25"
+  },
   "2026": {
    "meetings": 9,
    "read": "2026-12-25"
