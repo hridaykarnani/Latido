@@ -172,8 +172,8 @@ DAILY = {
     *(f"intl_policy_{c}" for c in ("per", "col", "mex", "bra", "eur", "chn")),
 }
 
-# Policy events the site follows that release no series of their own: the RPM's decision moves the TPM and the
-# Consejo's tone on Mercados. The calendar page marks them and links them to Mercados, but they date no figure.
+# Policy events the site follows that release no series of their own: the RPM's decision moves the TPM on Mercados.
+# The calendar page marks them and links them to Mercados, but they date no figure.
 POLICY_PATTERNS = ("reunion de politica monetaria",)
 
 MAX_LAG_DAYS = 200

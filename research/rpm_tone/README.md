@@ -1,7 +1,12 @@
-# The Consejo's tone
+# The Consejo's tone: off the site
 
-Page: Mercados, Tono del Consejo. Reader: `chilelatido/rpm.py` and `scripts/pull_rpm.py`. Site code:
-`chilelatido/site/tone.py`.
+Parked on December 25, 2026, at Hriday's request: it was on Mercados, Tono del Consejo, from that morning until that
+night. The reader (`chilelatido/rpm.py`, `scripts/pull_rpm.py`) keeps collecting each meeting's statement and minutes
+with the morning pull, so the record stays current. The section's code stays in `chilelatido/site/tone.py` (tests in
+`tests/test_risk.py` and `tests/test_rpm.py`), and `build.py` here rebuilds the figures from the committed data. Last
+figures, 99 meetings, January 2015 to December 2026, against the change at the next meeting: statements 0.50 and the
+right direction at 32 of 36 moves, minutes 0.57 and 34 of 36, the options the minutes weighed 0.63 and 34 of 36 (never
+the wrong way), all three 5 of 5 turns, against 31 of 36 and none of the 5 turns for repeating the last move.
 
 Each monetary policy meeting since 2015 (data/bcch/rpm.csv, one row per meeting date) gets a tone from −1 (dovish) to
 +1 (hawkish) for its statement and, once they are out, for its minutes: the words that give a direction (aumento, alza,

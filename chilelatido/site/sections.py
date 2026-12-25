@@ -1174,11 +1174,6 @@ def markets_page(d: Data, f: F) -> Page:
                                                         "10 years minus 2 years, monthly average, bp"),
                               [(t("Pendiente (pesos)", "Slope (pesos)"), monthly, 1)], since="2010-01-01",
                               refs=[{"name": "", "value": 0}], decimals=0, unit=t(" pb", " bp"))]
-    from chilelatido.site.tone import tone_section
-
-    tone = tone_section(d, f)
-    if tone is not None:
-        sections.append(tone)
     sections.append(Section("tasas", t("Tasas", "Yields"), t(
         "Bonos del Banco Central y de la Tesorería en el mercado secundario. Las tasas en UF son reales.",
         "Banco Central and Treasury bonds in the secondary market. Yields in UF are real."), [Panel(
