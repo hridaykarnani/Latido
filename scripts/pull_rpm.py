@@ -6,7 +6,9 @@ Runs with the morning pull and task rpm. Tries the statement page of every month
 current month (comunicado-rpm-<mes>-<año>), each archived under data/vintages/web/ before it is read. A month already
 read is not read again unless the reader changed (FORMAT) or --refresh is given. A month without a statement is tried
 again only while it is recent (the current and the previous two months), so a new meeting appears the evening it is
-published. --docs also archives the documentation page and lists the links it holds to statements and minutes.
+published. Then the documentation page (archived too): the statements it links as PDFs ("Comunicado RPM enero
+2026.pdf", the current year's) are read for the months without a page. --docs also lists the page's links to
+statements and minutes.
 data/bcch/rpm_source.json records each statement read (address, SHA-256) and the months without one. Exit codes: 0
 updated or unchanged, 1 the newest pages could not be read (the files are left as they were).
 """
@@ -28,14 +30,23 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
-from chilelatido.rpm import START, matches, parse_statement, statement_url, tone  # noqa: E402
+from chilelatido.rpm import (  # noqa: E402
+    DOCS,
+    START,
+    matches,
+    parse_statement,
+    parse_statement_text,
+    pdf_statement_text,
+    statement_pdfs,
+    statement_url,
+    tone,
+)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import _decode, fetch  # noqa: E402
 
 OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
-DOCS = "https://www.bcentral.cl/es/areas/politica-monetaria/reunion-de-politica-monetaria-rpm/documentacion-rpm"
 FORMAT = 1  # bump when the reader or the dictionary changes: every statement is read again
 RECENT = 2  # months before the current one whose missing statement is tried again
 COLUMNS = ["date", "month", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
@@ -118,25 +129,35 @@ def main() -> int:
         if statement is None:
             state["missing"][key] = today.strftime("%Y-%m-%d")
             continue
-        state["missing"].pop(key, None)
-        hawkish, dovish, score = tone(statement.paragraphs)
-        rows[key] = {"date": statement.date.strftime("%Y-%m-%d"), "month": key, "action": statement.action,
-                     "change_bp": statement.change_bp, "level": statement.level,
-                     "unanimous": {True: "yes", False: "no", None: ""}[statement.unanimous],
-                     "dissent_bp": statement.dissent_bp, "hawkish": hawkish, "dovish": dovish,
-                     "tone": round(score, 4), "url": statement.url}
-        counted: dict[tuple, int] = {}
-        for word, topic, sign in matches(statement.paragraphs):
-            counted[(word, topic, sign)] = counted.get((word, topic, sign), 0) + 1
-        terms[key] = [{"word": w, "topic": t, "sign": s, "count": c} for (w, t, s), c in sorted(counted.items())]
-        state["found"][key] = {"url": statement.url, "sha256": hashlib.sha256(page.content).hexdigest(),
-                               "read": today.strftime("%Y-%m-%d")}
+        keep(key, statement, page.content, rows, terms, state, today)
         read += 1
-        print(f"{key}: {statement.date:%Y-%m-%d} {statement.action} {statement.change_bp:+d} bp to "
-              f"{statement.level}%, unanimous {statement.unanimous}, tone {score:+.2f} ({hawkish} hawkish, "
-              f"{dovish} dovish words)")
-    if args.docs:
-        docs(store, session)
+    # Statements published only as PDFs (most of 2026's): the documentation page links the current year's.
+    try:
+        docs = fetch(DOCS, store, session)
+        pdfs = statement_pdfs(_decode(docs.content)) if docs.status == 200 else {}
+    except requests.RequestException as exc:
+        print(f"Documentation page: {type(exc).__name__}")
+        docs, pdfs = None, {}
+    if args.docs and docs is not None:
+        list_links(docs)
+    for key, url in sorted(pdfs.items()):
+        if key in rows and (str(rows[key]["url"]) == url or ".pdf" not in str(rows[key]["url"])):
+            continue  # read already, from its page or from this same PDF
+        try:
+            pdf = fetch(url, store, session, timeout=90)
+        except requests.RequestException as exc:
+            print(f"{key} PDF: {type(exc).__name__}")
+            continue
+        time.sleep(0.4)
+        if pdf.status != 200 or pdf.content[:5] != b"%PDF-":
+            print(f"{key} PDF: HTTP {pdf.status}, not a PDF")
+            continue
+        statement = parse_statement_text(pdf_statement_text(pdf.content), url)
+        if statement is None:
+            print(f"{key} PDF: no decision found")
+            continue
+        keep(key, statement, pdf.content, rows, terms, state, today)
+        read += 1
     if errors and not rows:
         print("No statement could be read; files left as they were.")
         return 1
@@ -147,6 +168,25 @@ def main() -> int:
           + (f", {min(rows)} to {max(rows)}." if rows else "."))
     summary(rows)
     return 0
+
+
+def keep(key: str, statement, content: bytes, rows: dict, terms: dict, state: dict, today: pd.Timestamp) -> None:
+    state["missing"].pop(key, None)
+    hawkish, dovish, score = tone(statement.paragraphs)
+    rows[key] = {"date": statement.date.strftime("%Y-%m-%d"), "month": key, "action": statement.action,
+                 "change_bp": statement.change_bp, "level": statement.level,
+                 "unanimous": {True: "yes", False: "no", None: ""}[statement.unanimous],
+                 "dissent_bp": statement.dissent_bp, "hawkish": hawkish, "dovish": dovish,
+                 "tone": round(score, 4), "url": statement.url}
+    counted: dict[tuple, int] = {}
+    for word, topic, sign in matches(statement.paragraphs):
+        counted[(word, topic, sign)] = counted.get((word, topic, sign), 0) + 1
+    terms[key] = [{"word": w, "topic": t, "sign": s, "count": c} for (w, t, s), c in sorted(counted.items())]
+    state["found"][key] = {"url": statement.url, "sha256": hashlib.sha256(content).hexdigest(),
+                           "read": today.strftime("%Y-%m-%d")}
+    print(f"{key}: {statement.date:%Y-%m-%d} {statement.action} {statement.change_bp:+d} bp to {statement.level}%, "
+          f"unanimous {statement.unanimous}, tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words)"
+          + (" [PDF]" if statement.url.split("?")[0].endswith(".pdf") or ".pdf/" in statement.url else ""))
 
 
 def write(rows: dict, terms: dict, state: dict) -> None:
@@ -178,12 +218,7 @@ def summary(rows: dict) -> None:
           f"{agree:.0%} of the time.")
 
 
-def docs(store: VintageStore, session: requests.Session) -> None:
-    try:
-        page = fetch(DOCS, store, session)
-    except requests.RequestException as exc:
-        print(f"Documentation page: {type(exc).__name__}")
-        return
+def list_links(page) -> None:
     text = _decode(page.content)
     links = sorted(set(re.findall(r'href="([^"]*(?:minuta|comunicado|rpm)[^"]*)"', text, re.IGNORECASE)))
     print(f"Documentation page: HTTP {page.status}, {len(text):,} characters, {len(links)} links to statements or "

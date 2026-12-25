@@ -171,6 +171,63 @@ def parse_statement(html: str, url: str) -> Statement | None:
     return Statement(url, date, action, change, level, unanimous, dissent, paragraphs)
 
 
+# The documentation page links each statement of the current year as a PDF ("Comunicado RPM enero 2026.pdf"); in 2026
+# most statements have no comunicado-rpm page.
+DOCS = "https://www.bcentral.cl/es/areas/politica-monetaria/reunion-de-politica-monetaria-rpm/documentacion-rpm"
+PDF_LINK = re.compile(r'href="([^"]*/Comunicado(?:\+|%20| )RPM(?:\+|%20| )([A-Za-z]+)(?:\+|%20| )(\d{4})\.pdf[^"]*)"',
+                      re.IGNORECASE)
+VOTE_WORDS = ("unanimidad", "voto", "votó", "votaron", "decisión", "asimismo")
+
+
+def statement_pdfs(html: str) -> dict[str, str]:
+    """{'2026-01': address} for the statement PDFs a documentation page links to."""
+    from urllib.parse import urljoin
+
+    out = {}
+    for link, month, year in PDF_LINK.findall(html):
+        name = _fold(month)
+        name = "septiembre" if name == "setiembre" else name
+        if name in MONTHS:
+            out[f"{int(year)}-{MONTHS.index(name) + 1:02d}"] = urljoin(DOCS, link.replace("&amp;", "&"))
+    return out
+
+
+def pdf_statement_text(data: bytes) -> str:
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(BytesIO(data))
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+
+def parse_statement_text(text: str, url: str) -> Statement | None:
+    """A statement from its PDF's text: the same decision, vote and reasoning as `parse_statement` reads from a page.
+    Lines are joined, so the reasoning comes as sentences rather than paragraphs (the tone reads sentences)."""
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
+    text = " ".join(text.split())
+    found = ACTION.search(text)
+    if not found:
+        return None
+    date = _date(text[:found.start()]) or _date(text)
+    if date is None:
+        return None
+    rest = sentences([text[found.start():]])
+    decision_block = [rest[0]]
+    for sentence in rest[1:4]:
+        if any(w in _fold(sentence) for w in (_fold(v) for v in VOTE_WORDS)):
+            decision_block.append(sentence)
+        else:
+            break
+    decision = parse_decision(" ".join(decision_block))
+    if decision is None:
+        return None
+    action, change, level = decision
+    unanimous, dissent = parse_vote(" ".join(decision_block), change)
+    reasoning = [x for x in rest[len(decision_block):] if not any(w in _fold(x) for w in BOILERPLATE)]
+    return Statement(url, date, action, change, level, unanimous, dissent, reasoning)
+
+
 def _date(text: str) -> pd.Timestamp | None:
     found = DATE.search(text or "")
     if not found:

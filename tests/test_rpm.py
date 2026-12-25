@@ -66,3 +66,30 @@ def test_phrases_are_joined_before_matching():
     assert words("La Tasa de Política Monetaria, por sobre lo previsto") == ["la", "tpm", "porsobre", "lo",
                                                                              "previsto"]
     assert tone([]) == (0, 0, 0.0)
+
+
+def test_statement_pdfs_on_the_documentation_page():
+    from chilelatido.rpm import statement_pdfs
+
+    html = ('<a href="https://www.bcentral.cl/documents/33528/1/Comunicado+RPM+enero+2031.pdf/abc?version=1.0&amp;t=1">'
+            '</a><a href="/documents/33528/2/Comunicado+RPM+septiembre+2031.pdf/def"></a>'
+            '<a href="/documents/33528/3/Minuta+RPM+Enero+2031.pdf/ghi"></a>')  # synthetic links
+    found = statement_pdfs(html)
+    assert sorted(found) == ["2031-01", "2031-09"]
+    assert found["2031-01"].endswith("abc?version=1.0&t=1")
+    assert found["2031-09"].startswith("https://www.bcentral.cl/documents/33528/2/")
+
+
+def test_a_statement_read_from_its_pdf_text():
+    from chilelatido.rpm import parse_statement_text
+
+    text = ("COMUNICADO DE PRENSA\nReunión de Política Monetaria\nSantiago, 27 de enero de 2031\nEn su Reunión de "
+            "Política Monetaria, el Consejo del Banco Central de Chile acordó mantener la tasa de interés de\npolítica "
+            "monetaria en 4,50%. La decisión fue adoptada por la unanimidad de sus miembros.\nLa inflación ha seguido "
+            "disminu-\nyendo y la actividad muestra un menor dinamismo. El Consejo estima que la TPM tendrá reducciones "
+            "adicionales.\nLa Minuta correspondiente a esta Reunión se publicará el jueves 12 de febrero de 2031.\n")
+    s = parse_statement_text(text, "u")  # synthetic text in the layout of a statement PDF
+    assert (s.date, s.action, s.level, s.unanimous) == (pd.Timestamp("2031-01-27"), "hold", 4.5, True)
+    assert s.paragraphs == ["La inflación ha seguido disminuyendo y la actividad muestra un menor dinamismo.",
+                            "El Consejo estima que la TPM tendrá reducciones adicionales."]
+    assert tone(s.paragraphs) == (0, 3, -1.0)
