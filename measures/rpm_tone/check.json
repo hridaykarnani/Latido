@@ -1,0 +1,11 @@
+{
+  "title_es": "Tono del Consejo",
+  "title_en": "The Consejo's tone",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "rpm_tone_latest",
+    "rpm_tone_corr_next",
+    "rpm_tone_matched"
+  ]
+}

@@ -101,7 +101,7 @@
 {% endmacro %}
 
 {% macro grid(g) %}
-<div class="t-card grid-card">
+<div class="t-card grid-card{% if g.wide %} wide{% endif %}">
   <h3>{{ g.title }}</h3>
   <div class="scroll-x">
   <table class="grid">
@@ -118,7 +118,7 @@
 {% endmacro %}
 
 {% macro bars(b) %}
-<div class="t-card bar-card">
+<div class="t-card bar-card{% if b.wide %} wide{% endif %}">
   <h3>{{ b.title }}</h3>
   <table class="bars{% if b.second_head %} paired{% endif %}">
     <thead><tr><th scope="col">{{ b.head[0] }}</th><th scope="col" class="num">{{ b.head[1] }}</th>{% if b.second_head %}<th scope="col" class="num">{{ b.second_head }}</th>{% endif %}<th scope="col" class="bar-col">{% if b.legend %}<span class="bar-legend" aria-hidden="true"><span class="lg"><span class="key-bar"></span>{{ b.legend[0] }}</span> <span class="lg"><span class="key-dot"></span>{{ b.legend[1] }}</span></span>{% else %}<span class="visually-hidden">{{ b.head[1] }}</span>{% endif %}</th><th scope="col">{{ b.head[2] }}</th></tr></thead>

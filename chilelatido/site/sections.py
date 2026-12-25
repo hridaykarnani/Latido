@@ -45,6 +45,7 @@ class Grid:
     head: list[str]
     rows: list[list[str]]
     note: str = ""
+    wide: bool = False  # spans the whole width of the table grid (a table with many columns)
 
 
 @dataclass
@@ -69,6 +70,7 @@ class BarTable:
     note: str = ""
     second_head: str = ""  # the second measure's column, when there is one
     legend: tuple[str, str] | None = None  # what the bar and the dot are
+    wide: bool = False  # spans the whole width of the table grid
 
 
 @dataclass
@@ -115,15 +117,19 @@ def bigger_smaller(f: F, value: float) -> str:
 
 def bar_table(f: F, title: str, items: list[tuple], *, signed: bool = True, note: str = "",
               head: list[str] | None = None, fmt=None, second_head: str = "",
-              legend: tuple[str, str] | None = None) -> BarTable:
+              legend: tuple[str, str] | None = None, limits: tuple[float, float] | None = None,
+              wide: bool = False) -> BarTable:
     """Horizontal bars from zero for a cross-section, largest first; the third column is free text. An item may carry a
-    fifth element, a second measure: it gets its own column (`second_head`) and a dot on the same scale as the bars."""
+    fifth element, a second measure: it gets its own column (`second_head`) and a dot on the same scale as the bars.
+    ``limits`` fixes the scale (percentiles from 0 to 100), so tables side by side can be compared."""
     fmt = fmt or (lambda v: f.pct(v, 1, signed))
     present = [i for i in items if _ok(i[1])]
     present.sort(key=lambda i: i[1], reverse=True)
     seconds = [i[4] for i in items if len(i) > 4 and _ok(i[4])]
     values = [i[1] for i in present] + seconds or [0.0]
     lo, hi = min(0.0, min(values)), max(0.0, max(values))
+    if limits is not None:
+        lo, hi = min(lo, limits[0]), max(hi, limits[1])
     span = (hi - lo) or 1.0
     zero = (0 - lo) / span * 100
     rows = []
@@ -139,7 +145,7 @@ def bar_table(f: F, title: str, items: list[tuple], *, signed: bool = True, note
         rows.append(BarRow(label, fmt(value), period, round(left, 2), round(abs(value) / span * 100, 2),
                            value < 0, highlight, second, mark))
     head = head or [f.t("Economía", "Economy"), f.t("Último", "Latest"), f.t("Período", "Period")]
-    return BarTable(title, head, rows, round(zero, 2), note, second_head, legend)
+    return BarTable(title, head, rows, round(zero, 2), note, second_head, legend, wide)
 
 
 def surprise_grid(f: F, table: pd.DataFrame, title: str, *, with_survey: bool, months: int = 6) -> Grid:
@@ -1168,6 +1174,11 @@ def markets_page(d: Data, f: F) -> Page:
                                                         "10 years minus 2 years, monthly average, bp"),
                               [(t("Pendiente (pesos)", "Slope (pesos)"), monthly, 1)], since="2010-01-01",
                               refs=[{"name": "", "value": 0}], decimals=0, unit=t(" pb", " bp"))]
+    from chilelatido.site.tone import tone_section
+
+    tone = tone_section(d, f)
+    if tone is not None:
+        sections.append(tone)
     sections.append(Section("tasas", t("Tasas", "Yields"), t(
         "Bonos del Banco Central y de la Tesorería en el mercado secundario. Las tasas en UF son reales.",
         "Banco Central and Treasury bonds in the secondary market. Yields in UF are real."), [Panel(
@@ -1571,10 +1582,11 @@ def peer_rates_panel(d: Data, f: F, names: dict):
 
 def section_pages(d: Data, f: F) -> list[Page]:
     from chilelatido.site.fiscal import fiscal_page
+    from chilelatido.site.risk import risk_page
     from chilelatido.site.trade import trade_page
 
     return [activity_page(d, f), jobs_page(d, f), inflation_page(d, f), markets_page(d, f), trade_page(d, f),
-            fiscal_page(d, f), international_page(d, f)]
+            fiscal_page(d, f), risk_page(d, f), international_page(d, f)]
 
 
 EMBIG_PEERS = [("chile", "Chile", "Chile", 1), ("peru", "Perú", "Peru", 2), ("colombia", "Colombia", "Colombia", 3),

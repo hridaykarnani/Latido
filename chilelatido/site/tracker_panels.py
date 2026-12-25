@@ -284,10 +284,8 @@ def informality_by_region(d: Data, f: F):
     return table, text
 
 
-def house_price_panel(d: Data, f: F) -> Panel | None:
-    """House prices against wages: the Banco Central's house price index (IPV) over INE's nominal wage
-    index (IR, quarterly average), 2019 = 100, in the spirit of Econvitals' house prices to income."""
-    t = f.t
+def homes_to_wages(d: Data) -> pd.Series | None:
+    """The Banco Central's house price index (IPV) over INE's nominal wage index (IR, quarterly average), 2019 = 100."""
     ipv, wages = d("ipv"), d("wages_ir")
     if ipv is None or wages is None:
         return None
@@ -300,7 +298,16 @@ def house_price_panel(d: Data, f: F) -> Panel | None:
     base = ratio[ratio.index.year == 2019]
     if ratio.empty or base.empty:
         return None
-    index = ratio / base.mean() * 100
+    return ratio / base.mean() * 100
+
+
+def house_price_panel(d: Data, f: F) -> Panel | None:
+    """House prices against wages: the Banco Central's house price index (IPV) over INE's nominal wage
+    index (IR, quarterly average), 2019 = 100, in the spirit of Econvitals' house prices to income."""
+    t = f.t
+    index = homes_to_wages(d)
+    if index is None:
+        return None
     when, value = last(index)
     return Panel(
         t("Vivienda frente a salarios", "Homes against wages"),

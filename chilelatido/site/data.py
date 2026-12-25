@@ -147,6 +147,15 @@ class Data:
         frame = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
         return frame if not frame.empty else None
 
+    def rpm(self) -> pd.DataFrame | None:
+        """The Banco Central's monetary policy statements (data/bcch/rpm.csv, chilelatido.rpm): one row per meeting with
+        its date, decision, vote and tone."""
+        path = self.root.parent / "bcch" / "rpm.csv"
+        if not path.exists():
+            return None
+        frame = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
+        return frame if not frame.empty else None
+
     def sp(self) -> pd.DataFrame | None:
         """Formal jobs (data/sp/contributors.csv): total and by contract type, indexed by month."""
         path = self.root.parent / "sp" / "contributors.csv"

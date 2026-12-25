@@ -207,6 +207,7 @@ def site_measures(d: Data) -> dict[str, dict]:
 
     out.update(long_rates_measures(d))
     out.update(new_measures(d))
+    out.update(risk_and_tone_measures(d))
     return {k: v for k, v in out.items() if v is not None}
 
 
@@ -250,4 +251,34 @@ def new_measures(d: Data) -> dict[str, dict | None]:
         k_u = max(u_now.index) if not u_now.empty else 0
         if k_u > 0:
             out["recession_current_unemployment"] = _entry(current.peak + pd.DateOffset(months=3 * k_u), u_now[k_u])
+    return out
+
+
+RISK_KEYS = ["hh_debt", "firm_debt", "epu", "standards", "stress", "embig", "curve", "current_account",
+             "external_debt", "niip", "public_debt", "delinquency_total", "delinquency_consumer",
+             "delinquency_commercial"]
+
+
+def risk_and_tone_measures(d: Data) -> dict[str, dict | None]:
+    """The risk monitor's percentiles (the indicators read straight from a source file), the signals' latest readings,
+    and the tone of the latest monetary policy statement with how the tone lines up with the decisions."""
+    out: dict[str, dict | None] = {}
+    from chilelatido.site.risk import indicators, score_of, signals
+
+    for ind in indicators(d):
+        if ind.key in RISK_KEYS:
+            s = ind.series
+            out[f"risk_pct_{ind.key}"] = _entry(s.index[-1], score_of(s, float(s.iloc[-1]), ind.riskier))
+    for sig in signals(d):
+        if sig.key in ("curve", "copper", "imce", "ipec", "embig"):
+            out[f"signal_{sig.key}"] = _last(sig.value)
+    from chilelatido.site.tone import agreement, checked
+
+    frame = checked(d)
+    if frame is not None and not frame.empty:
+        out["rpm_tone_latest"] = _entry(frame.index[-1], frame["tone"].iloc[-1])
+        fit = agreement(frame)
+        if fit is not None:
+            out["rpm_tone_corr_next"] = _entry(frame.index[-1], fit.next)
+            out["rpm_tone_matched"] = _entry(frame.index[-1], fit.matched)
     return out

@@ -21,7 +21,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-35 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
+37 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
@@ -54,9 +54,11 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 | [`ipsa_daily`](ipsa_daily/) | Daily IPSA | Mercados | yes |
 | [`long_rates`](long_rates/) | Long rates | Mercados |  |
 | [`market_expectations`](market_expectations/) | Inflation compensation and the swap-implied path | Mercados |  |
+| [`rpm_tone`](rpm_tone/) | The tone of the monetary policy statements | Mercados | yes |
 | [`capital_flows`](capital_flows/) | Capital flows and the international investment position | Comercio | yes |
 | [`trade_credit`](trade_credit/) | Trade credit between firms | Comercio | yes |
 | [`trade_flows`](trade_flows/) | Trade balance and weekly flows | Comercio | yes |
 | [`fiscal_balance`](fiscal_balance/) | Fiscal balance, % of GDP | Fiscal |  |
 | [`fiscal_contributions`](fiscal_contributions/) | What drives tax revenue and spending | Fiscal |  |
+| [`risk_monitor`](risk_monitor/) | Risk monitor and recession signals | Riesgos |  |
 | [`peso_attribution`](peso_attribution/) | What moved the peso | Internacional |  |

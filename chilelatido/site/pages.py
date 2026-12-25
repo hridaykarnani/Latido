@@ -35,6 +35,7 @@ NAV = [
     ("mercados", "Mercados", "Markets"),
     ("comercio", "Comercio", "Trade"),
     ("fiscal", "Fiscal", "Fiscal"),
+    ("riesgos", "Riesgos", "Risks"),
     ("internacional", "Internacional", "International"),
     ("calendario", "Calendario", "Calendar"),
     ("metodos", "Métodos", "Methods"),
@@ -877,13 +878,64 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "the twelve months to September 2019. The standard deviation is that of its monthly values since 2010 (2017 for "
               "job ads), leaving out March 2020 to December 2021. Unemployment and underutilization are flipped, so positive "
               "always means less slack. The employment rate of 25 to 54 year olds and SU4 are seasonally adjusted with STL."),
+            t("Monitor de riesgos (Riesgos): cada indicador se ubica en su propia historia por su percentil, la proporción de "
+              "meses o trimestres con un valor igual o menos riesgoso que el último. El sentido se fija para que un percentil "
+              "alto sea siempre más riesgo: más deuda, morosidad, estrés, spread, incertidumbre o intereses, una curva más "
+              "plana, una caída mayor del IPSA, estándares de crédito más restrictivos, una cuenta corriente, una posición de "
+              "inversión o un balance fiscal más bajos. El punto es el mismo indicador un año antes, frente a la misma "
+              "historia. El percentil usa toda la historia de cada serie, también la posterior a cada fecha. El promedio en el "
+              "tiempo toma los indicadores con al menos diez años de historia, promedia cada área y luego las áreas, y un dato "
+              "trimestral se mantiene hasta seis meses después de su trimestre, a la espera del siguiente.",
+              "Risk monitor (Risks): each indicator is placed in its own history by its percentile, the share of months or "
+              "quarters with a value as risky as the latest or less. The sign is set so that a high percentile always means "
+              "more risk: more debt, delinquency, stress, spread, uncertainty or interest, a flatter curve, a deeper fall in "
+              "the IPSA, tighter lending standards, a lower current account, investment position or fiscal balance. The dot is "
+              "the same indicator a year earlier, against the same history. The percentile uses each series' whole history, "
+              "including what came after each date. The average over time takes the indicators with at least ten years of "
+              "history, averages each area and then the areas, and a quarterly figure stands for up to six months after its "
+              "quarter, waiting for the next."),
+            t("Señales de recesión (Riesgos): siete reglas, cada una con su historial frente a los episodios de dos o más "
+              "trimestres seguidos de caída del PIB desestacionalizado desde 1996 (la regla de Recesiones anteriores): la curva "
+              "invertida (10 menos 2 años bajo cero, promedio del mes), la desocupación desestacionalizada 0,5 puntos sobre su "
+              "mínimo de los 12 meses anteriores (regla de Sahm), el IPSA real 20% bajo su máximo de 12 meses, el cobre 20% más "
+              "barato que un año antes, el IMCE bajo 50, el IPEC 10 puntos bajo el de un año antes y el spread EMBIG de Chile "
+              "100 pb sobre el de un año antes. Una señal avisó si estuvo encendida algún mes de los cuatro trimestres previos "
+              "al máximo o del trimestre del máximo. Llegó tarde si se encendió en los cuatro trimestres siguientes. Cada "
+              "encendido sin un máximo cuatro trimestres antes o después es una falsa alarma, salvo los del último año, que aún "
+              "no se juzgan.",
+              "Recession signals (Risks): seven rules, each with its record against the episodes of two or more quarters in a "
+              "row of falling seasonally adjusted GDP since 1996 (the rule of Past recessions): the inverted curve (10 minus 2 "
+              "years below zero, monthly average), seasonally adjusted unemployment 0.5 points above its low of the previous 12 "
+              "months (Sahm's rule), the real IPSA 20% below its 12-month high, copper 20% cheaper than a year earlier, the IMCE "
+              "below 50, the IPEC 10 points below a year earlier and Chile's EMBIG spread 100 bp above a year earlier. A signal "
+              "warned if it was on in some month of the four quarters before the peak or of the peak's quarter. It came late if "
+              "it turned on in the four quarters after. Each turn with no peak within four quarters either side is a false "
+              "alarm, except those of the last year, which are not judged yet."),
+            t("Tono del Consejo (Mercados): en cada comunicado de política monetaria se cuentan las palabras que indican una "
+              "dirección, de subida (aumento, alza, mayor, persistencia) o de bajada (disminución, baja, menor, debilidad), cuando hay a no más de cuatro "
+              "palabras, en la misma oración, un tema: inflación, actividad, demanda, salarios, crédito o la TPM, donde un alza "
+              "es restrictiva, u holguras, desempleo o el impulso monetario, donde un alza es expansiva. Restrictiva y expansiva "
+              "cuentan junto a política monetaria, y desinflación siempre. Tono = (restrictivas − expansivas) / (restrictivas + "
+              "expansivas), de −1 a +1, sin contar la frase de la decisión ni la votación. Adapta a Apel y Blix Grimaldi (2012, "
+              "Riksbank), que cuentan combinaciones de un tema con un adjetivo de dirección en las minutas. Los comunicados se "
+              "leen de su página en el sitio del Banco Central o, si no la tienen, del PDF que enlaza su página de "
+              "documentación, y la tasa de cada uno se compara con la TPM de la BDE.",
+              "The Consejo's tone (Markets): in each monetary policy statement, the words for a rise (aumento, alza, mayor, "
+              "persistencia) or a fall (disminución, baja, menor, debilidad) are counted when a subject sits within four words in the "
+              "same sentence: inflation, activity, demand, wages, credit or the TPM, where a rise is hawkish, or slack, "
+              "unemployment or the monetary impulse, where a rise is dovish. Restrictive and expansionary count next to monetary "
+              "policy, and disinflation always does. Tone = (hawkish − dovish) / (hawkish + dovish), from −1 to +1, leaving out "
+              "the decision's sentence and the vote. It adapts Apel and Blix Grimaldi (2012, Riksbank), who count combinations "
+              "of a subject with a direction adjective in minutes. Statements are read from their page on the Banco Central's "
+              "site or, when there is none, from the PDF its documentation page links, and each one's rate is checked against "
+              "the BDE's TPM."),
             t("Varias medidas propias adaptan las de Econvitals: la inflación de fondo (su medida «ecuménica»), el costo "
               "laboral unitario de tendencia, los indicadores compuestos, los avisos laborales por desocupado, las tasas "
-              "ajustadas por edad, la distancia a la tendencia, la comparación con recesiones anteriores y la holgura del "
-              "mercado laboral.",
+              "ajustadas por edad, la distancia a la tendencia, la comparación con recesiones anteriores, la holgura del "
+              "mercado laboral, el monitor de riesgos y el tono del Consejo.",
               "Several house measures adapt Econvitals' own: underlying inflation (its \"ecumenical\" measure), trend unit "
               "labor costs, the composite indicators, job ads per unemployed person, the age-adjusted rates, the gap to the "
-              "trend, the comparison with past recessions and labor market slack."),
+              "trend, the comparison with past recessions, labor market slack, the risk monitor and the Consejo's tone."),
         ]),
         Topic("aportes", t("Aportes", "Contributions"), [
             t("Los gráficos de aportes apilan, en cada período, lo que cada parte sumó o restó a la variación del total: las "

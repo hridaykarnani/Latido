@@ -410,6 +410,7 @@ main:focus { outline: none; }
 .t-grid { display: grid; gap: 28px 48px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); }
 .page-section .t-grid { margin-top: 18px; }
 .t-grid.single { grid-template-columns: minmax(0, 1fr); }
+.t-grid > .wide { grid-column: 1 / -1; }
 .t-card { min-width: 0; }
 /* Comparar países: the chosen economies as chips, each with its line's color and a remove button, then a list to add
    another. It sits above the charts' view buttons. */
@@ -459,6 +460,13 @@ main:focus { outline: none; }
 .grid th.indent-1 { padding-left: 1.1em; }
 .grid th.indent-2 { padding-left: 2.2em; }
 .bars .bar-col { width: 40%; }
+/* Full-width bar tables stacked one under another (the risk monitor's areas): the same column widths in each, so their
+   0-100 scales line up. */
+.bar-card.wide .bars { table-layout: fixed; }
+.bar-card.wide .bars thead th:first-child { width: 24%; }
+.bar-card.wide .bars thead th.num { width: 9%; }
+.bar-card.wide .bars .bar-col { width: 34%; }
+@media (max-width: 760px) { .bar-card.wide .bars { table-layout: auto; } .bar-card.wide .bars thead th { width: auto; } }
 .bars td.num, .bars thead th { white-space: nowrap; }
 .bars .period { color: var(--slate); white-space: nowrap; font-size: 13px; }
 .bars .track { position: relative; display: block; height: 12px; }

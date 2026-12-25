@@ -1,0 +1,27 @@
+{
+  "title_es": "Monitor de riesgos y señales de recesión",
+  "title_en": "Risk monitor and recession signals",
+  "page": "riesgos",
+  "tolerance": 1e-06,
+  "measures": [
+    "risk_pct_hh_debt",
+    "risk_pct_firm_debt",
+    "risk_pct_epu",
+    "risk_pct_standards",
+    "risk_pct_stress",
+    "risk_pct_embig",
+    "risk_pct_curve",
+    "risk_pct_current_account",
+    "risk_pct_external_debt",
+    "risk_pct_niip",
+    "risk_pct_public_debt",
+    "risk_pct_delinquency_total",
+    "risk_pct_delinquency_consumer",
+    "risk_pct_delinquency_commercial",
+    "signal_curve",
+    "signal_copper",
+    "signal_imce",
+    "signal_ipec",
+    "signal_embig"
+  ]
+}
