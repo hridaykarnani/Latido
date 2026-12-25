@@ -28,6 +28,7 @@ fails if a script is missing here.
 | `pull_ine_ene_flows.py` | Labor market flows from INE's ENE microdata (`data/ine/ene_flows.csv`). |
 | `pull_dt.py` | Termination notices (dismissal letters) from the Dirección del Trabajo's monthly reports. |
 | `pull_cne.py` | Retail fuel prices by region (gasoline, diesel, kerosene) from the Comisión Nacional de Energía's workbook. |
+| `pull_rpm.py` | The Banco Central's monetary policy statements: each meeting's date, decision, vote and tone score (`--docs` lists the documentation page's links). |
 | `pull_sp.py` | Formal jobs, unemployment-insurance claims, the extra-payments trigger and contributors' taxable pay (Superintendencia de Pensiones). |
 | `pull_cmf_ipsa.py` | The IPSA index fund's daily value from the CMF, for the daily IPSA estimate. |
 | `pull_cmf_delinquency.py` | Bank loans 90 days or more overdue, by portfolio, from the CMF's monthly workbooks. |

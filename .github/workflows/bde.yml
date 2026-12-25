@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía. release: the release-day pull, a pull only when the calendar lists a release today that updates the site (started at 9:15 Santiago time on weekdays by a Claude scheduled task)."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía. rpm: the Banco Central's monetary policy statements, their decisions, votes and tone. release: the release-day pull, a pull only when the calendar lists a release today that updates the site (started at 9:15 Santiago time on weekdays by a Claude scheduled task)."
         type: choice
         options:
           - pull
@@ -35,6 +35,7 @@ on:
           - imf
           - dt
           - cne
+          - rpm
           - release
         default: pull
       full:
@@ -121,7 +122,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt' && env.TASK != 'cne'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt' && env.TASK != 'cne' && env.TASK != 'rpm'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -366,6 +367,20 @@ jobs:
           echo "::${level} title=Fuel prices (CNE)::$(sed 's/%/%25/g' cne.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # The Banco Central's monetary policy statements (one page per meeting): with the morning pull.
+      - name: Update the monetary policy statements (Banco Central)
+        if: always() && (env.TASK == 'rpm' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_rpm.py $([ "$TASK" = rpm ] && echo --docs) > rpm.txt 2>&1
+          status=$?
+          set -e
+          cat rpm.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=Monetary policy statements (BCCh)::$(tail -c 3500 rpm.txt | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       - name: Pull INE's CPI microdata
         if: always() && (env.TASK == 'ine' || github.event.schedule == '43 6 * * 0')
         continue-on-error: true
@@ -421,7 +436,7 @@ jobs:
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
           CEN_SIP_KEY: ${{ secrets.CEN_SIP_KEY || secrets.CEN_API_KEY || secrets.CNE_API_KEY || secrets.CEN_KEY || secrets.CNE_KEY || secrets.CNE_API || secrets.CEN_API || secrets.COORDINADOR_API_KEY }}
-        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp data/dipres data/fred data/imf registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt bcrp.txt dipres.txt global.txt imf.txt
+        run: python scripts/check_no_secrets.py data/vintages data/series data/ine data/sp data/cmf data/cen data/bcrp data/dipres data/fred data/imf data/bcch registry smoke.txt catalog.txt pull.txt inspect.txt calendar.txt ine.txt cpi.txt sp.txt cmf.txt ene.txt flows.txt cen.txt bcrp.txt dipres.txt global.txt imf.txt rpm.txt
 
       # Annotations are cut at 4 KB, so the full summary also goes to the inspect-output branch
       # (one commit, replaced on every inspect run), using the checkout's credentials.
@@ -449,11 +464,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt' || env.TASK == 'cne')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt' || env.TASK == 'cne' || env.TASK == 'rpm')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/dt data/cne; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/imf data/dt data/cne data/bcch; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then
