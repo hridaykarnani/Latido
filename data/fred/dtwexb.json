@@ -1,0 +1,7 @@
+{
+ "source": "FRED (Federal Reserve, H.10)",
+ "series": "DTWEXB",
+ "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXB",
+ "updated": "2026-12-25T21:36:02+00:00",
+ "rows": 6328
+}
