@@ -1,7 +1,7 @@
 {
  "source": "Comisión Chilena del Cobre (Cochilco), La Rueda and the monthly summary of LME prices",
  "format": 1,
- "updated": "2026-12-25T21:43:20+00:00",
+ "updated": "2026-12-25T21:52:32+00:00",
  "rows": 566,
  "latest_daily_created": [
   [
@@ -140,37 +140,37 @@
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:08+00:00"
+   "read": "2026-12-25T21:52:18+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/15226/noviembre-2025.pdf": {
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:09+00:00"
+   "read": "2026-12-25T21:52:20+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/15225/octubre-2025.pdf": {
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:11+00:00"
+   "read": "2026-12-25T21:52:22+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/14974/septiembre-2025.pdf": {
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:13+00:00"
+   "read": "2026-12-25T21:52:24+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/14865/agosto-2025.pdf": {
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:14+00:00"
+   "read": "2026-12-25T21:52:25+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/14805/julio-2025.pdf": {
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:16+00:00"
+   "read": "2026-12-25T21:52:27+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/13758/junio-2025.pdf": {
    "bytes": 146702,
@@ -186,7 +186,7 @@
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: no month in the monthly summary",
-   "read": "2026-12-25T21:42:20+00:00"
+   "read": "2026-12-25T21:52:29+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/13519/abril-2025.pdf": {
    "bytes": 164399,
@@ -202,7 +202,7 @@
    "kind": "mensual",
    "ok": false,
    "error": "ValueError: 2025-03-31 00:00:00: 9673.0 US$/t is not 440.937 ¢/lb",
-   "read": "2026-12-25T21:42:23+00:00"
+   "read": "2026-12-25T21:52:31+00:00"
   },
   "https://www.cochilco.cl/web/download/980/2025/13274/febrero-2025.pdf": {
    "bytes": 164086,
