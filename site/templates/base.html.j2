@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }}</title>
-<meta name="claude:search" content="Latido, economic indicators for Chile in Spanish and English, updated daily from official Banco Central and INE data. A newspaper-style statistics page: a deep lapis-blue masthead carrying the day's UF, dollar, euro and UTM, a note on the week's releases, a ruled ledger of twelve headline numbers with sparklines, questions on inflation, jobs, activity and monetary policy answered with charts, section pages, a release calendar and tables with release dates.">
+<meta name="claude:search" content="Latido, economic indicators for Chile in Spanish and English, updated daily from official Banco Central and INE data. A newspaper-style statistics page: a deep lapis-blue masthead, a short note on the week's releases, a ruled ledger of fifteen headline numbers with sparklines, the UF among them, questions on inflation, jobs, activity and monetary policy answered with charts, section pages, a release calendar and tables with release dates.">
 <meta name="description" content="{{ description }}">
 <link rel="canonical" href="{{ canonical }}">
 <meta property="og:type" content="website">
@@ -40,14 +40,7 @@
       <p class="mast-sub">{{ v.s.subtitle }}</p>
       {% if front and v.s.dateline %}<p class="mast-date">{{ v.s.dateline }}</p>{% endif %}
     </div>
-    {% if front and v.page.today %}
-    <section class="today" aria-labelledby="{{ v.anchor }}h-today">
-      <h2 id="{{ v.anchor }}h-today" class="visually-hidden">{{ v.s.today }}</h2>
-      <dl class="today-list">
-      {% for x in v.page.today %}<div><dt>{{ x.label }}</dt><dd>{{ x.value }}<span class="when">{{ x.when }}</span></dd></div>{% endfor %}
-      </dl>
-    </section>
-    {% elif not front and v.s.dateline %}
+    {% if not front and v.s.dateline %}
     <p class="mast-date">{{ v.s.dateline }}</p>
     {% endif %}
   </div>

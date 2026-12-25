@@ -13,7 +13,7 @@ from markupsafe import Markup
 from chilelatido import metrics
 from chilelatido.calendar import _fold, read_calendar
 from chilelatido.ene_flows import with_adjusted
-from chilelatido.site.charts import Chart, chart, level_change, sparkline, spec, steps, year_change
+from chilelatido.site.charts import Chart, chart, sparkline, spec, steps
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, EN, F, _ok, last
 from chilelatido.surprises import cpi_surprises, imacec_surprises
@@ -275,7 +275,30 @@ def tiles(d: Data, f: F) -> list[Tile]:
                         f"observed rate, pesos per US$ · {f.pct(change, signed=True)} in a month"),
                     "BCCh", sparkline(usd, 250)))
 
+    out.append(uf_tile(d, f))
     return out
+
+
+def uf_tile(d: Data, f: F) -> Tile:
+    """Today's UF and its change over a year."""
+    uf = uf_until_today(d, f)
+    when, value = last(uf)
+    change = (value / metrics.value_days_ago(uf, 365) - 1) * 100 if uf is not None and _ok(value) else float("nan")
+    return Tile("UF", f"${f.num(value, 2)}" if _ok(value) else DASH, f.day(when),
+                f.t(f"unidad de fomento, se reajusta con el IPC · {f.pct(change, signed=True)} en un año",
+                    f"unidad de fomento, indexed to the CPI · {f.pct(change, signed=True)} in a year"),
+                "BCCh", sparkline(uf, 365))
+
+
+def uf_until_today(d: Data, f: F) -> pd.Series | None:
+    """The UF up to today in Santiago. The Banco Central publishes it up to the 9th of the next month, so the last
+    value is dated ahead and the tile takes today's."""
+    uf = d("uf")
+    today = d.today or f.today
+    if uf is None or today is None:
+        return uf
+    uf = uf[uf.index <= pd.Timestamp(today)]
+    return uf if len(uf) else None
 
 
 # ---------------------------------------------------------------- shared charts and sentences
@@ -440,54 +463,71 @@ POLICY_NOTE = (
 
 
 def q_inflation(d: Data, f: F) -> Panel:
+    from chilelatido.site.cpi_parts import contribution_chart, contributions, volatile_sentence
     from chilelatido.site.momentum import pace_sentence
 
     cpi, core = d("cpi_yoy"), d("cpi_core_sv_yoy")
     t_cpi, v_cpi = last(cpi)
     _, v_core = last(core)
     t_e, v_e = last(d("eee_infl_23m"))
+    parts = contributions(d)
     reading = f.t(
         f"Los precios al consumidor subieron {f.pct(v_cpi)} en los 12 meses a {f.period(t_cpi, 'MONTHLY')}. La inflación "
-        f"subyacente, que excluye los precios volátiles, fue {f.pct(v_core)}. Los economistas de la encuesta del Banco "
-        f"Central ({f.period(t_e, 'MONTHLY')}) esperan {f.pct(v_e)} a dos años. La meta es 3%.",
+        f"subyacente, que excluye los precios volátiles, fue {f.pct(v_core)}.",
         f"Consumer prices rose {f.pct(v_cpi)} in the 12 months to {f.period(t_cpi, 'MONTHLY')}. Core inflation, which "
-        f"leaves out volatile prices, was {f.pct(v_core)}. Economists in the Banco Central's survey "
-        f"({f.period(t_e, 'MONTHLY')}) expect {f.pct(v_e)} two years out. The target is 3%.",
+        f"leaves out volatile prices, was {f.pct(v_core)}.",
+    ) + volatile_sentence(f, parts, t_cpi) + f.t(
+        f" Los economistas de la encuesta del Banco Central ({f.period(t_e, 'MONTHLY')}) esperan {f.pct(v_e)} a dos años. "
+        "La meta es 3%.",
+        f" Economists in the Banco Central's survey ({f.period(t_e, 'MONTHLY')}) expect {f.pct(v_e)} two years out. "
+        "The target is 3%.",
     ) + pace_sentence(d, f) + cpi_surprise_sentence(d, f)
     charts = [chart(f, "chart-inflation", f.t("Variación en 12 meses, %", "12-month change, %"),
                     [(f.t("IPC", "CPI"), cpi, 1), (f.t("IPC sin volátiles", "CPI excluding volatile items"), core, 2)],
                     since="2018-01-01", refs=[{"name": f.t("Meta", "Target"), "value": 3}])]
-    setting = price_setting_chart(d, f)
-    if setting is not None:
-        charts.append(setting)
+    if parts is not None and not parts.empty:
+        charts.append(contribution_chart(f, parts, "chart-home-cpi-parts"))
     return Panel(
         f.t("¿Vuelve la inflación al 3%?", "Is inflation returning to 3%?"),
         reading,
         charts,
-        f.t("IPC: serie empalmada base 2023 del INE. Sin volátiles: empalme de la canasta 2023 del Banco Central. "
-            "Las dos historias no coinciden mes a mes. ",
-            "CPI: INE's spliced 2023-base series. Core: the Banco Central's 2023-basket splice. "
-            "The two histories do not match month by month. ") + (f.t(*PRICE_SETTING_NOTE) if setting is not None else ""),
+        f.t("IPC: serie empalmada base 2023 del INE. Sin volátiles y aportes de cada componente: empalme de la canasta "
+            "2023 del Banco Central, que no coincide mes a mes con la serie del INE. Las barras apiladas suman la "
+            "inflación (la línea). Métodos explica cómo se deducen los pesos de cada canasta.",
+            "CPI: INE's spliced 2023-base series. Core and each component's contribution: the Banco Central's 2023-basket "
+            "splice, which does not match INE's series month by month. The stacked bars add up to inflation (the line). "
+            "Methods explains how each basket's weights are worked out."),
         ("inflacion", "", f.t("Más sobre inflación", "More on inflation")),
     )
 
 
 def q_labor(d: Data, f: F) -> Panel:
-    u, ads = d("unemployment"), d("iali")
+    from chilelatido.site.labor_panels import age_chart, age_unemployment
+
+    u, women, men = d("unemployment"), d("unemployment_women"), d("unemployment_men")
     t_u, v_u = last(u)
     year_ago = u.iloc[-13] if u is not None and len(u) > 12 else float("nan")
-    ads_yoy = metrics.yoy(ads, "MONTHLY") if ads is not None else None
-    t_a, v_a = last(ads_yoy)
-    size = f.pct(abs(v_a)) if _ok(v_a) else DASH
-    above = _ok(v_a) and v_a >= 0
     reading = f.t(
         f"La tasa de desocupación fue {f.pct(v_u)} en {f.rolling_quarter(t_u)} (desestacionalizada), "
-        f"{f.updown(v_u - year_ago)} respecto de un año antes. En {f.period(t_a, 'MONTHLY')}, los avisos laborales en "
-        f"internet estaban {size} {'por encima' if above else 'por debajo'} de su nivel de un año antes.",
+        f"{f.updown(v_u - year_ago)} respecto de un año antes.",
         f"The unemployment rate was {f.pct(v_u)} in {f.rolling_quarter(t_u)} (seasonally adjusted), "
-        f"{f.updown(v_u - year_ago)} from a year earlier. Internet job ads were {size} "
-        f"{'above' if above else 'below'} their level a year before in {f.period(t_a, 'MONTHLY')}.",
+        f"{f.updown(v_u - year_ago)} from a year earlier.",
     )
+    if women is not None and men is not None and t_u in women.index and t_u in men.index:
+        reading = reading[:-1] + f.t(f": {f.pct(float(women[t_u]))} entre las mujeres y {f.pct(float(men[t_u]))} entre los hombres.",
+                                     f": {f.pct(float(women[t_u]))} for women and {f.pct(float(men[t_u]))} for men.")
+    ages = age_unemployment(d)
+    if ages is not None and "15-24" in ages and "25-54" in ages:
+        a_when = ages.index[-1]
+        when_es = when_en = ""
+        if a_when != t_u:  # the age table can lag the headline rate by a release
+            when_es, when_en = f" en {f.rolling_quarter(a_when)}", f" in {f.rolling_quarter(a_when)}"
+        reading += f.t(
+            f" Entre los jóvenes de 15 a 24 años llegó a {f.pct(float(ages.loc[a_when, '15-24']))}{when_es}, frente a "
+            f"{f.pct(float(ages.loc[a_when, '25-54']))} entre las personas de 25 a 54 (sin desestacionalizar).",
+            f" Among young people aged 15 to 24 it reached {f.pct(float(ages.loc[a_when, '15-24']))}{when_en}, against "
+            f"{f.pct(float(ages.loc[a_when, '25-54']))} among people aged 25 to 54 (unadjusted).",
+        )
     j_when, j_level, j_change = formal_jobs(d)
     if j_when is not None and _ok(j_change):
         reading += f.t(
@@ -517,23 +557,23 @@ def q_labor(d: Data, f: F) -> Panel:
             f" Siguiendo a las mismas personas, {f.pct(latest['u_to_e'], 0)} de los desocupados de {q0} tenía empleo en {q1}.",
             f" Following the same people, {f.pct(latest['u_to_e'], 0)} of those unemployed in {q0} had a job in {q1}.",
         )
+    lines = [(f.t("Total", "Total"), u, 1)]
+    if women is not None and men is not None:
+        lines += [(f.t("Mujeres", "Women"), women, 2), (f.t("Hombres", "Men"), men, 3)]
+    charts = [chart(f, "chart-unemployment", f.t("Tasa de desocupación, %, desestacionalizada", "Unemployment rate, %, seasonally adjusted"),
+                    lines, since="2018-01-01")]
+    if ages is not None and "15-24" in ages:
+        charts.append(age_chart(f, ages, "chart-home-unemployment-age"))
     return Panel(
         f.t("¿Qué tan profundo es el deterioro del empleo?", "How deep is the labor slump?"),
         reading,
-        [chart(f, "chart-unemployment", f.t("Tasa de desocupación, %, desestacionalizada", "Unemployment rate, %, seasonally adjusted"),
-               [(f.t("Tasa de desocupación, desest.", "Unemployment rate, s.a."), u, 1)], since="2018-01-01"),
-         level_change(
-             f,
-             chart(f, "chart-jobads", f.t("Índice de avisos laborales de internet (IALI)", "Internet job-ads index (IALI)"),
-                   [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), ads, 1)], since="2018-01-01", unit="", decimals=0),
-             chart(f, "chart-jobads-change", f.t("Avisos laborales (IALI), variación en 12 meses, %",
-                                                 "Job ads (IALI), 12-month change, %"),
-                   [(f.t("Avisos laborales (IALI)", "Job-ads index (IALI)"), year_change(ads, "MONTHLY"), 1)],
-                   since="2018-01-01", decimals=0, signed=True))],
-        f.t("Las tasas de la ENE son promedios móviles de tres meses fechados por su último mes. Empleo formal: "
-            "cotizantes del seguro de cesantía (Superintendencia de Pensiones), asalariados privados con contrato.",
-            "ENE rates are three-month averages dated by their last month. Formal jobs: contributors to the "
-            "unemployment insurance (Superintendencia de Pensiones), private employees with a contract."),
+        charts,
+        f.t("Las tasas de la ENE son promedios móviles de tres meses fechados por su último mes, desestacionalizadas por el "
+            "INE salvo por edad, que Latido calcula con el cuadro por tramo etario. Empleo formal: cotizantes del seguro de "
+            "cesantía (Superintendencia de Pensiones), asalariados privados con contrato.",
+            "ENE rates are three-month averages dated by their last month, seasonally adjusted by INE except by age, which "
+            "Latido works out from the age-group table. Formal jobs: contributors to the unemployment insurance "
+            "(Superintendencia de Pensiones), private employees with a contract."),
         ("empleo", "", f.t("Más sobre empleo", "More on jobs")),
     )
 
@@ -553,26 +593,63 @@ def tracker_sentence(d: Data, f: F) -> str:
                f"{f.pct(track['qoq_annualized'], 1, signed=True)} at an annual rate from the previous quarter (a carry-over, not a forecast).")
 
 
+# The IMACEC's sectors in a sentence: Spanish with the article after "de" (de la minería, del comercio), English plain.
+SECTOR_WORDS = {
+    "imacec_contrib_mining": ("de la minería", "mining"),
+    "imacec_contrib_industry": ("de la industria manufacturera", "manufacturing"),
+    "imacec_contrib_other_goods": ("del resto de bienes", "other goods"),
+    "imacec_contrib_commerce": ("del comercio", "commerce"),
+    "imacec_contrib_services": ("de los servicios", "services"),
+    "imacec_contrib_taxes": ("de los impuestos sobre los productos", "taxes on products"),
+}
+
+
+def sector_sentence(d: Data, f: F) -> str:
+    """The largest drag on and lift to the IMACEC's 12-month change, from the Banco Central's sector contributions."""
+    from chilelatido.site.trackers import imacec_contributions
+
+    when, rows, _ = imacec_contributions(d)
+    if when is None:
+        return ""
+    rows = [r for r in rows if r[0] in SECTOR_WORDS and _ok(r[3])]
+    drag = min((r for r in rows if r[3] < 0), key=lambda r: r[3], default=None)
+    lift = max((r for r in rows if r[3] > 0), key=lambda r: r[3], default=None)
+    month = f.period(when, "MONTHLY")
+    w = SECTOR_WORDS
+    if drag and lift:
+        return f.t(f" Por sectores, en {month} el mayor aporte negativo a la variación en 12 meses del Imacec vino "
+                   f"{w[drag[0]][0]} ({f.pp(drag[3])}) y el mayor aporte positivo, {w[lift[0]][0]} ({f.pp(lift[3])}).",
+                   f" By sector, the largest drag on the IMACEC's 12-month change in {month} came from {w[drag[0]][1]} "
+                   f"({f.pp(drag[3])}) and the largest lift from {w[lift[0]][1]} ({f.pp(lift[3])}).")
+    one = drag or lift
+    if one is None:
+        return ""
+    sign_es, sign_en = ("negativo", "drag on") if one is drag else ("positivo", "lift to")
+    return f.t(f" Por sectores, en {month} el mayor aporte {sign_es} a la variación en 12 meses del Imacec vino "
+               f"{w[one[0]][0]} ({f.pp(one[3])}).",
+               f" By sector, the largest {sign_en} the IMACEC's 12-month change in {month} came from {w[one[0]][1]} "
+               f"({f.pp(one[3])}).")
+
+
 def q_activity(d: Data, f: F) -> Panel:
-    nm, total, mining = d("imacec_nonmining_sa"), d("imacec_sa"), d("imacec_mining_sa")
+    from chilelatido.site.tracker_panels import imacec_stack
+
+    nm, total = d("imacec_nonmining_sa"), d("imacec_sa")
     nm3 = metrics.annualized(nm, 3, "MONTHLY") if nm is not None else None
     tot3 = metrics.annualized(total, 3, "MONTHLY") if total is not None else None
     t, v = last(nm3)
     _, nm_yoy = last(yoy_series(d, "imacec_nonmining"))
-    _, mining_yoy = last(metrics.yoy(mining, "MONTHLY") if mining is not None else None)
     grew = _ok(v) and v >= 0
     contrast = _ok(v) and _ok(nm_yoy) and (v >= 0) != (nm_yoy >= 0)
     pace = f.pct(abs(v)) if _ok(v) else DASH
     reading = f.t(
         f"La actividad no minera {'creció' if grew else 'cayó'} a un ritmo anualizado de {pace} en los tres meses a "
         f"{f.period(t, 'MONTHLY')} (desestacionalizada), {'pero' if contrast else 'y'} fue {f.higher_lower(nm_yoy)} un año "
-        f"antes. La producción minera, que se grafica aparte porque oscila con el clima, las mantenciones y las leyes del "
-        f"mineral, fue {f.higher_lower(mining_yoy)} un año antes.",
+        f"antes.",
         f"Non-mining activity {'grew' if grew else 'shrank'} at a {pace} annualized pace in the three months to "
         f"{f.period(t, 'MONTHLY')} (seasonally adjusted), {'but' if contrast else 'and'} was {f.higher_lower(nm_yoy)} a year "
-        f"earlier. Mining output, charted apart because it swings with weather, maintenance and ore grades, was "
-        f"{f.higher_lower(mining_yoy)} a year earlier.",
-    ) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
+        f"earlier.",
+    ) + sector_sentence(d, f) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
     from chilelatido.site.demand import expectations_sentence
 
     reading += expectations_sentence(d, f)
@@ -582,17 +659,16 @@ def q_activity(d: Data, f: F) -> Panel:
         [chart(f, "chart-activity", f.t("Variación de 3 meses anualizada, %, desestacionalizada", "3-month annualized change, %, seasonally adjusted"),
                [(f.t("Imacec no minero", "Non-mining IMACEC"), nm3, 1), (f.t("Imacec total", "Total IMACEC"), tot3, 2)],
                since="2023-01-01", fmt=lambda x: f.pct(x, signed=True)),
-         level_change(
-             f,
-             chart(f, "chart-mining", f.t("Imacec minero, índice 2018 = 100, desestacionalizado", "Mining IMACEC, index 2018 = 100, seasonally adjusted"),
-                   [(f.t("Imacec minero, desest. (2018 = 100)", "Mining IMACEC, s.a. (2018 = 100)"), mining, 1)], since="2018-01-01", unit=""),
-             chart(f, "chart-mining-change", f.t("Imacec minero desestacionalizado, variación en 12 meses, %",
-                                                 "Mining IMACEC, seasonally adjusted, 12-month change, %"),
-                   [(f.t("Imacec minero, desest.", "Mining IMACEC, s.a."), year_change(mining, "MONTHLY"), 1)],
-                   since="2018-01-01", signed=True))],
-        f.t("El Imacec se revisa a medida que llegan las cuentas nacionales trimestrales. Latido guarda cada "
-            "descarga para evaluar las primeras cifras.",
-            "IMACEC is revised as quarterly GDP arrives. Latido keeps every pull to score first prints."),
+         chart(f, "chart-home-sectors", f.t("Variación del Imacec en 12 meses y aporte de cada sector, puntos porcentuales",
+                                            "IMACEC's 12-month change and each sector's contribution, percentage points"),
+               imacec_stack(d, f), since="2023-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True,
+               fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
+        f.t("Aportes por sector: los que publica el Banco Central. Las barras apiladas suman la variación del Imacec (la "
+            "línea), con el resto de bienes y los impuestos sobre los productos juntos en gris. El Imacec se revisa a medida "
+            "que llegan las cuentas nacionales trimestrales. Latido guarda cada descarga para evaluar las primeras cifras.",
+            "Contributions by sector: those the Banco Central publishes. The stacked bars add up to the IMACEC's change (the "
+            "line), with other goods and taxes on products together in gray. The IMACEC is revised as quarterly GDP "
+            "arrives. Latido keeps every pull to score first prints."),
         ("actividad", "", f.t("Más sobre actividad", "More on activity")),
     )
 

@@ -57,7 +57,6 @@ class Home:
     tables: list[Table]
     recent: list = field(default_factory=list)
     compass: list = field(default_factory=list)  # the activity-and-inflation two-by-two (chilelatido.site.composite)
-    today: list = field(default_factory=list)  # the masthead's daily values (chilelatido.site.front.daily_values)
     week: object = None  # "Datos de la semana" (chilelatido.site.front.week_note), or None
     howto: tuple = ()  # (heading, what the page holds, how to use it): the opening (chilelatido.site.front.how_to)
 
@@ -191,7 +190,6 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "dateline": f.t(f"Datos al {f.long_day(santiago(as_of).date())}",
                         f"Data as of {f.long_day(santiago(as_of).date())}") if as_of else "",
         "skip": f.t("Ir al contenido", "Skip to content"),
-        "today": f.t("Valores del día", "Today's values"),
         "headline_note": f.t("Último dato de cada indicador, con su evolución reciente",
                              "Each indicator's latest reading and its recent path"),
         "as_of": f.t(f"Datos al {stamp(as_of)}", f"Data as of {stamp(as_of)}") if as_of else "",
@@ -1417,12 +1415,12 @@ def build(
     sections = {code: section_pages(d, f) for code, f in fs.items()}
     from chilelatido.site.composite import compass_panel
 
-    from chilelatido.site.front import daily_values, how_to, week_note
+    from chilelatido.site.front import how_to, week_note
 
-    local = santiago(now).date()  # the masthead's values and the week's note follow Santiago's calendar
+    local = santiago(now).date()  # the week's note follows Santiago's calendar
     homes = {code: Home(tiles(d, f), [], [q_inflation(d, f), q_labor(d, f), q_activity(d, f), q_policy(d, f)], tables(d, f),
                         [], [p for p in [compass_panel(d, f)] if p is not None],
-                        daily_values(d, f, local), week_note(d, f, local), how_to(f)) for code, f in fs.items()}
+                        week_note(d, f, local), how_to(f)) for code, f in fs.items()}
     methods = {code: methods_page(f, d, checks) for code, f in fs.items()}
     abouts = {code: about_page(f) for code, f in fs.items()}
 
@@ -1464,8 +1462,8 @@ def build(
 
     home = write("", "index.html.j2", versions("", lambda code, f: homes[code]),
         "Latido: Indicadores Económicos de Chile",
-        "Los indicadores económicos de Chile en una página: UF, dólar y UTM del día, actividad, empleo, inflación y el "
-        "Banco Central, con datos oficiales actualizados cada día. In Spanish and English.")
+        "Los indicadores económicos de Chile en una página: actividad, empleo, inflación, el Banco Central, la UF y el dólar, "
+        "con datos oficiales actualizados cada día. In Spanish and English.")
 
     for i, page in enumerate(sections["es"]):
         write(page.slug, "section.html.j2", versions(page.slug, lambda code, f, i=i: sections[code][i]),

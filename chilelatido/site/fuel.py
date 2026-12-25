@@ -9,7 +9,7 @@ import pandas as pd
 from chilelatido.cne import ORDER
 from chilelatido.site.charts import chart, level_change, year_change
 from chilelatido.site.data import Data
-from chilelatido.site.fmt import F, last
+from chilelatido.site.fmt import F
 from chilelatido.site.home import Panel
 
 FUELS = [  # key, Spanish, English

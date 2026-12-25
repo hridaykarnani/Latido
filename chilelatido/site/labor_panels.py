@@ -355,7 +355,7 @@ def groups_section(d: Data, f: F) -> Section | None:
               f"In {rq}, the seasonally adjusted unemployment rate was {f.pct(w_now, 1)} for women ({f.pp(w_now - w_then)} over "
               f"the year) and {f.pct(m_now, 1)} for men ({f.pp(m_now - m_then)})."),
             [chart(f, "chart-unemployment-sex", t("Tasa de desocupación desestacionalizada, %", "Seasonally adjusted unemployment rate, %"),
-                   [(t("Mujeres", "Women"), women, 1), (t("Hombres", "Men"), men, 2)], since="2018-01-01")],
+                   [(t("Mujeres", "Women"), women, 2), (t("Hombres", "Men"), men, 3)], since="2018-01-01")],
             t("Encuesta Nacional de Empleo del INE, trimestres móviles desestacionalizados por el INE.",
               "INE's employment survey, moving quarters seasonally adjusted by INE."),
         ))
@@ -446,23 +446,29 @@ def unemployment_by_age(d: Data, f: F):
                       fmt=lambda v: f.pct(v), head=[t("Edad", "Age"), t("Tasa", "Rate"), t("Frente a un año antes", "Against a year earlier")],
                       note=t("Cuadro por tramo etario de la ENE del INE, trimestres móviles sin desestacionalizar. En azul, los jóvenes.",
                              "Age-group table of INE's ENE, unadjusted moving quarters. In blue, young people."))
-    lines = [(t("15 a 24 años", "15 to 24"), rates["15-24"], 1)]
-    if "25-54" in rates:
-        lines.append((t("25 a 54 años", "25 to 54"), rates["25-54"], 2))
     panel = Panel(
         t("Desocupación por edad", "Unemployment by age"),
         t(f"En {rq}, la tasa de desocupación de los jóvenes de 15 a 24 años fue {f.pct(young, 1)} ({f.pp(young - young_then)} "
           f"en un año), frente a {f.pct(prime_now, 1)} entre las personas de 25 a 54 años.",
           f"In {rq}, the unemployment rate of young people aged 15 to 24 was {f.pct(young, 1)} ({f.pp(young - young_then)} over "
           f"the year), against {f.pct(prime_now, 1)} among people aged 25 to 54."),
-        [chart(f, "chart-unemployment-age", t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
-               lines, since="2018-01-01")],
+        [age_chart(f, rates, "chart-unemployment-age")],
         t("Cálculo de Latido con el cuadro por tramo etario de la ENE del INE: desocupados (fuerza de trabajo menos "
           "ocupados) sobre la fuerza de trabajo de cada tramo. Compárense trimestres iguales de años distintos.",
           "Latido's calculation from the age-group table of INE's ENE: unemployed (labor force minus employed) over each "
           "group's labor force. Compare the same quarters of different years."),
     )
     return panel, table
+
+
+def age_chart(f: F, rates: pd.DataFrame, cid: str):
+    """Unemployment of young people (15 to 24) and of people aged 25 to 54, unadjusted (Empleo and the front page)."""
+    t = f.t
+    lines = [(t("15 a 24 años", "15 to 24"), rates["15-24"], 1)]
+    if "25-54" in rates:
+        lines.append((t("25 a 54 años", "25 to 54"), rates["25-54"], 2))
+    return chart(f, cid, t("Tasa de desocupación por edad, %, sin desestacionalizar", "Unemployment rate by age, %, unadjusted"),
+                 lines, since="2018-01-01")
 
 
 PRIME_AGES = ["25-34", "35-44", "45-54"]
@@ -589,8 +595,8 @@ def flows_section(d: Data, f: F) -> Section | None:
                finding, since="2019-01-01", rows=12)]
         + ([chart(f, "chart-flows-sex", t("Desocupados que tres meses después tenían empleo, por sexo, %",
                                           "Unemployed people who had a job three months later, by sex, %"),
-                  [(t("Mujeres", "Women"), calendar["u_to_e_women"].dropna(), 1),
-                   (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 2)], since="2019-01-01", rows=12)]
+                  [(t("Mujeres", "Women"), calendar["u_to_e_women"].dropna(), 2),
+                   (t("Hombres", "Men"), calendar["u_to_e_men"].dropna(), 3)], since="2019-01-01", rows=12)]
            if sex_es else []),
         t(f"Cálculo de Latido con las bases de datos de la ENE del INE: las mismas personas (identificador idrph) en dos "
           f"trimestres móviles separados por tres meses, ponderadas con el factor del primero. Se encontró de nuevo a "

@@ -1,4 +1,4 @@
-"""Offline tests for the front page's daily values and the week's note. Every series and calendar row here is
+"""Offline tests for the front page's UF tile and the week's note. Every series and calendar row here is
 synthetic, made up for the tests."""
 
 from datetime import date
@@ -7,7 +7,8 @@ import pandas as pd
 
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import EN, ES, F
-from chilelatido.site.front import daily_values, week_note
+from chilelatido.site.front import week_note
+from chilelatido.site.home import uf_tile
 from chilelatido.tidy import write_meta, write_series
 
 
@@ -52,16 +53,13 @@ CALENDAR = [
 ]
 
 
-def test_daily_values_take_today_not_the_future(tmp_path):
+def test_the_uf_tile_takes_today_not_the_future(tmp_path):
     d = setup(tmp_path, CALENDAR)
-    es = {v.label: v for v in daily_values(d, F(ES, today=date(2026, 12, 23)), date(2026, 12, 23))}
-    assert list(es) == ["UF", "Dólar observado", "Euro", "UTM"]
-    assert es["UF"].value == "$40.052,00" and es["UF"].when == "23 dic"  # not January's UF, already published
-    assert es["Dólar observado"].value == "$1.000,00" and es["Euro"].value == "$1.080,50"
-    assert es["UTM"].value == "$72.802" and es["UTM"].when == "dic 2026"  # December's, not January's
-    en = {v.label: v for v in daily_values(d, F(EN, today=date(2026, 12, 23)), date(2026, 12, 26))}
-    assert en["Observed dollar"].when == "Dec 23"  # a holiday weekend: the last published day
-    assert en["UF"].when == "Dec 26" and en["UF"].value == "$40,055.00"
+    es = uf_tile(d, F(ES, today=date(2026, 12, 23)))
+    assert es.label == "UF" and es.value == "$40.052,00" and es.period == "23 dic 2026"  # not January's UF, already published
+    assert es.detail.endswith("en un año") and not es.basis  # a level: no a/a mark
+    en = uf_tile(d, F(EN, today=date(2026, 12, 26)))
+    assert en.value == "$40,055.00" and en.period.startswith("Dec 26")
 
 
 def test_week_note_says_what_came_out(tmp_path):

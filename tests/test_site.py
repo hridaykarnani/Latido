@@ -19,7 +19,7 @@ PAGES = ["actividad", "empleo", "inflacion", "mercados", "internacional", "calen
 def test_page_builds_with_no_data(tmp_path):
     path = site.build(tmp_path / "series", tmp_path / "out", now=NOW, calendar_path=tmp_path / "none.csv")
     page = path.read_text()
-    assert page.count('class="tile"') == 28  # fourteen per language
+    assert page.count('class="tile"') == 30  # fifteen per language
     assert page.count('class="q-card q-row"') == 8  # the four questions per language
     # The name and subtitle in both languages, the old name and tagline gone, and the typeface served beside the pages.
     assert '<a class="wordmark" href="./">Latido</a>' in page and "Indicadores Económicos de Chile" in page

@@ -129,7 +129,6 @@ def basket_shares(d: Data) -> dict[int, dict[str, float]]:
 def cpi_parts_panel(d: Data, f: F) -> Panel | None:
     """The Componentes section's first panel: the five components' contributions as stacked bars, headline inflation
     as the line."""
-    from chilelatido.site.charts import chart
     from chilelatido.site.home import Panel
 
     t = f.t
@@ -146,15 +145,9 @@ def cpi_parts_panel(d: Data, f: F) -> Panel | None:
         f"{bits_es[-1]}.",
         f"Of the {f.pct(now['headline'])} of inflation in the 12 months to {month}, the contributions were: "
         f"{', '.join(bits_en[:-1])} and {bits_en[-1]}.")
-    lines = [(t(es, en), parts[key], slot, "stack") for key, slot, es, en, _, _ in COMPONENTS]
-    lines.append((t("IPC", "CPI"), parts["headline"], 0, "total"))
     return Panel(
         t("Aportes a la inflación", "Contributions to inflation"), reading,
-        [chart(f, "chart-cpi-contributions", t("Inflación en 12 meses y aporte de cada componente, puntos porcentuales",
-                                               "12-month inflation and each component's contribution, percentage points"),
-               lines, since="2021-01-01", start="2009-01-01", unit=" pp", decimals=1, signed=True,
-               fmt=lambda v: f.pp(v), refs=[{"name": t("Meta", "Target"), "value": 3,
-                                             "label": t("Meta 3%", "Target 3%")}])],
+        [contribution_chart(f, parts, "chart-cpi-contributions")],
         t("Empalme de la canasta 2023 del Banco Central, desde 2009. Los pesos de cada canasta del INE (2008, 2013, 2018 y "
           "2023) se deducen de los propios índices, que dentro de una canasta suman el IPC. Al cambiar de canasta, el aporte "
           "se encadena en diciembre. Las barras apiladas suman la inflación (la línea): exactamente desde diciembre de 2024, "
@@ -164,6 +157,35 @@ def cpi_parts_panel(d: Data, f: F) -> Panel | None:
           "contribution is chained in December. The stacked bars add up to inflation (the line): exactly since December "
           "2024, and within 0.1 pp before. Methods explains the calculation."),
     )
+
+
+def contribution_chart(f: F, parts: pd.DataFrame, cid: str):
+    """The five components' contributions as stacked bars and the headline as the line, with the 3% target (the
+    Inflación page and the front page's inflation question)."""
+    from chilelatido.site.charts import chart
+
+    t = f.t
+    lines = [(t(es, en), parts[key], slot, "stack") for key, slot, es, en, _, _ in COMPONENTS]
+    lines.append((t("IPC", "CPI"), parts["headline"], 0, "total"))
+    return chart(f, cid, t("Inflación en 12 meses y aporte de cada componente, puntos porcentuales",
+                           "12-month inflation and each component's contribution, percentage points"),
+                 lines, since="2021-01-01", start="2009-01-01", unit=" pp", decimals=1, signed=True,
+                 fmt=lambda v: f.pp(v), refs=[{"name": t("Meta", "Target"), "value": 3, "label": t("Meta 3%", "Target 3%")}])
+
+
+VOLATILE = ["cpi_food_volatile_index", "cpi_energy_volatile_index", "cpi_rest_volatile_index"]
+
+
+def volatile_sentence(f: F, parts: pd.DataFrame | None, when) -> str:
+    """How much of the month's 12-month inflation the volatile prices carried, energy apart, for the front page."""
+    if parts is None or when is None or pd.Timestamp(when) not in parts.index:
+        return ""
+    now = parts.loc[pd.Timestamp(when)]
+    volatile, energy = float(now[VOLATILE].sum()), float(now["cpi_energy_volatile_index"])
+    return f.t(f" De los {f.num(now['headline'], 1)} puntos porcentuales de inflación, los precios volátiles aportaron "
+               f"{f.num(volatile, 1)} (la energía, {f.num(energy, 1)}).",
+               f" Of the {f.num(now['headline'], 1)} percentage points of inflation, volatile prices contributed "
+               f"{f.num(volatile, 1)} (energy, {f.num(energy, 1)}).")
 
 
 SHORT = {  # the names of the house measures (measures/cpi_components)

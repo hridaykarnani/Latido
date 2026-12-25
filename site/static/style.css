@@ -146,17 +146,6 @@ h3 { font-size: 17px; font-weight: 640; line-height: 1.3; margin: 0 0 6px; }
 .masthead.slim .mast-sub { margin: 0; font-size: 15px; color: var(--band-soft); }
 .masthead.slim .mast-date { margin: 0; font-size: 13.5px; }
 
-/* The ear: the reference values Chilean papers print beside the nameplate (UF, dollar, euro, UTM). */
-.today { flex: 0 1 auto; }
-.today-list { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); }
-.today-list > div { padding: 0 22px; border-left: 1px solid var(--band-rule); }
-.today-list > div:first-child { border-left: 0; padding-left: 0; }
-.today-list > div:last-child { padding-right: 0; }
-.today-list dt { font-size: 13.5px; color: var(--band-soft); white-space: nowrap; }
-.today-list dd { margin: 2px 0 0; font-size: 30px; line-height: 1.05; font-stretch: 70%; font-weight: 640;
-  font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-.today-list .when { display: block; margin-top: 3px; font-size: 12.5px; font-stretch: 100%; font-weight: 400;
-  color: var(--band-soft); line-height: 1.3; }
 
 /* ---------------------------------------------------------------- the menu bar (sticky) */
 .navbar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
@@ -241,16 +230,21 @@ main:focus { outline: none; }
 
 
 /* ---------------------------------------------------------------- front page */
-/* The week's note across the page, its items set in two columns like a paper's briefs; then the ledger. */
-.week-body { columns: 2; column-gap: 56px; }
-.week-text { break-inside: avoid; margin: 0 0 16px; font-size: 19px; line-height: 1.5; }
-.headline { margin-top: 56px; }
+/* The week's note across the page, its items set in two columns like a paper's briefs, in body size and under a
+   smaller head than the sections', so the headline numbers come into view soon; then the ledger. */
+.week-note .block-head { margin-bottom: 10px; }
+.week-note h2 { font-size: 23px; }
+.week-body { columns: 2; column-gap: 48px; }
+.week-text { break-inside: avoid; margin: 0 0 9px; font-size: 16px; line-height: 1.45; }
+.headline { margin-top: 34px; }
 
-/* The front page's opening: what the page holds, in the lede's voice, then how to use the site, quieter. */
-.intro { margin: 0 0 40px; }
-.intro-what { margin: 0; max-width: 64ch; font-size: 21px; line-height: 1.45; color: var(--ink); }
-.intro-how { margin: 10px 0 0; max-width: 92ch; font-size: 15.5px; line-height: 1.55; color: var(--slate); }
-@media (max-width: 760px) { .intro-what { font-size: 18.5px; } .intro { margin-bottom: 32px; } }
+/* The front page's opening: what the page holds, then how to use the site, quieter. */
+.intro { margin: 0 0 24px; }
+.intro-what { margin: 0; max-width: 84ch; font-size: 17px; line-height: 1.45; color: var(--ink); }
+.intro-how { margin: 4px 0 0; max-width: 100ch; font-size: 14px; line-height: 1.5; color: var(--slate); }
+@media (max-width: 760px) { .intro-what { font-size: 16px; } .intro { margin-bottom: 22px; } }
+/* On phones the menu and the search button sit right above: the how-to line gives way to the numbers. */
+@media (max-width: 560px) { .intro-how { display: none; } }
 
 /* The headline indicators: a ruled ledger, four across. */
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -259,8 +253,10 @@ main:focus { outline: none; }
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; align-content: start;
   grid-template-areas: "label label" "value spark" "period period" "detail detail"; }
 .tile:nth-child(4n + 1) { border-left: 0; padding-left: 0; }
-/* Fourteen figures in four rows: activity and prices four across, then rates and markets three across. */
+/* Fifteen figures in four rows: activity and prices four across, rates three across, then markets and the UF four
+   across. */
 .ledger > .tile:nth-child(n + 9) { grid-column: span 4; }
+.ledger > .tile:nth-child(n + 12) { grid-column: span 3; }
 .ledger > .tile:nth-child(12) { border-left: 0; padding-left: 0; }
 .ledger > .tile:nth-child(13) { border-left: 1px solid var(--rule); padding-left: 20px; }
 .tile p { margin: 0; }
@@ -546,21 +542,13 @@ main:focus { outline: none; }
 .site-footer a { color: var(--band-ink); }
 
 /* ---------------------------------------------------------------- narrower screens */
-@media (max-width: 1120px) {
-  /* The ear moves under the name and spreads across the band. */
-  .mast-top { display: block; }
-  .today { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--band-rule); }
-  .today-list { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .masthead.slim .mast-top { display: flex; }
-}
 @media (max-width: 1240px) {
   .site-nav { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
   .site-nav ul { padding-right: 40px; }
 }
 @media (max-width: 1080px) {
-  /* Three across, the last two sharing the fifth row. */
-  .ledger > .tile, .ledger > .tile:nth-child(n + 9) { grid-column: span 4; }
-  .ledger > .tile:nth-child(n + 13) { grid-column: span 6; }
+  /* Three across, five rows. */
+  .ledger > .tile, .ledger > .tile:nth-child(n + 9), .ledger > .tile:nth-child(n + 12) { grid-column: span 4; }
   .tile:nth-child(4n + 1), .ledger > .tile:nth-child(12) { border-left: 1px solid var(--rule); padding-left: 20px; }
   .tile:nth-child(3n + 1), .ledger > .tile:nth-child(13) { border-left: 0; padding-left: 0; }
 }
@@ -570,7 +558,7 @@ main:focus { outline: none; }
   .toc ul { border-left: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
   .toc a { display: inline; padding: 0; font-size: 15px; border-bottom: 1px solid var(--axis); }
   .week-body { columns: 1; }
-  .headline { margin-top: 48px; }
+  .headline { margin-top: 30px; }
   .q-row { display: block; }
   .q-row .q-text { position: static; }
   .q-row .q-figures { margin-top: 6px; }
@@ -587,11 +575,6 @@ main:focus { outline: none; }
   .masthead.slim .wordmark { font-size: 30px; }
   .masthead.slim .mast-sub { font-size: 13.5px; }
   .masthead.slim .mast-date { display: none; }
-  .today { margin-top: 16px; padding-top: 12px; }
-  .today-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
-  .today-list > div, .today-list > div:last-child { padding: 0 0 0 14px; }
-  .today-list > div:nth-child(2n + 1) { border-left: 0; padding-left: 0; }
-  .today-list dd { font-size: 27px; }
   .navbar .wrap { gap: 8px; min-height: 48px; }
   .site-nav { -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
   .site-nav ul { gap: 0 18px; padding-right: 44px; }
@@ -608,7 +591,8 @@ main:focus { outline: none; }
   .page-head h1 { font-size: 42px; }
   .lede { font-size: 17.5px; }
   h2 { font-size: 25px; }
-  .week-text { font-size: 17.5px; }
+  .week-text { font-size: 15.5px; }
+  .week-note h2 { font-size: 21px; }
   .block { margin-top: 44px; }
   /* The ledger becomes a list: name and period on the left, the number on the right. */
   .ledger { grid-template-columns: minmax(0, 1fr); }

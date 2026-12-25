@@ -1,7 +1,6 @@
-"""Two newspaper elements of the front page.
+"""The front page's opening and its week's note.
 
-``daily_values``: the reference values a Chilean reader looks up every day (UF, dólar observado, euro, UTM), set in
-the masthead the way newspapers print them beside the nameplate.
+``how_to``: what the page holds and how to use the site, a short opening above the week's note.
 
 ``week_note``: "Datos de la semana", a few sentences on the figures this site shows that were released in the last
 seven days, each built from the same series and release dates as the tables (chilelatido.releases). The sentences say
@@ -26,13 +25,6 @@ MAX_ITEMS = 5
 
 
 @dataclass
-class DailyValue:
-    label: str
-    value: str
-    when: str
-
-
-@dataclass
 class WeekNote:
     title: str
     span: str
@@ -47,21 +39,6 @@ def _on_or_before(series: pd.Series | None, day: pd.Timestamp):
     clean = series.dropna()
     clean = clean[clean.index <= day]
     return (clean.index[-1], float(clean.iloc[-1])) if not clean.empty else (None, float("nan"))
-
-
-def daily_values(d: Data, f: F, today) -> list[DailyValue]:
-    """UF and the dollar and euro for ``today`` (or the last day published before it) and the month's UTM."""
-    day = pd.Timestamp(today)
-    out: list[DailyValue] = []
-    for key, label, decimals in (("uf", "UF", 2), ("usd_observed", f.t("Dólar observado", "Observed dollar"), 2),
-                                 ("fx_eur_clp", "Euro", 2)):
-        when, value = _on_or_before(d(key), day)
-        if when is not None:
-            out.append(DailyValue(label, "$" + f.num(value, decimals), f.short_day(when)))
-    when, value = _on_or_before(d("utm"), day)
-    if when is not None:
-        out.append(DailyValue("UTM", "$" + f.num(value, 0), f.period(when, "MONTHLY")))
-    return out
 
 
 # ---------------------------------------------------------------- the week's note
@@ -346,7 +323,7 @@ def week_note(d: Data, f: F, today) -> WeekNote | None:
     return None
 
 
-__all__ = ["DailyValue", "WeekNote", "daily_values", "week_note"]
+__all__ = ["WeekNote", "how_to", "week_note"]
 
 
 def how_to(f: F) -> tuple[str, str, str]:
@@ -357,11 +334,7 @@ def how_to(f: F) -> tuple[str, str, str]:
                 "entre otros.",
                 "This page sums up Chile's economy with the latest public data: what came out this week, the headline "
                 "numbers, how inflation, jobs, activity and the policy rate are doing, among other things."),
-            f.t("El menú de arriba lleva a cada tema en detalle y el buscador (o la tecla /) encuentra cualquier "
-                "indicador. En cada gráfico, los botones cambian el período o pasan de nivel a variación, y bajo él están "
-                "sus datos, para leer o descargar. Calendario lista las próximas publicaciones, Métodos explica cada "
-                "cálculo y Acerca de cuenta quién hace el sitio.",
-                "The menu at the top leads to each topic in detail, and the search box (or the / key) finds any "
-                "indicator. On each chart, the buttons change the period or switch between level and change, and its "
-                "data sit below it, to read or download. Calendar lists upcoming releases, Methods explains each "
-                "calculation and About says who makes the site."))
+            f.t("El menú lleva a cada tema en detalle y el buscador (o la tecla /) encuentra cualquier indicador. Los "
+                "botones de cada gráfico cambian el período o pasan de nivel a variación, y bajo él están sus datos.",
+                "The menu leads to each topic in detail, and the search box (or the / key) finds any indicator. Each "
+                "chart's buttons change the period or switch between level and change, and its data sit below it."))
