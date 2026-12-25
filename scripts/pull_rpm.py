@@ -54,6 +54,7 @@ OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
 FORMAT = 2  # bump when the reader or the dictionary changes: every document is read again
+READER = 2  # bump when only the statement's parser learns a new layout: statements it failed on are tried again
 CHALLENGE = b"_Incapsula_Resource"  # the bot check's script, in place of the document
 COLUMNS = ["date", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
            "tone_inflation", "tone_activity", "tone_slack", "tone_policy", "url", "minutes_hawkish", "minutes_dovish",
@@ -185,7 +186,7 @@ def main() -> int:
             break
         done = state["statements"].get(key, {})
         try:
-            failed_before = done.get("failed") and done.get("link") == m.statement
+            failed_before = done.get("failed") and done.get("link") == m.statement and done.get("reader") == READER
             if (key not in rows and not failed_before) or (key in rows and m.statement and done.get("link") != m.statement):
                 statement, content, link = read_statement(m, store, session, args.pause)
                 if statement is not None:
@@ -193,7 +194,8 @@ def main() -> int:
                     read += 1
                 elif key not in rows:
                     print(f"{key}: no statement read ({link or 'no link'})")
-                    state["statements"][key] = {"link": m.statement, "failed": today.strftime("%Y-%m-%d")}
+                    state["statements"][key] = {"link": m.statement, "failed": today.strftime("%Y-%m-%d"),
+                                                "reader": READER}
             if key not in rows or not m.minutes or state["minutes"].get(key, {}).get("link") == m.minutes:
                 continue
             pdf = get(m.minutes, store, session, args.pause, timeout=120)

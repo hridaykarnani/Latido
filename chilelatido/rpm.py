@@ -96,8 +96,8 @@ WINDOW = 4
 BOILERPLATE = ("se publicara", "proxima reunion", "comunicado respectivo")
 
 DATE = re.compile(r"(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:de\s+|del\s+)?(\d{4})", re.IGNORECASE)
-ACTION = re.compile(r"acord[oó]\s+(mantener|reducir|recortar|disminuir|bajar|rebajar|incrementar|aumentar|subir|"
-                    r"elevar)\s+(?:la\s+)?(?:tasa|tpm)", re.IGNORECASE)
+ACTION = re.compile(r"acord[oó](?:\s*,[^,.]{0,80},)?\s+(mantener|reducir|recortar|disminuir|bajar|rebajar|incrementar|"
+                    r"aumentar|subir|elevar)\s+(?:la\s+)?(?:tasa|tpm)", re.IGNORECASE)  # "acordó, por unanimidad, mantener"
 CUTS = {"reducir", "recortar", "disminuir", "bajar", "rebajar"}
 HIKES = {"incrementar", "aumentar", "subir", "elevar"}
 STEP = re.compile(r"en\s+(\d+)\s+puntos\s+base", re.IGNORECASE)

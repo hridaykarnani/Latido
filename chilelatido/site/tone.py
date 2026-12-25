@@ -83,15 +83,51 @@ def record(frame: pd.DataFrame, column: str = "tone") -> Record | None:
                   int(moved.sum()), matched, float(nxt[both & (tone > 0)].mean()), float(nxt[both & (tone < 0)].mean()))
 
 
-def persistence(frame: pd.DataFrame, column: str = "tone") -> tuple[int, int]:
+def sign(v: float) -> float:
+    return float("nan") if pd.isna(v) or v == 0 else (1.0 if v > 0 else -1.0)
+
+
+def last_moves(frame: pd.DataFrame, tpm: pd.Series | None = None, *, including: bool = True) -> pd.Series:
+    """The sign of the last change in the TPM up to each meeting, its own decision included or not. From the BDE's daily
+    TPM when given, so the first meetings have one too and a meeting missing from the data does not hide a move (a
+    change shows the day after its meeting), else from the meetings alone."""
+    change = frame["change_bp"].astype(float)
+    if tpm is None or tpm.dropna().empty:
+        moves = change.replace(0.0, float("nan"))
+        last = moves.ffill() if including else moves.ffill().shift(1)
+        return last.apply(sign)
+    steps = tpm.dropna().sort_index().diff()
+    steps = steps[steps.fillna(0) != 0]
+    reach = pd.Timedelta(days=7) if including else pd.Timedelta(0)
+    out = []
+    for when in frame.index:
+        before = steps[steps.index <= when + reach]
+        out.append(float("nan") if before.empty else sign(before.iloc[-1]))
+    return pd.Series(out, index=frame.index)
+
+
+def persistence(frame: pd.DataFrame, column: str = "tone", tpm: pd.Series | None = None) -> tuple[int, int]:
     """(right, moves): the plain rule that the next move repeats the direction of the last one, on the same moves the
     tone is judged on."""
     tone = pd.to_numeric(frame[column], errors="coerce") if column in frame else pd.Series(dtype=float)
-    change = frame["change_bp"].astype(float)
-    nxt = change.shift(-1)
-    last = change.replace(0.0, float("nan")).ffill()
+    nxt = frame["change_bp"].astype(float).shift(-1)
+    last = last_moves(frame, tpm)
     moved = tone.notna() & nxt.notna() & (nxt != 0) & last.notna()
     return int(((last[moved] > 0) == (nxt[moved] > 0)).sum()), int(moved.sum())
+
+
+def turns(frame: pd.DataFrame, column: str = "tone", tpm: pd.Series | None = None) -> tuple[int, int, list]:
+    """(right, turns, dates): at each change of direction (a move whose sign differs from the last move before it), whether
+    the tone of the meeting before already pointed that way. The plain rule of repeating the last move misses them all."""
+    tone = pd.to_numeric(frame[column], errors="coerce") if column in frame else pd.Series(dtype=float)
+    change = frame["change_bp"].astype(float)
+    before = last_moves(frame, tpm, including=False)  # the last move before this meeting's decision
+    # The meeting before, when the data have it (a gap of more than GAP_DAYS means meetings are missing).
+    gap = pd.Series(frame.index, index=frame.index).diff().dt.days
+    prior = tone.shift(1).where(gap <= GAP_DAYS)
+    turn = (change != 0) & before.notna() & (change.apply(sign) != before) & prior.notna()
+    right = ((prior[turn] > 0) == (change[turn] > 0)) & (prior[turn] != 0)
+    return int(right.sum()), int(turn.sum()), list(frame.index[turn])
 
 
 def decision_text(f: F, action: str, change: int, level: float) -> str:
@@ -141,13 +177,15 @@ def signed(f: F, value) -> str:
     return f.num(float(value), 2, signed=True) if _ok(value) else DASH
 
 
-def support_grid(f: F, frame: pd.DataFrame) -> Grid | None:
+def support_grid(f: F, frame: pd.DataFrame, tpm: pd.Series | None = None) -> Grid | None:
     """The method's support, briefly: how each tone lines up with the decisions."""
     t = f.t
     st, mi = record(frame, "tone"), record(frame, "minutes_tone")
     if st is None:
         return None
-    right, moves = persistence(frame, "tone")
+    right, moves = persistence(frame, "tone", tpm)
+    st_turns, n_turns, _ = turns(frame, "tone", tpm)
+    mi_turns, _, _ = turns(frame, "minutes_tone", tpm) if mi is not None else (0, 0, [])
 
     def both(get, fmt):
         return [fmt(get(st)), fmt(get(mi)) if mi is not None else DASH]
@@ -169,17 +207,20 @@ def support_grid(f: F, frame: pd.DataFrame) -> Grid | None:
          *both(lambda r: r.up_avg, bp)],
         [t("Cambio medio en la reunión siguiente, tono expansivo", "Average change at the next meeting, dovish tone"),
          *both(lambda r: r.down_avg, bp)],
+        [t("Cambios de dirección anticipados por la reunión anterior", "Turns the meeting before pointed to"),
+         t(f"{st_turns} de {n_turns}", f"{st_turns} of {n_turns}"),
+         t(f"{mi_turns} de {n_turns}", f"{mi_turns} of {n_turns}") if mi is not None else DASH],
     ]
     note = t(
         f"Desde {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} comunicados y "
         f"{mi.meetings if mi is not None else 0} minutas. Como referencia, repetir la dirección del último cambio acierta "
-        f"en {right} de {moves} reuniones siguientes que movieron la tasa: los ciclos de la TPM duran varias reuniones, y "
-        "el tono suma sobre todo en los cambios de dirección. Las minutas se publican unas dos semanas después de su "
-        "reunión, antes de la siguiente.",
+        f"en {right} de {moves} reuniones siguientes que movieron la tasa, porque los ciclos de la TPM duran varias "
+        f"reuniones, pero falla en los {n_turns} cambios de dirección. Un cambio de dirección es una alza tras una baja o "
+        "una baja tras una alza. Las minutas se publican unas dos semanas después de su reunión, antes de la siguiente.",
         f"Since {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} statements and {mi.meetings if mi is not None else 0} "
         f"minutes. For reference, repeating the direction of the last move is right at {right} of {moves} next meetings "
-        "that moved the rate: TPM cycles last several meetings, and the tone adds most at turns. Minutes come out about "
-        "two weeks after their meeting, before the next one.")
+        f"that moved the rate, because TPM cycles last several meetings, but it misses all {n_turns} turns. A turn is a "
+        "rise after a cut or a cut after a rise. Minutes come out about two weeks after their meeting, before the next one.")
     return Grid(t("El tono frente a las decisiones", "The tone against the decisions"),
                 [t("Medida", "Measure"), t("Comunicados", "Statements"), t("Minutas", "Minutes")], rows, note)
 
@@ -257,7 +298,7 @@ def tone_section(d: Data, f: F) -> Section | None:
                     [t("Reunión", "Meeting"), t("Decisión", "Decision"), t("Votación", "Vote"),
                      t("Tono del comunicado", "Statement's tone"), t("Tono de la minuta", "Minutes' tone")], rows,
                     wide=True)
-    grids = [g for g in (support_grid(f, frame), meetings) if g is not None]
+    grids = [g for g in (support_grid(f, frame, d("tpm")), meetings) if g is not None]
     return Section("tono", t("Tono del Consejo", "The Consejo's tone"), t(
         "Qué tan restrictivo o expansivo es el lenguaje de los comunicados y las minutas de cada reunión de política "
         "monetaria, medido con un diccionario de palabras.",
