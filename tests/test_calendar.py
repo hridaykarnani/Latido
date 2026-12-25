@@ -137,3 +137,46 @@ def test_merge_replaces_ine_years_then_agenda_months():
     out = merge(out, agenda, bcch_years=[], ine_months=["2026-12"])
     december = out[out["date"].str.startswith("2026-12")]
     assert list(december["release"]) == ["Índice de Precios al Consumidor (IPC), período noviembre 2026"]
+
+
+def test_bcch_rows_get_the_agenda_time_and_other_rows_keep_theirs():
+    from chilelatido.calendar import BCCH_TIME, COLUMNS, with_bcch_times
+
+    calendar = pd.DataFrame([  # synthetic rows
+        ["2027-01-04", "", "BCCh", "Cuentas Nacionales", "IMACEC - noviembre 2026", ""],
+        ["2027-01-26", "18:00", "BCCh", "Política Monetaria", "Reunión de Política Monetaria (RPM) - enero 2027", ""],
+        ["2027-01-08", "08:00", "INE", "", "Índice de Precios al Consumidor (IPC), período diciembre 2026", ""],
+        ["2027-01-29", "", "INE", "", "Una publicación sin hora", ""],
+    ], columns=COLUMNS)
+    assert list(with_bcch_times(calendar)["time"]) == [BCCH_TIME, "18:00", "08:00", ""]
+    assert BCCH_TIME == "08:30"
+
+
+def test_the_policy_calendar_holds_2027s_meetings_and_reports():
+    # The real registry file: the Banco Central's 2027 policy calendar, as published on its press page.
+    from datetime import timedelta
+
+    from chilelatido.calendar import POLICY_CALENDAR, policy_events
+
+    events = policy_events(POLICY_CALENDAR)
+    rpm = [e for e in events if "(RPM)" in e.release and e.date.startswith("2027")]
+    ipom = [e for e in events if "(IPoM)" in e.release and e.date.startswith("2027")]
+    assert [e.date for e in rpm] == ["2027-01-26", "2027-03-30", "2027-04-27", "2027-06-15", "2027-07-27", "2027-08-31",
+                                     "2027-10-26", "2027-12-14"]
+    assert [e.date for e in ipom] == ["2027-03-31", "2027-06-16", "2027-09-01", "2027-12-15"]
+    assert {e.time for e in rpm} == {"18:00"} and {e.time for e in ipom} == {"09:00"}
+    assert all(e.source == "BCCh" and date.fromisoformat(e.date).weekday() < 5 for e in events)
+    rpm_days = {e.date for e in rpm}
+    assert all((date.fromisoformat(e.date) - timedelta(days=1)).isoformat() in rpm_days for e in ipom)  # the day after
+
+
+def test_policy_rows_come_back_after_the_bcch_year_is_read_again():
+    from chilelatido.calendar import COLUMNS, Event, merge, with_bcch_times
+
+    policy = [Event("2027-01-26", "18:00", "BCCh", "Política Monetaria", "Reunión de Política Monetaria (RPM) - enero 2027")]
+    calendar = merge(pd.DataFrame(columns=COLUMNS), policy, bcch_years=[], ine_months=[])
+    fetched = [Event("2027-01-04", "", "BCCh", "Cuentas Nacionales", "IMACEC - noviembre 2026")]
+    calendar = merge(calendar, fetched, bcch_years=[2027], ine_months=[])  # reading 2027 again drops its BCCh rows
+    assert list(calendar["release"]) == ["IMACEC - noviembre 2026"]
+    calendar = merge(with_bcch_times(calendar), policy, bcch_years=[], ine_months=[])  # as build_calendar.py does
+    assert list(zip(calendar["date"], calendar["time"])) == [("2027-01-04", "08:30"), ("2027-01-26", "18:00")]

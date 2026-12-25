@@ -21,7 +21,7 @@ fails if a script is missing here.
 
 | Script | What it does |
 |---|---|
-| `build_calendar.py` | The release calendar (`registry/calendar.csv`) from the Banco Central's and INE's calendars. |
+| `build_calendar.py` | The release calendar (`registry/calendar.csv`) from the Banco Central's and INE's calendars, with the Banco Central's 8:30 times and its policy meetings and reports from `registry/policy_calendar.csv`. |
 | `pull_ine_cpi.py` | INE's CPI price microdata: the share of prices that change (`data/ine/cpi_price_changes*.csv`). |
 | `pull_ine_cpi_products.py` | INE's CPI table by product and the inflation trend measures. |
 | `pull_ine_ene.py` | INE's ENE tables: underutilization, informality, sectors, hours and ages. |

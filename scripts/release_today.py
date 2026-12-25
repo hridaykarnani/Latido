@@ -1,8 +1,8 @@
 """Whether the calendar lists a release today that updates the site, for the release-day pull.
 
 The `bde` workflow's task `release` runs this first: a Claude scheduled task starts that task at 9:15 Santiago time on
-weekdays, and the pull goes ahead only when a release that feeds the site's numbers came out today (by its time, or
-with no time listed, as the Banco Central's entries are).
+weekdays, and the pull goes ahead only when a release that feeds the site's numbers came out today (by its time: 8:30
+for the Banco Central's, INE's own for INE's, or with no time listed).
 
 Usage:
   python scripts/release_today.py [--calendar registry/calendar.csv] [--now 2026-12-24T09:15:00-03:00]

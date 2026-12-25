@@ -981,7 +981,7 @@ RELEASE_PAGES = {
     "pib regional trimestral": "actividad", "cuentas nacionales por sector institucional": "actividad",
     "compraventas por actividad economica": "actividad", "permisos de edificacion autorizada": "actividad",
     "actividad del comercio": "actividad", "encuesta mensual de alojamiento turistico": "actividad",
-    "produccion industrial": "actividad",
+    "produccion industrial": "actividad", "reunion de politica monetaria": "mercados",
 }
 
 

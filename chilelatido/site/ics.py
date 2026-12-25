@@ -1,7 +1,8 @@
 """An iCalendar file (RFC 5545) of the upcoming releases that update Latido, so readers can subscribe.
 
-Releases with a time (INE's agenda gives Santiago times) become one-hour events in America/Santiago; the
-Banco Central's calendar has no times, so its releases are all-day events. Names stay in Spanish, as on the page.
+Releases with a time (INE's own, 8:30 for the Banco Central's statistics, 18:00 and 9:00 for its policy meetings and
+reports) become one-hour events in America/Santiago; a release without one is an all-day event. Names stay in Spanish,
+as on the page.
 """
 
 from __future__ import annotations

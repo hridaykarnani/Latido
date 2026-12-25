@@ -305,10 +305,12 @@ def calendar_page(calendar_path: Path, today, f: F, days: int = 60, d: Data | No
         f.t("Calendario", "Calendar"),
         intro,
         months,
-        f.t("Banco Central: calendario estadístico (sin horas). INE: calendario anual y agenda del mes, en hora de Santiago. "
-            "Los nombres de las publicaciones quedan en castellano.",
-            "Banco Central: statistical calendar (no times). INE: yearly calendar and the month's agenda, in Santiago time. "
-            "Release names stay in Spanish."),
+        f.t("Banco Central: calendario estadístico, a las 8:30 según su agenda semanal, y calendario de política monetaria "
+            "y financiera (comunicados de la RPM y la RPF desde las 18:00, IPoM e IEF a las 9:00). INE: calendario anual y "
+            "agenda del mes. Todas las horas son de Santiago. Los nombres de las publicaciones quedan en castellano.",
+            "Banco Central: statistical calendar, at 8:30 as its weekly agenda gives them, and its monetary and financial "
+            "policy calendar (RPM and RPF statements from 18:00, the IPoM and the IEF at 9:00). INE: yearly calendar and the "
+            "month's agenda. All times are Santiago's. Release names stay in Spanish."),
         recent_releases(d, f, pd.Timestamp(today)) if d is not None else [],
     )
 

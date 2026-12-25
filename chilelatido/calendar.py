@@ -3,7 +3,20 @@
 BCCh: https://www.bcentral.cl/web/banco-central/calendario-estadistico lists a year by
 month, day and release, with no times. The page loads each year as JSON from a Liferay
 resource URL (POST {"anio": year, "tipoEventoId": 0}); the categories are the page's tabs.
-If the JSON call fails, the year shown in the page's HTML is parsed instead.
+If the JSON call fails, the year shown in the page's HTML is parsed instead. The Banco
+Central publishes these statistics at 8:30 Santiago time: its weekly agenda ("Agenda
+Semanal", on the press page) lists them under "8:30 horas: Publicación en el sitio web"
+(the Imacec, national and regional accounts, the balance of payments, the EEE, the EOF,
+the weekly indicators, the Boletín Estadístico...), so `with_bcch_times` gives its rows
+without a time `BCCH_TIME`.
+
+BCCh policy calendar: the statistical calendar leaves out the monetary and financial
+policy meetings and reports, which the Banco Central announces a year ahead on
+https://www.bcentral.cl/es/web/banco-central/noticias-y-publicaciones/prensa/calendario-de-politica-monetaria-y-financiera.
+They are kept by hand in `registry/policy_calendar.csv` (`policy_events`), with the
+times its press notes give: the RPM's and RPF's statements from 18:00 on the meeting's
+last day, the IPoM and the IEF at 9:00. Add each new year's dates when the Banco Central
+publishes them (usually in the third quarter).
 
 INE: https://www.ine.gob.cl/inicio/agendaestadistica/ shows the rest of the current month
 with day, time and release. Month headers carry no year, so the year is inferred from the
@@ -38,6 +51,8 @@ BCCH_RESOURCE = (
 )
 INE_PAGE = "https://www.ine.gob.cl/inicio/agendaestadistica/"
 INE_YEAR_PDF = "https://www.ine.gob.cl/docs/default-source/prensa-y-comunicacion/calendario/calendario-de-publicaciones.pdf"
+BCCH_TIME = "08:30"  # the statistical releases' time in the Banco Central's weekly agenda
+POLICY_CALENDAR = Path(__file__).resolve().parents[1] / "registry" / "policy_calendar.csv"
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
           "octubre", "noviembre", "diciembre"]
 COLUMNS = ["date", "time", "source", "category", "release", "url"]
@@ -374,6 +389,31 @@ def merge(existing: pd.DataFrame, events: list[Event], *, bcch_years: list[int],
     out = pd.concat([keep, new], ignore_index=True).fillna("")
     out = out.drop_duplicates(subset=["date", "source", "release"], keep="last")
     return out.sort_values(["date", "time", "source", "release"]).reset_index(drop=True)[COLUMNS]
+
+
+def with_bcch_times(calendar: pd.DataFrame) -> pd.DataFrame:
+    """The Banco Central's rows without a time get `BCCH_TIME` (its statistics come out at 8:30). Rows with a time, and
+    INE's, are left as they are."""
+    out = calendar.copy()
+    if out.empty:
+        return out
+    blank = (out["source"] == "BCCh") & (out["time"].fillna("").str.strip() == "")
+    out.loc[blank, "time"] = BCCH_TIME
+    return out
+
+
+def policy_events(path: str | Path = POLICY_CALENDAR) -> list[Event]:
+    """The Banco Central's policy meetings and reports from `registry/policy_calendar.csv` (date, time, source,
+    category, release, url), a file kept by hand from its policy calendar. A row without a date, a time or a name is
+    refused, since every event there has all three."""
+    table = read_calendar(path)
+    events = []
+    for row in table.itertuples(index=False):
+        if not (row.date and row.time and row.release):
+            raise ValueError(f"policy calendar: incomplete row {tuple(row)}")
+        date.fromisoformat(row.date)
+        events.append(Event(row.date, row.time, row.source or "BCCh", row.category, row.release, row.url))
+    return events
 
 
 def read_calendar(path: str | Path) -> pd.DataFrame:

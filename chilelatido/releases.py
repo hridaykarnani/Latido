@@ -172,6 +172,10 @@ DAILY = {
     *(f"intl_policy_{c}" for c in ("per", "col", "mex", "bra", "eur", "chn")),
 }
 
+# Policy events the site follows that release no series of their own: the RPM's decision moves the TPM and the
+# Consejo's tone on Mercados. The calendar page marks them and links them to Mercados, but they date no figure.
+POLICY_PATTERNS = ("reunion de politica monetaria",)
+
 MAX_LAG_DAYS = 200
 
 
@@ -258,14 +262,16 @@ class Releases:
 
 def updates_site(release: str) -> bool:
     """Whether a calendar release updates numbers on this site: its name contains one of the patterns of the series
-    the site uses (RULES), so the calendar's marks, the release-day pull and the lag log agree."""
+    the site uses (RULES), or it is a policy event the site follows (POLICY_PATTERNS), so the calendar's marks, the
+    release-day pull and the lag log agree."""
     name = _fold(release)
-    return any(rule.pattern in name for rule in RULES.values())
+    return any(rule.pattern in name for rule in RULES.values()) or any(pattern in name for pattern in POLICY_PATTERNS)
 
 
 def releases_today(calendar: pd.DataFrame, now: datetime) -> pd.DataFrame:
-    """The calendar's releases that update the site, dated today in Santiago and out by ``now`` (a release with no time
-    counts as out: the Banco Central's entries carry none and come out in the morning)."""
+    """The calendar's releases that update the site, dated today in Santiago and out by ``now``. A release with no time
+    counts as out: since December 2026 the Banco Central's rows carry 8:30 (`calendar.with_bcch_times`) and INE's carry
+    INE's own times, so only an older or hand-made row would lack one."""
     local = pd.Timestamp(now).tz_convert(SANTIAGO) if pd.Timestamp(now).tzinfo else pd.Timestamp(now).tz_localize(SANTIAGO)
     cal = calendar.fillna("")
     today = cal[(cal["date"] == local.strftime("%Y-%m-%d")) & cal["release"].map(updates_site)]

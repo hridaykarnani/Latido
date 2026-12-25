@@ -108,3 +108,21 @@ def test_arrival_lags_bracket_each_releases_delay():
     assert len(lags) == 1  # one row per release, from its first series; daily market series have no release
     row = lags.iloc[0]
     assert row["key"] == "ppi_mining" and row["hours_min"] == 1.4 and row["hours_max"] == 10.8
+
+
+def test_the_rpm_is_marked_but_comes_out_after_the_release_day_pulls():
+    # Synthetic row: the RPM statement at 18:00. The calendar marks it (the TPM and the Consejo's tone follow it), but the
+    # 9:15 and 11:15 pulls do not count it as out, and the IPoM updates no figure on the site.
+    from datetime import datetime, timedelta, timezone
+
+    from chilelatido.releases import releases_today, updates_site
+    from chilelatido.site.home import release_page
+
+    rpm = "Reunión de Política Monetaria (RPM) - enero 2027"
+    assert updates_site(rpm) and release_page(rpm) == "mercados"
+    assert not updates_site("Informe de Política Monetaria (IPoM) - marzo 2027")
+    calendar = pd.DataFrame({"date": ["2027-01-26"], "time": ["18:00"], "source": ["BCCh"],
+                             "category": ["Política Monetaria"], "release": [rpm], "url": [""]})
+    santiago = timezone(timedelta(hours=-3))
+    assert releases_today(calendar, datetime(2027, 1, 26, 11, 15, tzinfo=santiago)).empty
+    assert len(releases_today(calendar, datetime(2027, 1, 26, 18, 5, tzinfo=santiago))) == 1

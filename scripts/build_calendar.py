@@ -1,5 +1,8 @@
 """Update registry/calendar.csv from the BCCh statistical calendar and INE's agenda.
 
+The Banco Central's statistical releases get 8:30, the time its weekly agenda gives them, and its policy meetings and
+reports (RPM, IPoM, RPF, IEF) are added from registry/policy_calendar.csv, kept by hand from its policy calendar.
+
 Usage:  python scripts/build_calendar.py [--years 2026,2027]
 Default years: this year and, from October on, next year. Runs in the bde workflow (pull
 task); raw pages and responses are archived under data/vintages/web/ before parsing.
@@ -18,7 +21,15 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.calendar import fetch_bcch, fetch_ine, fetch_ine_year, merge, read_calendar  # noqa: E402
+from chilelatido.calendar import (  # noqa: E402
+    fetch_bcch,
+    fetch_ine,
+    fetch_ine_year,
+    merge,
+    policy_events,
+    read_calendar,
+    with_bcch_times,
+)
 from chilelatido.vintage import VintageStore  # noqa: E402
 
 OUT = ROOT / "registry" / "calendar.csv"
@@ -65,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     # The yearly PDF first, then the agenda page, which wins for the months it shows.
     calendar = merge(read_calendar(OUT), year_events, bcch_years=[], ine_months=[], ine_years=ine_years)
     calendar = merge(calendar, events, bcch_years=bcch_years, ine_months=ine_months)
+    # A BCCh year read again drops that year's policy rows with its other BCCh rows, so they are added back each time.
+    calendar = merge(with_bcch_times(calendar), policy_events(), bcch_years=[], ine_months=[])
     calendar.to_csv(OUT, index=False)
     # INE publishes next year's calendar at the end of December. Flag it in the run's annotations
     # if it has not been read by then, in case the file moved.
