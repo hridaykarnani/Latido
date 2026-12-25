@@ -34,6 +34,7 @@ def world_series(d: Data) -> dict:
         "sp500": d.licensed(SOURCES["sp500"].key, SOURCES["sp500"].name),
         "bitcoin": d.licensed(SOURCES["bitcoin"].key, SOURCES["bitcoin"].name),
         "us_10y": d.fred(SOURCES["us_10y"].key),
+        "us_2y": d.fred(SOURCES["us_2y"].key),
         "usd_broad": d.fred(SOURCES["usd_broad"].key),
         "gold": d("gold"),
         "oil": d("oil_wti"),
@@ -89,11 +90,15 @@ def risk_panel(f: F, vix: pd.Series | None, sp: pd.Series | None) -> Panel | Non
         " ".join(parts_es) if f.es else " ".join(parts_en), charts, " ".join(notes))
 
 
-def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None) -> Panel | None:
+def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None,
+                   yield2: pd.Series | None = None) -> Panel | None:
+    """The 10- and 2-year Treasury yields on one chart (its id stays chart-us-10y, which links point to), then the
+    broad dollar. The 2-year has a chart because every figure in Latido's emails links to the chart it comes from."""
     t = f.t
-    if yield10 is None and dollar is None:
+    if yield10 is None and dollar is None and yield2 is None:
         return None
     parts_es, parts_en, charts = [], [], []
+    lines = []
     if yield10 is not None:
         when, value = last(yield10)
         change = (value - year_ago(yield10)) * 100
@@ -101,8 +106,21 @@ def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None) ->
                         + (f", {f.bp(change)} frente a un año antes." if _ok(change) else "."))
         parts_en.append(f"The 10-year US Treasury yielded {f.pct(value, 2)} on {f.day(when)}"
                         + (f", {f.bp(change)} from a year earlier." if _ok(change) else "."))
-        charts.append(chart(f, "chart-us-10y", t("Bono del Tesoro a 10 años, %", "10-year Treasury yield, %"),
-                            [(t("Tesoro a 10 años", "10-year Treasury"), yield10, 1)], since=f"{when.year - 4}-01-01",
+        lines.append((t("Tesoro a 10 años", "10-year Treasury"), yield10, 1))
+    if yield2 is not None:
+        when2, value2 = last(yield2)
+        change2 = (value2 - year_ago(yield2)) * 100
+        parts_es.append(f"El de 2 años rendía {f.pct(value2, 2)}"
+                        + (f", {f.bp(change2)} frente a un año antes." if _ok(change2) else "."))
+        parts_en.append(f"The 2-year yielded {f.pct(value2, 2)}"
+                        + (f", {f.bp(change2)} from a year earlier." if _ok(change2) else "."))
+        lines.append((t("Tesoro a 2 años", "2-year Treasury"), yield2, 2))
+    if lines:
+        newest = max(last(series)[0] for _, series, _ in lines)
+        title = (t("Bonos del Tesoro a 2 y 10 años, %", "2- and 10-year Treasury yields, %") if len(lines) == 2
+                 else t("Bono del Tesoro a 10 años, %", "10-year Treasury yield, %") if yield10 is not None
+                 else t("Bono del Tesoro a 2 años, %", "2-year Treasury yield, %"))
+        charts.append(chart(f, "chart-us-10y", title, lines, since=f"{newest.year - 4}-01-01",
                             xfmt="day", frequency="DAILY", decimals=2))
     if dollar is not None:
         when, value = last(dollar)
@@ -180,6 +198,8 @@ def world_rows(f: F, s: dict) -> list[Row]:
     add("sp500", "S&P 500", level(0), yearly, "S&P Dow Jones Indices")
     add("us_10y", t("Tesoro de EE.UU. a 10 años, %", "10-year US Treasury, %"), level(2),
         lambda x: f.bp((float(x.iloc[-1]) - year_ago(x)) * 100) + t(" en un año", " over a year"), t("Reserva Federal", "Federal Reserve"))
+    add("us_2y", t("Tesoro de EE.UU. a 2 años, %", "2-year US Treasury, %"), level(2),
+        lambda x: f.bp((float(x.iloc[-1]) - year_ago(x)) * 100) + t(" en un año", " over a year"), t("Reserva Federal", "Federal Reserve"))
     add("usd_broad", t("Dólar amplio (Reserva Federal)", "Broad dollar (Federal Reserve)"), level(1), yearly,
         t("Reserva Federal", "Federal Reserve"))
     add("gold", t("Oro, US$ por onza", "Gold, US$ per ounce"), level(0), yearly, "BCCh")
@@ -193,7 +213,7 @@ def world_markets_section(d: Data, f: F) -> Section | None:
     t = f.t
     s = world_series(d)
     # Two by two on wide screens: risk and US rates on the first row, gold and bitcoin side by side on the second.
-    panels = [p for p in (risk_panel(f, s["vix"], s["sp500"]), us_rates_panel(f, s["us_10y"], s["usd_broad"]),
+    panels = [p for p in (risk_panel(f, s["vix"], s["sp500"]), us_rates_panel(f, s["us_10y"], s["usd_broad"], s["us_2y"]),
                           gold_panel(f, s["gold"]), bitcoin_panel(f, s["bitcoin"])) if p is not None]
     rows = world_rows(f, s)
     if not panels and not rows:
