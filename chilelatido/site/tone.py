@@ -8,8 +8,9 @@ into themes (inflation, activity, slack, policy) that add up to it, a stacked vi
 
 How the tone lines up with the decisions (`record`), shown beside the chart as the method's support: its correlation
 with the change in the TPM at the same meeting and at the next one, and how often its sign matched the direction of
-the next move, against a plain rule that repeats the direction of the last move. The minutes come out about two weeks
-after their meeting, before the next one. Each statement's rate is checked against the BDE's TPM in the week after the
+the next move, against a plain rule that repeats the direction of the last move. The minutes come out after their
+meeting and before the next one. The reading quotes a few of the phrases the latest statement was scored on
+(`examples`, from data/bcch/rpm_phrases.csv). Each statement's rate is checked against the BDE's TPM in the week after the
 meeting (`checked`): a statement whose rate does not match is left out.
 """
 
@@ -178,6 +179,41 @@ def signed(f: F, value) -> str:
     return f.num(float(value), 2, signed=True) if _ok(value) else DASH
 
 
+EXAMPLES = 2  # phrases quoted for each sign
+EXAMPLE_WORDS = 8  # the longest phrase quoted
+
+
+def examples(phrases: pd.DataFrame | None, when: pd.Timestamp, source: str = "statement") -> tuple[list, list]:
+    """(hawkish, dovish): up to EXAMPLES phrases of each sign from one document, in the order of the text, short ones
+    within one clause (no comma) first, no repeats."""
+    out: dict[int, list[str]] = {1: [], -1: []}
+    if phrases is None:
+        return [], []
+    rows = phrases[(phrases["date"] == when) & (phrases["source"] == source)]
+    candidates = [(str(r.phrase).strip().rstrip(",.:"), int(r.sign)) for r in rows.itertuples(index=False)
+                  if isinstance(r.phrase, str) and ";" not in r.phrase and len(r.phrase.split()) <= EXAMPLE_WORDS]
+    for clean_only in (True, False):
+        for phrase, sign in candidates:
+            if sign not in out or len(out[sign]) >= EXAMPLES or (clean_only and "," in phrase):
+                continue
+            if phrase.lower() not in (q.lower() for q in out[sign]):
+                out[sign].append(phrase)
+    return out[1], out[-1]
+
+
+def quote(f: F, phrase: str) -> str:
+    """«la inflación ha aumentado» in Spanish, “la inflación ha aumentado” in English, the sentence's capital dropped."""
+    if len(phrase) > 1 and phrase[0].isupper() and phrase[1].islower():
+        phrase = phrase[0].lower() + phrase[1:]
+    return f"«{phrase}»" if f.lang.code == "es" else f"“{phrase}”"
+
+
+def quotes(f: F, items: list[str]) -> str:
+    marked = [quote(f, p) for p in items]
+    joiner = " y " if f.lang.code == "es" else " and "
+    return joiner.join([", ".join(marked[:-1]), marked[-1]]) if len(marked) > 1 else marked[0]
+
+
 def support_grid(f: F, frame: pd.DataFrame, tpm: pd.Series | None = None) -> Grid | None:
     """The method's support, briefly: how each tone lines up with the decisions."""
     t = f.t
@@ -259,6 +295,7 @@ def tone_section(d: Data, f: F) -> Section | None:
     lead = max(themes, key=lambda c: abs(themes[c])) if themes else None
     lead_es = next((es.lower() for col, _, es, _ in THEMES if col == lead), "")
     lead_en = next((en.lower() for col, _, _, en in THEMES if col == lead), "")
+    hawkish, dovish = examples(d.rpm_phrases(), when)
     reading = t(
         f"El comunicado del {f.day(when)} tuvo un tono de {signed(f, last['tone'])}, con {int(last['hawkish'])} "
         f"{'palabra' if int(last['hawkish']) == 1 else 'palabras'} en sentido restrictivo y {int(last['dovish'])} en "
@@ -266,18 +303,24 @@ def tone_section(d: Data, f: F) -> Section | None:
         + (f", frente a un promedio de {signed(f, avg)} en las {len(before)} reuniones anteriores" if _ok(avg) else "")
         + "."
         + (f" El tema que más pesó fue {lead_es} ({signed(f, themes[lead])})." if lead else "")
+        + (f" Frases restrictivas: {quotes(f, hawkish)}." if hawkish else "")
+        + (f" Expansivas: {quotes(f, dovish)}." if dovish else "")
         + (f" Su minuta tuvo un tono de {signed(f, minutes_now)}." if _ok(minutes_now) else ""),
         f"The statement of {f.day(when)} had a tone of {signed(f, last['tone'])}, with {int(last['hawkish'])} hawkish "
         f"{'word' if int(last['hawkish']) == 1 else 'words'} and {int(last['dovish'])} dovish ones"
         + (f", against an average of {signed(f, avg)} over the previous {len(before)} meetings" if _ok(avg) else "")
         + "."
         + (f" The theme that weighed most was {lead_en} ({signed(f, themes[lead])})." if lead else "")
+        + (f" Hawkish phrases: {quotes(f, hawkish)}." if hawkish else "")
+        + (f" Dovish: {quotes(f, dovish)}." if dovish else "")
         + (f" Its minutes had a tone of {signed(f, minutes_now)}." if _ok(minutes_now) else ""))
     note = t(
         "Se cuentan las palabras de subida (aumento, alza, mayor, subir) y de bajada (disminución, baja, menor) con un tema "
         "a no más de cuatro palabras en la misma oración: inflación, actividad, salarios, crédito o la TPM, donde un alza es "
         "restrictiva, y holguras, desempleo o el impulso monetario, donde un alza es expansiva. Restrictiva y expansiva "
-        "cuentan junto a política monetaria. Tono = (restrictivas − expansivas) / (restrictivas + expansivas). En el "
+        "cuentan junto a política monetaria. Una negación antes de la palabra la invierte («no sería necesario aumentar "
+        "la TPM») y dos se anulan, «no muestra mayores cambios» no cuenta y «PIB no minero» es un nombre. "
+        "Tono = (restrictivas − expansivas) / (restrictivas + expansivas). En el "
         "comunicado no se cuenta la frase de la decisión ni la votación, y en la minuta solo la discusión del Consejo y "
         "el análisis de las opciones. Por tema, cada barra es el saldo de palabras de ese tema sobre el total, y las "
         "barras suman el tono. Adaptado de Apel y Blix Grimaldi (2012, Riksbank). Comunicados y minutas de la página de "
@@ -286,7 +329,9 @@ def tone_section(d: Data, f: F) -> Section | None:
         "Counts words for a rise (aumento, alza, mayor, subir) or a fall (disminución, baja, menor) within four words of a "
         "subject in the same sentence: inflation, activity, wages, credit or the TPM, where a rise is hawkish, and slack, "
         "unemployment or the monetary impulse, where a rise is dovish. Restrictive and expansionary count next to "
-        "monetary policy. Tone = (hawkish − dovish) / (hawkish + dovish). The statement's decision sentence and vote are "
+        "monetary policy. A negation before the word turns it around (“no sería necesario aumentar la TPM”) and two "
+        "cancel, “no muestra mayores cambios” does not count and “PIB no minero” is a name. "
+        "Tone = (hawkish − dovish) / (hawkish + dovish). The statement's decision sentence and vote are "
         "not counted, and in the minutes only the Consejo's discussion and its analysis of the options. By theme, each "
         "bar is that theme's net words over the total, and the bars add up to the tone. Adapted from Apel and Blix "
         "Grimaldi (2012, Riksbank). Statements and minutes from the Banco Central's documentation page."

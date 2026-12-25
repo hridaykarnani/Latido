@@ -68,6 +68,58 @@ def test_phrases_are_joined_before_matching():
     assert tone([]) == (0, 0, 0.0)
 
 
+def scored(sentence: str) -> list[tuple[str, str, int]]:
+    return sorted(matches([sentence]))
+
+
+def test_a_negation_flips_the_word_after_it_and_two_cancel():
+    # Synthetic sentences in the statements' style.
+    assert scored("La inversión no repuntaba en el trimestre.") == [("repuntaba", "inversion", -1)]
+    assert scored("En el escenario base no sería necesario aumentar la TPM.") == [("aumentar", "tpm", -1)]
+    assert scored("Se descarta un aumento de la TPM.") == [("aumento", "tpm", -1)]
+    assert scored("No se descarta un aumento de la TPM.") == [("aumento", "tpm", 1)]
+    assert scored("No hay que descartar que la inflación aumente.") == [("aumente", "inflacion", 1)]
+
+
+def test_names_with_a_negation_in_them_are_not_negations():
+    # "PIB no minero" and "IPC sin volátiles" are names: the fall and the rise keep their sign.
+    assert scored("El PIB no minero cayó respecto del trimestre previo.") == [("cayo", "pib", -1)]
+    assert scored("La inflación del IPC sin volátiles subió a 4%.") == [("subio", "ipc", 1)]
+    assert words("Sin embargo, no obstante") == ["sinembargo", "noobstante"]
+
+
+def test_a_comparative_before_a_word_for_size_has_no_direction():
+    assert scored("El crecimiento de los salarios no muestra mayores cambios respecto del mes previo.") == []
+    assert scored("La inflación subyacente no tuvo mayores sorpresas.") == []
+    assert scored("Mayores presiones inflacionarias de corto plazo.") == [("mayores", "inflacionarias", 1)]
+
+
+def test_a_change_acting_on_another_is_one_word():
+    # Reducing a contraction is a rise; reducing the high stimulus is one hawkish word, not a rise and a fall.
+    assert scored("Los créditos de consumo siguieron reduciendo su contracción anual.") == [("reduciendo", "consumo", 1)]
+    assert scored("La convergencia requerirá reducir el elevado estímulo monetario actual.") == [
+        ("reducir", "estimulo", 1)]
+    # A comparative folds into a direction word one adverb away: a somewhat larger cut is one dovish word.
+    assert scored("La TPM acumulará una reducción algo mayor a la prevista.") == [("reduccion", "tpm", -1)]
+
+
+def test_persistence_is_a_rise_for_inflation_only():
+    assert scored("Persiste el riesgo de una mayor persistencia de la inflación.") == [
+        ("persistencia", "inflacion", 1)]
+    assert scored("Persistían dudas sobre la actividad global.") == []
+    assert scored("Una debilidad más persistente de la economía.") == [("debilidad", "economia", -1)]
+
+
+def test_impulses_to_demand_are_not_the_monetary_impulse():
+    # More monetary stimulus is dovish, a weaker external impulse too (less demand), an additional fiscal one is not
+    # read as monetary.
+    assert scored("Podría requerir un estímulo monetario adicional.") == [("adicional", "estimulo", -1)]
+    assert scored("La disminución del impulso externo previsto.") == [("disminucion", "impulsoexterno", -1)]
+    assert scored("El impulso adicional al gasto privado representa un cambio relevante.") == []
+    assert scored("Un menor impulso del consumo de los hogares.") == [("menor", "impulsodelconsumo", -1)]
+    assert scored("Crédito a empresas de menor tamaño.") == []
+
+
 def test_the_documentation_table_lists_each_meetings_documents():
     from chilelatido.rpm import docs_year_url, parse_docs
 

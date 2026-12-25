@@ -1,18 +1,23 @@
 """Update data/bcch/rpm.csv, the Banco Central's monetary policy meetings since 2015: each meeting's date, decision,
-vote and the tone of its statement and minutes (chilelatido.rpm), with every scored word in data/bcch/rpm_terms.csv.
+vote and the tone of its statement and minutes (chilelatido.rpm), with every scored word in data/bcch/rpm_terms.csv and
+the words of the text each was read from in data/bcch/rpm_phrases.csv.
 
 Usage:  python scripts/pull_rpm.py [--seconds 900] [--pause 5] [--refresh] [--docs]
+        python scripts/pull_rpm.py --rescore ARCHIVE
 Runs with the morning pull and task rpm. First the documentation page's year filter, one answer per year from
 chilelatido.rpm.DOCS_START (the current and previous years on every run, earlier years once): each meeting's date and
 the links to its statement and minutes. Then each meeting's statement (its PDF, or the comunicado-rpm page when the row
 has no statement link) and minutes, each read once: a document is read again only when its link changes, when the
-reader changes (FORMAT) or with --refresh. Minutes come out about two weeks after the meeting, so a meeting may have a
+reader changes (FORMAT) or with --refresh. Minutes come out one or two weeks after the meeting, so a meeting may have a
 statement and no minutes yet. Every answer and file is archived under data/vintages/web/ before it is read.
 data/bcch/rpm_source.json records the years read and each document's link and SHA-256. --docs also prints the meetings
 each year lists. Requests to the Banco Central's site are spaced by --pause seconds: its bot check answers a fast run of
 requests with a script challenge instead of the document (December 25, 2026). The reader does not try to get past it: on
 the first such answer it stops asking for the rest of the run and keeps what it read, so the history fills in over the
-next runs. Exit codes: 0 updated or unchanged, 1 nothing could be read (the files are left as they were).
+next runs. --rescore ARCHIVE scores every meeting again from the documents in a vintage archive (the root of
+data/vintages or of a clone of the private archive repository), with no request to the Banco Central: after a change to
+the dictionary, bump FORMAT, rescore and commit, and the pulls keep what it wrote (it records this FORMAT). Exit codes:
+0 updated or unchanged, 1 nothing could be read (the files are left as they were).
 """
 
 from __future__ import annotations
@@ -28,10 +33,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import pandas as pd  # noqa: E402
-import requests  # noqa: E402
+import pandas as pd
+import requests
 
-from chilelatido.rpm import (  # noqa: E402
+from chilelatido.rpm import (
     DOCS_START,
     PAGES_START,
     Meeting,
@@ -43,23 +48,26 @@ from chilelatido.rpm import (  # noqa: E402
     parse_statement,
     parse_statement_text,
     pdf_text,
+    phrases,
     statement_url,
     theme,
     tone,
 )
-from chilelatido.vintage import VintageStore  # noqa: E402
-from chilelatido.web import _decode, fetch  # noqa: E402
+from chilelatido.vintage import VintageStore
+from chilelatido.web import Fetched, _decode, fetch
 
 OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
+QUOTES = ROOT / "data" / "bcch" / "rpm_phrases.csv"  # every scored word as the words of the text it was read from
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
-FORMAT = 2  # bump when the reader or the dictionary changes: every document is read again
+FORMAT = 3  # bump when the reader or the dictionary changes: every document is read again (or --rescore)
 READER = 2  # bump when only the statement's parser learns a new layout: statements it failed on are tried again
 CHALLENGE = b"_Incapsula_Resource"  # the bot check's script, in place of the document
 COLUMNS = ["date", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
            "tone_inflation", "tone_activity", "tone_slack", "tone_policy", "url", "minutes_hawkish", "minutes_dovish",
            "minutes_tone", "minutes_url"]
 TERM_COLUMNS = ["date", "source", "word", "topic", "theme", "sign", "count"]
+QUOTE_COLUMNS = ["date", "source", "sign", "phrase"]
 
 
 def load_state() -> dict:
@@ -79,6 +87,10 @@ def load_rows() -> tuple[dict, dict]:
         if "source" in frame:
             for (date, source), group in frame.groupby(["date", "source"]):
                 terms[(date, source)] = group.drop(columns=["date", "source"]).to_dict("records")
+    if QUOTES.exists() and rows:
+        frame = pd.read_csv(QUOTES, dtype={"date": str, "phrase": str})
+        for (date, source), group in frame.groupby(["date", "source"], sort=False):
+            terms[(date, source, "phrases")] = group[["sign", "phrase"]].to_dict("records")
     return rows, terms
 
 
@@ -87,6 +99,10 @@ def counted(found: list[tuple[str, str, int]]) -> list[dict]:
     for word, topic, sign in found:
         tally[(word, topic, sign)] = tally.get((word, topic, sign), 0) + 1
     return [{"word": w, "topic": t, "theme": theme(w, t), "sign": s, "count": c} for (w, t, s), c in sorted(tally.items())]
+
+
+def quoted(paragraphs: list[str]) -> list[dict]:
+    return [{"sign": sign, "phrase": phrase} for phrase, sign in phrases(paragraphs)]
 
 
 def is_pdf(content: bytes) -> bool:
@@ -112,7 +128,10 @@ def main() -> int:
     parser.add_argument("--pause", type=float, default=5.0, help="seconds between requests to the Banco Central's site")
     parser.add_argument("--refresh", action="store_true", help="read every year and document again")
     parser.add_argument("--docs", action="store_true", help="print the meetings each year lists")
+    parser.add_argument("--rescore", metavar="ARCHIVE", help="score every meeting again from an archive, no requests")
     args = parser.parse_args()
+    if args.rescore:
+        return rescore(Path(args.rescore))
     started = time.monotonic()
     store = VintageStore(ROOT / "data" / "vintages")
     session = requests.Session()
@@ -222,6 +241,64 @@ def main() -> int:
     return 0
 
 
+def archived(root: Path) -> dict[str, Path]:
+    """Each address in a vintage archive's web folder and its latest raw file."""
+    out: dict[str, Path] = {}
+    for meta in root.glob("web/*/*.meta.json"):
+        url = json.loads(meta.read_text(encoding="utf-8")).get("meta", {}).get("url")
+        raw = meta.with_name(meta.name.replace(".meta.json", ".raw.gz"))
+        if url and raw.exists() and (url not in out or raw.name > out[url].name):
+            out[url] = raw
+    return out
+
+
+def rescore(root: Path) -> int:
+    """Score every meeting the state lists again from the archived documents: the statement and minutes the last pull
+    read, no request to the Banco Central. Writes the files with this FORMAT."""
+    import gzip
+
+    state = load_state()
+    rows, _ = load_rows()
+    files = archived(root)
+    new_rows: dict = {}
+    terms: dict = {}
+    missing = []
+    for key in sorted(state.get("meetings", {})):
+        link = state.get("statements", {}).get(key, {}).get("link")
+        if key not in rows or not link:
+            continue
+        if link not in files:
+            missing.append(f"{key} statement")
+            continue
+        content = gzip.decompress(files[link].read_bytes())
+        when = pd.Timestamp(key)
+        statement = (parse_statement_text(pdf_text(content), link, when) if is_pdf(content)
+                     else parse_statement(_decode(content), link))
+        if statement is None:
+            missing.append(f"{key} statement unreadable")
+            continue
+        statement.date = when
+        keep_statement(key, statement, content, link, new_rows, terms, state)
+        new_rows[key].update({k: None for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url")})
+        minutes = state.get("minutes", {}).get(key, {})
+        if minutes.get("link") and not minutes.get("unusable"):
+            if minutes["link"] not in files:
+                missing.append(f"{key} minutes")
+                continue
+            pdf = Fetched(minutes["link"], 200, "application/pdf", gzip.decompress(files[minutes["link"]].read_bytes()))
+            keep_minutes(key, Meeting(when, link, minutes["link"]), pdf, new_rows, terms, state)
+    if not new_rows:
+        print("Nothing could be scored; files left as they were.")
+        return 1
+    if missing:
+        print(f"Not in the archive, kept out: {', '.join(missing)}")
+    state["format"] = FORMAT
+    write(new_rows, terms, state)
+    print(f"Scored {len(new_rows)} meetings again from {root}.")
+    summary(new_rows)
+    return 0
+
+
 def keep_minutes(key: str, m: Meeting, pdf, rows: dict, terms: dict, state: dict) -> int:
     """Score a meeting's minutes and keep them beside its statement. Returns 1 when they were read."""
     if pdf.status != 200 or not is_pdf(pdf.content):
@@ -238,6 +315,7 @@ def keep_minutes(key: str, m: Meeting, pdf, rows: dict, terms: dict, state: dict
     rows[key].update({"minutes_hawkish": hawkish, "minutes_dovish": dovish, "minutes_tone": round(score, 4),
                       "minutes_url": m.minutes})
     terms[(key, "minutes")] = counted(found)
+    terms[(key, "minutes", "phrases")] = quoted(body)
     state["minutes"][key] = {"link": m.minutes, "sha256": digest, "sentences": len(body)}
     print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences)")
     return 1
@@ -280,6 +358,7 @@ def keep_statement(key: str, statement, content: bytes, link: str, rows: dict, t
                  **{f"tone_{t}": round(v, 4) for t, v in themes.items()}, "url": link,
                  **{k: old.get(k) for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url")}}
     terms[(key, "statement")] = counted(found)
+    terms[(key, "statement", "phrases")] = quoted(statement.paragraphs)
     state["statements"][key] = {"link": link, "sha256": hashlib.sha256(content).hexdigest()}
     print(f"{key}: {statement.action} {statement.change_bp:+d} bp to {statement.level}%, unanimous "
           f"{statement.unanimous}, tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words)")
@@ -293,10 +372,15 @@ def write(rows: dict, terms: dict, state: dict) -> None:
     for col in ("dissent_bp", "minutes_hawkish", "minutes_dovish"):
         table[col] = pd.to_numeric(table[col]).astype("Int64")
     table.to_csv(OUT, index=False)
-    flat = [{"date": d, "source": src, **t} for (d, src) in sorted(terms) if d in rows for t in terms[(d, src)]]
+    counts = sorted(k for k in terms if len(k) == 2)
+    flat = [{"date": d, "source": src, **t} for (d, src) in counts if d in rows for t in terms[(d, src)]]
     pd.DataFrame(flat, columns=TERM_COLUMNS).to_csv(TERMS, index=False)
+    said = sorted(k for k in terms if len(k) == 3)
+    lines = [{"date": d, "source": src, **q} for (d, src, _) in said if d in rows for q in terms[(d, src, "phrases")]]
+    pd.DataFrame(lines, columns=QUOTE_COLUMNS).to_csv(QUOTES, index=False)
     STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"Wrote {OUT.relative_to(ROOT)} ({len(table)} meetings) and {TERMS.relative_to(ROOT)} ({len(flat)} rows).")
+    print(f"Wrote {OUT.relative_to(ROOT)} ({len(table)} meetings), {TERMS.relative_to(ROOT)} ({len(flat)} rows) and "
+          f"{QUOTES.relative_to(ROOT)} ({len(lines)} phrases).")
 
 
 def summary(rows: dict) -> None:

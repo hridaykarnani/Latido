@@ -4,7 +4,7 @@ series."""
 import pandas as pd
 
 from chilelatido.site.risk import Indicator, Signal, composite, record, score_of, scores, since_on, year_ago
-from chilelatido.site.tone import gap_text, persistence, vote_text
+from chilelatido.site.tone import examples, gap_text, persistence, quotes, vote_text
 from chilelatido.site.tone import record as tone_record
 
 
@@ -82,3 +82,24 @@ def test_tone_agreement_and_votes():
     assert vote_text(f, {"unanimous": "yes", "dissent_bp": float("nan")}) == "Unánime"
     gaps = pd.DataFrame(index=pd.to_datetime(["2030-01-10", "2030-03-01", "2030-09-01"]))
     assert "1 mar 2030" in gap_text(f, gaps, "es") and "1 sept 2030" in gap_text(f, gaps, "es")
+
+
+def test_the_reading_quotes_short_phrases_of_each_sign():
+    from chilelatido.site.fmt import EN, ES, F
+
+    when = pd.Timestamp("2031-03-26")
+    phrases = pd.DataFrame({  # synthetic
+        "date": [when] * 6 + [pd.Timestamp("2031-01-28")],
+        "source": ["statement"] * 5 + ["minutes", "statement"],
+        "sign": [1, 1, -1, 1, 1, -1, -1],
+        "phrase": ["La inflación ha aumentado", "la mayor inflación, en un contexto", "la debilidad del consumo",
+                   "la inflación ha aumentado", "las presiones inflacionarias siguen elevadas", "la menor actividad",
+                   "otra reunión"],
+    })
+    hawkish, dovish = examples(phrases, when)
+    # Within one clause first, no repeats, two at most, only this statement's.
+    assert hawkish == ["La inflación ha aumentado", "las presiones inflacionarias siguen elevadas"]
+    assert dovish == ["la debilidad del consumo"]
+    assert quotes(F(ES), hawkish) == "«la inflación ha aumentado» y «las presiones inflacionarias siguen elevadas»"
+    assert quotes(F(EN), dovish) == "“la debilidad del consumo”"
+    assert examples(None, when) == ([], [])

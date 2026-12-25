@@ -156,6 +156,15 @@ class Data:
         frame = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
         return frame if not frame.empty else None
 
+    def rpm_phrases(self) -> pd.DataFrame | None:
+        """Every scored word of the statements and minutes as the words it was read from (data/bcch/rpm_phrases.csv):
+        date, source (statement or minutes), sign and phrase, in the order of the text."""
+        path = self.root.parent / "bcch" / "rpm_phrases.csv"
+        if not path.exists():
+            return None
+        frame = pd.read_csv(path, parse_dates=["date"], dtype={"phrase": str})
+        return frame if not frame.empty else None
+
     def sp(self) -> pd.DataFrame | None:
         """Formal jobs (data/sp/contributors.csv): total and by contract type, indexed by month."""
         path = self.root.parent / "sp" / "contributors.csv"

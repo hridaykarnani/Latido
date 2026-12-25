@@ -7,9 +7,13 @@ Each monetary policy meeting since 2015 (data/bcch/rpm.csv, one row per meeting 
 +1 (hawkish) for its statement and, once they are out, for its minutes: the words that give a direction (aumento, alza,
 mayor, subir; disminución, baja, menor) are counted when a subject sits within four words in the same sentence, a rise in
 inflation, activity, wages, credit or the TPM counting as hawkish and a rise in slack, unemployment or the monetary
-impulse as dovish. Tone = (hawkish − dovish) / (hawkish + dovish). The statement's decision sentence and vote are left
-out, and so are the minutes' attendance list and votes. Adapted from Apel and Blix Grimaldi (2012, Sveriges Riksbank
-working paper 261).
+impulse as dovish. A negation in the four words before a direction word turns it around and two cancel, a change acting
+on another counts once ("reduciendo su contracción" is a rise), a comparative before a word for size does not count ("no
+muestra mayores cambios"), persistence counts for inflation only, and names are read whole ("PIB no minero", the
+external or fiscal impulse). Tone = (hawkish − dovish) / (hawkish + dovish). The statement's decision sentence and vote
+are left out, and so are the minutes' attendance list and votes. Adapted from Apel and Blix Grimaldi (2012, Sveriges
+Riksbank working paper 261). Every scored word, as the words of the text it was read from, is in
+data/bcch/rpm_phrases.csv, so each reading can be checked by hand.
 
 `build.py` rebuilds each tone from the scored words (data/bcch/rpm_terms.csv, by meeting and document), then its
 correlation with the change in the TPM at the next meeting and how often its sign matched the direction of the next move.
