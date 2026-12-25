@@ -37,6 +37,8 @@ OFFICIAL_HOSTS = {
     "dt.gob.cl",  # the Dirección del Trabajo: monthly reports on contract terminations (dismissal letters)
     "www.cne.cl",  # the Comisión Nacional de Energía: retail fuel prices by region
     "www.dt.gob.cl",
+    "www.cochilco.cl",  # the Comisión Chilena del Cobre: La Rueda, its daily bulletin of LME copper prices
+    "home.treasury.gov",  # the US Treasury: the daily par yield curve (the CMT yields H.15 and FRED republish)
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"
@@ -62,6 +64,7 @@ class Fetched:
     status: int
     content_type: str
     content: bytes
+    last_modified: str = ""  # the server's Last-Modified header, when it sends one (when a file was posted)
 
 
 def fetch(
@@ -78,13 +81,19 @@ def fetch(
         response = session.get(url, timeout=timeout, headers={"User-Agent": USER_AGENT})
     else:
         response = session.post(url, data=form, timeout=timeout, headers={"User-Agent": USER_AGENT})
-    fetched = Fetched(url, response.status_code, response.headers.get("Content-Type", ""), response.content)
+    fetched = Fetched(
+        url,
+        response.status_code,
+        response.headers.get("Content-Type", ""),
+        response.content,
+        response.headers.get("Last-Modified", "") or "",
+    )
     store.save_bytes(
         SOURCE,
         archive_key(url),
         fetched.content,
         meta={"url": url, "final_url": response.url, "status": fetched.status, "content_type": fetched.content_type,
-              "form": form or {}},
+              "last_modified": fetched.last_modified, "form": form or {}},
     )
     return fetched
 
@@ -192,10 +201,25 @@ def pdf_text(data: bytes) -> list[str]:
     return pages
 
 
+def pdf_dates(data: bytes) -> str:
+    """The PDF's own creation and modification dates (when the file was made), if it records them."""
+    from pypdf import PdfReader
+
+    try:
+        info = PdfReader(io.BytesIO(data)).metadata or {}
+    except Exception:  # noqa: BLE001 - a summary line, never a reason to fail
+        return ""
+    fields = {"/CreationDate": "created", "/ModDate": "modified", "/Producer": "producer"}
+    return ", ".join(f"{label} {info[key]}" for key, label in fields.items() if info.get(key))
+
+
 def summarize_pdf(data: bytes, max_chars: int, grep: list[str] | None) -> list[str]:
     pages = pdf_text(data)
     text = "\n".join(f"--- page {i + 1}\n{page}" for i, page in enumerate(pages))
     out = [f"pdf: {len(pages)} page(s), {len(text):,} characters of text"]
+    dates = pdf_dates(data)
+    if dates:
+        out.append(f"pdf metadata: {dates}")
     if grep:
         out += grep_raw(text, grep)
     out.append(f"text (first {max_chars}):")
@@ -240,7 +264,11 @@ def summarize(
     fetched: Fetched, max_chars: int = 6000, find: list[str] | None = None, grep: list[str] | None = None
 ) -> str:
     kind = fetched.content_type.lower()
-    out = [f"== {fetched.url}", f"status {fetched.status}, {fetched.content_type or 'no content type'}, {len(fetched.content):,} bytes"]
+    posted = f", Last-Modified {fetched.last_modified}" if fetched.last_modified else ""
+    out = [
+        f"== {fetched.url}",
+        f"status {fetched.status}, {fetched.content_type or 'no content type'}, {len(fetched.content):,} bytes{posted}",
+    ]
     data = fetched.content
     if data[:5] == b"%PDF-":
         return "\n".join(out + summarize_pdf(data, max_chars, grep))
