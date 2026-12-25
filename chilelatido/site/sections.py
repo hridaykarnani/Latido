@@ -1201,9 +1201,10 @@ def markets_page(d: Data, f: F) -> Page:
     if risk is not None:
         sections.append(risk)
 
-    usd, cu = d("usd_observed"), d("copper_lme")
+    usd, cu = d("usd_observed"), d.copper()
     u_when, u_v = last(usd)
-    _, c_v = last(cu)
+    c_when, c_v = last(cu)
+    lme_from = d.copper_from_cochilco()
     sections.append(Section("peso", t("Peso y cobre", "Peso and copper"), t(
         "El dólar en pesos, el precio del cobre y el tipo de cambio real.",
         "The dollar in pesos, the copper price and the real exchange rate."), [
@@ -1220,8 +1221,9 @@ def markets_page(d: Data, f: F) -> Page:
                         xfmt="day", frequency="DAILY", signed=True))],
               t("Un alza es una depreciación del peso.", "A rise is a weaker peso.")),
         Panel(t("Cobre", "Copper"),
-              t(f"El cobre se transó a US${f.num(c_v, 2)} la libra en la Bolsa de Metales de Londres.",
-                f"Copper traded at US${f.num(c_v, 2)} a pound on the London Metal Exchange."),
+              t(f"El precio contado del cobre en la Bolsa de Metales de Londres fue US${f.num(c_v, 2)} la libra el "
+                f"{f.day(c_when)}.",
+                f"Copper's cash price on the London Metal Exchange was US${f.num(c_v, 2)} a pound on {f.day(c_when)}."),
               [level_change(
                   f,
                   chart(f, "chart-copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), [(t("Cobre", "Copper"), cu, 1)],
@@ -1230,7 +1232,13 @@ def markets_page(d: Data, f: F) -> Page:
                                                     "Copper, change from the same day a year earlier, %"),
                         [(t("Cobre", "Copper"), year_change(cu, "DAILY"), 1)], since="2023-01-01", xfmt="day",
                         frequency="DAILY", signed=True))],
-              t("Cobre refinado, precio contado.", "Refined copper, cash price.")),
+              t("Cobre grado A, precio contado oficial de la Bolsa de Metales de Londres, que Cochilco publica cada día "
+                f"hábil hacia las 10:30 (desde el {f.day(lme_from)}). Antes, el precio de referencia diario del Banco "
+                "Central.", "Grade A copper, the London Metal Exchange's official cash price, which Cochilco publishes "
+                f"each trading day by about 10:30 Santiago time (since {f.day(lme_from)}). Before, the Banco Central's "
+                "daily reference price.") if lme_from is not None
+              else t("Cobre refinado, precio de referencia diario del Banco Central.",
+                     "Refined copper, the Banco Central's daily reference price.")),
     ] + [panel for panel in (real_exchange_rate_panel(d, f),) if panel is not None]))
 
     stocks = stocks_section(d, f)

@@ -215,6 +215,22 @@ def pdf_dates(data: bytes) -> str:
     return ", ".join(f"{label} {info[key]}" for key, label in fields.items() if info.get(key))
 
 
+def pdf_created(data: bytes) -> str:
+    """When the PDF says it was made, as ISO 8601 ("D:20261224101744-03'00'" -> "2026-12-24T10:17:44-03:00"), or ""."""
+    from pypdf import PdfReader
+
+    try:
+        raw = str((PdfReader(io.BytesIO(data)).metadata or {}).get("/CreationDate") or "")
+    except Exception:  # noqa: BLE001 - a record of when, never a reason to fail
+        return ""
+    m = re.match(r"D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:([+-])(\d{2})'?(\d{2})'?|Z)?", raw)
+    if not m:
+        return ""
+    y, mo, d, h, mi, se, sign, oh, om = m.groups()
+    zone = f"{sign}{oh}:{om}" if sign else "+00:00"
+    return f"{y}-{mo}-{d}T{h}:{mi}:{se}{zone}"
+
+
 def summarize_pdf(data: bytes, max_chars: int, grep: list[str] | None) -> list[str]:
     pages = pdf_text(data)
     text = "\n".join(f"--- page {i + 1}\n{page}" for i, page in enumerate(pages))

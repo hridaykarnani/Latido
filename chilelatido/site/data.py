@@ -139,6 +139,59 @@ class Data:
             self._cache[key] = read_closes(self.root.parent / "fred" / f"{name}.csv", column="value")
         return self._cache[key]
 
+    def us_yield(self, name: str) -> pd.Series | None:
+        """A Treasury yield from FRED (``dgs2``, ``dgs10``) with the days FRED does not have yet from Treasury's daily
+        par yield curve (data/treasury/par_yields.csv, chilelatido.treasury): the same yields, posted the same afternoon
+        instead of the next business day."""
+        key = f"_us_yield_{name}"
+        if key not in self._cache:
+            from chilelatido import treasury
+
+            par = treasury.read(self.root.parent / "treasury" / "par_yields.csv")
+            self._cache[key] = treasury.extend(self.fred(name), par, treasury.FRED_TENOR[name])
+        return self._cache[key]
+
+    def broad_dollar(self) -> pd.Series | None:
+        """The Fed's broad dollar index (FRED DTWEXBGS, published weekly) carried day by day past its last release with
+        the Banco Central's parities and the Fed's weights (chilelatido.dollar). ``broad_dollar_fed_end`` says where
+        the Fed's own values end."""
+        if "_broad_dollar" not in self._cache:
+            from chilelatido import dollar
+
+            w = dollar.weights()
+            parities = {k: dollar.market_days(self(k)) for k in w.index}
+            self._cache["_broad_dollar"] = dollar.extend(self.fred("dtwexbgs"), parities, w)
+        return self._cache["_broad_dollar"]
+
+    def broad_dollar_fed_end(self):
+        fed = self.fred("dtwexbgs")
+        return None if fed is None or fed.dropna().empty else fed.dropna().index[-1]
+
+    def copper(self) -> pd.Series | None:
+        """Copper in US$ a pound by trading day: the LME's official cash price from Cochilco (data/cochilco/copper.csv,
+        chilelatido.cochilco, out each day at about 10:30 in Santiago), and before its first day the Banco Central's
+        daily reference price (``copper_lme``)."""
+        if "_copper" not in self._cache:
+            from chilelatido import cochilco
+
+            lme = cochilco.cash_usd_lb(cochilco.read(self.root.parent / "cochilco" / "copper.csv"))
+            bcch = self("copper_lme")
+            if lme is None or lme.empty:
+                series = bcch
+            elif bcch is None:
+                series = lme
+            else:
+                series = pd.concat([bcch[bcch.index < lme.index[0]], lme]).sort_index()
+            self._cache["_copper"] = series
+        return self._cache["_copper"]
+
+    def copper_from_cochilco(self):
+        """The first day of Cochilco's prices in ``copper()``, or None when the site shows only the Banco Central's."""
+        from chilelatido import cochilco
+
+        lme = cochilco.cash_usd_lb(cochilco.read(self.root.parent / "cochilco" / "copper.csv"))
+        return None if lme is None or lme.empty else lme.index[0]
+
     def embig(self) -> pd.DataFrame | None:
         """EMBIG sovereign spreads in basis points (data/bcrp/embig.csv): one column per country or group, by day."""
         path = self.root.parent / "bcrp" / "embig.csv"

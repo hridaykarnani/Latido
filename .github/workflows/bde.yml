@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía. rpm: the Banco Central's monetary policy statements, their decisions, votes and tone. release: the release-day pull, a pull only when the calendar lists a release today that updates the site (started at 9:15 Santiago time on weekdays by a Claude scheduled task)."
+        description: "pull: update every registry series. smoke: check the token. catalog: rebuild registry/bde_catalog.csv. inspect: fetch official pages or files, archive them and summarize them. ine: INE's CPI microdata (also runs on Sundays). sp: formal jobs. cpi: INE's CPI by product and the trend measures. cmf: the IPSA index fund's daily value (tick full for the history since 2020) and bank delinquency by portfolio. ene: INE's ENE tables on underutilization and informality. flows: labor market flows from INE's ENE microdata. cen: check the CEN key against the public information API. bcrp: EMBIG sovereign spreads from Peru's central bank. dipres: the structural balance from Dipres's yearly workbook. global: the US 10-year and 2-year Treasury yields and the Fed's broad dollar index from FRED. imf: the IMF's World Economic Outlook by country. dt: the Dirección del Trabajo's monthly reports on termination notices. cne: retail fuel prices by region from the Comisión Nacional de Energía. rpm: the Banco Central's monetary policy statements, their decisions, votes and tone. cochilco: copper's LME cash price from Cochilco's daily La Rueda and monthly summaries (also every pull). release: the release-day pull, a pull only when the calendar lists a release today that updates the site (started at 9:15 Santiago time on weekdays by a Claude scheduled task)."
         type: choice
         options:
           - pull
@@ -36,6 +36,7 @@ on:
           - dt
           - cne
           - rpm
+          - cochilco
           - release
         default: pull
       full:
@@ -124,7 +125,7 @@ jobs:
         run: pip install -e .
 
       - name: Smoke test (observed dollar, last 30 days)
-        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt' && env.TASK != 'cne' && env.TASK != 'rpm'
+        if: env.TASK != 'inspect' && env.TASK != 'ine' && env.TASK != 'sp' && env.TASK != 'ene' && env.TASK != 'flows' && env.TASK != 'cen' && env.TASK != 'bcrp' && env.TASK != 'dipres' && env.TASK != 'global' && env.TASK != 'imf' && env.TASK != 'dt' && env.TASK != 'cne' && env.TASK != 'rpm' && env.TASK != 'cochilco'
         env:
           BCCHAPI_TOKEN: ${{ secrets.BCCHAPI_TOKEN }}
         run: |
@@ -298,6 +299,21 @@ jobs:
           echo "::${level} title=EMBIG spreads (BCRP)::$(sed 's/%/%25/g' bcrp.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
 
+      # Copper's LME cash price from Cochilco (La Rueda, out about 10:30 Santiago time, and the monthly summaries):
+      # every pull, so the evening pull has the day's price.
+      - name: Update copper's LME prices (Cochilco)
+        if: always() && (env.TASK == 'cochilco' || env.TASK == 'pull')
+        continue-on-error: true
+        run: |
+          set +e
+          python scripts/pull_cochilco.py > cochilco.txt 2>&1
+          status=$?
+          set -e
+          cat cochilco.txt
+          level=notice; [ "$status" -eq 0 ] || level=warning
+          echo "::${level} title=Copper (Cochilco)::$(sed 's/%/%25/g' cochilco.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
       # The structural balance by year from Dipres's yearly BCA workbook: checked with the morning pull.
       - name: Update the structural balance (Dipres)
         if: always() && (env.TASK == 'dipres' || (env.TASK == 'pull' && github.event.schedule != '17 0 * * *'))
@@ -467,11 +483,11 @@ jobs:
       # Commit whatever was updated, even if some series failed: each file is complete.
       - name: Commit the catalog and tidy data
         id: commit
-        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt' || env.TASK == 'cne' || env.TASK == 'rpm')
+        if: always() && steps.secret_check.outcome == 'success' && (env.TASK == 'catalog' || env.TASK == 'pull' || env.TASK == 'ine' || env.TASK == 'sp' || env.TASK == 'cpi' || env.TASK == 'cmf' || env.TASK == 'ene' || env.TASK == 'flows' || env.TASK == 'bcrp' || env.TASK == 'dipres' || env.TASK == 'global' || env.TASK == 'imf' || env.TASK == 'dt' || env.TASK == 'cne' || env.TASK == 'rpm' || env.TASK == 'cochilco')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/global data/imf data/dt data/cne data/bcch; do
+          for path in registry/bde_catalog.csv registry/calendar.csv data/series data/ine data/sp data/cmf data/bcrp data/dipres data/fred data/global data/imf data/dt data/cne data/bcch data/cochilco data/treasury; do
             if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --cached --quiet; then

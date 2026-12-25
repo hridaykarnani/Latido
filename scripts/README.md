@@ -28,6 +28,7 @@ fails if a script is missing here.
 | `pull_ine_ene_flows.py` | Labor market flows from INE's ENE microdata (`data/ine/ene_flows.csv`). |
 | `pull_dt.py` | Termination notices (dismissal letters) from the Dirección del Trabajo's monthly reports. |
 | `pull_cne.py` | Retail fuel prices by region (gasoline, diesel, kerosene) from the Comisión Nacional de Energía's workbook. |
+| `pull_cochilco.py` | Copper's LME cash and three-month prices from Cochilco: the monthly summaries and each day's La Rueda (out about 10:30 Santiago time). |
 | `pull_rpm.py` | The Banco Central's monetary policy statements and minutes: each meeting's date, decision, vote, tone score and the options its minutes weighed, and every scored phrase (the tone is off the site since December 25, 2026, see `research/rpm_tone`) (`--docs` lists the documentation page's links, `--rescore ARCHIVE` scores every meeting again from a vintage archive with no request, after a change to the dictionary). |
 | `pull_sp.py` | Formal jobs, unemployment-insurance claims, the extra-payments trigger and contributors' taxable pay (Superintendencia de Pensiones). |
 | `pull_cmf_ipsa.py` | The IPSA index fund's daily value from the CMF, for the daily IPSA estimate. |
@@ -35,7 +36,7 @@ fails if a script is missing here.
 | `pull_ipsa.py` | The IPSA's official daily closes from the Santiago exchange's bulletins (licensed, not committed). |
 | `pull_bcrp.py` | EMBIG sovereign spreads from Peru's central bank. |
 | `pull_dipres.py` | Dipres's structural balance by year and the quarterly public finance reports' projections. |
-| `pull_global.py` | World markets: the VIX, the S&P 500 and bitcoin (licensed), five Federal Reserve series from FRED (public), and the Fed Board's excess bond premium and the OFR's financial stress index (public, `data/global/`, for the financial conditions index). |
+| `pull_global.py` | World markets: the VIX, the S&P 500 and bitcoin (licensed), five Federal Reserve series from FRED (public), the US Treasury's daily par yield curve (public, `data/treasury/`, the yields' newest days), and the Fed Board's excess bond premium and the OFR's financial stress index (public, `data/global/`, for the financial conditions index). |
 | `pull_imf.py` | The IMF's World Economic Outlook through the DataMapper API. |
 | `check_cen.py` | Checks the CEN's API key (on hold). |
 | `inspect_source.py` | Fetches official pages or files and summarizes them, to write a parser (task `inspect`). |

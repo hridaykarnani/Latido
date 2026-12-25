@@ -1,0 +1,27 @@
+currency,key,economy,weight
+EUR,fx_eur,Euro Area,21.007
+MXN,fx_mxn,Mexico,14.801
+CAD,fx_cad,Canada,12.769
+CNY,fx_cny,China,10.891
+GBP,fx_gbp,United Kingdom,5.246
+JPY,fx_jpy,Japan,5.182
+KRW,fx_krw,Korea,3.621
+INR,fx_inr,India,3.351
+TWD,fx_twd,Taiwan,2.983
+CHF,fx_chf,Switzerland,2.975
+VND,fx_vnd,Vietnam,2.614
+SGD,fx_sgd,Singapore,2.212
+BRL,fx_brl,Brazil,1.889
+MYR,fx_myr,Malaysia,1.439
+AUD,fx_aud,Australia,1.436
+THB,fx_thb,Thailand,1.426
+HKD,fx_hkd,Hong Kong,1.070
+ILS,fx_ils,Israel,0.874
+CLP,usd_observed,Chile,0.691
+IDR,fx_idr,Indonesia,0.688
+COP,fx_cop,Colombia,0.664
+SEK,fx_sek,Sweden,0.624
+PHP,fx_php,Philippines,0.621
+SAR,fx_sar,Saudi Arabia,0.462
+ARS,fx_ars,Argentina,0.377
+RUB,fx_rub,Russia,0.087

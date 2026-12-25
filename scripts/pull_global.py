@@ -1,11 +1,13 @@
 """Read world market indicators: the VIX, the S&P 500 and bitcoin into data/licensed/, the US Treasury yields and the
-Federal Reserve's broad dollar indices into data/fred/, and the Fed Board's excess bond premium and the OFR's financial
-stress index into data/global/ (both public domain, for the financial conditions index).
+Federal Reserve's broad dollar indices into data/fred/, the US Treasury's daily par yield curve into data/treasury/ (the
+same yields as FRED's, posted the same afternoon instead of the next business day), and the Fed Board's excess bond
+premium and the OFR's financial stress index into data/global/ (both public domain, for the financial conditions index).
 
 Usage:  python scripts/pull_global.py [--licensed] [--public] [--root data] [--pause 0.35]
 --licensed runs in the site workflow before the build: those files stay in its cache and are never committed, since
 their owners license the data (chilelatido.globalmarkets). --public runs with the morning pull and task global: the
-Federal Reserve series are public domain, archived raw under data/vintages/web/ and committed. With neither flag, both.
+Federal Reserve series and Treasury's curve are public domain, archived raw under data/vintages/web/ and committed.
+With neither flag, both.
 Each source is read on its own: one that fails leaves its file as it was and the others go on. Bitcoin's candles come
 in pages of 300 days: the first run reads the whole history, later runs the last few days.
 Exit codes: 0 when at least one source was read, 1 when every source asked for failed.
@@ -32,6 +34,7 @@ from chilelatido.globalmarkets import (  # noqa: E402
     completed_days, parse_candles, parse_ebp, parse_fred, parse_ofr_fsi, parse_vix, utc_today,
 )
 from chilelatido.markets import merge_closes, read_closes, read_meta, write_closes  # noqa: E402
+from chilelatido import treasury  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import USER_AGENT, check_url, fetch  # noqa: E402
 
@@ -155,6 +158,37 @@ def pull_ofr_fsi(session, root: Path) -> str:
             f"{'' if changed else ', unchanged'}")
 
 
+def pull_treasury(session, root: Path, today=None) -> str:
+    """This month's and last month's feeds of Treasury's daily par yield curve, merged into data/treasury/."""
+    today = today or datetime.now(timezone.utc).date()
+    store = VintageStore(root / "vintages")
+    parts, feeds = [], []
+    for month in treasury.months_to_read(today):
+        url = treasury.feed_url(month)
+        answer = fetch(url, store, session)
+        if answer.status != 200:
+            raise RuntimeError(f"Treasury answered HTTP {answer.status} for {month:%Y-%m}")
+        frame = treasury.parse_feed(answer.content) if b"<entry" in answer.content else None
+        if frame is not None:
+            parts.append(frame)
+        feeds.append({"url": url, "last_modified": answer.last_modified, "days": 0 if frame is None else len(frame)})
+    if not parts:
+        raise RuntimeError("the Treasury feeds had no days")
+    folder = root / "treasury"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "par_yields.csv"
+    frame = treasury.merge(treasury.read(path), pd.concat(parts))
+    before = path.read_text() if path.exists() else ""
+    treasury.write(frame, path)
+    if path.read_text() != before:
+        (folder / "source.json").write_text(json.dumps(
+            {"source": "US Treasury, Daily Treasury Par Yield Curve Rates", "updated": stamp(), "feeds": feeds,
+             "rows": len(frame)}, indent=1) + "\n")
+    last = frame.dropna(subset=["10y"]).iloc[-1]
+    return (f"Treasury par curve: {len(frame)} days to {frame.index[-1].date()}, 2y {last['2y']:.2f}%, "
+            f"10y {last['10y']:.2f}%, posted {last['posted']}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--licensed", action="store_true", help="the VIX, the S&P 500 and bitcoin (data/licensed/)")
@@ -174,6 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         jobs += [(f"{FRED_IDS[k]} (FRED)", lambda k=k: pull_fred_public(session, root, k)) for k in PUBLIC]
         jobs += [("EBP (Fed Board)", lambda: pull_ebp(session, root)),
                  ("OFR FSI (OFR)", lambda: pull_ofr_fsi(session, root))]
+        jobs += [("Treasury par yield curve", lambda: pull_treasury(session, root))]
     done = 0
     for name, job in jobs:
         try:

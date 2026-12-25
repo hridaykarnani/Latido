@@ -1,9 +1,11 @@
 """Internacional, Mercados globales: the world prices that move Chile's markets. The VIX and the S&P 500, the US
-10-year Treasury yield and the Federal Reserve's broad dollar index, gold, oil, copper and bitcoin.
+10- and 2-year Treasury yields and the Federal Reserve's broad dollar index, gold, oil, copper and bitcoin.
 
-Sources (chilelatido.globalmarkets): Cboe (VIX), FRED (S&P 500, Treasury yield, dollar index), Coinbase (bitcoin) and
-the Banco Central de Chile (gold, oil and copper). The VIX, the S&P 500 and bitcoin are licensed: shown, not offered
-for download.
+Sources (chilelatido.globalmarkets): Cboe (VIX), FRED (S&P 500, Treasury yields, dollar index), the US Treasury's daily
+par yield curve for the yields' newest days (chilelatido.treasury), the Banco Central's parities for the dollar index's
+days after the Fed's weekly release (chilelatido.dollar), Coinbase (bitcoin), Cochilco (copper's LME cash price) and
+the Banco Central de Chile (gold and oil). The VIX, the S&P 500 and bitcoin are licensed: shown, not offered for
+download.
 """
 
 from __future__ import annotations
@@ -33,12 +35,14 @@ def world_series(d: Data) -> dict:
         "vix": d.licensed(SOURCES["vix"].key, SOURCES["vix"].name),
         "sp500": d.licensed(SOURCES["sp500"].key, SOURCES["sp500"].name),
         "bitcoin": d.licensed(SOURCES["bitcoin"].key, SOURCES["bitcoin"].name),
-        "us_10y": d.fred(SOURCES["us_10y"].key),
-        "us_2y": d.fred(SOURCES["us_2y"].key),
-        "usd_broad": d.fred(SOURCES["usd_broad"].key),
+        "us_10y": d.us_yield(SOURCES["us_10y"].key),
+        "us_2y": d.us_yield(SOURCES["us_2y"].key),
+        "usd_broad": d.broad_dollar(),
+        "usd_broad_fed_end": d.broad_dollar_fed_end(),
         "gold": d("gold"),
         "oil": d("oil_wti"),
-        "copper": d("copper_lme"),
+        "copper": d.copper(),
+        "copper_from_cochilco": d.copper_from_cochilco(),
     }
 
 
@@ -91,9 +95,10 @@ def risk_panel(f: F, vix: pd.Series | None, sp: pd.Series | None) -> Panel | Non
 
 
 def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None,
-                   yield2: pd.Series | None = None) -> Panel | None:
+                   yield2: pd.Series | None = None, fed_end=None) -> Panel | None:
     """The 10- and 2-year Treasury yields on one chart (its id stays chart-us-10y, which links point to), then the
-    broad dollar. The 2-year has a chart because every figure in Latido's emails links to the chart it comes from."""
+    broad dollar. The 2-year has a chart because every figure in Latido's emails links to the chart it comes from.
+    ``fed_end`` is the last day of the Fed's own dollar index: the days after it are carried by the site."""
     t = f.t
     if yield10 is None and dollar is None and yield2 is None:
         return None
@@ -135,13 +140,23 @@ def us_rates_panel(f: F, yield10: pd.Series | None, dollar: pd.Series | None,
                                                     "Broad dollar index, January 2006 = 100"),
                             [(t("Dólar amplio", "Broad dollar"), dollar, 1)], since=f"{when.year - 4}-01-01",
                             xfmt="day", frequency="DAILY", unit="", decimals=1))
+    carried_es = carried_en = ""
+    if dollar is not None and fed_end is not None and last(dollar)[0] > fed_end:
+        carried_es = (f" La Reserva Federal publica el índice los lunes. Después del {f.day(fed_end)}, Latido lo lleva día a "
+                      "día con su fórmula y sus ponderaciones, aplicadas a las paridades del Banco Central, hasta que "
+                      "llegan sus cifras.")
+        carried_en = (f" The Federal Reserve publishes the index on Mondays. After {f.day(fed_end)}, Latido carries it day "
+                      "by day with the Fed's formula and weights, applied to the Banco Central's parities, until its "
+                      "figures arrive.")
     return Panel(
         t("Tasas y dólar en Estados Unidos", "US rates and the dollar"),
         " ".join(parts_es) if f.es else " ".join(parts_en), charts,
-        t("Reserva Federal (H.15 y H.10), por medio de FRED. El índice amplio del dólar pondera las monedas por su "
-          "comercio con Estados Unidos. Una cifra más alta es un dólar más fuerte.",
-          "Federal Reserve (H.15 and H.10), through FRED. The broad dollar index weights currencies by their trade with "
-          "the United States. A higher number is a stronger dollar."),
+        t("Reserva Federal (H.15 y H.10), por medio de FRED, y la curva diaria de rendimientos del Tesoro de Estados "
+          "Unidos para los días que FRED aún no publica. El índice amplio del dólar pondera las monedas por su comercio "
+          "con Estados Unidos. Una cifra más alta es un dólar más fuerte." + carried_es,
+          "Federal Reserve (H.15 and H.10), through FRED, and the US Treasury's daily yield curve for the days FRED has "
+          "not posted yet. The broad dollar index weights currencies by their trade with the United States. A higher "
+          "number is a stronger dollar." + carried_en),
     )
 
 
@@ -204,7 +219,8 @@ def world_rows(f: F, s: dict) -> list[Row]:
         t("Reserva Federal", "Federal Reserve"))
     add("gold", t("Oro, US$ por onza", "Gold, US$ per ounce"), level(0), yearly, "BCCh")
     add("oil", t("Petróleo WTI, US$ por barril", "WTI oil, US$ per barrel"), level(2), yearly, "BCCh")
-    add("copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), level(2), yearly, "BCCh")
+    add("copper", t("Cobre, US$ por libra", "Copper, US$ per pound"), level(2), yearly,
+        "Cochilco" if s.get("copper_from_cochilco") is not None else "BCCh")
     add("bitcoin", t("Bitcoin, US$", "Bitcoin, US$"), level(0), yearly, "Coinbase")
     return rows
 
@@ -213,7 +229,8 @@ def world_markets_section(d: Data, f: F) -> Section | None:
     t = f.t
     s = world_series(d)
     # Two by two on wide screens: risk and US rates on the first row, gold and bitcoin side by side on the second.
-    panels = [p for p in (risk_panel(f, s["vix"], s["sp500"]), us_rates_panel(f, s["us_10y"], s["usd_broad"], s["us_2y"]),
+    panels = [p for p in (risk_panel(f, s["vix"], s["sp500"]), us_rates_panel(f, s["us_10y"], s["usd_broad"], s["us_2y"],
+                                                                         s["usd_broad_fed_end"]),
                           gold_panel(f, s["gold"]), bitcoin_panel(f, s["bitcoin"])) if p is not None]
     rows = world_rows(f, s)
     if not panels and not rows:

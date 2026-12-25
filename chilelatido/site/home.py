@@ -259,13 +259,13 @@ def tiles(d: Data, f: F) -> list[Tile]:
                             f"monthly average · {f.pct(ipsa_yoy, signed=True)} in a year"),
                         "BCCh", sparkline(ipsa)))
 
-    cu = d("copper_lme")
+    cu = d.copper()
     when, value = last(cu)
     change = (value / metrics.value_days_ago(cu, 30) - 1) * 100 if cu is not None else float("nan")
     out.append(Tile(f.t("Cobre", "Copper"), f"US${f.num(value, 2)}/lb" if _ok(value) else DASH, f.day(when),
-                    f.t(f"Bolsa de Metales de Londres · {f.pct(change, signed=True)} en un mes",
-                        f"London Metal Exchange · {f.pct(change, signed=True)} in a month"),
-                    "BCCh", sparkline(cu, 250)))
+                    f.t(f"Bolsa de Metales de Londres, contado · {f.pct(change, signed=True)} en un mes",
+                        f"London Metal Exchange, cash · {f.pct(change, signed=True)} in a month"),
+                    "Cochilco" if d.copper_from_cochilco() is not None else "BCCh", sparkline(cu, 250)))
 
     usd = d("usd_observed")
     when, value = last(usd)
@@ -905,9 +905,24 @@ def market_rows(d: Data, f: F) -> list[Row]:
         _row_level(d, f, "bcu_10y", t("Tasa real a 10 años en UF (BCU/BTU)", "10-year real yield in UF (BCU/BTU)"), 2, change="month", note="real"),
         _row_level(d, f, "usd_observed", t("Dólar, pesos por US$", "Dollar, pesos per US$"), 2, unit="", change="month"),
         _row_level(d, f, "tcm", t("Tipo de cambio multilateral (TCM)", "Multilateral exchange rate (TCM)"), 2, unit="", change="month"),
-        _row_level(d, f, "copper_lme", t("Cobre, US$ por libra", "Copper, US$ per pound"), 3, unit="", change="month"),
+        copper_row(d, f),
         ipsa_row(d, f),
     ]
+
+
+def copper_row(d: Data, f: F) -> Row:
+    """Copper's latest LME cash price (Cochilco, or the Banco Central's reference price before Cochilco's history) and
+    its change over 30 days."""
+    t = f.t
+    name = t("Cobre, US$ por libra", "Copper, US$ per pound")
+    cu = d.copper()
+    if cu is None:
+        return Row(name, DASH, DASH, DASH, "", DASH)
+    when, value = last(cu)
+    moved = f.pct((value / metrics.value_days_ago(cu, 30) - 1) * 100, 1, signed=True)
+    note = t("BML, contado (Cochilco)", "LME, cash (Cochilco)") if d.copper_from_cochilco() is not None else ""
+    return Row(name, f.num(value, 3), f.day(when), f"{moved} {t('en un mes', 'in a month')}", note,
+               t("a diario", "daily"))
 
 
 def ipsa_row(d: Data, f: F) -> Row:

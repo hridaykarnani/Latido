@@ -519,9 +519,14 @@ def data_status_topic(f: F, d: Data) -> Topic | None:
 
     world = world_series(d)
     for key, es, en in (("vix", "Cboe, VIX", "Cboe, VIX"), ("sp500", "FRED, S&P 500", "FRED, S&P 500"),
-                        ("us_10y", "FRED, Tesoro a 10 años", "FRED, 10-year Treasury"),
-                        ("usd_broad", "FRED, dólar amplio", "FRED, broad dollar"), ("bitcoin", "Coinbase, bitcoin",
-                                                                                     "Coinbase, bitcoin")):
+                        ("us_10y", "Tesoro de EE.UU. y FRED, bono a 10 años", "US Treasury and FRED, 10-year yield"),
+                        ("usd_broad", "Reserva Federal (FRED) y paridades del Banco Central, dólar amplio",
+                         "Federal Reserve (FRED) and the Banco Central's parities, broad dollar"),
+                        ("copper", "Cochilco, cobre en la Bolsa de Metales de Londres",
+                         "Cochilco, copper on the London Metal Exchange"),
+                        ("bitcoin", "Coinbase, bitcoin", "Coinbase, bitcoin")):
+        if key == "copper" and world.get("copper_from_cochilco") is None:
+            continue
         series = world.get(key)
         if series is not None and not series.empty:
             day = f.day(series.index[-1].date())

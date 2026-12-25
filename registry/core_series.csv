@@ -292,6 +292,26 @@ fx_cop,"Colombian peso per US dollar, daily",markets,BDE,F072.COP.USD.N.O.D,,cat
 fx_pen,"Peruvian sol per US dollar, daily",markets,BDE,F072.PEN.USD.N.O.D,,catalog: Nuevo sol peruano por dólar de EEUU
 fx_eur,"Euro per US dollar, daily",markets,BDE,F072.EUR.USD.N.O.D,,catalog: Euro por dólar de EEUU
 fx_cny,"Chinese yuan per US dollar, daily",markets,BDE,F072.CNY.USD.N.O.D,,catalog: Yuan por dólar de EEUU
+fx_cad,"Canadian dollar per US dollar, daily",markets,BDE,F072.CAD.USD.N.O.D,,catalog: Dólar canadiense por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_jpy,"Japanese yen per US dollar, daily",markets,BDE,F072.JPY.USD.N.O.D,,catalog: Yen por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_gbp,"Pound sterling per US dollar, daily",markets,BDE,F072.GBP.USD.N.O.D,,catalog: Libra esterlina por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_chf,"Swiss franc per US dollar, daily",markets,BDE,F072.CHF.USD.N.O.D,,catalog: Franco suizo por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_krw,"Korean won per US dollar, daily",markets,BDE,F072.KRW.USD.N.O.D,,catalog: Won coreano por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_inr,"Indian rupee per US dollar, daily",markets,BDE,F072.INR.USD.N.O.D,,catalog: Rupia india por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_twd,"Taiwan dollar per US dollar, daily",markets,BDE,F072.TWD.USD.N.O.D,,catalog: Dólar taiwanés por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_sgd,"Singapore dollar per US dollar, daily",markets,BDE,F072.SGD.USD.N.O.D,,catalog: Dólar singapurense por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_hkd,"Hong Kong dollar per US dollar, daily",markets,BDE,F072.HKD.USD.N.O.D,,catalog: Dólar hongkonés por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_myr,"Malaysian ringgit per US dollar, daily",markets,BDE,F072.MYR.USD.N.O.D,,catalog: Ringgit malasio por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_thb,"Thai baht per US dollar, daily",markets,BDE,F072.THB.USD.N.O.D,,catalog: Baht tailandés por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_php,"Philippine peso per US dollar, daily",markets,BDE,F072.PHP.USD.N.O.D,,catalog: Peso filipino por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_idr,"Indonesian rupiah per US dollar, daily",markets,BDE,F072.IDR.USD.N.O.D,,catalog: Rupia de Indonesia por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_ils,"Israeli shekel per US dollar, daily",markets,BDE,F072.ILS.USD.N.O.D,,catalog: Shekel israelí por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_vnd,"Vietnamese dong per US dollar, daily",markets,BDE,F072.VND.USD.N.O.D,,catalog: Dong vietnamita por dólar; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_sar,"Saudi riyal per US dollar, daily",markets,BDE,F072.SAR.USD.N.O.D,,catalog: Rial saudita por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_ars,"Argentine peso per US dollar, daily",markets,BDE,F072.ARS.USD.N.O.D,,catalog: Peso argentino por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_rub,"Russian ruble per US dollar, daily",markets,BDE,F072.RUR.USD.N.O.D,,catalog: Rublo ruso por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_aud,"Australian dollar per US dollar, daily",markets,BDE,F072.AUD.USD.N.O.D,,catalog: Dólar australiano por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
+fx_sek,"Swedish krona per US dollar, daily",markets,BDE,F072.SEK.USD.N.O.D,,catalog: Corona sueca por dólar de EEUU; for the daily extension of the Fed's broad dollar index (chilelatido.dollar)
 stress_local,Local financial stress index (BCCh),markets,BDE,F029.ISL.IND.TOT.D,,catalog: Índice de Stress Local; daily; Banco Central de Chile's local stress index
 stress_fx,Local financial stress index: exchange rate component,markets,BDE,F029.ISLTC.IND.DES.D,,catalog: Índice de Stress Local: Tipo de cambio
 stress_sovereign,Local financial stress index: sovereign rate component,markets,BDE,F029.ISLTS.IND.DES.D,,catalog: Índice de Stress Local: Tasa soberana
