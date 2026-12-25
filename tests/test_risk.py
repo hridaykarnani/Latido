@@ -4,7 +4,8 @@ series."""
 import pandas as pd
 
 from chilelatido.site.risk import Indicator, Signal, composite, record, score_of, scores, since_on, year_ago
-from chilelatido.site.tone import agreement, gap_text, vote_text
+from chilelatido.site.tone import gap_text, persistence, vote_text
+from chilelatido.site.tone import record as tone_record
 
 
 def test_percentiles_are_oriented_so_100_is_riskiest():
@@ -69,8 +70,12 @@ def test_tone_agreement_and_votes():
     dates = pd.date_range("2030-01-01", periods=10, freq="45D")
     frame = pd.DataFrame({"tone": [0.5, 0.6, -0.2, -0.5, -0.6, 0.0, 0.4, 0.7, -0.3, 0.1],
                           "change_bp": [0, 25, 50, 0, -25, -25, 0, 25, 25, 0]}, index=dates)  # synthetic
-    fit = agreement(frame)
-    assert fit.moves == 6 and fit.matched == 100.0
+    fit = tone_record(frame)
+    assert (fit.meetings, fit.moves, fit.matched, fit.share) == (10, 6, 6, 100.0)
+    assert fit.up_avg == 31.25  # next changes after a hawkish tone: 25, 50, 25, 25 (the last meeting has no next)
+    assert fit.down_avg == -12.5  # after a dovish tone: 0, -25, -25, 0 (a tone of exactly 0 is neither)
+    # The plain rule repeats the last move's direction: the first move has none before it, and it misses both turns.
+    assert persistence(frame) == (3, 5)
     f = F(ES)
     row = {"unanimous": "no", "dissent_bp": 50.0}
     assert vote_text(f, row) == "Dividida, un voto por subir 50 pb"

@@ -95,7 +95,9 @@ jobs:
     # Every task but release runs as before (the gate is skipped). Release runs the pull only when the gate found one.
     if: ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.task == 'pull') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 45 minutes: the morning pull takes a few, task rpm reads up to 25 minutes of statements and minutes spaced for the
+    # Banco Central's bot check.
+    timeout-minutes: 45
     permissions:
       contents: write
     env:
@@ -373,7 +375,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          python scripts/pull_rpm.py $([ "$TASK" = rpm ] && echo --docs) > rpm.txt 2>&1
+          python scripts/pull_rpm.py $([ "$TASK" = rpm ] && echo --docs --seconds 1500) > rpm.txt 2>&1
           status=$?
           set -e
           cat rpm.txt

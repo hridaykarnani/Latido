@@ -1,7 +1,7 @@
 """Update data/bcch/rpm.csv, the Banco Central's monetary policy meetings since 2015: each meeting's date, decision,
 vote and the tone of its statement and minutes (chilelatido.rpm), with every scored word in data/bcch/rpm_terms.csv.
 
-Usage:  python scripts/pull_rpm.py [--seconds 900] [--refresh] [--docs]
+Usage:  python scripts/pull_rpm.py [--seconds 900] [--pause 5] [--refresh] [--docs]
 Runs with the morning pull and task rpm. First the documentation page's year filter, one answer per year from
 chilelatido.rpm.DOCS_START (the current and previous years on every run, earlier years once): each meeting's date and
 the links to its statement and minutes. Then each meeting's statement (its PDF, or the comunicado-rpm page when the row
@@ -9,7 +9,10 @@ has no statement link) and minutes, each read once: a document is read again onl
 reader changes (FORMAT) or with --refresh. Minutes come out about two weeks after the meeting, so a meeting may have a
 statement and no minutes yet. Every answer and file is archived under data/vintages/web/ before it is read.
 data/bcch/rpm_source.json records the years read and each document's link and SHA-256. --docs also prints the meetings
-each year lists. Exit codes: 0 updated or unchanged, 1 nothing could be read (the files are left as they were).
+each year lists. Requests to the Banco Central's site are spaced by --pause seconds: its bot check answers a fast run of
+requests with a script challenge instead of the document (December 25, 2026). The reader does not try to get past it: on
+the first such answer it stops asking for the rest of the run and keeps what it read, so the history fills in over the
+next runs. Exit codes: 0 updated or unchanged, 1 nothing could be read (the files are left as they were).
 """
 
 from __future__ import annotations
@@ -51,6 +54,7 @@ OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
 FORMAT = 2  # bump when the reader or the dictionary changes: every document is read again
+CHALLENGE = b"_Incapsula_Resource"  # the bot check's script, in place of the document
 COLUMNS = ["date", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
            "tone_inflation", "tone_activity", "tone_slack", "tone_policy", "url", "minutes_hawkish", "minutes_dovish",
            "minutes_tone", "minutes_url"]
@@ -88,9 +92,23 @@ def is_pdf(content: bytes) -> bool:
     return content[:5] == b"%PDF-"
 
 
+class Blocked(Exception):
+    """The site answered with its bot check: stop asking for the rest of the run."""
+
+
+def get(url: str, store: VintageStore, session: requests.Session, pause: float, timeout: int = 90):
+    """Fetch and archive one address, then wait ``pause`` seconds. Raises Blocked on the bot check's answer."""
+    got = fetch(url, store, session, timeout=timeout)
+    time.sleep(pause)
+    if got.status in (403, 429) or CHALLENGE in got.content[:4000]:
+        raise Blocked(f"HTTP {got.status}, the site's bot check")
+    return got
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seconds", type=float, default=900, help="stop reading new documents after this many seconds")
+    parser.add_argument("--pause", type=float, default=5.0, help="seconds between requests to the Banco Central's site")
     parser.add_argument("--refresh", action="store_true", help="read every year and document again")
     parser.add_argument("--docs", action="store_true", help="print the meetings each year lists")
     args = parser.parse_args()
@@ -111,18 +129,24 @@ def main() -> int:
         d: Meeting(pd.Timestamp(d), v.get("statement", ""), v.get("minutes", ""))
         for d, v in state.get("meetings", {}).items()}
     errors = 0
+    blocked = False
     for year in range(DOCS_START, today.year + 1):
         if str(year) in state["years"] and year < today.year - 1:
             continue
+        if blocked:
+            break
         found, start = [], 0
         while True:
             try:
-                answer = fetch(docs_year_url(year, start, start + 12), store, session, timeout=60)
+                answer = get(docs_year_url(year, start, start + 12), store, session, args.pause, timeout=60)
+            except Blocked as exc:
+                print(f"{year}: {exc}. Stopping requests for this run.")
+                blocked = True
+                break
             except requests.RequestException as exc:
                 print(f"{year}: {type(exc).__name__}")
                 errors += 1
                 break
-            time.sleep(0.4)
             if answer.status != 200:
                 print(f"{year}: HTTP {answer.status}")
                 errors += 1
@@ -152,50 +176,43 @@ def main() -> int:
     # 2. Statements and minutes.
     read = 0
     out_of_time = False
-    for key in sorted(meetings):
+    for key in sorted(meetings, reverse=True):  # newest first: a run cut short keeps the latest meetings
         m = meetings[key]
+        if blocked:
+            break
         if time.monotonic() - started > args.seconds:
             out_of_time = True
             break
         done = state["statements"].get(key, {})
-        if key not in rows or (m.statement and done.get("link") != m.statement):
-            statement, content, link = read_statement(m, store, session)
-            if statement is not None:
-                keep_statement(key, statement, content, link, rows, terms, state)
-                read += 1
-            elif key not in rows:
-                print(f"{key}: no statement read ({link or 'no link'})")
-        if key in rows and m.minutes and state["minutes"].get(key, {}).get("link") != m.minutes:
-            try:
-                pdf = fetch(m.minutes, store, session, timeout=120)
-            except requests.RequestException as exc:
-                print(f"{key} minutes: {type(exc).__name__}")
+        try:
+            failed_before = done.get("failed") and done.get("link") == m.statement
+            if (key not in rows and not failed_before) or (key in rows and m.statement and done.get("link") != m.statement):
+                statement, content, link = read_statement(m, store, session, args.pause)
+                if statement is not None:
+                    keep_statement(key, statement, content, link, rows, terms, state)
+                    read += 1
+                elif key not in rows:
+                    print(f"{key}: no statement read ({link or 'no link'})")
+                    state["statements"][key] = {"link": m.statement, "failed": today.strftime("%Y-%m-%d")}
+            if key not in rows or not m.minutes or state["minutes"].get(key, {}).get("link") == m.minutes:
                 continue
-            time.sleep(0.4)
-            if pdf.status != 200 or not is_pdf(pdf.content):
-                print(f"{key} minutes: HTTP {pdf.status}, not a PDF")
-                continue
-            body = minutes_sentences(pdf_text(pdf.content))
-            if not body:
-                print(f"{key} minutes: no discussion found")
-                state["minutes"][key] = {"link": m.minutes, "sha256": hashlib.sha256(pdf.content).hexdigest(),
-                                         "unusable": True}
-                continue
-            found = matches(body)
-            hawkish, dovish, score = tone(body)
-            rows[key].update({"minutes_hawkish": hawkish, "minutes_dovish": dovish, "minutes_tone": round(score, 4),
-                              "minutes_url": m.minutes})
-            terms[(key, "minutes")] = counted(found)
-            state["minutes"][key] = {"link": m.minutes, "sha256": hashlib.sha256(pdf.content).hexdigest(),
-                                     "sentences": len(body)}
-            read += 1
-            print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences)")
+            pdf = get(m.minutes, store, session, args.pause, timeout=120)
+        except Blocked as exc:
+            print(f"{key}: {exc}. Stopping requests for this run.")
+            blocked = True
+            break
+        except requests.RequestException as exc:
+            print(f"{key}: {type(exc).__name__}")
+            continue
+        read += keep_minutes(key, m, pdf, rows, terms, state)
     if not rows:
         print("Nothing could be read; files left as they were.")
         return 1
     write(rows, terms, state)
     if out_of_time:
         print(f"Stopped after {args.seconds:.0f} seconds: the remaining documents are read on the next runs.")
+    if blocked:
+        print("The site's bot check stopped this run: the remaining years and documents are read on the next runs.")
     print(f"Read {read} documents this run. {len(rows)} meetings with a statement, "
           f"{sum(1 for r in rows.values() if r.get('minutes_tone') is not None)} with minutes, "
           f"{min(rows)} to {max(rows)}.")
@@ -203,18 +220,39 @@ def main() -> int:
     return 0
 
 
-def read_statement(m: Meeting, store: VintageStore, session: requests.Session):
-    """The meeting's statement from its link (a PDF or a page), else from the comunicado-rpm page of its month."""
+def keep_minutes(key: str, m: Meeting, pdf, rows: dict, terms: dict, state: dict) -> int:
+    """Score a meeting's minutes and keep them beside its statement. Returns 1 when they were read."""
+    if pdf.status != 200 or not is_pdf(pdf.content):
+        print(f"{key} minutes: HTTP {pdf.status}, not a PDF")
+        return 0
+    body = minutes_sentences(pdf_text(pdf.content))
+    digest = hashlib.sha256(pdf.content).hexdigest()
+    if not body:
+        print(f"{key} minutes: no discussion found")
+        state["minutes"][key] = {"link": m.minutes, "sha256": digest, "unusable": True}
+        return 0
+    found = matches(body)
+    hawkish, dovish, score = tone(body)
+    rows[key].update({"minutes_hawkish": hawkish, "minutes_dovish": dovish, "minutes_tone": round(score, 4),
+                      "minutes_url": m.minutes})
+    terms[(key, "minutes")] = counted(found)
+    state["minutes"][key] = {"link": m.minutes, "sha256": digest, "sentences": len(body)}
+    print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences)")
+    return 1
+
+
+def read_statement(m: Meeting, store: VintageStore, session: requests.Session, pause: float):
+    """The meeting's statement from its link (a PDF or a page), else from the comunicado-rpm page of its month. Lets
+    Blocked through."""
     links = [m.statement] if m.statement else []
     if m.date >= PAGES_START:
         links.append(statement_url(m.date.year, m.date.month))
     for link in links:
         try:
-            got = fetch(link, store, session, timeout=90)
+            got = get(link, store, session, pause)
         except requests.RequestException as exc:
             print(f"{m.date:%Y-%m-%d}: {type(exc).__name__}")
             continue
-        time.sleep(0.4)
         if got.status != 200:
             continue
         if is_pdf(got.content):

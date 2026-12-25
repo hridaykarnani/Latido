@@ -1,10 +1,10 @@
-"""The tone of the Banco Central's monetary policy statements, rebuilt from the scored words.
+"""The tone of the Banco Central's monetary policy statements and minutes, rebuilt from the scored words.
 
-data/bcch/rpm_terms.csv lists, for each meeting (month), every direction word scored and its sign (+1 hawkish, -1
-dovish). Tone = (hawkish - dovish) / (hawkish + dovish), 0 when nothing was scored. Then how the tone lines up with the
-decisions in data/bcch/rpm.csv: its correlation with the change in the TPM at the next meeting, and how often its sign
-matched the direction of the next move. Benchmark: each statement's rate against the BDE's TPM in the week after the
-meeting (key tpm)."""
+data/bcch/rpm_terms.csv lists, for each meeting (date) and document (statement or minutes), every direction word scored
+and its sign (+1 hawkish, -1 dovish). Tone = (hawkish - dovish) / (hawkish + dovish), 0 when a document had no scored
+word. Then how the tone lines up with the decisions in data/bcch/rpm.csv: its correlation with the change in the TPM at
+the next meeting, and how often its sign matched the direction of the next move. Only statements whose rate is the BDE's
+TPM in the week after the meeting count (key tpm), and that check is the benchmark."""
 
 from __future__ import annotations
 
@@ -22,19 +22,24 @@ def meetings(root: Path) -> pd.DataFrame:
     path = Path(root) / "bcch" / "rpm.csv"
     if not path.exists():
         return pd.DataFrame()
-    return pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
+    frame = pd.read_csv(path, dtype={"date": str})
+    if "date" not in frame:
+        return pd.DataFrame()
+    frame["when"] = pd.to_datetime(frame["date"])
+    return frame.sort_values("when").reset_index(drop=True)
 
 
-def tones(root: Path) -> pd.Series:
-    """The tone of each meeting (by month, 'YYYY-MM') from its scored words."""
+def tones(root: Path, source: str) -> pd.Series:
+    """Each meeting's tone (by date, 'YYYY-MM-DD') for one kind of document, from its scored words."""
     path = Path(root) / "bcch" / "rpm_terms.csv"
     if not path.exists():
         return pd.Series(dtype=float)
-    terms = pd.read_csv(path)
-    hawk = terms[terms["sign"] > 0].groupby("month")["count"].sum()
-    dove = terms[terms["sign"] < 0].groupby("month")["count"].sum()
+    terms = pd.read_csv(path, dtype={"date": str})
+    terms = terms[terms["source"] == source]
+    hawk = terms[terms["sign"] > 0].groupby("date")["count"].sum()
+    dove = terms[terms["sign"] < 0].groupby("date")["count"].sum()
     both = pd.concat({"h": hawk, "d": dove}, axis=1).fillna(0)
-    return (both["h"] - both["d"]) / (both["h"] + both["d"])
+    return ((both["h"] - both["d"]) / (both["h"] + both["d"])).round(4)  # as data/bcch/rpm.csv keeps it
 
 
 def rate_checks(root: Path, frame: pd.DataFrame) -> pd.Series:
@@ -42,9 +47,18 @@ def rate_checks(root: Path, frame: pd.DataFrame) -> pd.Series:
     tpm = series(root, "tpm")
     ok = []
     for _, row in frame.iterrows():
-        after = tpm[(tpm.index > row["date"]) & (tpm.index <= row["date"] + pd.Timedelta(days=7))]
+        after = tpm[(tpm.index > row["when"]) & (tpm.index <= row["when"] + pd.Timedelta(days=7))]
         ok.append(len(after) > 0 and abs(after.iloc[0] - row["level"]) < 1e-6)
     return pd.Series(ok, index=frame.index)
+
+
+def against_decisions(tone: pd.Series, change: pd.Series) -> tuple[float, float]:
+    """(correlation with the next meeting's change, % of next moves whose direction the tone's sign matched)."""
+    nxt = change.shift(-1)
+    both = tone.notna() & nxt.notna()
+    moved = both & (nxt != 0)
+    share = ((tone[moved] > 0) == (nxt[moved] > 0)).mean() * 100
+    return tone[both].corr(nxt[both]), share
 
 
 def build(root: Path) -> dict:
@@ -52,14 +66,21 @@ def build(root: Path) -> dict:
     if frame.empty:
         return {}
     frame = frame[rate_checks(root, frame)].reset_index(drop=True)
-    tone = frame["month"].map(tones(root)).fillna(0.0)
-    when = frame["date"].iloc[-1]
-    out = {"rpm_tone_latest": entry(when, round(tone.iloc[-1], 4))}
-    nxt = frame["change_bp"].shift(-1)
-    out["rpm_tone_corr_next"] = entry(when, tone.corr(nxt))
-    moved = pd.DataFrame({"tone": tone, "next": nxt}).dropna()
-    moved = moved[moved["next"] != 0]
-    out["rpm_tone_matched"] = entry(when, ((moved["tone"] > 0) == (moved["next"] > 0)).mean() * 100)
+    when = frame["when"].iloc[-1]
+    change = frame["change_bp"].astype(float)
+    statement = frame["date"].map(tones(root, "statement")).fillna(0.0)
+    has_minutes = frame["minutes_url"].fillna("").astype(str).str.startswith("http")
+    minutes = frame["date"].map(tones(root, "minutes")).where(has_minutes)
+    minutes = minutes.where(~(has_minutes & minutes.isna()), 0.0)
+    out = {"rpm_tone_latest": entry(when, statement.iloc[-1])}
+    corr, share = against_decisions(statement, change)
+    out["rpm_tone_corr_next"] = entry(when, corr)
+    out["rpm_tone_matched"] = entry(when, share)
+    m = minutes.dropna()
+    if len(m):
+        out["rpm_minutes_tone_latest"] = entry(frame["when"][m.index[-1]], m.iloc[-1])
+        if len(m) >= 8:
+            out["rpm_minutes_corr_next"] = entry(when, against_decisions(minutes, change)[0])
     return out
 
 
@@ -67,7 +88,7 @@ def benchmarks(root: Path) -> list:
     frame = meetings(root)
     if frame.empty:
         return []
-    when = frame["date"].iloc[-1]
+    when = frame["when"].iloc[-1].strftime("%Y-%m-%d")
     share = rate_checks(root, frame).mean() * 100
     return [benchmark("Tasa de cada comunicado igual a la TPM de la BDE, % de los comunicados",
                       "Each statement's rate equal to the BDE's TPM, % of statements",
