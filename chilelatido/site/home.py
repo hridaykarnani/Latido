@@ -634,21 +634,21 @@ def sector_sentence(d: Data, f: F) -> str:
 def q_activity(d: Data, f: F) -> Panel:
     from chilelatido.site.tracker_panels import imacec_stack
 
-    nm, total = d("imacec_nonmining_sa"), d("imacec_sa")
-    nm3 = metrics.annualized(nm, 3, "MONTHLY") if nm is not None else None
-    tot3 = metrics.annualized(total, 3, "MONTHLY") if total is not None else None
-    t, v = last(nm3)
-    _, nm_yoy = last(yoy_series(d, "imacec_nonmining"))
+    nm_sa = d("imacec_nonmining_sa")
+    nm_yoys, total_yoys = yoy_series(d, "imacec_nonmining"), yoy_series(d, "imacec")
+    nm3 = metrics.annualized(nm_sa, 3, "MONTHLY") if nm_sa is not None else None
+    t, nm_yoy = last(nm_yoys)
+    _, total_yoy = last(total_yoys)
+    _, v = last(nm3)
     grew = _ok(v) and v >= 0
-    contrast = _ok(v) and _ok(nm_yoy) and (v >= 0) != (nm_yoy >= 0)
     pace = f.pct(abs(v)) if _ok(v) else DASH
     reading = f.t(
-        f"La actividad no minera {'creció' if grew else 'cayó'} a un ritmo anualizado de {pace} en los tres meses a "
-        f"{f.period(t, 'MONTHLY')} (desestacionalizada), {'pero' if contrast else 'y'} fue {f.higher_lower(nm_yoy)} un año "
-        f"antes.",
-        f"Non-mining activity {'grew' if grew else 'shrank'} at a {pace} annualized pace in the three months to "
-        f"{f.period(t, 'MONTHLY')} (seasonally adjusted), {'but' if contrast else 'and'} was {f.higher_lower(nm_yoy)} a year "
-        f"earlier.",
+        f"En los 12 meses a {f.period(t, 'MONTHLY')}, el Imacec no minero varió {f.pct(nm_yoy, signed=True)} y el total "
+        f"{f.pct(total_yoy, signed=True)}. Desestacionalizada, la actividad no minera {'creció' if grew else 'cayó'} a un "
+        f"ritmo anualizado de {pace} en los últimos tres meses.",
+        f"In the 12 months to {f.period(t, 'MONTHLY')}, the non-mining IMACEC changed {f.pct(nm_yoy, signed=True)} and the "
+        f"total {f.pct(total_yoy, signed=True)}. Seasonally adjusted, non-mining activity {'grew' if grew else 'shrank'} at "
+        f"a {pace} annualized pace over the last three months.",
     ) + sector_sentence(d, f) + imacec_surprise_sentence(d, f) + tracker_sentence(d, f)
     from chilelatido.site.demand import expectations_sentence
 
@@ -656,19 +656,22 @@ def q_activity(d: Data, f: F) -> Panel:
     return Panel(
         f.t("¿Cómo va la actividad?", "How is activity doing?"),
         reading,
-        [chart(f, "chart-activity", f.t("Variación de 3 meses anualizada, %, desestacionalizada", "3-month annualized change, %, seasonally adjusted"),
-               [(f.t("Imacec no minero", "Non-mining IMACEC"), nm3, 1), (f.t("Imacec total", "Total IMACEC"), tot3, 2)],
-               since="2023-01-01", fmt=lambda x: f.pct(x, signed=True)),
+        [chart(f, "chart-activity", f.t("Variación del Imacec en 12 meses, %", "IMACEC, 12-month change, %"),
+               [(f.t("Imacec no minero", "Non-mining IMACEC"), nm_yoys, 1), (f.t("Imacec total", "Total IMACEC"), total_yoys, 2)],
+               since="2023-01-01", view_years=3, signed=True, fmt=lambda x: f.pct(x, signed=True),
+               refs=[{"name": "", "value": 0}]),
          chart(f, "chart-home-sectors", f.t("Variación del Imacec en 12 meses y aporte de cada sector, puntos porcentuales",
                                             "IMACEC's 12-month change and each sector's contribution, percentage points"),
                imacec_stack(d, f), since="2023-01-01", start="2014-01-01", unit=" pp", decimals=1, signed=True,
                fmt=lambda v: f.pp(v), refs=[{"name": "", "value": 0}])],
-        f.t("Aportes por sector: los que publica el Banco Central. Las barras apiladas suman la variación del Imacec (la "
-            "línea), con el resto de bienes y los impuestos sobre los productos juntos en gris. El Imacec se revisa a medida "
-            "que llegan las cuentas nacionales trimestrales. Latido guarda cada descarga para evaluar las primeras cifras.",
-            "Contributions by sector: those the Banco Central publishes. The stacked bars add up to the IMACEC's change (the "
-            "line), with other goods and taxes on products together in gray. The IMACEC is revised as quarterly GDP "
-            "arrives. Latido keeps every pull to score first prints."),
+        f.t("Variaciones en 12 meses de las series originales, como las informa el Banco Central. Aportes por sector: los "
+            "que publica el Banco Central. Las barras apiladas suman la variación del Imacec (la línea del primer gráfico), "
+            "con el resto de bienes y los impuestos sobre los productos juntos en gris. El Imacec se revisa a medida que "
+            "llegan las cuentas nacionales trimestrales. Latido guarda cada descarga para evaluar las primeras cifras.",
+            "12-month changes of the original series, as the Banco Central reports them. Contributions by sector: those the "
+            "Banco Central publishes. The stacked bars add up to the IMACEC's change (the line in the first chart), with "
+            "other goods and taxes on products together in gray. The IMACEC is revised as quarterly GDP arrives. Latido "
+            "keeps every pull to score first prints."),
         ("actividad", "", f.t("Más sobre actividad", "More on activity")),
     )
 

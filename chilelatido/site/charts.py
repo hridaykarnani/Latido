@@ -207,11 +207,14 @@ MIN_VIEW_YEARS = {"line": 10, "step": 10, "bars": 5, "daily": 5, "stack": 3}
 DAILY_DETAIL_YEARS = 6  # daily charts keep daily points for this many years; monthly averages before
 
 
-def default_view(since: pd.Timestamp, first: pd.Timestamp, last: pd.Timestamp, kinds: set, daily: bool) -> pd.Timestamp:
+def default_view(since: pd.Timestamp, first: pd.Timestamp, last: pd.Timestamp, kinds: set, daily: bool,
+                 years: int | None = None) -> pd.Timestamp:
     """Where a chart opens: at ``since``, but never showing less than MIN_VIEW_YEARS (stacked contributions three
-    years, bars and daily charts five, other monthly or quarterly charts ten), nor before the data start."""
-    years = (MIN_VIEW_YEARS["stack"] if "stack" in kinds else MIN_VIEW_YEARS["daily"] if daily
-             else MIN_VIEW_YEARS["bars"] if "bars" in kinds else MIN_VIEW_YEARS["line"])
+    years, bars and daily charts five, other monthly or quarterly charts ten), nor before the data start. ``years``
+    replaces that minimum, for a chart that must open on the same window as its neighbor."""
+    if years is None:
+        years = (MIN_VIEW_YEARS["stack"] if "stack" in kinds else MIN_VIEW_YEARS["daily"] if daily
+                 else MIN_VIEW_YEARS["bars"] if "bars" in kinds else MIN_VIEW_YEARS["line"])
     return max(first, min(since, last - pd.DateOffset(years=years)))
 
 
@@ -232,6 +235,7 @@ def chart(
     fmt=None,
     signed: bool = False,
     download: bool = True,
+    view_years: int | None = None,
 ) -> Chart:
     """A chart from (name, series, slot[, kind]) tuples; kind is line (default), step, bars, dots (each with its value
     as a label), points (dots without labels), or stack and total:
@@ -244,7 +248,8 @@ def chart(
 
     ``unit`` follows each value ("%", " pp" or nothing); ``signed`` puts a plus on positive values in the
     tooltip and labels (never on the axis). ``download`` offers the plotted data as a CSV file; turn it off for
-    data that may be shown but not redistributed (licensed market data).
+    data that may be shown but not redistributed (licensed market data). ``view_years`` sets the shortest window the
+    chart opens on, in place of MIN_VIEW_YEARS.
     """
     kinds = {item[3] if len(item) > 3 else "line" for item in lines}
     fixed = bool(kinds & {"dots", "points", "segments"})  # a policy path, survey dots or yearly points: the window is the point
@@ -278,7 +283,7 @@ def chart(
     parts = {"y": y, "xfmt": xfmt, "series": series_spec}
     data_first = min((w.index.min() for w in frames.values() if w is not None and not w.empty), default=None)
     if data_first is not None and not fixed:
-        view = default_view(pd.Timestamp(since), data_first, last, kinds, daily)
+        view = default_view(pd.Timestamp(since), data_first, last, kinds, daily, view_years)
         parts["view"] = view.strftime("%Y-%m-%d")
         # A range bar when there is more history than the opening view shows, or at least three years of it.
         parts["range"] = bool(data_first < view or last - data_first >= pd.Timedelta(days=3 * 365))
