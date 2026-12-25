@@ -1,411 +1,132 @@
 {
-  "format": 1,
-  "found": {
-    "2019-12": {
-      "read": "2026-12-25",
-      "sha256": "e0c0f2edcd008b5806cabdcfa2f32a8c2ec1c377df9c07a6dc38ed5aee9fc4d7",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2019"
-    },
-    "2020-09": {
-      "read": "2026-12-25",
-      "sha256": "1a714933073567cb4f29ef0139596515e7b361be3e1ca15ba1de9f32788f3903",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2020"
-    },
-    "2020-10": {
-      "read": "2026-12-25",
-      "sha256": "a9fee2fd9555d0fa9a1f61003801459d4292ce00f495d481e5c8ddded0c3e3d1",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2020"
-    },
-    "2020-12": {
-      "read": "2026-12-25",
-      "sha256": "b0f795dcd736f837f10b25647e83b14a406a87c1a3df162eb10d5f53b1d4866a",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2020"
-    },
-    "2021-01": {
-      "read": "2026-12-25",
-      "sha256": "533ff229ff4a10d07d75a0309cf518c82ed5df20f47a62ec2d9f85f4ed0c8137",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-enero-2021"
-    },
-    "2021-03": {
-      "read": "2026-12-25",
-      "sha256": "55be32fee6c337a85be3f0da14135ec0a368c1722f9d9661626d0929eb8eb084",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-marzo-2021"
-    },
-    "2021-05": {
-      "read": "2026-12-25",
-      "sha256": "edb1b90247564e5e7fe935732d7108863e1fb9f9dc2c0127bc279cfac404fe88",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-mayo-2021"
-    },
-    "2021-06": {
-      "read": "2026-12-25",
-      "sha256": "05110b91a5debfe46613a65a4bfad0156820a5a1c059b5141dddc42d5b03c04a",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-junio-2021"
-    },
-    "2021-07": {
-      "read": "2026-12-25",
-      "sha256": "2227c342028ade95eb99fe8c8f2989a9a16cb799912a92db523d92e60bb10ed0",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-julio-2021"
-    },
-    "2021-08": {
-      "read": "2026-12-25",
-      "sha256": "f3e108db98330c2659daf6a84da4ada5ba4f1ea965f3cb5930cb225712bdfcbd",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-agosto-2021"
-    },
-    "2021-10": {
-      "read": "2026-12-25",
-      "sha256": "ce09ab9e4b0cb4b6644b5c4b6dc1f4fadd4fcb3278a31f5ee6e06f329f11e120",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2021"
-    },
-    "2021-12": {
-      "read": "2026-12-25",
-      "sha256": "af2d64762cd6afb18dc77f2fe5e59a7c92f1c7469acf096350b9ece1be012360",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2021"
-    },
-    "2022-01": {
-      "read": "2026-12-25",
-      "sha256": "c6018ec3290db57824eb2db2ff486dea4d73981cba7b5415a01edb9ae8dc09eb",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-enero-2022"
-    },
-    "2022-03": {
-      "read": "2026-12-25",
-      "sha256": "cb6c166dcf7e3f497c351610fecd2284a57813ce7ebdf20bdecb91c9da6da6eb",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-marzo-2022"
-    },
-    "2022-05": {
-      "read": "2026-12-25",
-      "sha256": "1a0d731d8528a30c528b3a163dd4c93eb0df74ce8b72065f63746e98bfb055e2",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-mayo-2022"
-    },
-    "2022-06": {
-      "read": "2026-12-25",
-      "sha256": "b7b85a8a62507e1c96640d6a3857675f1b350ff7e38dde827f1a232c8998ab99",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-junio-2022"
-    },
-    "2022-07": {
-      "read": "2026-12-25",
-      "sha256": "e460a145492e93b366bd15ffc2dfcab509be9da8a616769b4591a2b299770077",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-julio-2022"
-    },
-    "2022-09": {
-      "read": "2026-12-25",
-      "sha256": "18c6d7c092f79d21b47984b0a426c8c371b5a94aabdc5a255f19bf95da3e4dcf",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2022"
-    },
-    "2022-10": {
-      "read": "2026-12-25",
-      "sha256": "8d80635662a751af822c055d22b82e48f62baa5f3130fb59fd5a96e80b134214",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2022"
-    },
-    "2022-12": {
-      "read": "2026-12-25",
-      "sha256": "9cf00d83459303bad2aaa96037fba6953c22a7c4ba38c8c251e11f792c066c3c",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2022"
-    },
-    "2023-01": {
-      "read": "2026-12-25",
-      "sha256": "97af0ea931bbf49598eadfaba38e7bf2b0b9003da3c3242d1e9d4a571fe8c70a",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-enero-2023"
-    },
-    "2023-04": {
-      "read": "2026-12-25",
-      "sha256": "a72152b7d0669f25f5fdfe5bf14dce5f8d73f69aff06476d4fcef5717010c369",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-abril-2023"
-    },
-    "2023-05": {
-      "read": "2026-12-25",
-      "sha256": "fc19d1e63b8a4297698b39cce974a0f1b6bbc4bd30caf00c9b5fb5ff00c77b51",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-mayo-2023"
-    },
-    "2023-06": {
-      "read": "2026-12-25",
-      "sha256": "3ddc59059679d57156ee9b9597e608e48665a823b0af4cdb4e43756f43782d2b",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-junio-2023"
-    },
-    "2023-07": {
-      "read": "2026-12-25",
-      "sha256": "b615a08487845a61f8a02e8391f2b2abe520c6ac3bb5e45aa5112118c44345f0",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-julio-2023"
-    },
-    "2023-09": {
-      "read": "2026-12-25",
-      "sha256": "745a4e410e2a701550e317afb8d129c9418534099b98ac0c44639ae944253f4a",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2023"
-    },
-    "2024-01": {
-      "read": "2026-12-25",
-      "sha256": "734ea802be258c7a97d5c18f26e77cfabc6a4d5c2e83d4d280fe99c9f6387fe5",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-enero-2024"
-    },
-    "2024-04": {
-      "read": "2026-12-25",
-      "sha256": "2577874b32a79d5dadeb3295e9f44a7c838a83b30c9823e0f4dcebf2ca9270cc",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-abril-2024"
-    },
-    "2024-05": {
-      "read": "2026-12-25",
-      "sha256": "e3d6aa6a7940ca6f3a108098e28e4b3a83288655eed8986fb611d6916f62cbdc",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-mayo-2024"
-    },
-    "2024-06": {
-      "read": "2026-12-25",
-      "sha256": "967f0e0668380a717e4fe62588cab1330fcca6acb27539f906f566c57d6311f2",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-junio-2024"
-    },
-    "2024-07": {
-      "read": "2026-12-25",
-      "sha256": "6c2ee0ea138784c08f8061aff5f28c4a376836b81bfa06bba3b88849ee3fee2a",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-julio-2024"
-    },
-    "2024-09": {
-      "read": "2026-12-25",
-      "sha256": "4b51b1a7d58dbfe36fd06cc0a9d32e15552952577afdfb4e8b321bfb53f8a2ac",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2024"
-    },
-    "2024-10": {
-      "read": "2026-12-25",
-      "sha256": "9f9e90bc6f4f1cc0d0ddd00fbca9ec178725d7aed5e96a4d0b2d078ce0b04db0",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2024"
-    },
-    "2024-12": {
-      "read": "2026-12-25",
-      "sha256": "ccedb8dbbe09e2f3bed77161be696d06c60e7b0779acafa827a6e7a6cbf9b0fd",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2024"
-    },
-    "2025-01": {
-      "read": "2026-12-25",
-      "sha256": "323bb84f210820b60e9653857654087b0d6ae81deef46c05e62e62e7e43aba73",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-enero-2025"
-    },
-    "2025-03": {
-      "read": "2026-12-25",
-      "sha256": "94275b78d453626739f8e3e2aa360fec75fec81b82a26960692e3ee0a484a888",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-marzo-2025"
-    },
-    "2025-04": {
-      "read": "2026-12-25",
-      "sha256": "be86b20a662041da72fb142b1d1a7e17b552c2d2d098fa9ea85ae29ac324664f",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-abril-2025"
-    },
-    "2025-06": {
-      "read": "2026-12-25",
-      "sha256": "6ef240cf4629ec1e186b681bdf8e72470f2a5f93f583bb22c90b5e0513bbef12",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-junio-2025"
-    },
-    "2025-07": {
-      "read": "2026-12-25",
-      "sha256": "510d3373c11578e58ea8e2223510256f0587129f8c8774b647d404a3124093ac",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-julio-2025"
-    },
-    "2025-09": {
-      "read": "2026-12-25",
-      "sha256": "728761692a0ffe705d47350811e9a4b51af356093f2cddcb1fc225c77934e84b",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2025"
-    },
-    "2025-10": {
-      "read": "2026-12-25",
-      "sha256": "8d94999564c7d26754ff600b676c913744d86bd942517d3c0bbfc45c6518ede6",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-octubre-2025"
-    },
-    "2025-12": {
-      "read": "2026-12-25",
-      "sha256": "27ab841bf675cda0732099893fe1c4f7dea62525cb99fcb19e8ef74f3d89737b",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2025"
-    },
-    "2026-01": {
-      "read": "2026-12-25",
-      "sha256": "e4ed9ee5cf9d83af0f1841bcce43ac0ec394eabe641cd3e6ccd51e9ebee3e430",
-      "url": "https://www.bcentral.cl/documents/33528/8728407/Comunicado+RPM+enero+2026.pdf/c2980980-3d5e-d030-db27-7d79a742c1db?version=1.0&t=1793119600888"
-    },
-    "2026-03": {
-      "read": "2026-12-25",
-      "sha256": "d1a4de89d5769eef0647251592a1968fd96c870443f43a13f693ce1d1c52c723",
-      "url": "https://www.bcentral.cl/documents/33528/8728403/Comunicado+RPM+marzo+2026.pdf/a8d82bb5-4d51-3c93-bd00-77085bafbc23?version=1.0&t=1793119591750"
-    },
-    "2026-04": {
-      "read": "2026-12-25",
-      "sha256": "e5831938c05ce727e9961934877f1ea32d16606bf3a5a3ad36c3583c19e58baf",
-      "url": "https://www.bcentral.cl/documents/33528/8728199/Comunicado+RPM+abril+2026.pdf/b99736f6-df9c-6cd5-1c60-0e9325643b16?version=1.0&t=1793119582004"
-    },
-    "2026-06": {
-      "read": "2026-12-25",
-      "sha256": "6445e427373fc332ed095dca4a8423e3e4d66e967fe4e7efa3e254d46a1b21dd",
-      "url": "https://www.bcentral.cl/documents/33528/8413184/Comunicado+RPM+junio+2026.pdf/2cc685aa-2dc3-df8f-0593-ab62b0376bbd?version=1.0&t=1781667179834"
-    },
-    "2026-07": {
-      "read": "2026-12-25",
-      "sha256": "cc89c2bd1e9fc6901c601519fbb08d76fd4c2d5a7d830d83966ab2e1c960bad9",
-      "url": "https://www.bcentral.cl/documents/33528/8532724/Comunicado+RPM+julio+2026.pdf/aadc0e99-211c-5da7-0671-889b70a71d87?version=1.0&t=1785285242155"
-    },
-    "2026-09": {
-      "read": "2026-12-25",
-      "sha256": "417ca6bdf312904338dfc8e27f116b1bbd61c32e503a74c30733ad71e041ab0b",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-septiembre-2026"
-    },
-    "2026-10": {
-      "read": "2026-12-25",
-      "sha256": "b0b10083119570bb0b458228532aa6cbcf940ca2516aa10b1e9e836189da68cb",
-      "url": "https://www.bcentral.cl/documents/33528/8728153/Comunicado+RPM+octubre+2026.pdf/c04e2f7b-1a4e-4dc5-881c-84c8e4610d17?version=1.0&t=1793144091280"
-    },
-    "2026-12": {
-      "read": "2026-12-25",
-      "sha256": "3390698aa972a895d569011db663bf81f8a81b53caa2c9a720c7d1baaf10b1f6",
-      "url": "https://www.bcentral.cl/contenido/-/detalle/comunicado-rpm-diciembre-2026"
-    }
+ "format": 2,
+ "meetings": {
+  "2025-12-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8019743/Minuta+RPM+Diciembre+2025.pdf/36ed3291-b55d-ade8-2506-c73048543ceb?version=1.0&t=1767378999627",
+   "statement": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+diciembre+2025.pdf/500f27ed-f830-8930-946b-9125880abf83?version=1.0&t=1765928865759"
   },
-  "missing": {
-    "2010-01": "2026-12-25",
-    "2010-02": "2026-12-25",
-    "2010-03": "2026-12-25",
-    "2010-04": "2026-12-25",
-    "2010-05": "2026-12-25",
-    "2010-06": "2026-12-25",
-    "2010-07": "2026-12-25",
-    "2010-08": "2026-12-25",
-    "2010-09": "2026-12-25",
-    "2010-10": "2026-12-25",
-    "2010-11": "2026-12-25",
-    "2010-12": "2026-12-25",
-    "2011-01": "2026-12-25",
-    "2011-02": "2026-12-25",
-    "2011-03": "2026-12-25",
-    "2011-04": "2026-12-25",
-    "2011-05": "2026-12-25",
-    "2011-06": "2026-12-25",
-    "2011-07": "2026-12-25",
-    "2011-08": "2026-12-25",
-    "2011-09": "2026-12-25",
-    "2011-10": "2026-12-25",
-    "2011-11": "2026-12-25",
-    "2011-12": "2026-12-25",
-    "2012-01": "2026-12-25",
-    "2012-02": "2026-12-25",
-    "2012-03": "2026-12-25",
-    "2012-04": "2026-12-25",
-    "2012-05": "2026-12-25",
-    "2012-06": "2026-12-25",
-    "2012-07": "2026-12-25",
-    "2012-08": "2026-12-25",
-    "2012-09": "2026-12-25",
-    "2012-10": "2026-12-25",
-    "2012-11": "2026-12-25",
-    "2012-12": "2026-12-25",
-    "2013-01": "2026-12-25",
-    "2013-02": "2026-12-25",
-    "2013-03": "2026-12-25",
-    "2013-04": "2026-12-25",
-    "2013-05": "2026-12-25",
-    "2013-06": "2026-12-25",
-    "2013-07": "2026-12-25",
-    "2013-08": "2026-12-25",
-    "2013-09": "2026-12-25",
-    "2013-10": "2026-12-25",
-    "2013-11": "2026-12-25",
-    "2013-12": "2026-12-25",
-    "2014-01": "2026-12-25",
-    "2014-02": "2026-12-25",
-    "2014-03": "2026-12-25",
-    "2014-04": "2026-12-25",
-    "2014-05": "2026-12-25",
-    "2014-06": "2026-12-25",
-    "2014-07": "2026-12-25",
-    "2014-08": "2026-12-25",
-    "2014-09": "2026-12-25",
-    "2014-10": "2026-12-25",
-    "2014-11": "2026-12-25",
-    "2014-12": "2026-12-25",
-    "2015-01": "2026-12-25",
-    "2015-02": "2026-12-25",
-    "2015-03": "2026-12-25",
-    "2015-04": "2026-12-25",
-    "2015-05": "2026-12-25",
-    "2015-06": "2026-12-25",
-    "2015-07": "2026-12-25",
-    "2015-08": "2026-12-25",
-    "2015-09": "2026-12-25",
-    "2015-10": "2026-12-25",
-    "2015-11": "2026-12-25",
-    "2015-12": "2026-12-25",
-    "2016-01": "2026-12-25",
-    "2016-02": "2026-12-25",
-    "2016-03": "2026-12-25",
-    "2016-04": "2026-12-25",
-    "2016-05": "2026-12-25",
-    "2016-06": "2026-12-25",
-    "2016-07": "2026-12-25",
-    "2016-08": "2026-12-25",
-    "2016-09": "2026-12-25",
-    "2016-10": "2026-12-25",
-    "2016-11": "2026-12-25",
-    "2016-12": "2026-12-25",
-    "2017-01": "2026-12-25",
-    "2017-02": "2026-12-25",
-    "2017-03": "2026-12-25",
-    "2017-04": "2026-12-25",
-    "2017-05": "2026-12-25",
-    "2017-06": "2026-12-25",
-    "2017-07": "2026-12-25",
-    "2017-08": "2026-12-25",
-    "2017-09": "2026-12-25",
-    "2017-10": "2026-12-25",
-    "2017-11": "2026-12-25",
-    "2017-12": "2026-12-25",
-    "2018-01": "2026-12-25",
-    "2018-02": "2026-12-25",
-    "2018-03": "2026-12-25",
-    "2018-04": "2026-12-25",
-    "2018-05": "2026-12-25",
-    "2018-06": "2026-12-25",
-    "2018-07": "2026-12-25",
-    "2018-08": "2026-12-25",
-    "2018-09": "2026-12-25",
-    "2018-10": "2026-12-25",
-    "2018-11": "2026-12-25",
-    "2018-12": "2026-12-25",
-    "2019-01": "2026-12-25",
-    "2019-02": "2026-12-25",
-    "2019-03": "2026-12-25",
-    "2019-04": "2026-12-25",
-    "2019-05": "2026-12-25",
-    "2019-06": "2026-12-25",
-    "2019-07": "2026-12-25",
-    "2019-08": "2026-12-25",
-    "2019-09": "2026-12-25",
-    "2019-10": "2026-12-25",
-    "2019-11": "2026-12-25",
-    "2020-01": "2026-12-25",
-    "2020-02": "2026-12-25",
-    "2020-03": "2026-12-25",
-    "2020-04": "2026-12-25",
-    "2020-05": "2026-12-25",
-    "2020-06": "2026-12-25",
-    "2020-07": "2026-12-25",
-    "2020-08": "2026-12-25",
-    "2020-11": "2026-12-25",
-    "2021-02": "2026-12-25",
-    "2021-04": "2026-12-25",
-    "2021-09": "2026-12-25",
-    "2021-11": "2026-12-25",
-    "2022-02": "2026-12-25",
-    "2022-04": "2026-12-25",
-    "2022-08": "2026-12-25",
-    "2022-11": "2026-12-25",
-    "2023-02": "2026-12-25",
-    "2023-03": "2026-12-25",
-    "2023-08": "2026-12-25",
-    "2023-10": "2026-12-25",
-    "2023-11": "2026-12-25",
-    "2023-12": "2026-12-25",
-    "2024-02": "2026-12-25",
-    "2024-03": "2026-12-25",
-    "2024-08": "2026-12-25",
-    "2024-11": "2026-12-25",
-    "2025-02": "2026-12-25",
-    "2025-05": "2026-12-25",
-    "2025-08": "2026-12-25",
-    "2025-11": "2026-12-25",
-    "2026-02": "2026-12-25",
-    "2026-05": "2026-12-25",
-    "2026-08": "2026-12-25",
-    "2026-11": "2026-12-25"
+  "2026-01-27": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8116896/Minuta+RPM+Enero+2026.pdf/2370765b-9f90-d741-4e1e-e6148264e5d8?version=1.0&t=1770159227256",
+   "statement": "https://www.bcentral.cl/documents/33528/8728407/Comunicado+RPM+enero+2026.pdf/c2980980-3d5e-d030-db27-7d79a742c1db?version=1.0&t=1793119600888"
+  },
+  "2026-03-24": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8251863/Minuta+RPM+Marzo+2026.pdf/35872153-2608-a3d2-c9fe-bb13ed1f5eb9?version=2.0&t=1782261323466",
+   "statement": "https://www.bcentral.cl/documents/33528/8728403/Comunicado+RPM+marzo+2026.pdf/a8d82bb5-4d51-3c93-bd00-77085bafbc23?version=1.0&t=1793119591750"
+  },
+  "2026-04-28": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8319554/Minuta+RPM+Abril+2026.pdf/e0022fe3-ec82-c5dc-7620-f3be1c6fc305?version=1.0&t=1789572984450",
+   "statement": "https://www.bcentral.cl/documents/33528/8728199/Comunicado+RPM+abril+2026.pdf/b99736f6-df9c-6cd5-1c60-0e9325643b16?version=1.0&t=1793119582004"
+  },
+  "2026-06-16": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8431201/Minuta+RPM+Junio+2026.pdf/b49dadd7-5e71-1aed-ceea-4e9fd055a6d8?version=2.0&t=1784827448091",
+   "statement": "https://www.bcentral.cl/documents/33528/8413184/Comunicado+RPM+junio+2026.pdf/2cc685aa-2dc3-df8f-0593-ab62b0376bbd?version=1.0&t=1781667179834"
+  },
+  "2026-07-28": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8545911/Minuta+RPM+Julio+2026.pdf/f07144bd-b2f8-57a5-2ee7-50594f826f3f?version=1.0&t=1785895264071",
+   "statement": "https://www.bcentral.cl/documents/33528/8532724/Comunicado+RPM+julio+2026.pdf/aadc0e99-211c-5da7-0671-889b70a71d87?version=1.0&t=1785285242155"
+  },
+  "2026-09-08": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8639656/Minuta+RPM+Septiembre+2026.pdf/d7da02ea-3316-9573-a768-a52fe296df46?version=1.0&t=1789570134036",
+   "statement": "https://www.bcentral.cl/documents/33528/8618392/Comunicado+RPM+septiembre+2026.pdf/3cec1aa3-00d3-8486-98d6-1eeddb7d997e?version=1.0&t=1788909367406"
+  },
+  "2026-10-27": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8743333/Minuta+RPM+Octubre+2026.pdf/ff5bc823-cd0c-ef44-d442-151602d875b6?version=1.0&t=1793745541013",
+   "statement": "https://www.bcentral.cl/documents/33528/8728153/Comunicado+RPM+octubre+2026.pdf/c04e2f7b-1a4e-4dc5-881c-84c8e4610d17?version=1.0&t=1793144091280"
+  },
+  "2026-12-15": {
+   "minutes": "https://www.bcentral.cl/documents/33528/8952022/Minuta+RPM+Diciembre+2026.pdf/50b649d0-9a03-aece-b5c5-3b1aaf2a57b5?version=1.0&t=1797974456670",
+   "statement": "https://www.bcentral.cl/documents/33528/8926938/Comunicado+RPM+diciembre+2026.pdf/f86515f1-6c67-1a40-1ac5-221e57f1e379?version=1.0&t=1797431601480"
   }
+ },
+ "minutes": {
+  "2025-12-16": {
+   "link": "https://www.bcentral.cl/documents/33528/8019743/Minuta+RPM+Diciembre+2025.pdf/36ed3291-b55d-ade8-2506-c73048543ceb?version=1.0&t=1767378999627",
+   "sentences": 54,
+   "sha256": "fd9acc590e75707da3d7d213cebd517b3535c97436d45df84b5acc2e3e861aed"
+  },
+  "2026-01-27": {
+   "link": "https://www.bcentral.cl/documents/33528/8116896/Minuta+RPM+Enero+2026.pdf/2370765b-9f90-d741-4e1e-e6148264e5d8?version=1.0&t=1770159227256",
+   "sentences": 62,
+   "sha256": "4e8558d8f39d6feb7ed65ce13eaf248f1ea22033eaeb764d678ade426120470d"
+  },
+  "2026-03-24": {
+   "link": "https://www.bcentral.cl/documents/33528/8251863/Minuta+RPM+Marzo+2026.pdf/35872153-2608-a3d2-c9fe-bb13ed1f5eb9?version=2.0&t=1782261323466",
+   "sentences": 64,
+   "sha256": "b0484eb694960b8fb9d9286978b413d121a0a8d9287a77ff65256bb0aedecb57"
+  },
+  "2026-04-28": {
+   "link": "https://www.bcentral.cl/documents/33528/8319554/Minuta+RPM+Abril+2026.pdf/e0022fe3-ec82-c5dc-7620-f3be1c6fc305?version=1.0&t=1789572984450",
+   "sentences": 51,
+   "sha256": "f3af2cca0a60149461eb266c967130e9147c361e62642241d7dd087dc9d075b0"
+  },
+  "2026-06-16": {
+   "link": "https://www.bcentral.cl/documents/33528/8431201/Minuta+RPM+Junio+2026.pdf/b49dadd7-5e71-1aed-ceea-4e9fd055a6d8?version=2.0&t=1784827448091",
+   "sentences": 75,
+   "sha256": "c6dea644369f611053b9cd84ab1600f28d34af8dded62951839e0976fdbf52e6"
+  },
+  "2026-07-28": {
+   "link": "https://www.bcentral.cl/documents/33528/8545911/Minuta+RPM+Julio+2026.pdf/f07144bd-b2f8-57a5-2ee7-50594f826f3f?version=1.0&t=1785895264071",
+   "sentences": 64,
+   "sha256": "68441e92bcd86f24fef49059e53f2bd04280cfa2e66a2f73bae59d2302312459"
+  },
+  "2026-09-08": {
+   "link": "https://www.bcentral.cl/documents/33528/8639656/Minuta+RPM+Septiembre+2026.pdf/d7da02ea-3316-9573-a768-a52fe296df46?version=1.0&t=1789570134036",
+   "sentences": 49,
+   "sha256": "5508f918e7e436dd91e6a6c28b8169d4bd73879264ec3d31370229af0df206f6"
+  },
+  "2026-10-27": {
+   "link": "https://www.bcentral.cl/documents/33528/8743333/Minuta+RPM+Octubre+2026.pdf/ff5bc823-cd0c-ef44-d442-151602d875b6?version=1.0&t=1793745541013",
+   "sentences": 76,
+   "sha256": "9b73e8441a2380563e566068454310696dbd045cfedfa6cfae19949b25ba8dd2"
+  },
+  "2026-12-15": {
+   "link": "https://www.bcentral.cl/documents/33528/8952022/Minuta+RPM+Diciembre+2026.pdf/50b649d0-9a03-aece-b5c5-3b1aaf2a57b5?version=1.0&t=1797974456670",
+   "sentences": 75,
+   "sha256": "7735e679e8822f206df7b16e06ad5fec37584e592ed023348601778a43810d00"
+  }
+ },
+ "statements": {
+  "2025-12-16": {
+   "link": "https://www.bcentral.cl/documents/33528/6875503/Comunicado+RPM+diciembre+2025.pdf/500f27ed-f830-8930-946b-9125880abf83?version=1.0&t=1765928865759",
+   "sha256": "e75ee788f5e262b7e484c655a9d8b4363f25646af49701ab24b09d5ddd3ef64f"
+  },
+  "2026-01-27": {
+   "link": "https://www.bcentral.cl/documents/33528/8728407/Comunicado+RPM+enero+2026.pdf/c2980980-3d5e-d030-db27-7d79a742c1db?version=1.0&t=1793119600888",
+   "sha256": "e4ed9ee5cf9d83af0f1841bcce43ac0ec394eabe641cd3e6ccd51e9ebee3e430"
+  },
+  "2026-03-24": {
+   "link": "https://www.bcentral.cl/documents/33528/8728403/Comunicado+RPM+marzo+2026.pdf/a8d82bb5-4d51-3c93-bd00-77085bafbc23?version=1.0&t=1793119591750",
+   "sha256": "d1a4de89d5769eef0647251592a1968fd96c870443f43a13f693ce1d1c52c723"
+  },
+  "2026-04-28": {
+   "link": "https://www.bcentral.cl/documents/33528/8728199/Comunicado+RPM+abril+2026.pdf/b99736f6-df9c-6cd5-1c60-0e9325643b16?version=1.0&t=1793119582004",
+   "sha256": "e5831938c05ce727e9961934877f1ea32d16606bf3a5a3ad36c3583c19e58baf"
+  },
+  "2026-06-16": {
+   "link": "https://www.bcentral.cl/documents/33528/8413184/Comunicado+RPM+junio+2026.pdf/2cc685aa-2dc3-df8f-0593-ab62b0376bbd?version=1.0&t=1781667179834",
+   "sha256": "6445e427373fc332ed095dca4a8423e3e4d66e967fe4e7efa3e254d46a1b21dd"
+  },
+  "2026-07-28": {
+   "link": "https://www.bcentral.cl/documents/33528/8532724/Comunicado+RPM+julio+2026.pdf/aadc0e99-211c-5da7-0671-889b70a71d87?version=1.0&t=1785285242155",
+   "sha256": "cc89c2bd1e9fc6901c601519fbb08d76fd4c2d5a7d830d83966ab2e1c960bad9"
+  },
+  "2026-09-08": {
+   "link": "https://www.bcentral.cl/documents/33528/8618392/Comunicado+RPM+septiembre+2026.pdf/3cec1aa3-00d3-8486-98d6-1eeddb7d997e?version=1.0&t=1788909367406",
+   "sha256": "a7ffac6e4ec2153c5c87e08a48d7ea16f213546a9fdb01f8ff1a9cdf97a711bf"
+  },
+  "2026-10-27": {
+   "link": "https://www.bcentral.cl/documents/33528/8728153/Comunicado+RPM+octubre+2026.pdf/c04e2f7b-1a4e-4dc5-881c-84c8e4610d17?version=1.0&t=1793144091280",
+   "sha256": "b0b10083119570bb0b458228532aa6cbcf940ca2516aa10b1e9e836189da68cb"
+  },
+  "2026-12-15": {
+   "link": "https://www.bcentral.cl/documents/33528/8926938/Comunicado+RPM+diciembre+2026.pdf/f86515f1-6c67-1a40-1ac5-221e57f1e379?version=1.0&t=1797431601480",
+   "sha256": "85368dcff7144469c2af3a301fd73be26db1949da9a294daa2e8ff734449b32b"
+  }
+ },
+ "years": {
+  "2026": {
+   "meetings": 9,
+   "read": "2026-12-25"
+  }
+ }
 }
