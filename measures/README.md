@@ -21,7 +21,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-36 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
+37 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
@@ -61,3 +61,4 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 | [`fiscal_contributions`](fiscal_contributions/) | What drives tax revenue and spending | Fiscal |  |
 | [`risk_monitor`](risk_monitor/) | Risk monitor and recession signals | Riesgos |  |
 | [`peso_attribution`](peso_attribution/) | What moved the peso | Internacional |  |
+| [`broad_dollar`](broad_dollar/) | The Fed's broad dollar index, carried day by day | Internacional | Friday to Thursday against the Fed's own |

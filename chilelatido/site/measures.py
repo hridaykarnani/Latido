@@ -208,7 +208,19 @@ def site_measures(d: Data) -> dict[str, dict]:
     out.update(long_rates_measures(d))
     out.update(new_measures(d))
     out.update(risk_and_tone_measures(d))
+    out.update(broad_dollar_measures(d))
     return {k: v for k, v in out.items() if v is not None}
+
+
+def broad_dollar_measures(d: Data) -> dict[str, dict | None]:
+    """The Fed's last broad dollar value and the value the site carries to the latest market day (measures/broad_dollar)."""
+    fed_end, carried = d.broad_dollar_fed_end(), d.broad_dollar()
+    if fed_end is None or carried is None:
+        return {}
+    out = {"broad_dollar_fed_last": _entry(fed_end, carried[fed_end])}
+    if carried.index[-1] > fed_end:
+        out["broad_dollar_carried"] = _entry(carried.index[-1], carried.iloc[-1])
+    return out
 
 
 def new_measures(d: Data) -> dict[str, dict | None]:

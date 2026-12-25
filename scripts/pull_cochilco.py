@@ -1,9 +1,10 @@
 """Read copper's LME prices from Cochilco into data/cochilco/ (chilelatido.cochilco).
 
 Usage:  python scripts/pull_cochilco.py [--root data] [--since 2024-01] [--seconds 240] [--pause 1]
-The monthly summaries give every trading day of each month since --since, each read once. Each day's La Rueda after
-the last summary (this month's days, and last month's until its summary is out) is read once too, so a new day costs
-one download of about 160 KB. The raw PDFs go to the vintage archive. data/cochilco/source.json lists each file read
+The monthly summaries give every trading day of each month since --since, each read once. Each day's La Rueda is read
+once for the months no summary covers (this month, last month until its summary is out, and months whose summary is
+missing from the listing or in a layout the reader refuses), newest first, so a new day costs one download of about
+160 KB and a gap fills in over a few runs. The raw PDFs go to the vintage archive. data/cochilco/source.json lists each file read
 with its address, size, SHA-256 and the PDF's own creation date (when Cochilco made it), which is how the site knows
 when La Rueda comes out. Runs with the morning pull, the evening pull and task cochilco.
 Exit codes: 0 when the listing was read, 1 when it could not be (the file is left as it was).
@@ -29,7 +30,7 @@ from chilelatido import cochilco  # noqa: E402
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import fetch, pdf_created, pdf_text  # noqa: E402
 
-FORMAT = 1  # bump when the readers change: every file is read again
+FORMAT = 2  # bump when the readers change: every file is read again (2: monthly rows matched by price ratio)
 
 
 def stamp() -> str:
@@ -88,13 +89,18 @@ def main(argv: list[str] | None = None) -> int:
 
     frame = cochilco.read(out)
     new_rows, problems, read_count = [], [], 0
-    covered = max((m for m, _ in months), default=None)  # the last month with a summary
     jobs = [("mensual", m, u) for m, u in months]
-    jobs += [("diaria", d, u) for d, u in days
-             if d >= since and (covered is None or (d.year, d.month) > (covered.year, covered.month))]
+    covered = {(m.year, m.month) for m, u in months if files.get(u, {}).get("ok")}  # summaries read before
+    pending = {(m.year, m.month) for m, u in months if u not in files}  # a refused file waits for a new FORMAT
+    # Summaries not read yet come first. Days of months without a readable summary (this month, a month whose summary
+    # is late, missing from the listing or in a layout the reader refuses) come from each day's Rueda, newest first.
+    days_needed = [(d, u) for d, u in days if d >= since and (d.year, d.month) not in covered]
+    jobs = [j for j in jobs if (j[1].year, j[1].month) in pending] + [("diaria", d, u) for d, u in days_needed]
     for kind, when, url in jobs:
-        if url in files and files[url].get("ok"):
-            continue
+        if url in files:
+            continue  # read before, or refused by this FORMAT of the readers
+        if kind == "diaria" and (when.year, when.month) in covered:
+            continue  # a summary read earlier in this run covers the day
         if time.monotonic() - started > args.seconds:
             print("Time budget spent: the rest waits for the next run.")
             break
@@ -105,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
                 part = cochilco.parse_monthly(text)
                 info.update(kind=kind, month=f"{when:%Y-%m}", days=len(part), ok=True)
                 new_rows.append(part)
+                covered.add((when.year, when.month))
             else:
                 row = cochilco.parse_rueda(text)
                 info.update(kind=kind, day=f"{when}", ok=True)

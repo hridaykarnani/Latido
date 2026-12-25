@@ -1,0 +1,10 @@
+{
+  "title_es": "Dólar amplio, llevado día a día",
+  "title_en": "Broad dollar, carried day by day",
+  "page": "internacional",
+  "tolerance": 1e-06,
+  "measures": [
+    "broad_dollar_fed_last",
+    "broad_dollar_carried"
+  ]
+}

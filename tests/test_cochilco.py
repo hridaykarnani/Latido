@@ -76,6 +76,24 @@ def test_la_rueda_gives_the_day_and_the_cash_and_three_month_prices():
     assert row["kind"] == "diaria"
 
 
+def test_an_older_layout_with_tonnes_first_is_read_the_same():
+    older = """
+                                      Cobre Grado A
+                                 enero 3, 2024                          Variación % dia anterior
+    US$/TM
+    Contado 8.381,00 -0,58
+    Futuro 3 meses 8.482,00 -0,67
+    ¢US$/lb
+    Contado 380,156 -0,58
+    Futuro 3 Meses 384,737 -0,67
+                                                     OTROS  METALES
+"""
+    row = cochilco.parse_rueda(older)
+    assert row["date"] == pd.Timestamp("2024-01-03")
+    assert row["cash_clb"] == 380.156 and row["cash_usd_t"] == 8381.0
+    assert row["three_month_clb"] == 384.737 and row["three_month_usd_t"] == 8482.0
+
+
 def test_a_day_the_lme_was_closed_gives_no_row():
     assert cochilco.parse_rueda(CLOSED) is None
 
@@ -92,6 +110,21 @@ def test_the_monthly_summary_gives_every_trading_day():
     assert frame.loc["2026-11-02", "cash_clb"] == 652.266
     assert frame.loc["2026-11-30", "three_month_clb"] == 552.158
     assert set(frame["kind"]) == {"mensual"}
+
+
+def test_a_blank_contango_column_and_a_dashed_month_header_are_read():
+    text = """
+                                                            RESUMEN PRECIOS DIARIOS B.M.L. COBRE GRADO  "A"
+                                                                                              MARZO - 2025
+                     28                                  9.795,00                                                   9.834,00                                                 39,00                         444,294                                            446,063
+                     29
+                     30
+                     31                                  9.673,00                                                   9.721,00                                                                                   438,760                                            440,937
+         Promedio/Marzo                9.731,07                  9.762,50                   31,43                  441,394               442,820                   1,43
+"""
+    frame = cochilco.parse_monthly(text)
+    assert list(frame.index.strftime("%m-%d")) == ["03-28", "03-31"]
+    assert frame.loc["2025-03-31", "cash_clb"] == 438.760 and frame.loc["2025-03-31", "three_month_clb"] == 440.937
 
 
 def test_listings_give_days_and_months_newest_first():

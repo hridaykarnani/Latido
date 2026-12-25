@@ -37,7 +37,7 @@ _NUMBER = r"-?\d{1,3}(?:\.\d{3})*,\d+"
 _DAY_TITLE = re.compile(r"Rueda\s+(\d{1,2})-(\d{1,2})-(\d{4})", re.I)
 _MONTH_TITLE = re.compile(r"^\s*(" + "|".join(MONTHS) + r")\s*(\d{4})\s*$", re.I)
 _DATE_LINE = re.compile(r"(" + "|".join(MONTHS) + r")\s+(\d{1,2}),\s+(\d{4})", re.I)
-_MONTH_HEAD = re.compile(r"(" + "|".join(MONTHS) + r")\s+(\d{4})", re.I)
+_MONTH_HEAD = re.compile(r"(" + "|".join(MONTHS) + r")\s*[-/]?\s*(\d{4})", re.I)
 
 
 def number(text: str) -> float:
@@ -108,31 +108,53 @@ def parse_rueda(text: str) -> dict | None:
         if re.search(r"Contado\s+Feriado", copper, re.I):
             return None
         raise ValueError(f"no cash price in La Rueda of {when}")
-    row = {"date": pd.Timestamp(when), "cash_clb": number(cash[0]),
-           "three_month_clb": number(future[0]) if future else float("nan"),
-           "cash_usd_t": number(cash[1]) if len(cash) > 1 else float("nan"),
-           "three_month_usd_t": number(future[1]) if len(future) > 1 else float("nan"), "kind": "diaria"}
+    # Cents a pound and dollars a tonne, in whichever order the layout prints them (a tonne is 22 times a pound's cents)
+    cash_lb, cash_t = _by_unit([number(x) for x in cash[:2]])
+    future_lb, future_t = _by_unit([number(x) for x in future[:2]])
+    row = {"date": pd.Timestamp(when), "cash_clb": cash_lb, "three_month_clb": future_lb, "cash_usd_t": cash_t,
+           "three_month_usd_t": future_t, "kind": "diaria"}
     return _check(row)
 
 
+def _by_unit(values: list[float]) -> tuple[float, float]:
+    """(cents a pound, dollars a tonne) from one or two printed values of the same price."""
+    nan = float("nan")
+    if not values:
+        return nan, nan
+    if len(values) == 1:
+        return (values[0], nan) if values[0] <= HIGH else (values[0] / LB_PER_TONNE * 100, values[0])
+    low, high = sorted(values)
+    return low, high
+
+
 def parse_monthly(text: str) -> pd.DataFrame:
-    """Every trading day of a monthly summary: cash and three-month prices, US$ a tonne and US cents a pound."""
+    """Every trading day of a monthly summary: cash and three-month prices, US$ a tonne and US cents a pound.
+
+    Each day's row prints the cash and three-month prices in US$ a tonne, the contango or backwardation (left blank
+    some days, as March 31, 2025) and both prices again in cents a pound. The prices in cents are matched to the
+    tonne prices by their ratio rather than by position, so a blank column does not shift them. Holidays print
+    "Feriado" or dashes and give no row."""
     head = _MONTH_HEAD.search(text[:2000])
     if not head:
         raise ValueError("no month in the monthly summary")
     year, month = int(head.group(2)), MONTHS[head.group(1).lower()]
     rows = []
-    pattern = re.compile(rf"^\s*(\d{{1,2}})\s+({_NUMBER})\s+({_NUMBER})\s+({_NUMBER})\s+({_NUMBER})(?:\s+({_NUMBER}))?",
-                         re.M)
-    for m in pattern.finditer(text):
-        day = int(m.group(1))
+    for m in re.finditer(r"^[ \t]*(\d{1,2})[ \t]+(.+)$", text, re.M):  # one line: a blank day stays blank
+        values = [number(x) for x in re.findall(_NUMBER, m.group(2))]
+        if len(values) < 3 or values[0] < 1000 or values[1] < 1000:
+            continue  # not a day's row: a holiday, the inventories or a footnote
         try:
-            when = date(year, month, day)
+            when = date(year, month, int(m.group(1)))
         except ValueError:
             continue
-        row = {"date": pd.Timestamp(when), "cash_usd_t": number(m.group(2)), "three_month_usd_t": number(m.group(3)),
-               "cash_clb": number(m.group(5)),
-               "three_month_clb": number(m.group(6)) if m.group(6) else float("nan"), "kind": "mensual"}
+        cash_t, future_t, rest = values[0], values[1], values[2:]
+        cash_lb = _matching(rest, cash_t)
+        future_lb = _matching([v for v in rest if v != cash_lb], future_t)
+        if cash_lb is None:
+            raise ValueError(f"{when}: no price in cents a pound matches {cash_t} US$ a tonne")
+        row = {"date": pd.Timestamp(when), "cash_usd_t": cash_t, "three_month_usd_t": future_t, "cash_clb": cash_lb,
+               "three_month_clb": future_lb if future_lb is not None else round(future_t / LB_PER_TONNE * 100, 3),
+               "kind": "mensual"}
         rows.append(_check(row))
     if not rows:
         raise ValueError(f"no days in the monthly summary of {year}-{month:02d}")
@@ -140,6 +162,13 @@ def parse_monthly(text: str) -> pd.DataFrame:
     if frame.index.duplicated().any():
         raise ValueError(f"a day appears twice in the monthly summary of {year}-{month:02d}")
     return frame[COLUMNS]
+
+
+def _matching(candidates: list[float], tonne: float) -> float | None:
+    """The candidate that is ``tonne`` US$ a tonne in cents a pound (within 0.02 cents), if any."""
+    target = tonne / LB_PER_TONNE * 100
+    close = [v for v in candidates if abs(v - target) <= 0.02]
+    return min(close, key=lambda v: abs(v - target)) if close else None
 
 
 def merge(old: pd.DataFrame | None, new: pd.DataFrame) -> pd.DataFrame:
