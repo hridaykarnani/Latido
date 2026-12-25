@@ -5,7 +5,18 @@ from pathlib import Path
 
 import pandas as pd
 
-from chilelatido.rpm import matches, parse_decision, parse_statement, parse_vote, statement_url, tone, words
+from chilelatido.rpm import (
+    degarble,
+    matches,
+    minutes_options,
+    options_lean,
+    parse_decision,
+    parse_statement,
+    parse_vote,
+    statement_url,
+    tone,
+    words,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rpm"
 
@@ -173,3 +184,49 @@ def test_a_statement_read_from_its_pdf_text():
     assert s.paragraphs == ["La inflación ha seguido disminuyendo y la actividad muestra un menor dinamismo.",
                             "El Consejo estima que la TPM tendrá reducciones adicionales."]
     assert tone(s.paragraphs) == (0, 3, -1.0)
+
+
+def minutes(analysis: str) -> str:
+    """A synthetic minutes: the discussion of the options, then the decision's section (left out of the reading)."""
+    return ("2. Análisis de las opciones de política monetaria Todos los Consejeros coincidieron en que el escenario era "
+            "desafiante. " + analysis + " 3. Decisión de política monetaria El Consejo acordó por unanimidad mantener la "
+            "TPM. Un Consejero votó por subir la TPM en 75 puntos base.")
+
+
+def test_the_options_the_minutes_weighed():
+    # Synthetic sentences in the minutes' style.
+    assert minutes_options(minutes("En consecuencia, las opciones plausibles para esta Reunión eran: (i) mantener la TPM "
+                                   "en 4,5%; o (ii) reducirla en 25 puntos base, hasta 4,25%."), 0) == [-25, 0]
+    assert minutes_options(minutes("Concordante con ello, se analizaron tres opciones: (i) aumentar la TPM en 50pb; (ii) "
+                                   "aumentarla en 75pb; (iii) aumentarla en 100pb."), 75) == [50, 75, 100]
+    # A size with no verb takes the decision's direction, and the decision and a dissent are always among them.
+    assert minutes_options(minutes("Respecto de la opción de 50 puntos base, esta perdía relevancia."), -75) == [-75, -50]
+    assert minutes_options(minutes("Varios Consejeros consideraron plausible la opción de mantener la TPM en 4,5%."),
+                           25, 50) == [0, 25, 50]
+
+
+def test_options_set_aside_or_left_to_one_member_do_not_count():
+    text = minutes("Todos los Consejeros concordaron en que la única opción plausible era mantener la TPM en 5%. Un "
+                   "Consejero señaló que podía ser válido revisar la opción de una pequeña baja de la TPM en 25 puntos "
+                   "base. La opción de subirla, por otro lado, no era coherente con una economía débil.")
+    assert minutes_options(text, 0) == [0]
+    # "Riesgos a la baja" is about risks, not a cut, and nothing against a move's direction counts.
+    assert minutes_options(minutes("La opción de mantener se justificaba en la presencia de riesgos a la baja en la "
+                                   "actividad."), 0) == [0]
+    assert minutes_options(minutes("Las opciones eran subir la TPM en 25 puntos base o bajarla en 25 puntos base."),
+                           25) == [25]
+    # "No debía ser descartada" keeps an option in.
+    assert minutes_options(minutes("La opción de mantener la TPM en 3% no debía ser descartada de plano."), 25) == [0, 25]
+
+
+def test_the_options_lean_by_their_average():
+    assert options_lean([0, 25]) == 1 and options_lean([-25, 0]) == -1
+    assert options_lean([0]) == 0 and options_lean([-25, 0, 25]) == 0 and options_lean([]) == 0
+
+
+def test_a_garbled_font_is_decoded():
+    # Some PDFs write letters 0x21 below their code with "Ä" for a space (synthetic sample built the same way).
+    plain = "todos los Consejeros manifestaron que las opciones de reducir la TPM en 75 o 100 pb eran plausibles."
+    garbled = "".join("Ä" if c == " " else chr(ord(c) - 0x21) for c in plain)
+    assert degarble(garbled) == plain
+    assert degarble("La inflación ha aumentado.") == "La inflación ha aumentado."

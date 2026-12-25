@@ -272,7 +272,7 @@ def risk_and_tone_measures(d: Data) -> dict[str, dict | None]:
     for sig in signals(d):
         if sig.key in ("curve", "copper", "imce", "ipec", "embig"):
             out[f"signal_{sig.key}"] = _last(sig.value)
-    from chilelatido.site.tone import checked, record
+    from chilelatido.site.tone import checked, lean_record, record, with_lean
 
     frame = checked(d)
     if frame is not None and not frame.empty:
@@ -287,4 +287,8 @@ def risk_and_tone_measures(d: Data) -> dict[str, dict | None]:
             minutes = record(frame, "minutes_tone")
             if minutes is not None:
                 out["rpm_minutes_corr_next"] = _entry(when, minutes.next)
+        options = lean_record(with_lean(frame))
+        if options is not None:
+            out["rpm_options_corr_next"] = _entry(when, options.next)
+            out["rpm_options_matched"] = _entry(when, options.share)
     return out

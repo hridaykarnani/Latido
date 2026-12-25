@@ -4,7 +4,17 @@ series."""
 import pandas as pd
 
 from chilelatido.site.risk import Indicator, Signal, composite, record, score_of, scores, since_on, year_ago
-from chilelatido.site.tone import examples, gap_text, persistence, quotes, vote_text
+from chilelatido.site.tone import (
+    after_holds,
+    examples,
+    gap_text,
+    lean_record,
+    options_text,
+    persistence,
+    quotes,
+    vote_text,
+    with_lean,
+)
 from chilelatido.site.tone import record as tone_record
 
 
@@ -103,3 +113,25 @@ def test_the_reading_quotes_short_phrases_of_each_sign():
     assert quotes(F(ES), hawkish) == "«la inflación ha aumentado» y «las presiones inflacionarias siguen elevadas»"
     assert quotes(F(EN), dovish) == "“la debilidad del consumo”"
     assert examples(None, when) == ([], [])
+
+
+def test_options_read_as_a_sentence_in_both_languages():
+    from chilelatido.site.fmt import EN, ES, F
+
+    assert options_text(F(ES), [0, 25, 50]) == "Mantener o subir 25 o 50 pb"
+    assert options_text(F(EN), [-100, -75]) == "Cut 75 or 100 bp"
+    assert options_text(F(ES), [0]) == "Mantener"
+    assert options_text(F(ES), [75, 100, 125, 150]) == "Subir 75, 100, 125 o 150 pb"
+    assert options_text(F(ES), None) == "–"
+
+
+def test_what_came_after_holds_by_the_options_weighed():
+    dates = pd.date_range("2031-01-15", periods=6, freq="45D")  # synthetic meetings
+    frame = pd.DataFrame({"change_bp": [0, 25, 0, 0, -25, 0], "options": ["0 +25", "0 +25", "0", "-25 0", "-25", "0"]},
+                         index=dates)
+    rows = {kind: rest for kind, *rest in after_holds(frame)}
+    assert rows["up"] == [1, 1, 0, 0]  # one hold with a rise on the table, then a rise
+    assert rows["down"] == [1, 0, 0, 1]
+    assert rows["none"] == [1, 0, 1, 0]  # the last hold has no next meeting
+    lean = lean_record(with_lean(pd.concat([frame] * 2).set_axis(pd.date_range("2031-01-15", periods=12, freq="45D"))))
+    assert lean.moves == 4 and lean.matched == 4 and lean.silent == 0

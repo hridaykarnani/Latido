@@ -8,6 +8,8 @@
     "rpm_tone_corr_next",
     "rpm_tone_matched",
     "rpm_minutes_tone_latest",
-    "rpm_minutes_corr_next"
+    "rpm_minutes_corr_next",
+    "rpm_options_corr_next",
+    "rpm_options_matched"
   ]
 }

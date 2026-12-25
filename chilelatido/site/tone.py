@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from chilelatido.rpm import options_lean
 from chilelatido.site.charts import Switch, chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok
@@ -83,6 +84,102 @@ def record(frame: pd.DataFrame, column: str = "tone") -> Record | None:
     both = have & nxt.notna()
     return Record(int(have.sum()), float(tone[have].corr(change[have])), float(tone[both].corr(nxt[both])),
                   int(moved.sum()), matched, float(nxt[both & (tone > 0)].mean()), float(nxt[both & (tone < 0)].mean()))
+
+
+def parse_options(value) -> list[int] | None:
+    """'0 +25 +50' (rpm.csv's options) as [0, 25, 50]; None when the minutes are not out or say nothing."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return [int(x) for x in value.split()]
+    except ValueError:
+        return None
+
+
+def with_lean(frame: pd.DataFrame) -> pd.DataFrame:
+    """The meetings with an options_lean column: +1 when the options the minutes weighed lean to a higher rate, -1 to a
+    lower one, 0 when they lean neither way, NaN without minutes."""
+    out = frame.copy()
+    opts = out["options"].apply(parse_options) if "options" in out else pd.Series(None, index=out.index, dtype=object)
+    out["options_lean"] = [float(options_lean(o)) if o is not None else float("nan") for o in opts]
+    return out
+
+
+@dataclass
+class Lean:
+    """How the options' lean lines up with the next decision. A meeting whose options lean neither way makes no call,
+    and counts as a miss among the moves."""
+
+    meetings: int
+    next: float
+    moves: int
+    matched: int
+    silent: int  # moves after a meeting whose options leaned neither way
+    up_avg: float
+    down_avg: float
+
+    @property
+    def share(self) -> float:
+        return self.matched / self.moves * 100 if self.moves else float("nan")
+
+
+def lean_record(frame: pd.DataFrame) -> Lean | None:
+    lean = frame["options_lean"] if "options_lean" in frame else with_lean(frame)["options_lean"]
+    nxt = frame["change_bp"].astype(float).shift(-1)
+    have = lean.notna()
+    if have.sum() < 8:
+        return None
+    moved = have & nxt.notna() & (nxt != 0)
+    calls = moved & (lean != 0)
+    both = have & nxt.notna()
+    return Lean(int(have.sum()), float(lean[both].corr(nxt[both])), int(moved.sum()),
+                int(((lean[calls] > 0) == (nxt[calls] > 0)).sum()), int((moved & (lean == 0)).sum()),
+                float(nxt[both & (lean > 0)].mean()), float(nxt[both & (lean < 0)].mean()))
+
+
+def after_holds(frame: pd.DataFrame) -> list[tuple[str, int, int, int, int]]:
+    """For the meetings that held the rate, by what else their minutes weighed (a rise, a cut, nothing else): how many,
+    and how often the next decision raised, held or cut."""
+    nxt = frame["change_bp"].astype(float).shift(-1)
+    out = []
+    for kind in ("up", "down", "none"):
+        n = up = hold = down = 0
+        for (when, row), after in zip(frame.iterrows(), nxt):
+            opts = parse_options(row.get("options"))
+            if opts is None or int(row["change_bp"]) != 0 or pd.isna(after):
+                continue
+            others = [o for o in opts if o != 0]
+            if (kind == "up" and any(o > 0 for o in others)) or (kind == "down" and any(o < 0 for o in others)) \
+                    or (kind == "none" and not others):
+                n += 1
+                up, hold, down = up + (after > 0), hold + (after == 0), down + (after < 0)
+        out.append((kind, n, up, hold, down))
+    return out
+
+
+def options_text(f: F, options: list[int] | None) -> str:
+    """'Mantener o subir 25 o 50 pb' / 'Hold or raise 25 or 50 bp', 'Bajar 75 o 100 pb', 'Mantener'."""
+    if not options:
+        return DASH
+    es = f.lang.code == "es"
+    unit = "pb" if es else "bp"
+    joiner = " o " if es else " or "
+
+    def sizes(values: list[int]) -> str:
+        text = [f.num(v, 0) for v in sorted(values)]
+        return (", ".join(text[:-1]) + joiner + text[-1] if len(text) > 1 else text[0]) + f" {unit}"
+
+    parts = []
+    if 0 in options:
+        parts.append("mantener" if es else "hold")
+    downs = [-o for o in options if o < 0]
+    ups = [o for o in options if o > 0]
+    if downs:
+        parts.append(("bajar " if es else "cut ") + sizes(downs))
+    if ups:
+        parts.append(("subir " if es else "raise ") + sizes(ups))
+    text = joiner.join(parts)
+    return text[0].upper() + text[1:]
 
 
 def sign(v: float) -> float:
@@ -215,51 +312,86 @@ def quotes(f: F, items: list[str]) -> str:
 
 
 def support_grid(f: F, frame: pd.DataFrame, tpm: pd.Series | None = None) -> Grid | None:
-    """The method's support, briefly: how each tone lines up with the decisions."""
+    """The method's support, briefly: how each tone, and the options the minutes weighed, line up with the decisions."""
     t = f.t
     st, mi = record(frame, "tone"), record(frame, "minutes_tone")
     if st is None:
         return None
+    leaned = with_lean(frame)
+    op = lean_record(leaned)
     right, moves = persistence(frame, "tone", tpm)
     st_turns, n_turns, _ = turns(frame, "tone", tpm)
     mi_turns, _, _ = turns(frame, "minutes_tone", tpm) if mi is not None else (0, 0, [])
+    op_turns, _, _ = turns(leaned, "options_lean", tpm) if op is not None else (0, 0, [])
 
-    def both(get, fmt):
-        return [fmt(get(st)), fmt(get(mi)) if mi is not None else DASH]
+    def three(get, fmt, options=None):
+        return [fmt(get(st)), fmt(get(mi)) if mi is not None else DASH,
+                (fmt(options(op)) if options and op is not None else DASH)]
 
-    def share(r: Record) -> str:
-        return t(f"{f.pct(r.share, 0)} ({r.matched} de {r.moves})", f"{f.pct(r.share, 0)} ({r.matched} of {r.moves})")
+    def share(r) -> str:  # the count alone: a fourth column has to fit on a phone
+        return t(f"{r.matched} de {r.moves}", f"{r.matched} of {r.moves}")
 
     def bp(value: float) -> str:
         return (f"{f.num(value, 0, signed=True)} {t('pb', 'bp')}" if _ok(value) else DASH)
 
+    def of(k: int) -> str:
+        return t(f"{k} de {n_turns}", f"{k} of {n_turns}")
+
     rows = [
         [t("Correlación con el cambio de la TPM en la misma reunión", "Correlation with the TPM change at the same meeting"),
-         *both(lambda r: r.same, lambda v: f.num(v, 2))],
+         *three(lambda r: r.same, lambda v: f.num(v, 2))],
         [t("Correlación con el cambio en la reunión siguiente", "Correlation with the change at the next meeting"),
-         *both(lambda r: r.next, lambda v: f.num(v, 2))],
+         *three(lambda r: r.next, lambda v: f.num(v, 2), lambda r: r.next)],
         [t("Signo correcto en las reuniones siguientes que movieron la tasa",
-           "Right sign at the next meetings that moved the rate"), share(st), share(mi) if mi is not None else DASH],
-        [t("Cambio medio en la reunión siguiente, tono restrictivo", "Average change at the next meeting, hawkish tone"),
-         *both(lambda r: r.up_avg, bp)],
-        [t("Cambio medio en la reunión siguiente, tono expansivo", "Average change at the next meeting, dovish tone"),
-         *both(lambda r: r.down_avg, bp)],
+           "Right sign at the next meetings that moved the rate"), share(st), share(mi) if mi is not None else DASH,
+         share(op) if op is not None else DASH],
+        [t("Cambio medio en la reunión siguiente, señal restrictiva", "Average change at the next meeting, hawkish signal"),
+         *three(lambda r: r.up_avg, bp, lambda r: r.up_avg)],
+        [t("Cambio medio en la reunión siguiente, señal expansiva", "Average change at the next meeting, dovish signal"),
+         *three(lambda r: r.down_avg, bp, lambda r: r.down_avg)],
         [t("Cambios de dirección anticipados por la reunión anterior", "Turns the meeting before pointed to"),
-         t(f"{st_turns} de {n_turns}", f"{st_turns} of {n_turns}"),
-         t(f"{mi_turns} de {n_turns}", f"{mi_turns} of {n_turns}") if mi is not None else DASH],
+         of(st_turns), of(mi_turns) if mi is not None else DASH, of(op_turns) if op is not None else DASH],
     ]
     note = t(
         f"Desde {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} comunicados y "
         f"{mi.meetings if mi is not None else 0} minutas. Como referencia, repetir la dirección del último cambio acierta "
         f"en {right} de {moves} reuniones siguientes que movieron la tasa, porque los ciclos de la TPM duran varias "
         f"reuniones, pero falla en los {n_turns} cambios de dirección. Un cambio de dirección es un alza tras una baja o "
-        "una baja tras un alza. Las minutas se publican después de su reunión y antes de la siguiente.",
+        "una baja tras un alza. Las minutas se publican después de su reunión y antes de la siguiente. Opciones: las que "
+        "la minuta dice que se evaluaron (mantener, subir o bajar y cuánto), con la decisión y el voto disidente, "
+        "inclinadas al alza o a la baja según su promedio"
+        + (f". En {op.silent} de esas {op.moves} reuniones no se inclinaban a ningún lado." if op is not None and op.silent
+           else "."),
         f"Since {f.period(frame.index[0], 'MONTHLY')}, {st.meetings} statements and {mi.meetings if mi is not None else 0} "
         f"minutes. For reference, repeating the direction of the last move is right at {right} of {moves} next meetings "
         f"that moved the rate, because TPM cycles last several meetings, but it misses all {n_turns} turns. A turn is a "
-        "rise after a cut or a cut after a rise. Minutes come out after their meeting and before the next one.")
+        "rise after a cut or a cut after a rise. Minutes come out after their meeting and before the next one. Options: "
+        "those the minutes say were weighed (hold, raise or cut and by how much), with the decision and a dissenting vote, "
+        "leaning up or down by their average"
+        + (f". At {op.silent} of those {op.moves} meetings they leaned neither way." if op is not None and op.silent
+           else "."))
     return Grid(t("El tono frente a las decisiones", "The tone against the decisions"),
-                [t("Medida", "Measure"), t("Comunicados", "Statements"), t("Minutas", "Minutes")], rows, note)
+                [t("Medida", "Measure"), t("Comunicados", "Statements"), t("Minutas", "Minutes"),
+                 t("Opciones", "Options")], rows, note)
+
+
+def holds_grid(f: F, frame: pd.DataFrame) -> Grid | None:
+    """What came after the meetings that held the rate, by what else their minutes weighed."""
+    t = f.t
+    rows_in = after_holds(frame)
+    if not any(n for _, n, *_ in rows_in):
+        return None
+    labels = {"up": t("Mantener o subir", "Hold or raise"), "down": t("Mantener o bajar", "Hold or cut"),
+              "none": t("Solo mantener", "Hold only")}
+    rows = [[labels[kind], f.num(n, 0), f.num(up, 0), f.num(hold, 0), f.num(down, 0)] for kind, n, up, hold, down in rows_in
+            if n]
+    return Grid(t("Después de mantener la tasa", "After holding the rate"),
+                [t("Opciones en la minuta", "Options in the minutes"), t("Reuniones", "Meetings"),
+                 t("La siguiente subió", "Next raised"), t("Mantuvo", "Held"), t("Bajó", "Cut")], rows,
+                t("Reuniones que mantuvieron la TPM desde 2015, según lo que su minuta evaluó además de mantener, y lo que "
+                  "decidió la reunión siguiente.",
+                  "Meetings since 2015 that held the TPM, by what else their minutes weighed, and what the next meeting "
+                  "decided."))
 
 
 def tone_section(d: Data, f: F) -> Section | None:
@@ -296,6 +428,9 @@ def tone_section(d: Data, f: F) -> Section | None:
     lead_es = next((es.lower() for col, _, es, _ in THEMES if col == lead), "")
     lead_en = next((en.lower() for col, _, _, en in THEMES if col == lead), "")
     hawkish, dovish = examples(d.rpm_phrases(), when)
+    latest_options = parse_options(last.get("options"))
+    weighed = options_text(f, latest_options) if latest_options else ""
+    weighed = weighed[0].lower() + weighed[1:] if weighed else ""
     reading = t(
         f"El comunicado del {f.day(when)} tuvo un tono de {signed(f, last['tone'])}, con {int(last['hawkish'])} "
         f"{'palabra' if int(last['hawkish']) == 1 else 'palabras'} en sentido restrictivo y {int(last['dovish'])} en "
@@ -305,7 +440,8 @@ def tone_section(d: Data, f: F) -> Section | None:
         + (f" El tema que más pesó fue {lead_es} ({signed(f, themes[lead])})." if lead else "")
         + (f" Frases restrictivas: {quotes(f, hawkish)}." if hawkish else "")
         + (f" Expansivas: {quotes(f, dovish)}." if dovish else "")
-        + (f" Su minuta tuvo un tono de {signed(f, minutes_now)}." if _ok(minutes_now) else ""),
+        + (f" Su minuta tuvo un tono de {signed(f, minutes_now)}" if _ok(minutes_now) else "")
+        + (f" y dice que se evaluó {weighed}." if _ok(minutes_now) and weighed else "." if _ok(minutes_now) else ""),
         f"The statement of {f.day(when)} had a tone of {signed(f, last['tone'])}, with {int(last['hawkish'])} hawkish "
         f"{'word' if int(last['hawkish']) == 1 else 'words'} and {int(last['dovish'])} dovish ones"
         + (f", against an average of {signed(f, avg)} over the previous {len(before)} meetings" if _ok(avg) else "")
@@ -313,7 +449,9 @@ def tone_section(d: Data, f: F) -> Section | None:
         + (f" The theme that weighed most was {lead_en} ({signed(f, themes[lead])})." if lead else "")
         + (f" Hawkish phrases: {quotes(f, hawkish)}." if hawkish else "")
         + (f" Dovish: {quotes(f, dovish)}." if dovish else "")
-        + (f" Its minutes had a tone of {signed(f, minutes_now)}." if _ok(minutes_now) else ""))
+        + (f" Its minutes had a tone of {signed(f, minutes_now)}" if _ok(minutes_now) else "")
+        + (f" and say the options weighed were to {weighed}." if _ok(minutes_now) and weighed else "."
+           if _ok(minutes_now) else ""))
     note = t(
         "Se cuentan las palabras de subida (aumento, alza, mayor, subir) y de bajada (disminución, baja, menor) con un tema "
         "a no más de cuatro palabras en la misma oración: inflación, actividad, salarios, crédito o la TPM, donde un alza es "
@@ -339,13 +477,13 @@ def tone_section(d: Data, f: F) -> Section | None:
     rows = []
     for meeting, row in frame.iloc[::-1].head(TABLE_ROWS).iterrows():
         rows.append([f.day(meeting), decision_text(f, row["action"], int(row["change_bp"]), float(row["level"])),
-                     vote_text(f, row), signed(f, row["tone"]),
+                     vote_text(f, row), options_text(f, parse_options(row.get("options"))), signed(f, row["tone"]),
                      signed(f, row["minutes_tone"]) if "minutes_tone" in frame else DASH])
     meetings = Grid(t("Últimas reuniones", "Latest meetings"),
                     [t("Reunión", "Meeting"), t("Decisión", "Decision"), t("Votación", "Vote"),
-                     t("Tono del comunicado", "Statement's tone"), t("Tono de la minuta", "Minutes' tone")], rows,
-                    wide=True)
-    grids = [g for g in (support_grid(f, frame, d("tpm")), meetings) if g is not None]
+                     t("Opciones en la minuta", "Options in the minutes"), t("Tono del comunicado", "Statement's tone"),
+                     t("Tono de la minuta", "Minutes' tone")], rows, wide=True)
+    grids = [g for g in (support_grid(f, frame, d("tpm")), holds_grid(f, frame), meetings) if g is not None]
     return Section("tono", t("Tono del Consejo", "The Consejo's tone"), t(
         "Qué tan restrictivo o expansivo es el lenguaje de los comunicados y las minutas de cada reunión de política "
         "monetaria, medido con un diccionario de palabras.",

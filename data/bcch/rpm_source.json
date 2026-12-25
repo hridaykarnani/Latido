@@ -1,5 +1,5 @@
 {
- "format": 3,
+ "format": 4,
  "meetings": {
   "2015-01-15": {
    "minutes": "https://www.bcentral.cl/documents/33528/170270/bcch_archivo_096787_es.pdf/1fddedc5-515a-333d-00a9-406652d912ce?version=1.1&t=1655230226900",
@@ -776,12 +776,12 @@
   },
   "2024-01-31": {
    "link": "https://www.bcentral.cl/documents/33528/5354039/Minuta-RPM-enero-2024.pdf/ab38dc52-3abb-e5f0-5c07-163aa8ddf220?version=1.0&t=1707954459423",
-   "sentences": 57,
+   "sentences": 82,
    "sha256": "0897302ccb56e13f4853bae36f1218296a2b90be663deee60d128e7b06731c01"
   },
   "2024-04-02": {
    "link": "https://www.bcentral.cl/documents/33528/5671800/Minuta-RPM-abril-2024.pdf/a15c0ef2-a001-e644-4ec3-305ef7b06273?version=2.0&t=1713326341796",
-   "sentences": 31,
+   "sentences": 54,
    "sha256": "2791a970adae96bf03d163b8d6110a6f4bdd036a4ec64edd0ba85ba18dbbbf5b"
   },
   "2024-05-23": {

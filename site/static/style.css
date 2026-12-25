@@ -459,6 +459,9 @@ main:focus { outline: none; }
 .grid td { white-space: nowrap; }
 .grid th.indent-1 { padding-left: 1.1em; }
 .grid th.indent-2 { padding-left: 2.2em; }
+/* On phones a grid wider than the screen scrolls sideways: its labels keep a readable width instead of one word a
+   line. */
+@media (max-width: 560px) { .grid tbody th { min-width: 7.5em; } }
 .bars .bar-col { width: 40%; }
 /* Full-width bar tables stacked one under another (the risk monitor's areas): the same column widths in each, so their
    0-100 scales line up. */

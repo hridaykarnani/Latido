@@ -3,8 +3,10 @@
 data/bcch/rpm_terms.csv lists, for each meeting (date) and document (statement or minutes), every direction word scored
 and its sign (+1 hawkish, -1 dovish). Tone = (hawkish - dovish) / (hawkish + dovish), 0 when a document had no scored
 word. Then how the tone lines up with the decisions in data/bcch/rpm.csv: its correlation with the change in the TPM at
-the next meeting, and how often its sign matched the direction of the next move. Only statements whose rate is the BDE's
-TPM in the week after the meeting count (key tpm), and that check is the benchmark."""
+the next meeting, and how often its sign matched the direction of the next move. The same for the options each minutes
+says were weighed (rpm.csv's options, basis points): their lean, the sign of their average, against the next decision,
+a meeting whose options lean neither way counting as a miss. Only statements whose rate is the BDE's TPM in the week
+after the meeting count (key tpm), and that check is the benchmark."""
 
 from __future__ import annotations
 
@@ -81,7 +83,27 @@ def build(root: Path) -> dict:
         out["rpm_minutes_tone_latest"] = entry(frame["when"][m.index[-1]], m.iloc[-1])
         if len(m) >= 8:
             out["rpm_minutes_corr_next"] = entry(when, against_decisions(minutes, change)[0])
+    if "options" in frame:
+        lean = frame["options"].apply(options_lean)
+        if lean.notna().sum() >= 8:
+            nxt = change.shift(-1)
+            both = lean.notna() & nxt.notna()
+            moved = both & (nxt != 0)
+            calls = moved & (lean != 0)
+            right = ((lean[calls] > 0) == (nxt[calls] > 0)).sum()
+            out["rpm_options_corr_next"] = entry(when, lean[both].corr(nxt[both]))
+            out["rpm_options_matched"] = entry(when, right / moved.sum() * 100)  # a meeting leaning neither way: a miss
     return out
+
+
+def options_lean(value) -> float:
+    """The options a minutes weighed ('0 +25 +50', basis points): +1 when their average is above zero, -1 below, 0 at
+    zero, NaN without minutes."""
+    if not isinstance(value, str) or not value.strip():
+        return float("nan")
+    values = [int(x) for x in value.split()]
+    mean = sum(values) / len(values)
+    return float((mean > 0) - (mean < 0))
 
 
 def benchmarks(root: Path) -> list:

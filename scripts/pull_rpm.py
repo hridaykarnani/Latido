@@ -1,6 +1,6 @@
 """Update data/bcch/rpm.csv, the Banco Central's monetary policy meetings since 2015: each meeting's date, decision,
-vote and the tone of its statement and minutes (chilelatido.rpm), with every scored word in data/bcch/rpm_terms.csv and
-the words of the text each was read from in data/bcch/rpm_phrases.csv.
+vote, the tone of its statement and minutes and the options its minutes say were weighed (chilelatido.rpm), with every
+scored word in data/bcch/rpm_terms.csv and the words of the text each was read from in data/bcch/rpm_phrases.csv.
 
 Usage:  python scripts/pull_rpm.py [--seconds 900] [--pause 5] [--refresh] [--docs]
         python scripts/pull_rpm.py --rescore ARCHIVE
@@ -43,6 +43,7 @@ from chilelatido.rpm import (
     by_theme,
     docs_year_url,
     matches,
+    minutes_options,
     minutes_sentences,
     parse_docs,
     parse_statement,
@@ -60,12 +61,12 @@ OUT = ROOT / "data" / "bcch" / "rpm.csv"
 TERMS = ROOT / "data" / "bcch" / "rpm_terms.csv"
 QUOTES = ROOT / "data" / "bcch" / "rpm_phrases.csv"  # every scored word as the words of the text it was read from
 STATE = ROOT / "data" / "bcch" / "rpm_source.json"
-FORMAT = 3  # bump when the reader or the dictionary changes: every document is read again (or --rescore)
+FORMAT = 4  # bump when the reader or the dictionary changes: every document is read again (or --rescore)
 READER = 2  # bump when only the statement's parser learns a new layout: statements it failed on are tried again
 CHALLENGE = b"_Incapsula_Resource"  # the bot check's script, in place of the document
 COLUMNS = ["date", "action", "change_bp", "level", "unanimous", "dissent_bp", "hawkish", "dovish", "tone",
            "tone_inflation", "tone_activity", "tone_slack", "tone_policy", "url", "minutes_hawkish", "minutes_dovish",
-           "minutes_tone", "minutes_url"]
+           "minutes_tone", "minutes_url", "options"]
 TERM_COLUMNS = ["date", "source", "word", "topic", "theme", "sign", "count"]
 QUOTE_COLUMNS = ["date", "source", "sign", "phrase"]
 
@@ -279,7 +280,8 @@ def rescore(root: Path) -> int:
             continue
         statement.date = when
         keep_statement(key, statement, content, link, new_rows, terms, state)
-        new_rows[key].update({k: None for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url")})
+        new_rows[key].update({k: None for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url",
+                                                 "options")})
         minutes = state.get("minutes", {}).get(key, {})
         if minutes.get("link") and not minutes.get("unusable"):
             if minutes["link"] not in files:
@@ -304,7 +306,8 @@ def keep_minutes(key: str, m: Meeting, pdf, rows: dict, terms: dict, state: dict
     if pdf.status != 200 or not is_pdf(pdf.content):
         print(f"{key} minutes: HTTP {pdf.status}, not a PDF")
         return 0
-    body = minutes_sentences(pdf_text(pdf.content))
+    text = pdf_text(pdf.content)
+    body = minutes_sentences(text)
     digest = hashlib.sha256(pdf.content).hexdigest()
     if not body:
         print(f"{key} minutes: no discussion found")
@@ -312,12 +315,16 @@ def keep_minutes(key: str, m: Meeting, pdf, rows: dict, terms: dict, state: dict
         return 0
     found = matches(body)
     hawkish, dovish, score = tone(body)
+    row = rows[key]
+    dissent = row.get("dissent_bp")
+    options = minutes_options(text, int(row["change_bp"]), None if dissent is None or pd.isna(dissent) else int(dissent))
     rows[key].update({"minutes_hawkish": hawkish, "minutes_dovish": dovish, "minutes_tone": round(score, 4),
-                      "minutes_url": m.minutes})
+                      "minutes_url": m.minutes, "options": " ".join(f"{o:+d}" if o else "0" for o in options)})
     terms[(key, "minutes")] = counted(found)
     terms[(key, "minutes", "phrases")] = quoted(body)
     state["minutes"][key] = {"link": m.minutes, "sha256": digest, "sentences": len(body)}
-    print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences)")
+    print(f"{key} minutes: tone {score:+.2f} ({hawkish} hawkish, {dovish} dovish words, {len(body)} sentences), "
+          f"options {rows[key]['options']}")
     return 1
 
 
@@ -356,7 +363,7 @@ def keep_statement(key: str, statement, content: bytes, link: str, rows: dict, t
                  "unanimous": {True: "yes", False: "no", None: ""}[statement.unanimous],
                  "dissent_bp": statement.dissent_bp, "hawkish": hawkish, "dovish": dovish, "tone": round(score, 4),
                  **{f"tone_{t}": round(v, 4) for t, v in themes.items()}, "url": link,
-                 **{k: old.get(k) for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url")}}
+                 **{k: old.get(k) for k in ("minutes_hawkish", "minutes_dovish", "minutes_tone", "minutes_url", "options")}}
     terms[(key, "statement")] = counted(found)
     terms[(key, "statement", "phrases")] = quoted(statement.paragraphs)
     state["statements"][key] = {"link": link, "sha256": hashlib.sha256(content).hexdigest()}

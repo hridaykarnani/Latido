@@ -322,7 +322,21 @@ def pdf_text(data: bytes) -> str:
     from pypdf import PdfReader
 
     reader = PdfReader(BytesIO(data))
-    return "\n".join(page.extract_text() or "" for page in reader.pages)
+    return degarble("\n".join(page.extract_text() or "" for page in reader.pages))
+
+
+# A few PDFs (the minutes of January and April 2024) set stretches of text in a font whose codes are the letters' less
+# 0x21, with "Ä" for a space: "NOBHNMDRÄCDÄQDCTBHQ" reads "opciones de reducir". Such runs are decoded; ordinary
+# Spanish text never holds an "Ä".
+GARBLED = re.compile(r"(?:[^ \t\na-z]{0,40}Ä){3,}[^ \t\na-z]*")
+GARBLED_MAP = {"Ä": " ", "Æ": "fi", "Ç": "fl", "·": "ñ", "¹": "ó", "´": "í", "¨": "á", "°": "é", "À": "ú", "»": "ú"}
+
+
+def degarble(text: str) -> str:
+    def fix(found: re.Match) -> str:
+        return "".join(GARBLED_MAP.get(c, chr(ord(c) + 0x21) if ord(c) < 0x5E else c) for c in found.group(0))
+
+    return GARBLED.sub(fix, text)
 
 
 def _join_lines(text: str) -> str:
@@ -368,6 +382,147 @@ def minutes_sentences(text: str) -> list[str]:
     ends = list(MINUTES_END.finditer(text, start.end()))
     body = text[start.start():ends[-1].start()] if ends else text[start.start():]
     return [s for s in sentences([body]) if len(s.split()) >= 4]
+
+
+# ---------------------------------------------------------------- options
+
+# The options the Consejo weighed (until 2017, the options the staff put to it): every sentence of the minutes' discussion
+# that names an option ("opción", "alternativa", "el Consejo evaluó reducir...") and does not set it aside, read for
+# each move and size it names. A size with no verb takes the direction of the verb before it, else the decision's
+# ("la opción de 75 puntos base"). A move with no size is one step of 25 bp, but only when the decision moved 25 bp or
+# less: in a cycle of large steps such a mention is about the direction, not an option. "La única opción plausible"
+# said for the whole Consejo leaves only that one. The decision and a dissent's ask are always among the options, and
+# no option goes against the direction of a decision that moved the rate.
+OPTION_MENTION = re.compile(
+    r"\bopci[oó]n(?:es)?\b|\balternativas?\b|\b(?:evalu[oó]|evaluaron|analiz[oó]|analizaron|consider[oó]|consideraron|"
+    r"discuti[oó]|discutieron)\s+(?:la\s+posibilidad\s+de\s+)?(?:reducir|recortar|bajar|subir|aumentar|incrementar|mantener)",
+    re.IGNORECASE)
+OPTION_REJECTED = re.compile(
+    r"\b(?:no|tampoco|nunca)\s+(?:\w+\s+){0,2}?(?:parec[ií]a|era|eran|resultaba|se\s+ve[ií]a|ser[ií]a|se\s+justificaba|"
+    r"ten[ií]a|compart[ií]a|admit[ií]a|correspond[ií]a|consider[oó]|consideraba|consideraron)\s+(?:\w+\s+){0,3}?"
+    r"(?:relevante|coherente|razonable|plausible|adecuad|apropiad|conveniente|v[aá]lid|sentido|necesari)"
+    r"|(?P<out>descart|desech)|improcedente|se\s+podr[ií]a\s+argumentar|futuro|pr[oó]xim[ao]s?\s+(?:reuni|mes)|"
+    r"siguientes?\s+reuni|alejarse|\bcuándo\b|comenzar\s+a|m[aá]s\s+adelante", re.IGNORECASE)
+OPTION_ONLY = re.compile(r"[uú]nica\s+opci[oó]n|no\s+cab[ií]a\s+otra\s+opci[oó]n", re.IGNORECASE)
+ONE_MEMBER = re.compile(r"^\W*(?:un|otro|otra|a\s+juicio\s+de\s+un|para\s+un|seg[uú]n\s+un)\s+consejer", re.IGNORECASE)
+_STEP = re.compile(r"\b(\d{2,3})\s*(?:puntos?\s+base|pb|p\.b\.)|\b(\d{2,3})\s*(?=(?:\s*(?:,|o|y|ó)\s*(?:en\s+)?\d{2,3})+\s*"
+                   r"(?:puntos?\s+base|pb))", re.IGNORECASE)
+_STEP_WORDS = {"un cuarto de punto": 25, "medio punto": 50}
+_MOVE_VERBS = {1: r"sub(?:ir|irla|irlas?)|aument(?:ar|arla)|increment(?:ar|arla)|elev(?:ar|arla)",
+               -1: r"baj(?:ar|arla)|reduc(?:ir|irla)|recort(?:ar|arla)|dismin(?:uir|uirla)|rebaj(?:ar|arla)"}
+_MOVE_NOUNS = {1: r"alzas?|aumentos?|incrementos?|subidas?",
+               -1: r"bajas?|reducci[oó]n(?:es)?|recortes?|rebajas?|disminuci[oó]n(?:es)?"}
+_IMPULSE_VERBS = {1: r"retir(?:ar|o)|reduc(?:ir|ci[oó]n)", -1: r"ampli(?:ar|aci[oó]n)|expandir|intensificar|aument(?:ar|o)"}
+_HOLD = r"manten(?:er|erla|erse|ci[oó]n|imiento)|esperar"
+_RATE_AFTER = re.compile(r"^\s*(?:(?:la|el)\s+)?(?:tasa|tpm)|^la\b|^\s*en\s+(?:\d|un\s+cuarto|medio)|^\s*\d{2,3}\s*(?:pb|puntos)",
+                         re.IGNORECASE)
+_RATE_NEAR = re.compile(r"^(?:\s*\S+){0,5}?\s*(?:(?:de|en)\s+(?:la\s+)?(?:tpm|tasa)\b|\d{2,3}\s*(?:pb|puntos))", re.IGNORECASE)
+_IMPULSE_AFTER = re.compile(r"^(?:\s+\w+){0,3}?\s+(?:est[ií]mulo|impulso)", re.IGNORECASE)
+_RISK_SIDE = re.compile(r"a\s+la\s+baja|al\s+alza", re.IGNORECASE)
+
+
+def _moves(text: str) -> list[tuple[int, str, int]]:
+    """(position, "move" or "size", value) in a stretch of text: moves of the policy rate with their direction (0 to
+    hold), and sizes in basis points."""
+    found: list[tuple[int, str, int]] = []
+    taken: set[int] = set()
+    for sign, pattern in _IMPULSE_VERBS.items():
+        for m in re.finditer(rf"\b(?:{pattern})\b", text, re.IGNORECASE):
+            if _IMPULSE_AFTER.match(text[m.end():m.end() + 60]):
+                found.append((m.start(), "move", sign))
+                taken.add(m.start())
+    for sign, pattern in _MOVE_VERBS.items():
+        for m in re.finditer(rf"\b(?:{pattern})\b", text, re.IGNORECASE):
+            if m.start() not in taken and (m.group(0).lower().endswith(("la", "las"))
+                                           or _RATE_AFTER.match(text[m.end():m.end() + 40])):
+                found.append((m.start(), "move", sign))
+    for sign, pattern in _MOVE_NOUNS.items():
+        for m in re.finditer(rf"\b(?:{pattern})\b", text, re.IGNORECASE):
+            if m.start() in taken or _RISK_SIDE.search(text[max(0, m.start() - 6):m.end() + 3]):
+                continue  # "riesgos a la baja", "sorpresas al alza"
+            if _RATE_NEAR.match(text[m.end():m.end() + 60]):
+                found.append((m.start(), "move", sign))
+    for m in re.finditer(rf"\b(?:{_HOLD})\b", text, re.IGNORECASE):
+        word = m.group(0).lower()
+        before = text[max(0, m.start() - 30):m.start()].lower()
+        if word == "esperar":
+            if re.search(r"(?:alternativa|opci[oó]n)\s+(?:\w+\s+){0,2}era\s*$", before):
+                found.append((m.start(), "move", 0))
+            continue
+        if word in ("mantenerla", "mantención", "mantencion", "mantenimiento") \
+                or _RATE_AFTER.match(text[m.end():m.end() + 40]) \
+                or re.search(r"(?:opci[oó]n(?:es)?\s+(?:de|:)?|era|eran|\(i+\)|:|\bo)\s*$", before):
+            found.append((m.start(), "move", 0))
+    for m in _STEP.finditer(text):
+        found.append((m.start(), "size", int(m.group(1) or m.group(2))))
+    low = text.lower()
+    for phrase, bp in _STEP_WORDS.items():
+        found += [(m.start(), "size", bp) for m in re.finditer(phrase, low)]
+    return sorted(found)
+
+
+def _sentence_options(text: str, decision: int) -> list[int]:
+    default = (decision > 0) - (decision < 0)
+    out: list[int] = []
+    sign, pending = None, None
+    for _, kind, value in _moves(text):
+        if kind == "move":
+            if pending and abs(decision) <= 25:
+                out.append(pending * 25)  # a move with no size, in a time of 25 bp steps
+            sign, pending = value, (value or None)
+            if value == 0:
+                out.append(0)
+        else:
+            direction_ = sign if sign else default
+            if direction_:
+                out.append(direction_ * value)
+            pending = None
+    if pending and abs(decision) <= 25:
+        out.append(pending * 25)
+    return out
+
+
+def _sets_aside(sentence: str) -> bool:
+    for m in OPTION_REJECTED.finditer(sentence):
+        if m.group("out") and re.search(r"\b(?:no|ni|sin)\b(?:\s+\w+){0,3}\s*$", sentence[max(0, m.start() - 30):m.start()],
+                                         re.IGNORECASE):
+            continue  # "no debía ser descartada", "no se podía descartar": not set aside
+        return True
+    return False
+
+
+def minutes_options(text: str, decision: int, dissent: int | None = None) -> list[int]:
+    """The options a meeting's minutes say were weighed, as changes in basis points (0 to hold), sorted, with the
+    decision and a dissent's ask among them."""
+    found: list[int] = []
+    only = None
+    body = text
+    ends = list(MINUTES_END.finditer(text))
+    if ends:
+        body = text[:ends[-1].start()]
+    for sentence in sentences([_join_lines(MINUTES_HEADER.sub(" ", body))]):
+        mention = OPTION_MENTION.search(sentence)
+        if not mention or _sets_aside(sentence):
+            continue
+        named = _sentence_options(sentence[max(0, mention.start() - 60):], decision)
+        if not named:
+            continue
+        if OPTION_ONLY.search(sentence) and not ONE_MEMBER.search(sentence) and len(set(named)) == 1:
+            only = named[0]
+        found += named
+    options = {only} if only is not None else set(found)
+    options |= {decision} | ({dissent} if dissent is not None else set())
+    if decision:
+        options = {o for o in options if o == 0 or (o > 0) == (decision > 0)}
+    return sorted(options)
+
+
+def options_lean(options: list[int]) -> int:
+    """+1 when the options weighed lean to a higher rate (their average above zero), -1 to a lower one, 0 otherwise."""
+    if not options:
+        return 0
+    mean = sum(options) / len(options)
+    return (mean > 0) - (mean < 0)
 
 
 def _date(text: str) -> pd.Timestamp | None:
