@@ -39,6 +39,8 @@ OFFICIAL_HOSTS = {
     "www.dt.gob.cl",
     "www.cochilco.cl",  # the Comisión Chilena del Cobre: La Rueda, its daily bulletin of LME copper prices
     "home.treasury.gov",  # the US Treasury: the daily par yield curve (the CMT yields H.15 and FRED republish)
+    "www.federalreserve.gov",  # the Federal Reserve Board: the excess bond premium (public domain), for the FCI
+    "www.financialresearch.gov",  # the US Treasury's Office of Financial Research: its financial stress index, for the FCI
 }
 USER_AGENT = "Latido/0.1 (+https://github.com/hridaykarnani/Latido)"
 SOURCE = "web"
