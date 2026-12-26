@@ -28,6 +28,7 @@ on:
       - "data/treasury/**"
       - "data/cochilco/**"
       - "registry/fed_dollar_weights.csv"
+      - "registry/neutral_rate.csv"
       - "data/imf/**"
       - "registry/calendar.csv"
       - ".github/workflows/site.yml"

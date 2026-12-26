@@ -1122,6 +1122,36 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "because the index measures conditions and is not a forecasting model. The details, with every variant "
               "tried, are in the repository's research/fci folder."),
         ]),
+        Topic("reglas-politica", t("Reglas de política", "Policy rules"), [
+            t("Cada regla (Mercados, Reglas de política) es TPM neutral + 1,5 × (inflación − 3) + b × brecha de actividad, "
+              "con b = 0,5 en la regla de Taylor (1993) y b = 1 en la que pesa más la actividad (Taylor, 1999). La TPM "
+              "neutral es la que estimaba el Banco Central en cada momento, el punto medio del rango de cada IPoM que la "
+              "revisó: 4,25% desde septiembre de 2016 (rango de 4 a 4,5%), 4% desde junio de 2019 (3,75 a 4,25%), 3,5% "
+              "desde junio de 2021 (3,25 a 3,75%), 3,75% desde diciembre de 2022 (3,5 a 4%), 4% desde diciembre de 2023 "
+              "(3,5 a 4,5%) y 4,25% desde diciembre de 2025 (3,75 a 4,75%). La inflación es la esperada a 11 meses en la "
+              "Encuesta de Expectativas Económicas o el IPC sin volátiles en 12 meses, y la meta es 3%.",
+              "Each rule (Markets, Policy rules) is neutral TPM + 1.5 × (inflation − 3) + b × activity gap, with b = 0.5 "
+              "in Taylor's (1993) rule and b = 1 in the one weighing activity more (Taylor, 1999). The neutral TPM is the "
+              "one the Banco Central estimated at each time, the midpoint of the range of each IPoM that revised it: 4.25% "
+              "from September 2016 (a 4 to 4.5% range), 4% from June 2019 (3.75 to 4.25%), 3.5% from June 2021 (3.25 to "
+              "3.75%), 3.75% from December 2022 (3.5 to 4%), 4% from December 2023 (3.5 to 4.5%) and 4.25% from December "
+              "2025 (3.75 to 4.75%). Inflation is the one expected 11 months ahead in the Economic Expectations Survey or "
+              "the CPI excluding volatile items over 12 months, and the target is 3%."),
+            t("La brecha es la distancia, en %, entre el Imacec no minero desestacionalizado y su tendencia de "
+              "Hodrick-Prescott (λ = 129.600, el valor habitual para datos mensuales). El filtro se corre cada mes solo con "
+              "los datos hasta ese mes, de modo que ningún mes usa información posterior, aunque sí los datos revisados "
+              "de hoy. La brecha del último mes cambia cuando llegan datos nuevos. El Banco Central estima la suya con "
+              "modelos y no la publica como serie, así que esta es una estimación estadística, muy inestable en 2020 y "
+              "2021. Las reglas no son una recomendación: no consideran el tipo de cambio, los riesgos ni el horizonte de "
+              "dos años en que el Banco Central busca la meta.",
+              "The gap is the distance, in %, between the seasonally adjusted non-mining IMACEC and its Hodrick-Prescott "
+              "trend (λ = 129,600, the usual value for monthly data). The filter is run each month with the data up to "
+              "that month only, so no month uses later information, although it does use today's revised data. The "
+              "latest month's gap changes when new data arrive. The Banco Central estimates its own with models and does "
+              "not publish it as a series, so this is a statistical estimate, very unstable in 2020 and 2021. The rules "
+              "are not a recommendation: they leave out the exchange rate, the risks and the two-year horizon over which "
+              "the Banco Central aims at the target."),
+        ]),
         Topic("sorpresas", t("Sorpresas", "Surprises"), [
             t("IPC: la variación mensual que publica el INE menos la mediana de la última Encuesta de Operadores Financieros "
               "del mismo mes, que pregunta por ese mes. Imacec: la variación en 12 meses menos la mediana de la Encuesta de "

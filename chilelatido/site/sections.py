@@ -1142,6 +1142,11 @@ def markets_page(d: Data, f: F) -> Page:
                 "the inflation economists expect 11 months ahead (EEE).")),
     ]))
 
+    from chilelatido.site.policy_rules import rules_section
+
+    rules = rules_section(d, f)
+    if rules is not None:
+        sections.append(rules)
     b2, b10, u10 = d("bcp_2y"), d("bcp_10y"), d("bcu_10y")
     when, v10 = last(b10)
     _, v2 = last(b2)

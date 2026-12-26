@@ -212,6 +212,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     from chilelatido.site.fci import fci_measures
 
     out.update(fci_measures(d))
+    from chilelatido.site.policy_rules import rules_measures
+
+    out.update(rules_measures(d))
     return {k: v for k, v in out.items() if v is not None}
 
 

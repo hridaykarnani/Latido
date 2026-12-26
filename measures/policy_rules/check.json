@@ -1,0 +1,16 @@
+{
+  "title_es": "Reglas de política",
+  "title_en": "Policy rules",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "rules_gap",
+    "rules_neutral",
+    "rules_taylor_expected",
+    "rules_taylor_core",
+    "rules_balanced_expected",
+    "rules_balanced_core",
+    "rules_taylor_expected_2021_10",
+    "rules_taylor_expected_2023_06"
+  ]
+}
