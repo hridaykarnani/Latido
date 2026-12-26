@@ -32,6 +32,7 @@
   --series-3: #00908a;      /* Pacific */
   --series-4: #b8860b;      /* Atacama ochre */
   --neutral: #a3abb8;
+  --reference: #9aa3b2;     /* a gray reference line (the national figure among regions): light enough to stay apart from every series color under color-vision deficiency, so the table view carries its values */
   /* The names the charts and older rules use. */
   --page: var(--paper);
   --surface-1: var(--paper);
@@ -64,6 +65,7 @@
     --series-3: #1fab9f;
     --series-4: #c29421;
     --neutral: #6b7690;
+    --reference: #6b7690;
     --deemph: #6f7a93;
     --bar-muted: #45526f;
   }
@@ -90,6 +92,7 @@
   --series-3: #1fab9f;
   --series-4: #c29421;
   --neutral: #6b7690;
+  --reference: #6b7690;
   --deemph: #6f7a93;
   --bar-muted: #45526f;
 }
@@ -324,14 +327,18 @@ main:focus { outline: none; }
 .series-line.dashed { stroke-dasharray: 2 5; }  /* projections: dots, not a different line */
 .slot-1 { stroke: var(--series-1); } .slot-2 { stroke: var(--series-2); } .slot-3 { stroke: var(--series-3); }
 .slot-4 { stroke: var(--series-4); }
+.slot-0 { stroke: var(--reference); }
+.series-line.slot-0 { stroke-width: 1.8; }
 .fill-1 { fill: var(--series-1); } .fill-2 { fill: var(--series-2); } .fill-3 { fill: var(--series-3); }
 .fill-4 { fill: var(--series-4); }
 .fill-0 { fill: var(--neutral); }
+.dot-mark.fill-0 { fill: var(--reference); }  /* the end of a gray reference line */
 .stack-mark { stroke: var(--paper); stroke-width: 1; }
 .total-line { stroke: var(--ink); stroke-width: 2; fill: none; }
 .total-dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
 .end-label.total-label { font-weight: 720; }
 .key-0 { border-color: var(--neutral); background: var(--neutral); }
+.legend-key.key-0:not(.bar):not(.dot) { border-color: var(--reference); background: var(--reference); }
 .key-1 { border-color: var(--series-1); background: var(--series-1); }
 .key-2 { border-color: var(--series-2); background: var(--series-2); }
 .key-3 { border-color: var(--series-3); background: var(--series-3); }

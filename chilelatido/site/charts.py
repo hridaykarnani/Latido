@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 from markupsafe import Markup
@@ -152,6 +152,53 @@ class Switch:
         return self.views[0].id.split("-", 1)[1]
 
 
+@dataclass
+class Picker:
+    """The series a switch's charts draw, chosen by the reader: the chosen ones as chips that can be removed and a
+    list to add another, up to ``max`` (the macro "picker", driven by site/static/charts.js). Each chart of the switch
+    carries every choice in its spec's "pool" (``pick``) and draws the chosen ones in the series colors, each keeping
+    its color while it stays chosen. A chart can also carry a reference it always draws, in gray (a line of kind
+    "reference": the national figure, say). The choice is kept in the browser under the picker's key, shared by both
+    language versions and by every page with a picker of the same key. Without scripts the charts show the default
+    choice, named in their legends."""
+
+    key: str
+    legend: str
+    hint: str
+    add: str  # the list's first line, "Agregar una economía"
+    full: str  # the same line when the picker is full
+    remove: str  # the start of each chip's remove button label, "Quitar" + the choice's name
+    groups: list[tuple[str, list[tuple[str, str]]]]  # (group name, [(code, name)])
+    chosen: list[tuple[str, str, int]]  # (code, name, color slot) drawn by default
+    target: str  # the data-key of the charts' switch
+    max: int = 4  # the palette's four series colors
+    is_picker = True
+    is_switch = False
+    id: str = ""
+    title: str = ""
+    labels: list = field(default_factory=list)
+
+    @property
+    def default(self) -> str:
+        return ",".join(code for code, _, _ in self.chosen)
+
+    @property
+    def chosen_codes(self) -> set[str]:
+        return {code for code, _, _ in self.chosen}
+
+
+def pick(c: "Chart", key: str, pool: dict[str, tuple[str, pd.Series]]) -> "Chart":
+    """Give a chart every choice of picker ``key``: ``pool`` maps each code to (name, series). The series the chart
+    drew with a reference kind stay drawn whatever the reader picks ("fixed")."""
+    c.spec["pool"] = [{"code": code, "name": name, **encode(s.dropna())} for code, (name, s) in pool.items()
+                      if s is not None and not s.dropna().empty]
+    c.spec["picker"] = key
+    fixed = [dict(item) for item in c.spec.get("series", []) if item.get("ref")]
+    if fixed:
+        c.spec["fixed"] = fixed
+    return c
+
+
 def year_change(s: pd.Series | None, frequency: str) -> pd.Series | None:
     """Percent change from a year earlier, matched by date rather than by position: the same month or quarter, or for
     daily and weekly series the last observation on or before the same day a year earlier (at most a week before).
@@ -238,8 +285,9 @@ def chart(
     view_years: int | None = None,
 ) -> Chart:
     """A chart from (name, series, slot[, kind]) tuples; kind is line (default), dashed (a dotted line, for a trend),
-    step, bars, dots (each with its value as a label), points (dots without labels), or stack and total:
-    stacked bars of contributions (slot 0 is a neutral "other" part) with their total as a dark line.
+    step, bars, dots (each with its value as a label), points (dots without labels), stack and total:
+    stacked bars of contributions (slot 0 is a neutral "other" part) with their total as a dark line, or reference:
+    a gray line in slot 0 that a picker's choices are compared with (the national figure among regions).
 
     The data reach back to ``start`` (HISTORY_START by default, or ``since`` if that is earlier), and the chart opens
     at ``since`` or earlier (``default_view``); a range bar under it moves the window, as FRED's does. Charts with
@@ -262,10 +310,12 @@ def chart(
         name, data, slot = item[:3]
         kind = item[3] if len(item) > 3 else "line"
         # site/static/style.css colors four series; a fifth would be drawn invisible. Slot 0 is the neutral "other"
-        # part of a stack, and a stack's total is drawn in ink, whatever its slot.
-        if kind != "total" and slot not in SLOTS and not (kind == "stack" and slot == 0):
+        # part of a stack or a gray reference line, and a stack's total is drawn in ink, whatever its slot.
+        if kind == "reference" and slot != 0:
+            raise ValueError(f"{cid}: the reference {name!r} goes in slot 0, gray")
+        if kind != "total" and slot not in SLOTS and not (kind in ("stack", "reference") and slot == 0):
             raise ValueError(f"{cid}: color slot {slot} for {name!r}. The palette has slots {SLOTS}")
-        window = data[data.index >= first_date].dropna() if data is not None else None
+        window = data[data.index >= first_date].dropna() if data is not None and len(data) else None
         frames[name] = window
         if window is None or window.empty:
             series_spec.append({"name": name, "slot": slot, "kind": kind, "t": [], "v": []})
@@ -278,6 +328,8 @@ def chart(
             shown = window
         if kind == "dashed":  # a line drawn dotted, as a trend carried forward
             series_spec.append({"name": name, "slot": slot, "kind": "line", "dash": True, **encode(shown)})
+        elif kind == "reference":  # a gray line, drawn first so the chosen series stay on top
+            series_spec.append({"name": name, "slot": 0, "kind": "line", "ref": True, **encode(shown)})
         else:
             series_spec.append({"name": name, "slot": slot, "kind": kind, **encode(shown)})
     y = {"unit": unit, "decimals": decimals}

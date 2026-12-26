@@ -1030,15 +1030,20 @@
     if (hash !== "en" && hash !== "es") goToHash();
   });
 
-  // Country pickers (Internacional, Comparar países): chips name the economies the charts of one switch draw, each with
-  // a remove button, and a list adds another, up to four. Each chart's spec carries all of them in "pool". The chosen
-  // ones become its series, each keeping its color (slot) while it stays chosen, so a change never repaints the others,
-  // and a new one takes the color that was freed. Both language versions share the choice, which this browser
-  // remembers. The data table and the CSV link follow it.
+  // Pickers (Internacional, Comparar países, and the regions on Actividad and Empleo): chips name what the charts of
+  // a switch draw, each with a remove button, and a list adds another, up to four. Each chart's spec carries all of
+  // them in "pool". The chosen ones become its series, each keeping its color (slot) while it stays chosen, so a change
+  // never repaints the others, and a new one takes the color that was freed. A chart's "fixed" series (a gray
+  // reference such as the national figure) stay drawn, under the chosen ones. Both language versions share the
+  // choice, which this browser remembers for every page with a picker of the same key. The data table and the CSV
+  // link follow it.
   var PICKS = {};
   function pickerState(box) {
-    var key = box.getAttribute("data-key");
-    if (PICKS[key]) return PICKS[key];
+    var key = box.getAttribute("data-key"), target = box.getAttribute("data-target");
+    if (PICKS[key]) {
+      if (PICKS[key].targets.indexOf(target) < 0) PICKS[key].targets.push(target);
+      return PICKS[key];
+    }
     var max = +box.getAttribute("data-max") || 4, valid = {}, picks = [];
     var options = box.querySelectorAll("select.picker-add option");
     for (var i = 0; i < options.length; i++) if (options[i].value) valid[options[i].value] = true;
@@ -1059,7 +1064,7 @@
       picks = (box.getAttribute("data-default") || "").split(",").filter(function (c) { return valid[c]; })
         .slice(0, max).map(function (c, n) { return [c, n + 1]; });
     }
-    PICKS[key] = { key: key, max: max, picks: picks.slice(0, max), target: box.getAttribute("data-target") };
+    PICKS[key] = { key: key, max: max, picks: picks.slice(0, max), targets: [target] };
     return PICKS[key];
   }
   function freeSlot(state) {
@@ -1163,15 +1168,18 @@
   function applyPicks(state) {
     var boxes = document.querySelectorAll('.picker[data-key="' + state.key + '"]');
     for (var b = 0; b < boxes.length; b++) renderPicker(boxes[b], state);
-    var figures = document.querySelectorAll('.chart-switch[data-key="' + state.target + '"] figure.chart');
-    var ordered = bySlot(state);
+    var figures = [], ordered = bySlot(state);
+    state.targets.forEach(function (target) {
+      var found = document.querySelectorAll('.chart-switch[data-key="' + target + '"] figure.chart');
+      for (var f = 0; f < found.length; f++) figures.push(found[f]);
+    });
     for (var g = 0; g < figures.length; g++) {
       var figure = figures[g];
       var spec = figure._spec || (figure._spec = JSON.parse(figure.querySelector(".chart-spec").textContent));
       var byCode = {};
       (spec.pool || []).forEach(function (p) { byCode[p.code] = p; });
-      spec.series = ordered.filter(function (p) { return byCode[p[0]]; })
-        .map(function (p) { return { name: byCode[p[0]].name, slot: p[1], kind: "line", d: byCode[p[0]].d }; });
+      spec.series = (spec.fixed || []).concat(ordered.filter(function (p) { return byCode[p[0]]; })
+        .map(function (p) { return { name: byCode[p[0]].name, slot: p[1], kind: "line", d: byCode[p[0]].d }; }));
       figure._full = null;
       try { fillTable(figure, spec); fillCsv(figure, spec); } catch (err) { /* the table keeps its last content */ }
       var chartBody = figure.querySelector(".chart-body");

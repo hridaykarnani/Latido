@@ -11,12 +11,11 @@ drawn dashed ("dashFrom").
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
 
 import pandas as pd
 
 from chilelatido.imf import COUNTRIES, DEFAULT, INDICATORS, PICKER_GROUPS, SHORT, edition_name
-from chilelatido.site.charts import Switch, chart, encode
+from chilelatido.site.charts import Picker, Switch, chart, encode
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel
@@ -24,37 +23,8 @@ from chilelatido.site.sections import Section
 
 KEY = "weo"  # the picker's key: both language versions share it
 MAX_PICKS = 4  # the palette's four series colors
+CountryPicker = Picker  # the economies the charts draw (chilelatido.site.charts.Picker)
 SINCE = "2000-01-01"  # the opening view; the data reach back to 1980
-
-
-@dataclass
-class CountryPicker:
-    """The economies a group of charts draws: the chosen ones as chips that can be removed, and a list to add another
-    (rendered by the macro "picker", driven by site/static/charts.js)."""
-
-    key: str
-    legend: str
-    hint: str
-    add: str  # the list's first line, "Agregar una economía"
-    full: str  # the same line when four are chosen
-    remove: str  # the start of each chip's remove button label, "Quitar" + the economy's name
-    groups: list[tuple[str, list[tuple[str, str]]]]  # (group name, [(code, name)])
-    chosen: list[tuple[str, str, int]]  # (code, name, color slot) drawn by default
-    target: str  # the data-key of the charts' switch
-    max: int = MAX_PICKS
-    is_picker = True
-    is_switch = False
-    id: str = ""
-    title: str = ""
-    labels: list = field(default_factory=list)
-
-    @property
-    def default(self) -> str:
-        return ",".join(code for code, _, _ in self.chosen)
-
-    @property
-    def chosen_codes(self) -> set[str]:
-        return {code for code, _, _ in self.chosen}
 
 
 def weo_frames(d: Data) -> dict[str, pd.DataFrame]:

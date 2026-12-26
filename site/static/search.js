@@ -44,7 +44,9 @@
     sorpresa: ["sorpresas"], surprise: ["surprises"], shock: ["sorpresas", "surprises"],
     reajuste: ["reajustar por ipc"], reajustar: ["reajustar por ipc"], arriendo: ["reajustar por ipc"],
     calculadora: ["calculadora de ipc"], calculator: ["calculator"], rent: ["update for inflation"],
-    simulador: ["simulador de deuda"], simulator: ["debt simulator"], ancla: ["simulador de deuda", "ancla"]
+    simulador: ["simulador de deuda"], simulator: ["debt simulator"], ancla: ["simulador de deuda", "ancla"],
+    region: ["regiones", "por region"], regional: ["regiones", "por region"], regions: ["by region"],
+    santiago: ["metropolitana"]
   };
   var KIND_ORDER = "cprsgt";
   var KIND_BONUS = { p: 3, c: 2.5, t: 2.5, s: 2, r: 1.5, g: 1 };

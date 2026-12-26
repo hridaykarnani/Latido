@@ -193,7 +193,7 @@ def beveridge_panel(d: Data, f: F) -> Panel | None:
     )
 
 
-REGIONS = [  # registry key, name (north to south)
+REGION_KEYS = [  # registry key, name (north to south)
     ("unemp_r15", "Arica y Parinacota"), ("unemp_r01", "Tarapacá"), ("unemp_r02", "Antofagasta"), ("unemp_r03", "Atacama"),
     ("unemp_r04", "Coquimbo"), ("unemp_r05", "Valparaíso"), ("unemp_r13", "Metropolitana"), ("unemp_r06", "O'Higgins"),
     ("unemp_r07", "Maule"), ("unemp_r16", "Ñuble"), ("unemp_r08", "Biobío"), ("unemp_r09", "La Araucanía"),
@@ -201,17 +201,65 @@ REGIONS = [  # registry key, name (north to south)
 ]
 
 
+def region_name(code: str, lang: str = "es") -> str:
+    """A region's name in a sentence: the Metropolitan Region in full, the others by name."""
+    from chilelatido.site.regions import NAMES
+
+    if code == "13":
+        return "la Región Metropolitana" if lang == "es" else "the Metropolitan Region"
+    return NAMES[code]
+
+
+def regional_employment(d: Data) -> tuple[pd.Timestamp | None, dict[str, tuple[float, float]]]:
+    """(latest moving quarter, {region code: (employed persons' change against a year earlier, %, thousands employed)})
+    from INE's ENE by region, unadjusted moving quarters, or (None, {})."""
+    from chilelatido.site.regions import REGIONS
+
+    series = {code: d(f"employed_r{code}") for code, _ in REGIONS}
+    present = {code: s.dropna().sort_index() for code, s in series.items() if s is not None and len(s.dropna()) > 13}
+    if len(present) < 12:
+        return None, {}
+    when = max(s.index[-1] for s in present.values())
+    rows = {}
+    for code, s in present.items():
+        before = s.get(when - pd.DateOffset(months=12))
+        if when in s.index and before is not None and before > 0:
+            rows[code] = (float(s[when] / before * 100 - 100), float(s[when]))
+    return when, rows
+
+
+def informality_rates(d: Data) -> tuple[pd.Series | None, dict[str, pd.Series]]:
+    """(national informal employment rate, {region code: its rate}) from INE's ENE tables, moving quarters."""
+    from chilelatido.ine import ENE_REGION_SHEETS
+    from chilelatido.site.regions import REGIONS
+
+    national = d.ene("informality")
+    national = national["informality_rate"].dropna() if national is not None and "informality_rate" in national else None
+    frame = d.ene("informality_regions")
+    regions = {}
+    if frame is not None:
+        for (code, _), sheet in zip(REGIONS, ENE_REGION_SHEETS):
+            rate = frame.loc[frame["region"] == sheet, "informality_rate"].dropna()
+            if not rate.empty:
+                regions[code] = rate.sort_index()
+    return national, regions
+
+
 def regions_section(d: Data, f: F) -> Section | None:
-    """Unemployment by region (INE's ENE, unadjusted rolling quarters)."""
+    """Unemployment, employment and informality by region (INE's ENE, unadjusted moving quarters): the regions the
+    reader picks against the national figure, and the sixteen regions in bar tables."""
+    from chilelatido.site.charts import Switch
+    from chilelatido.site.regions import REGIONS, region_chart, region_picker
+
     t = f.t
-    rates = {key: d(key) for key, _ in REGIONS}
+    rates = {key: d(key) for key, _ in REGION_KEYS}
     present = {k: s for k, s in rates.items() if s is not None and len(s) > 13}
     if len(present) < 10:
         return None
     when = max(s.index[-1] for s in present.values())
     period = f.rolling_quarter(when)
     items, changes = [], {}
-    for key, name in REGIONS:
+    for key, name in REGION_KEYS:
         s = present.get(key)
         if s is None or when not in s.index:
             items.append((name, float("nan"), "", False))
@@ -231,23 +279,93 @@ def regions_section(d: Data, f: F) -> Section | None:
                              "tienen más error muestral que la nacional. En azul, la Región Metropolitana.",
                              "INE's employment survey, unadjusted rolling quarters. Regional figures carry more sampling error "
                              "than the national one. In blue, the Metropolitan Region."))
-    lines = [(t("Nacional", "National"), national, 1)] + [
-        (name, present.get(key), i + 2) for i, (key, name) in enumerate([("unemp_r13", "Metropolitana"),
-                                                                         ("unemp_r05", "Valparaíso"),
-                                                                         ("unemp_r08", "Biobío")]) if present.get(key) is not None]
+
+    # Employment: the number of people employed against a year earlier.
+    jobs_when, jobs = regional_employment(d)
+    jobs_table, jobs_es, jobs_en = None, "", ""
+    if jobs_when is not None and len(jobs) >= 12:
+        jobs_period = f.rolling_quarter(jobs_when)
+        jobs_items = []
+        for code, name in REGIONS:
+            change, level = jobs.get(code, (float("nan"), float("nan")))
+            detail = t(f"{f.num(level, 0)} mil ocupados", f"{f.num(level, 0)} thousand employed") if _ok(level) else ""
+            jobs_items.append((name, change, detail, code == "13"))
+        jobs_table = bar_table(
+            f, t(f"Ocupados por región, {jobs_period}, variación en 12 meses, %",
+                 f"Employed persons by region, {jobs_period}, 12-month change, %"), jobs_items,
+            head=[t("Región", "Region"), t("Variación", "Change"), t("Ocupados", "Employed")],
+            note=t("Encuesta Nacional de Empleo del INE, trimestres móviles: cada uno frente al mismo de un año antes. Con "
+                   "muestras más chicas, el cambio en un año de las regiones pequeñas puede deberse en parte al error "
+                   "muestral. En azul, la Región Metropolitana.",
+                   "INE's employment survey, moving quarters: each against the same one a year earlier. With smaller "
+                   "samples, a small region's change over a year can be partly sampling error. In blue, the Metropolitan "
+                   "Region."))
+        grew = sum(1 for change, _ in jobs.values() if round(change, 1) > 0)
+        x_es, x_en = extremes(f, {code: (v[0],) for code, v in jobs.items()}, region_name, 0)
+        jobs_es = (f" Frente a un año antes, el número de ocupados creció en {grew} de las {len(jobs)} regiones: {x_es}.")
+        jobs_en = (f" Against a year earlier, the number of people employed grew in {grew} of the {len(jobs)} regions: "
+                   f"{x_en}.")
+        employed = d("employed_nsa")
+        total = float(employed.get(jobs_when, float("nan"))) if employed is not None else float("nan")
+        if "13" in jobs and _ok(total) and total > 0:
+            change, level = jobs["13"]
+            people = abs(level - level / (1 + change / 100))
+            share = f.pct(level / total * 100, 0)
+            if round(change, 1) == 0:
+                rm_es, rm_en = "no varió", "was unchanged"
+            elif change > 0:
+                rm_es = f"creció {f.pct(change, 1)} ({f.num(people, 0)} mil personas más)"
+                rm_en = f"grew {f.pct(change, 1)} ({f.num(people, 0)} thousand more people)"
+            else:
+                rm_es = f"cayó {f.pct(-change, 1)} ({f.num(people, 0)} mil personas menos)"
+                rm_en = f"fell {f.pct(-change, 1)} ({f.num(people, 0)} thousand fewer people)"
+            jobs_es += f" En la Región Metropolitana, con {share} de los ocupados del país, el empleo {rm_es}."
+            jobs_en += f" In the Metropolitan Region, with {share} of the country's employed, employment {rm_en}."
+
     informal_table, informal_text = informality_by_region(d, f)
+    national_informal, informal = informality_rates(d)
+
+    # The charts: the regions the reader picks against the national figure, in three views. They open on the last five
+    # years: five unadjusted monthly lines over ten years are a tangle of seasonal swings. The range bar reaches 2010.
+    gray = t("Nacional", "National")
+    recent = dict(since="2022-01-01", view_years=4)
+    views = [region_chart(f, d, "chart-unemployment-regions",
+                          t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
+                          (gray, national), {code: d(f"unemp_r{code}") for code, _ in REGIONS}, **recent)]
+    labels = [t("Desocupación", "Unemployment")]
+    if jobs:
+        views.append(region_chart(
+            f, d, "chart-employment-regions", t("Ocupados, variación en 12 meses, %", "Employed persons, 12-month change, %"),
+            (gray, year_change(d("employed_nsa"), "MONTHLY")),
+            {code: year_change(d(f"employed_r{code}"), "MONTHLY") for code, _ in REGIONS},
+            signed=True, refs=[{"name": "", "value": 0}], **recent))
+        labels.append(t("Empleo", "Employment"))
+    if informal:
+        views.append(region_chart(f, d, "chart-informality-regions",
+                                  t("Tasa de ocupación informal, %", "Informal employment rate, %"),
+                                  (gray, national_informal), informal, **recent))
+        labels.append(t("Informalidad", "Informality"))
+    switch = Switch(views, labels, 0)
+    picker = region_picker(f, d, switch.key)
     return Section("regiones", t("Regiones", "Regions"), t(
-        "La desocupación no es igual en todo el país.", "Unemployment is not the same across the country."), [Panel(
-        t("Desocupación por región", "Unemployment by region"),
+        "La desocupación no es igual en todo el país. Elija hasta cuatro regiones para compararlas entre ellas y con el "
+        "total.",
+        "Unemployment is not the same across the country. Pick up to four regions to compare them with each other and "
+        "with the whole."), [Panel(
+        t("Desocupación, empleo e informalidad por región", "Unemployment, employment and informality by region"),
         t(f"En {period}, la desocupación fue más alta en {hi[0]} ({f.pct(hi[1])}) y más baja en {lo[0]} ({f.pct(lo[1])}), "
           f"frente a {f.pct(nat)} en el país. Subió en un año en {rising} de las {len(changes)} regiones.",
           f"In {period}, unemployment was highest in {hi[0]} ({f.pct(hi[1])}) and lowest in {lo[0]} ({f.pct(lo[1])}), against "
-          f"{f.pct(nat)} nationwide. It rose over the year in {rising} of the {len(changes)} regions.") + informal_text,
-        [chart(f, "chart-unemployment-regions", t("Tasa de desocupación, %, sin desestacionalizar", "Unemployment rate, %, unadjusted"),
-               lines, since="2018-01-01")],
-        t("Compárense meses iguales de años distintos: las tasas regionales no están desestacionalizadas.",
-          "Compare the same months of different years: regional rates are not seasonally adjusted."),
-    )], bars=[table] + ([informal_table] if informal_table is not None else []))
+          f"{f.pct(nat)} nationwide. It rose over the year in {rising} of the {len(changes)} regions.")
+        + t(jobs_es, jobs_en) + informal_text,
+        [picker, switch],
+        t("En gris, el total del país. Compárense meses iguales de años distintos: las cifras regionales no están "
+          "desestacionalizadas. Las regiones elegidas valen también para los gráficos de Actividad y quedan guardadas en "
+          "este navegador.",
+          "In gray, the whole country. Compare the same months of different years: regional figures are not seasonally "
+          "adjusted. The regions you pick also apply to the charts on Actividad and stay saved in this browser."),
+    )], bars=[table] + ([jobs_table] if jobs_table is not None else [])
+        + ([informal_table] if informal_table is not None else []))
 
 
 def informality_by_region(d: Data, f: F):
@@ -263,7 +381,7 @@ def informality_by_region(d: Data, f: F):
     before_when = when - pd.DateOffset(months=12)
     before = frame.loc[[before_when]].set_index("region")["informality_rate"] if before_when in frame.index else pd.Series(dtype=float)
     items = []
-    for code, (key, name) in zip(ENE_REGION_SHEETS, REGIONS):
+    for code, (key, name) in zip(ENE_REGION_SHEETS, REGION_KEYS):
         value = float(now.get(code, float("nan")))
         change = value - float(before.get(code, float("nan")))
         items.append((name, value, f"{f.pp(change)} {t('en un año', 'in a year')}", code == "RM"))
@@ -547,6 +665,21 @@ def regional_consumption(d: Data, when) -> dict[str, float]:
     return out
 
 
+def regional_exports(d: Data, when) -> dict[str, tuple[float, float]]:
+    """{region code: (goods exports' change in quarter ``when`` against the same quarter a year earlier, %, the last
+    four quarters against the four before, %)}, from the Banco Central's regional accounts (chained volume)."""
+    out = {}
+    for code, _ in GDP_REGIONS:
+        s = d(f"exports_r{code}")
+        if s is None or when not in s.index:
+            continue
+        before = s.get(when - pd.DateOffset(months=12))
+        four = four_quarter_growth(s)
+        if before is not None and before > 0:
+            out[code] = (float(s[when] / before * 100 - 100), float(four.get(when, float("nan"))))
+    return out
+
+
 def extremes(f: F, rows: dict, name, measure: int) -> tuple[str, str]:
     """Where growth was highest and lowest, in words, from {code: (four-quarter growth, quarter's 12-month change)}:
     the two largest falls and the largest rise when some regions fell and others grew."""
@@ -635,10 +768,10 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
             spent_en += (f" Where GDP fell most, in {name(a, 'en')} and {name(b, 'en')}, household consumption changed "
                          f"{p(consumption[a])} and {p(consumption[b])} respectively.")
     reading = t(
-        f"En el {quarter}, frente al mismo trimestre de un año antes, {q_es}." + total_es + rm_es + spent_es
-        + f" En los cuatro trimestres hasta el {quarter}, frente a los cuatro anteriores, {y_es}.",
-        f"In {quarter}, against the same quarter a year earlier, {q_en}." + total_en + rm_en + spent_en
-        + f" Over the four quarters to {quarter}, against the four before, {y_en}.")
+        f"En el {quarter}, frente al mismo trimestre de un año antes, {q_es}." + total_es + rm_es
+        + f" En los cuatro trimestres hasta el {quarter}, frente a los cuatro anteriores, {y_es}." + spent_es,
+        f"In {quarter}, against the same quarter a year earlier, {q_en}." + total_en + rm_en
+        + f" Over the four quarters to {quarter}, against the four before, {y_en}." + spent_en)
     head = [t("Región", "Region"), t("PIB", "GDP"), t("PIB en cuatro trimestres (peso)", "GDP over four quarters (share)")]
     share_note_es = (f" Peso: PIB a precios corrientes de {year} sobre la suma de las regiones." if year else "")
     share_note_en = (f" Share: {year} GDP at current prices over the sum of the regions." if year else "")
@@ -662,27 +795,90 @@ def regional_gdp_section(d: Data, f: F) -> Section | None:
                              "households and nonprofit institutions serving them in each region. Part of national consumption "
                              f"is not assigned to any region.{share_note_en} Bar: GDP, the Metropolitan Region in blue. Dot: "
                              "household consumption."))
-    summed = four_quarter_growth(regionalized)
-    lines = [(t("Suma de las regiones", "Sum of the regions"), summed, 1)] if not summed.empty else []
-    for i, code in enumerate(["13", "02", "08"]):
-        growth = four_quarter_growth(d(f"gdp_r{code}"))
-        if not growth.empty:
-            lines.append((names[code], growth, i + 2))
+    # Goods exports by region (chained volume): the same quarter a year earlier, as the Banco Central reports it.
+    exports = regional_exports(d, when)
+    exports_table = None
+    if len(exports) >= 12:
+        fell = sum(1 for yoy, _ in exports.values() if round(yoy, 1) < 0)
+        reading += t(f" Las exportaciones de bienes cayeron en {fell} de las {len(exports)} regiones.",
+                     f" Goods exports fell in {fell} of the {len(exports)} regions.")
+        # The largest exporter by volume over the last four quarters (Antofagasta, with copper).
+        volumes = {code: float(d(f"exports_r{code}")[lambda x: (x.index > when - pd.DateOffset(months=12))
+                                                     & (x.index <= when)].sum()) for code in exports}
+        top = max(volumes, key=volumes.get)
+        es, en = moved(exports[top][0])
+        es = es.replace("creció", "crecieron").replace("cayó", "cayeron").replace("no varió", "no variaron")
+        en = en.replace("was unchanged", "were unchanged")
+        reading += t(f" En {name(top)}, la región que más exporta, {es}.",
+                     f" In {name(top, 'en')}, the region that exports the most, they {en}.")
+        exports_items = [(region, exports.get(code, (float("nan"), float("nan")))[0],
+                          (f"{f.pct(exports[code][1], 1, True)}" if code in exports and _ok(exports[code][1]) else ""),
+                          code == "13") for code, region in GDP_REGIONS]
+        exports_table = bar_table(
+            f, t(f"Exportaciones de bienes por región, {quarter} frente al mismo trimestre de un año antes, %",
+                 f"Goods exports by region, {quarter} against the same quarter a year earlier, %"), exports_items,
+            head=[t("Región", "Region"), t("Exportaciones", "Exports"), t("En cuatro trimestres", "Over four quarters")],
+            note=t("Banco Central de Chile, cuentas nacionales regionales (volumen encadenado, referencia 2018, sin "
+                   "desestacionalizar): el último trimestre frente al mismo de un año antes y los últimos cuatro trimestres "
+                   "frente a los cuatro anteriores. Las exportaciones de cada región son los bienes producidos en ella. En "
+                   "azul, la Región Metropolitana.",
+                   "Banco Central de Chile, regional accounts (chained volume, 2018 reference, unadjusted): the latest "
+                   "quarter against the same one a year earlier and the last four quarters against the four before. Each "
+                   "region's exports are the goods produced there. In blue, the Metropolitan Region."))
+
+    # The charts: the regions the reader picks against the sum of the regions, in gray.
+    from chilelatido.site.charts import Switch
+    from chilelatido.site.regions import region_chart, region_picker
+
+    gray = t("Suma de las regiones", "Sum of the regions")
+    quarterly = dict(xfmt="quarter", frequency="QUARTERLY", rows=8, fmt=lambda x: f.pct(x, 1, True), signed=True,
+                     refs=[{"name": "", "value": 0}])
+    # The quarter against a year earlier opens in 2022: the pandemic's swings (the Metropolitan Region's GDP fell 18.8%
+    # in the second quarter of 2020 and rose 21.2% a year later) would flatten everything since. The range bar reaches
+    # back to 2014.
+    recent = dict(since="2022-01-01", view_years=4)
+    yoy = lambda key: year_change(d(key), "QUARTERLY")  # noqa: E731
+    views = [region_chart(f, d, "chart-gdp-regions", t("PIB, trimestre frente al mismo de un año antes, %",
+                                                        "GDP, quarter against the same one a year earlier, %"),
+                          (gray, yoy("gdp_regionalized")), {code: yoy(f"gdp_r{code}") for code, _ in GDP_REGIONS},
+                          **recent, **quarterly),
+             region_chart(f, d, "chart-gdp-regions-4q", t("PIB, últimos cuatro trimestres frente a los cuatro anteriores, %",
+                                                           "GDP, last four quarters against the four before, %"),
+                          (gray, four_quarter_growth(regionalized)),
+                          {code: four_quarter_growth(d(f"gdp_r{code}")) for code, _ in GDP_REGIONS},
+                          since="2015-01-01", **quarterly)]
+    labels = [t("PIB", "GDP"), t("PIB en cuatro trimestres", "GDP over four quarters")]
+    if consumption:
+        views.append(region_chart(f, d, "chart-consumption-regions",
+                                  t("Consumo de los hogares, trimestre frente al mismo de un año antes, %",
+                                    "Household consumption, quarter against the same one a year earlier, %"),
+                                  (gray, yoy("cons_regionalized")), {code: yoy(f"cons_r{code}") for code, _ in GDP_REGIONS},
+                                  **recent, **quarterly))
+        labels.append(t("Consumo", "Consumption"))
+    if exports_table is not None:
+        views.append(region_chart(f, d, "chart-exports-regions",
+                                  t("Exportaciones de bienes, volumen, trimestre frente al mismo de un año antes, %",
+                                    "Goods exports, volume, quarter against the same one a year earlier, %"),
+                                  (gray, yoy("exports_regionalized")),
+                                  {code: yoy(f"exports_r{code}") for code, _ in GDP_REGIONS}, **recent, **quarterly))
+        labels.append(t("Exportaciones", "Exports"))
+    switch = Switch(views, labels, 0)
+    picker = region_picker(f, d, switch.key)
     return Section("regiones", t("Regiones", "Regions"), t(
-        "El crecimiento no es igual en todo el país: el norte depende de la minería.",
-        "Growth is not the same across the country: the north depends on mining."), [Panel(
-        t("PIB y consumo por región", "GDP and consumption by region"), reading,
-        [chart(f, "chart-gdp-regions", t("PIB, últimos cuatro trimestres frente a los cuatro anteriores, %",
-                                         "GDP, last four quarters against the four before, %"),
-               lines, since="2015-01-01", xfmt="quarter", frequency="QUARTERLY", rows=8,
-               fmt=lambda x: f.pct(x, 1, True))],
-        t("El Banco Central publica el PIB regional unos tres meses después de cada trimestre. La suma de las regiones "
-          "excluye los impuestos sobre los productos y lo que no se asigna a una región. El gráfico usa los últimos cuatro "
-          "trimestres, que suavizan los vaivenes de la minería.",
-          "The Banco Central publishes regional GDP about three months after each quarter. The sum of the regions leaves "
-          "out taxes on products and what is not assigned to a region. The chart uses the last four quarters, which "
-          "smooth out mining's swings."),
-    )], bars=[table])
+        "El crecimiento no es igual en todo el país: el norte depende de la minería. Elija hasta cuatro regiones para "
+        "compararlas entre ellas y con el total.",
+        "Growth is not the same across the country: the north depends on mining. Pick up to four regions to compare them "
+        "with each other and with the whole."), [Panel(
+        t("PIB, consumo y exportaciones por región", "GDP, consumption and exports by region"), reading,
+        [picker, switch],
+        t("El Banco Central publica las cuentas regionales unos tres meses después de cada trimestre. En gris, la suma de "
+          "las regiones, que excluye los impuestos sobre los productos y lo que no se asigna a una región. Los cuatro "
+          "trimestres suavizan los vaivenes de la minería. Las regiones elegidas valen también para los gráficos de Empleo "
+          "y quedan guardadas en este navegador.",
+          "The Banco Central publishes the regional accounts about three months after each quarter. In gray, the sum of the "
+          "regions, which leaves out taxes on products and what is not assigned to a region. Four quarters smooth out "
+          "mining's swings. The regions you pick also apply to the charts on Empleo and stay saved in this browser."),
+    )], bars=[table] + ([exports_table] if exports_table is not None else []))
 
 
 def power_construction_panel(d: Data, f: F) -> Panel | None:

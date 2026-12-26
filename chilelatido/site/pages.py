@@ -168,8 +168,10 @@ def share_chart_data(charts) -> dict:
     for chart in charts:
         spec = dict(chart.spec)
         spec["series"] = move(spec.get("series", []))
-        if "pool" in spec:  # every economy a picker can choose (chilelatido.site.weo), stored once too
+        if "pool" in spec:  # every choice a picker offers (chilelatido.site.charts.Picker), stored once too
             spec["pool"] = move(spec["pool"])
+        if "fixed" in spec:  # the series a picker's charts always draw (a gray reference)
+            spec["fixed"] = move(spec["fixed"])
         chart.page_spec = spec
     return store
 
@@ -1342,13 +1344,16 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
             t("Avisos por desocupado: el índice de avisos laborales de internet (promedio de 3 meses) dividido por los "
               "desocupados desestacionalizados (ocupados por la tasa de desocupación, ambos del INE), con 2019 = 100. Una "
               "versión chilena de la razón entre vacantes y desocupados. Las tasas de desocupación regionales son trimestres "
-              "móviles sin desestacionalizar, con más error muestral que la nacional. La vivienda frente a salarios divide el "
-              "índice de precios de vivienda del Banco Central por el índice de remuneraciones del INE.",
+              "móviles sin desestacionalizar, con más error muestral que la nacional, y lo mismo vale para los ocupados y la "
+              "informalidad por región: cada trimestre se compara con el mismo de un año antes. Los ocupados de las dieciséis "
+              "regiones suman los del país. La vivienda frente a salarios divide el índice de precios de vivienda del Banco "
+              "Central por el índice de remuneraciones del INE.",
               "Job ads per unemployed: the internet job-ads index (3-month average) over the seasonally adjusted number of "
               "unemployed (employed times the unemployment rate, both from INE), 2019 = 100. A Chilean version of the "
               "vacancies-to-unemployed ratio. Regional unemployment rates are unadjusted rolling quarters with more sampling "
-              "error than the national one. Homes against wages divides the Banco Central's house price index by INE's wage "
-              "index."),
+              "error than the national one, and so are employment and informality by region: each quarter is compared with "
+              "the same one a year earlier. The sixteen regions' employed add up to the country's. Homes against wages divides "
+              "the Banco Central's house price index by INE's wage index."),
             t("La curva de Beveridge pone cada mes en un plano: la tasa de desocupación desestacionalizada en el eje horizontal "
               "y, en el vertical, el mismo índice de avisos (promedio de 3 meses) dividido por la fuerza de trabajo "
               "desestacionalizada (ocupados / (1 − tasa)), con 2019 = 100. Dividir por la fuerza de trabajo y no por los "
@@ -1393,14 +1398,29 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "prices by effective weekly hours worked (people who reported hours times their average effective hours, absent "
               "workers included) or by the number employed, in the calendar quarter. It is not adjusted for the composition of "
               "employment, which explains the jump in 2020 and 2021, when mostly low-productivity jobs were lost."),
-            t("PIB por región: el PIB regional trimestral del Banco Central (volumen encadenado, referencia 2018) no está "
-              "desestacionalizado, así que se comparan los últimos cuatro trimestres con los cuatro anteriores. El peso de "
-              "cada región es su PIB a precios corrientes del último año publicado sobre la suma de las dieciséis regiones. "
-              "Esa suma excluye los impuestos sobre los productos y lo que no se asigna a una región.",
-              "GDP by region: the Banco Central's quarterly regional GDP (chained volume, 2018 reference) is not seasonally "
-              "adjusted, so the last four quarters are compared with the four before. Each region's share is its GDP at "
-              "current prices in the latest published year over the sum of the sixteen regions. That sum leaves out taxes on "
-              "products and what is not assigned to a region."),
+            t("PIB por región: las cuentas regionales trimestrales del Banco Central (volumen encadenado, referencia 2018) no "
+              "están desestacionalizadas, así que cada trimestre se compara con el mismo de un año antes, como lo informa el "
+              "Banco Central, y los últimos cuatro trimestres con los cuatro anteriores, que suavizan los vaivenes de la "
+              "minería. Lo mismo vale para el consumo de los hogares y las exportaciones de bienes por región, que son los "
+              "bienes producidos en cada región. El peso de cada región es su PIB a precios corrientes del último año "
+              "publicado sobre la suma de las dieciséis regiones. Esa suma excluye los impuestos sobre los productos y lo que "
+              "no se asigna a una región.",
+              "GDP by region: the Banco Central's quarterly regional accounts (chained volume, 2018 reference) are not "
+              "seasonally adjusted, so each quarter is compared with the same one a year earlier, as the Banco Central reports "
+              "it, and the last four quarters with the four before, which smooth out mining's swings. The same goes for "
+              "household consumption and goods exports by region, the goods produced in each region. Each region's share is "
+              "its GDP at current prices in the latest published year over the sum of the sixteen regions. That sum leaves "
+              "out taxes on products and what is not assigned to a region."),
+            t("Comparar regiones: en Actividad y en Empleo, los gráficos regionales muestran hasta cuatro regiones que el "
+              "lector elige, frente al total en gris: el del país en Empleo y la suma de las regiones en Actividad. De "
+              "partida muestran las cuatro regiones con el mayor PIB a precios corrientes en el último año publicado, que "
+              "en cada año desde 2013 han sido la Metropolitana, Antofagasta, Valparaíso y Biobío. La elección vale para las "
+              "dos páginas y para ambos idiomas, y queda guardada en el navegador del lector, no en el sitio.",
+              "Compare regions: on Actividad and Empleo, the regional charts show up to four regions the reader picks, against "
+              "the whole in gray: the country on Empleo and the sum of the regions on Actividad. They start with the four "
+              "regions with the largest GDP at current prices in the latest published year, which in every year since 2013 "
+              "have been the Metropolitan Region, Antofagasta, Valparaíso and Biobío. The choice applies to both pages and both "
+              "languages, and is kept in the reader's browser, not on the site."),
             t("Demanda: el ritmo trimestral anualizado usa los volúmenes desestacionalizados del Banco Central. La comparación "
               "con un año antes usa las series originales, como las informa el Banco Central. Crecimiento esperado: la "
               "mediana de la Encuesta de Expectativas Económicas para cada año, por mes de encuesta. El crecimiento efectivo "
