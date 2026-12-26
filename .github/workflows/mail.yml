@@ -1,8 +1,9 @@
 name: mail
 
-# Builds the weekly email, "Datos de la semana" (scripts/build_email.py), and keeps the issue in the repository under
-# emails/semana/<date>/: the web copies, the emails with each reader's links as placeholders, the charts as PNG and
-# meta.json. Then it calls the site workflow, which publishes the web copy at correo/semana/<date>/.
+# Builds the weekly email, "Datos de la semana" (scripts/build_email.py), saves it to the mail-preview branch for review
+# and, with "keep", keeps the issue in the repository under emails/semana/<date>/ (the web copies, the emails with each
+# reader's links as placeholders, the charts as PNG and meta.json) and calls the site workflow, which publishes the web
+# copy at correo/semana/<date>/.
 # Nothing is sent yet: the sending step comes with the sending service.
 #
 # Started by hand for now (Actions > mail > Run workflow), with the Saturday's date or empty for the latest Saturday.
@@ -72,6 +73,19 @@ jobs:
           level=notice; [ "$status" -eq 0 ] || level=error
           echo "::${level} title=Weekly email::$(sed 's/%/%25/g' email.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           exit "$status"
+
+      # For review before anything is kept or published: the issue on the mail-preview branch (one commit, replaced on
+      # every run), as the bde workflow does with the inspect output.
+      - name: Save the issue to the mail-preview branch
+        run: |
+          header="$(git config --get http.https://github.com/.extraheader)"
+          mkdir -p "$RUNNER_TEMP/preview" && cp -r emails/semana "$RUNNER_TEMP/preview/"
+          cd "$RUNNER_TEMP/preview"
+          git init -q -b mail-preview
+          git add semana
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Weekly email preview from run ${GITHUB_RUN_ID}"
+          git -c http.https://github.com/.extraheader="$header" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" mail-preview
 
       - name: Keep the issue for 30 days as an artifact
         uses: actions/upload-artifact@v4
