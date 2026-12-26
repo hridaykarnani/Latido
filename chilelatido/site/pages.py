@@ -129,9 +129,21 @@ def page_charts(vs: list[Version]):
             panels += list(section.panels)
         for panel in panels:
             for chart in panel.charts:
-                if getattr(chart, "is_picker", False):
+                if getattr(chart, "is_picker", False) or getattr(chart, "is_tool", False):
                     continue
                 yield from (chart.views if chart.is_switch else [chart])
+
+
+def page_tools(vs: list[Version]) -> dict:
+    """The numbers the page's calculators use (chilelatido.site.tools), once for both languages, keyed by tool."""
+    store: dict = {}
+    for v in vs:
+        for section in getattr(v.page, "sections", []) or []:
+            for panel in section.panels:
+                for item in panel.charts:
+                    if getattr(item, "is_tool", False):
+                        store.setdefault(item.key, item.data)
+    return store
 
 
 def share_chart_data(charts) -> dict:
@@ -1482,6 +1494,24 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "INE and the Banco Central splice earlier CPI baskets differently. Each chart says which it uses: INE's spliced "
               "series for headline CPI and SAE, and the Banco Central's 2023-basket splice for CPI excluding volatile items."),
         ]),
+        Topic("calculadora", t("Calculadora de IPC, UF y UTM", "CPI, UF and UTM calculator"), [
+            t("Usa el IPC del INE: la serie empalmada base 2023 desde diciembre de 2009 y el índice base diciembre 2008 del "
+              "INE antes, unidos en diciembre de 2009, desde octubre de 1975, cuando el peso reemplazó al escudo. Para un mes "
+              "y para 12 meses la variación es la que publicó el INE. Para otros períodos es la razón entre los índices de los "
+              "dos meses, redondeada a un decimal: el índice empalmado tiene dos decimales, y sus razones difieren en una "
+              "décima de la variación en 12 meses publicada en 9 de los 191 meses desde 2011. Entre 1976 y 2009 el índice "
+              "reproduce todas las variaciones mensuales publicadas. El monto se reajusta por la variación, y hacia atrás se "
+              "divide por ella. La UF es el valor diario del Banco Central y la UTM el valor mensual que fija el Servicio de "
+              "Impuestos Internos. El cálculo se hace en el navegador con los valores que trae la página.",
+              "It uses INE's CPI: the 2023-base spliced series from December 2009 and INE's December 2008-base index before "
+              "it, joined in December 2009, from October 1975, when the peso replaced the escudo. Over one month and over 12 "
+              "months the change is the one INE published. Over other spans it is the ratio of the two months' indices, "
+              "rounded to one decimal: the spliced index has two decimals, and its ratios miss the published 12-month change "
+              "by a tenth in 9 of the 191 months since 2011. From 1976 to 2009 the index reproduces every published monthly "
+              "change. The amount is updated by the change, and divided by it going back. The UF is the Banco Central's daily "
+              "value and the UTM the monthly value the Servicio de Impuestos Internos sets. The arithmetic runs in the "
+              "browser on the values the page carries."),
+        ]),
         Topic("encuestas", t("Encuestas y fechas", "Surveys and dates"), [
             t("Las encuestas de expectativas se fechan por su ronda: cada número se compara con la ronda anterior y se indica "
               "cuándo se levantó. Las tasas de la ENE son trimestres móviles fechados por su último mes.",
@@ -1622,7 +1652,8 @@ def build(
     assets = {
         "css": Markup((SITE_DIR / "static" / "style.css").read_text(encoding="utf-8")),
         "js": Markup((SITE_DIR / "static" / "charts.js").read_text(encoding="utf-8") + "\n"
-                     + (SITE_DIR / "static" / "search.js").read_text(encoding="utf-8")),
+                     + (SITE_DIR / "static" / "search.js").read_text(encoding="utf-8") + "\n"
+                     + (SITE_DIR / "static" / "tools.js").read_text(encoding="utf-8")),
     }
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -1668,9 +1699,11 @@ def build(
     def write(slug: str, template: str, vs: list[Version], title: str, description: str) -> Path:
         canonical = SITE + (f"{slug}/" if slug else "")
         chart_data = safe_json(share_chart_data(page_charts(vs)))
+        tools = page_tools(vs)
         html = env.get_template(template).render(versions=vs, title=title, description=description,
                                                  prefix="../" if slug else "", canonical=canonical, front=not slug,
-                                                 chart_data=chart_data, **assets)
+                                                 chart_data=chart_data, tool_data=safe_json(tools) if tools else "",
+                                                 **assets)
         written.append(canonical)
         folder = out / slug if slug else out
         folder.mkdir(parents=True, exist_ok=True)

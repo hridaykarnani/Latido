@@ -87,14 +87,15 @@ chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), ch
                     fiscal_parts.py, trade.py, capital.py, trade_credit.py, world.py, weo.py, currencies.py,
                     peso_drivers.py, dismissals.py, consumption.py (supermarkets, tourism), fuel.py, taxable_pay.py,
                     fci.py (the financial conditions index), policy_rules.py (the TPM against Taylor rules),
-                    surprise_index.py (surprise indices and policy surprises)
+                    surprise_index.py (surprise indices and policy surprises), tools.py (the calculators:
+                    forms whose arithmetic runs in the browser, in site/static/tools.js)
 scripts/            command-line entry points, listed in scripts/README.md
 measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md; the index
                     is measures/README.md
 research/           work that is not on the site yet (the next-IMACEC estimate, the Consejo's tone) and the research
                     behind the financial conditions index, each with its own README
 site/               templates (base, macros, index, section, calendar, methods), static/style.css, static/charts.js,
-                    static/search.js, static/fonts (Archivo, SIL OFL)
+                    static/search.js, static/tools.js (the calculators), static/fonts (Archivo, SIL OFL)
 registry/           core_series.csv (what we track), bde_catalog.csv (generated lookup table), calendar.csv,
                     fiscal_targets.csv (the fiscal decrees' targets), neutral_rate.csv (the Banco Central's neutral
                     TPM by IPoM revision, for the policy rules)

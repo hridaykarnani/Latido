@@ -436,6 +436,31 @@ main:focus { outline: none; }
 .picker-add:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
 .picker-add:disabled { color: var(--slate); border-color: var(--axis); cursor: not-allowed; }
 
+/* Calculators (Inflación) and the debt simulator (Fiscal): fields drawn like the suggestions form, all on one line when
+   they fit, and the result as a sentence in body type under a hairline, its number in bold. */
+.tool { margin: 14px 0 4px; }
+.tool + .tool { margin-top: 26px; }
+.tool-head { margin: 0 0 10px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.tool[data-tool="cpi"] .tool-amount { flex-basis: 100%; }
+.tool-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin: 0 0 14px; }
+.tool-form[hidden] { display: none; }
+.tool-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tool-field > label, .tool-field > legend { display: block; margin: 0 0 5px; padding: 0; font-size: 14px; font-weight: 560;
+  color: var(--ink); }
+.tool-pair { display: flex; gap: 6px; }
+.tool input, .tool select { box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--axis); border-radius: 3px; padding: 0 9px; height: 40px; max-width: 100%; }
+.tool input[name="amount"] { width: 9.5em; font-variant-numeric: tabular-nums lining-nums; }
+.tool input[type="date"] { min-width: 10.5em; }
+.tool input:focus-visible, .tool select:focus-visible { outline: none; border-color: var(--lapis);
+  box-shadow: 0 0 0 1px var(--lapis); }
+.tool-out { border-top: 1px solid var(--rule); padding-top: 10px; }
+.tool-result { margin: 0; font-size: 17.5px; line-height: 1.45; font-variant-numeric: tabular-nums lining-nums; }
+.tool-result strong { font-weight: 680; }
+.tool-detail { margin: 4px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--slate);
+  font-variant-numeric: tabular-nums lining-nums; }
+.tool-detail[hidden], .tool-detail:empty { display: none; }
+
 /* A section whose chart and latest-reading table share the width, half each (Internacional). */
 .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .side-main, .side-table { min-width: 0; }

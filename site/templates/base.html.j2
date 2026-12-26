@@ -97,7 +97,8 @@
 {% endfor %}
 </div>
 <script type="application/json" id="chart-data">{{ chart_data }}</script>
-<script type="application/json" id="search-index">{{ search }}</script>
+{% if tool_data %}<script type="application/json" id="tool-data">{{ tool_data }}</script>
+{% endif %}<script type="application/json" id="search-index">{{ search }}</script>
 <script>
 {{ js }}
 </script>

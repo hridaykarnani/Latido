@@ -1113,6 +1113,12 @@ def inflation_page(d: Data, f: F) -> Page:
     if composite is not None:
         ids = [sec.id for sec in sections]
         sections.insert(ids.index("datos") if "datos" in ids else len(sections), composite)
+    from chilelatido.site.tools import calculator_section
+
+    calculator = calculator_section(d, f)
+    if calculator is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("datos") if "datos" in ids else len(sections), calculator)
     return Page("inflacion", t("Inflación", "Inflation"), t(
         "¿Vuelve la inflación al 3%? Medidas subyacentes, qué partes de la canasta la empujan, cuántos precios cambian, las "
         "sorpresas y lo que esperan los mercados.",

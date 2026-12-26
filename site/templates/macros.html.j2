@@ -46,19 +46,68 @@
 </div>
 {% endmacro %}
 
+{# Calculators (chilelatido.site.tools): the form stays hidden until tools.js shows it and does the arithmetic. Without
+   scripts the result for the default inputs, written by the build, is what shows. #}
+{% macro month_year(c, v, name, chosen, legend) %}
+<fieldset class="tool-field">
+  <legend>{{ legend }}</legend>
+  <div class="tool-pair">
+    <select name="{{ name }}-month" aria-label="{{ legend }}: {{ c.text.month }}">{% for m in c.text.months %}<option value="{{ loop.index }}"{% if loop.index == chosen[1] %} selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+    <select name="{{ name }}-year" aria-label="{{ legend }}: {{ c.text.year }}">{% for y in c.choices.years %}<option value="{{ y }}"{% if y == chosen[0] %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+  </div>
+</fieldset>
+{% endmacro %}
+
+{% macro tool(c, v) %}
+{% set fid = v.anchor ~ "tool-" ~ c.kind %}
+<div class="tool" data-tool="{{ c.kind }}" data-key="{{ c.key }}" data-text="{{ c.text_json }}">
+  {% if c.heading %}<h4 class="tool-head">{{ c.heading }}</h4>{% endif %}
+  <form class="tool-form" hidden novalidate>
+    <div class="tool-field tool-amount">
+      <label for="{{ fid }}-amount">{{ c.text.amount }}</label>
+      <input id="{{ fid }}-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="{{ c.defaults.amount }}">
+    </div>
+    {% if c.kind == "cpi" %}
+    {{ month_year(c, v, "from", c.defaults["from"], c.text["from"]) }}
+    {{ month_year(c, v, "to", c.defaults["to"], c.text["to"]) }}
+    {% else %}
+    <div class="tool-field">
+      <label for="{{ fid }}-direction">{{ c.text.unit_label }}</label>
+      <select id="{{ fid }}-direction" name="direction">
+        <option value="pesos"{% if c.defaults.direction == "pesos" %} selected{% endif %}>{{ c.text.to_pesos }}</option>
+        <option value="unit"{% if c.defaults.direction == "unit" %} selected{% endif %}>{{ c.text.to_unit }}</option>
+      </select>
+    </div>
+    {% if c.kind == "uf" %}
+    <div class="tool-field">
+      <label for="{{ fid }}-day">{{ c.text.day }}</label>
+      <input id="{{ fid }}-day" name="day" type="date" value="{{ c.defaults.day }}" min="{{ c.defaults.min }}" max="{{ c.defaults.max }}" required>
+    </div>
+    {% else %}
+    {{ month_year(c, v, "when", c.defaults.when, c.text.when) }}
+    {% endif %}
+    {% endif %}
+  </form>
+  <div class="tool-out" role="status" aria-live="polite">
+    <p class="tool-result">{{ c.result }}</p>
+    <p class="tool-detail">{{ c.detail }}</p>
+  </div>
+</div>
+{% endmacro %}
+
 {% macro panel(p, v, prefix, heading="h3", pid="", row=False) %}
 <article class="q-card"{% if pid %} id="{{ pid }}"{% endif %}>
   <{{ heading }}>{{ p.title }}</{{ heading }}>
   {% if p.reading %}<p class="reading">{{ p.reading }}</p>{% endif %}
   {# Charts two to a row only when the panel has two or more of them: a country picker is not a chart and stays above. #}
-  {% set real = p.charts|rejectattr("is_picker")|list %}
+  {% set real = p.charts|rejectattr("is_picker")|rejectattr("is_tool")|list %}
   {% if row and real|length > 1 %}
   {% for c in p.charts %}{% if c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% endif %}{% endfor %}
   <div class="figs-row">
   {% for c in real %}{% if c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
   </div>
   {% else %}
-  {% for c in p.charts %}{% if c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% elif c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
+  {% for c in p.charts %}{% if c.is_tool is defined and c.is_tool %}{{ tool(c, v) }}{% elif c.is_picker is defined and c.is_picker %}{{ picker(c, v) }}{% elif c.is_switch %}{{ switch(c, v) }}{% else %}{{ figure(c, v) }}{% endif %}{% endfor %}
   {% endif %}
   {% if p.footnote %}<p class="footnote">{{ p.footnote }}</p>{% endif %}
   {% if p.link %}<p class="more"><a href="{{ href(prefix, p.link[0], v.lang, ('#' ~ v.anchor ~ p.link[1]) if p.link[1] else '') }}">{{ p.link[2] }}</a></p>{% endif %}
