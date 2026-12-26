@@ -56,14 +56,16 @@ SOURCES = {
     "us_10y": Source("dgs10", "FRED (Federal Reserve, H.15)", False, -2, 25),
     "usd_broad": Source("dtwexbgs", "FRED (Federal Reserve, H.10)", False, 50, 250),
     "us_2y": Source("dgs2", "FRED (Federal Reserve, H.15)", False, -2, 25),
+    "us_5y": Source("dgs5", "FRED (Federal Reserve, H.15)", False, -2, 25),
     "usd_broad_goods": Source("dtwexb", "FRED (Federal Reserve, H.10)", False, 50, 250),
     "us_real_10y": Source("dfii10", "FRED (Federal Reserve, H.15)", False, -5, 10),
 }
 FRED_IDS = {"sp500": "SP500", "us_10y": "DGS10", "usd_broad": "DTWEXBGS", "us_2y": "DGS2", "usd_broad_goods": "DTWEXB",
-            "us_real_10y": "DFII10"}
+            "us_real_10y": "DFII10", "us_5y": "DGS5"}
 # The Federal Reserve's public-domain series, committed under data/fred/. DTWEXB, the broad dollar index for goods
 # (1995 to 2019), carries the dollar index back before DTWEXBGS starts in 2006, and DFII10 is the 10-year TIPS yield.
-PUBLIC = ("us_10y", "usd_broad", "us_2y", "usd_broad_goods", "us_real_10y")
+# DGS5, the 5-year Treasury yield, is the benchmark for Chile's 5-year local-currency sovereign spread (the FCI).
+PUBLIC = ("us_10y", "usd_broad", "us_2y", "usd_broad_goods", "us_real_10y", "us_5y")
 
 
 def _checked(series: pd.Series, source: Source) -> pd.Series:
