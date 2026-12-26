@@ -1,0 +1,47 @@
+{
+  "kind": "semana",
+  "issue": "2026-12-26",
+  "built": "2026-12-26T04:44:42+00:00",
+  "data_as_of": "2026-12-26T04:21:32+00:00",
+  "subject": {
+    "es": "Datos de la semana: precios de productor, PIB regional real y exportaciones de la semana",
+    "en": "This week's data: producer prices, real regional GDP and weekly exports"
+  },
+  "preheader": {
+    "es": "Los precios de productor (IPP de industrias) de noviembre subieron 19,7% en 12 meses.",
+    "en": "Producer prices (industry PPI) rose 19.7% from a year earlier in November."
+  },
+  "web": {
+    "es": "https://hridaykarnani.github.io/Latido/correo/semana/2026-12-26/",
+    "en": "https://hridaykarnani.github.io/Latido/correo/semana/2026-12-26/en/"
+  },
+  "charts": {
+    "es": [
+      "chart-ppi"
+    ],
+    "en": [
+      "chart-ppi"
+    ]
+  },
+  "releases": {
+    "es": [
+      "Precios de productor (IPP de industrias), noviembre",
+      "PIB regional real, tercer trimestre, frente a un año antes",
+      "Exportaciones de bienes, 8 al 15 dic",
+      "Ventas diarias del comercio minorista, 28 días al 30 nov",
+      "Compraventas con factura electrónica (CVAE), noviembre"
+    ],
+    "en": [
+      "Producer prices (industry PPI), November",
+      "Real regional GDP, third quarter, against a year earlier",
+      "Goods exports, Dec 8 to 15",
+      "Daily retail sales, 28 days to Nov 30",
+      "Sales with electronic invoices (CVAE), November"
+    ]
+  },
+  "checks": {
+    "es": [],
+    "en": []
+  },
+  "sent": false
+}

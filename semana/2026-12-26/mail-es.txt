@@ -1,0 +1,120 @@
+Latido, Indicadores Económicos de Chile
+
+Datos de la semana
+Sábado 26 de diciembre de 2026
+Leer en la web: https://hridaykarnani.github.io/Latido/correo/semana/2026-12-26/
+
+Los precios de productor (IPP de industrias) de noviembre subieron 19,7% en 12 meses.
+
+En las cuentas regionales del tercer trimestre, frente al mismo trimestre de 2025, las mayores caídas fueron las de Antofagasta (−12,0%) y Atacama (−10,0%), y el mayor crecimiento, el de Maule (+7,6%).
+
+Lo que se publicó
+=================
+
+Precios de productor (IPP de industrias), noviembre
+INE, jueves 24 dic, 9:00
+Dato: +19,7% a/a, −4,3% en el mes
+Antes: +24,0% a/a, +2,8% en el mes
+https://hridaykarnani.github.io/Latido/inflacion/#es-chart-ppi
+
+PIB regional real, tercer trimestre, frente a un año antes
+Banco Central, miércoles 23 dic, 8:30
+Dato: Antofagasta −12,0%, Atacama −10,0%, Maule +7,6%
+Antes: Antofagasta −6,1%, Atacama +8,5%, Maule +1,3%
+https://hridaykarnani.github.io/Latido/actividad/#es-chart-gdp-regions
+
+Exportaciones de bienes, 8 al 15 dic
+Banco Central, miércoles 23 dic, 8:30
+Dato: US$2.603 mill., cobre US$1.405 mill.
+Antes: US$2.620 mill., cobre US$1.416 mill.
+https://hridaykarnani.github.io/Latido/comercio/#es-chart-trade-weekly
+
+Ventas diarias del comercio minorista, 28 días al 30 nov
+Banco Central, miércoles 23 dic, 8:30
+Dato: +7,8% a/a, pesos corrientes
+Antes: +7,9% a/a
+https://hridaykarnani.github.io/Latido/actividad/#es-chart-retail
+
+Compraventas con factura electrónica (CVAE), noviembre
+Banco Central, miércoles 23 dic, 8:30
+Dato: +13,9% a/a, pesos corrientes
+Antes: +6,6% a/a
+https://hridaykarnani.github.io/Latido/actividad/#es-chart-invoices
+
+Antes: el dato anterior de la misma serie, como se publica hoy. Para el PIB regional real, el trimestre anterior de las mismas regiones.
+
+Gráficos de la semana
+=====================
+
+Precios de productor (IPP de industrias), noviembre
+Los precios de productor (IPP de industrias) de noviembre subieron 19,7% en 12 meses.
+[Gráfico de Latido: Precios de productor (IPP de industrias), noviembre. +19,7% a/a −4,3% en el mes.]
+Ver en Latido: https://hridaykarnani.github.io/Latido/inflacion/#es-chart-ppi
+
+Mercados en la semana
+=====================
+
+Chile (Último, Semana, En el año)
+Dólar, acciones y cobre
+  Dólar observado: $1.015,18, +0,1%, +11,9%
+  IPSA: 10.539,80, +0,7%, +0,6%
+  Cobre, US$ por libra: 5,42, +0,7%, −4,5%
+Tasas y riesgo
+  Tasa de política monetaria: 4,75%, 0 pb, +25 pb
+  Swap a 2 años: 5,32%, +1 pb, +83 pb
+  Bono en pesos a 10 años (23 dic): 6,11%, +7 pb, +70 pb
+  Riesgo soberano, EMBI (22 dic): 117 pb, −2 pb, +27 pb
+
+Mundo (Último, Semana, En el año)
+Acciones y volatilidad
+  S&P 500 (23 dic): 7.378,44, +1,1%, +7,8%
+  Volatilidad, VIX: 14,8, −2,6 pts, −0,1 pts
+Tasas de Estados Unidos
+  Tesoro a 2 años: 4,85%, +4 pb, +138 pb
+  Tesoro a 10 años: 5,04%, +6 pb, +86 pb
+Monedas
+  Dólar global, índice de la Fed: 125,3, −0,4%, +4,7%
+  Euro, US$ por euro: 1,0709, +0,2%, −8,9%
+Materias primas
+  Oro, US$ por onza (23 dic): 3.604, −1,3%, −17,6%
+
+Último dato al cierre del jueves 24 de diciembre, salvo la fecha entre paréntesis, que es la del mercado. Dólar observado y euro: los que el Banco Central calculó con los negocios de ese día, que rigen el lunes 28 de diciembre. IPSA: cierre oficial del boletín de la Bolsa de Santiago. Cobre: precio contado de la Bolsa de Metales de Londres, de La Rueda de Cochilco. Bonos: el Banco Central publica sus tasas al día siguiente. EMBI: el de JP Morgan, que el Banco Central de Reserva del Perú publica uno o dos días hábiles después. Tesoro: curva diaria del Tesoro de Estados Unidos. Dólar global: el índice amplio de la Reserva Federal, publicado los lunes, llevado día a día por Latido con sus ponderaciones y las paridades del Banco Central. Oro: el Banco Central lo fecha el día hábil siguiente. Semana: frente al último dato de la semana anterior. En el año: frente al último dato de 2025. Colores en Semana: verde si suben precios, índices y monedas o bajan tasas, spreads y el VIX, rojo al revés.
+
+Próxima semana
+==============
+
+miércoles 30 dic, 8:30
+Encuesta de Operadores Financieros (EOF) post RPM diciembre
+Banco Central. Antes: IPC de diciembre −0,1%, TPM en la próxima reunión 4,50% (10 dic).
+
+miércoles 30 dic, 9:00
+Empleo Nacional, período septiembre – noviembre 2026
+INE. Antes: desocupación 10,0%, +1,5 pp en un año (agosto a octubre).
+
+jueves 31 dic, 9:00
+Permisos de Edificación Autorizada, período noviembre 2026
+INE. Antes: 8.365 viviendas, +1,3% a/a (octubre).
+
+jueves 31 dic, 9:00
+Índice de Producción Industrial (IPI), período noviembre 2026
+INE. Antes: −3,3% a/a, minería −5,9%, manufactura −2,1% (octubre).
+
+jueves 31 dic, 9:00
+Índices de Actividad del Comercio (IAC), período noviembre 2026
+INE. Antes: −1,7% a/a, supermercados +0,1% (octubre).
+
+Hora de Santiago. Encuesta: la mediana de la última encuesta del Banco Central que pregunta por la cifra.
+
+----------
+Recibes Datos de la semana porque te suscribiste en Latido.
+Darte de baja de este correo: {{unsubscribe_list_url}}
+Darte de baja de todos los correos de Latido: {{unsubscribe_all_url}}
+Cambiar tus correos y el idioma: {{manage_url}}
+
+Escrito con IA a partir de datos públicos, sin revisión humana antes del envío. Puede contener errores. Para corregir algo, responde este correo.
+
+Fuentes: Banco Central de Chile, INE, Cochilco, Bolsa de Santiago, Banco Central de Reserva del Perú, Tesoro y Reserva Federal de Estados Unidos, Cboe y S&P Dow Jones Indices. Las transformaciones son de Latido. No es asesoría financiera.
+
+Latido es un proyecto de Hriday Karnani.
+
+¿Te lo reenviaron? Suscríbete en Latido: https://hridaykarnani.github.io/Latido/

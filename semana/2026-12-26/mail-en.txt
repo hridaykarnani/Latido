@@ -1,0 +1,120 @@
+Latido, Economic Indicators for Chile
+
+This week's data
+Saturday, December 26, 2026
+Read on the web: https://hridaykarnani.github.io/Latido/correo/semana/2026-12-26/en/
+
+Producer prices (industry PPI) rose 19.7% from a year earlier in November.
+
+In the regional accounts for the third quarter, against the same quarter of 2025, the largest falls were in Antofagasta (−12.0%) and Atacama (−10.0%), and the largest rise in Maule (+7.6%).
+
+What came out
+=============
+
+Producer prices (industry PPI), November
+INE, Thursday, Dec 24, 9:00
+Figure: +19.7% y/y, −4.3% in the month
+Before: +24.0% y/y, +2.8% in the month
+https://hridaykarnani.github.io/Latido/inflacion/?lang=en#en-chart-ppi
+
+Real regional GDP, third quarter, against a year earlier
+Banco Central, Wednesday, Dec 23, 8:30
+Figure: Antofagasta −12.0%, Atacama −10.0%, Maule +7.6%
+Before: Antofagasta −6.1%, Atacama +8.5%, Maule +1.3%
+https://hridaykarnani.github.io/Latido/actividad/?lang=en#en-chart-gdp-regions
+
+Goods exports, Dec 8 to 15
+Banco Central, Wednesday, Dec 23, 8:30
+Figure: US$2,603 mn, copper US$1,405 mn
+Before: US$2,620 mn, copper US$1,416 mn
+https://hridaykarnani.github.io/Latido/comercio/?lang=en#en-chart-trade-weekly
+
+Daily retail sales, 28 days to Nov 30
+Banco Central, Wednesday, Dec 23, 8:30
+Figure: +7.8% y/y, current pesos
+Before: +7.9% y/y
+https://hridaykarnani.github.io/Latido/actividad/?lang=en#en-chart-retail
+
+Sales with electronic invoices (CVAE), November
+Banco Central, Wednesday, Dec 23, 8:30
+Figure: +13.9% y/y, current pesos
+Before: +6.6% y/y
+https://hridaykarnani.github.io/Latido/actividad/?lang=en#en-chart-invoices
+
+Before: the previous figure of the same series, as published today. For real regional GDP, the previous quarter of the same regions.
+
+Charts of the week
+==================
+
+Producer prices (industry PPI), November
+Producer prices (industry PPI) rose 19.7% from a year earlier in November.
+[Latido chart: Producer prices (industry PPI), November. +19.7% y/y −4.3% in the month.]
+See it on Latido: https://hridaykarnani.github.io/Latido/inflacion/?lang=en#en-chart-ppi
+
+Markets this week
+=================
+
+Chile (Last, Week, Year)
+Dollar, stocks and copper
+  Observed dollar: $1,015.18, +0.1%, +11.9%
+  IPSA: 10,539.80, +0.7%, +0.6%
+  Copper, US$ per pound: 5.42, +0.7%, −4.5%
+Rates and risk
+  Monetary policy rate: 4.75%, 0 bp, +25 bp
+  2-year swap: 5.32%, +1 bp, +83 bp
+  10-year peso bond (Dec 23): 6.11%, +7 bp, +70 bp
+  Sovereign risk, EMBI (Dec 22): 117 bp, −2 bp, +27 bp
+
+World (Last, Week, Year)
+Stocks and volatility
+  S&P 500 (Dec 23): 7,378.44, +1.1%, +7.8%
+  Volatility, VIX: 14.8, −2.6 pts, −0.1 pts
+US rates
+  2-year Treasury: 4.85%, +4 bp, +138 bp
+  10-year Treasury: 5.04%, +6 bp, +86 bp
+Currencies
+  Broad dollar, Fed index: 125.3, −0.4%, +4.7%
+  Euro, US$ per euro: 1.0709, +0.2%, −8.9%
+Commodities
+  Gold, US$ per ounce (Dec 23): 3,604, −1.3%, −17.6%
+
+Last value at the close on Thursday, December 24, except where a date in brackets gives the market's day. Observed dollar and euro: the rates the Banco Central computed from that day's trades, which apply on Monday, December 28. IPSA: official close in the Santiago exchange's bulletin. Copper: London Metal Exchange cash price, from Cochilco's La Rueda. Bonds: the Banco Central posts their yields the next day. EMBI: JP Morgan's, which Peru's central bank posts one or two business days later. Treasuries: the US Treasury's daily yield curve. Broad dollar: the Federal Reserve's broad index, published on Mondays, carried day by day by Latido with its weights and the Banco Central's parities. Gold: the Banco Central dates it the next business day. Week: against the last value of the week before. Year: against the last value of 2025. Colors in Week: green when prices, indices and currencies rise or rates, spreads and the VIX fall, red the other way.
+
+Next week
+=========
+
+Wednesday, Dec 30, 8:30
+Encuesta de Operadores Financieros (EOF) post RPM diciembre
+Banco Central. Before: December CPI −0.1%, TPM at the next meeting 4.50% (Dec 10).
+
+Wednesday, Dec 30, 9:00
+Empleo Nacional, período septiembre – noviembre 2026
+INE. Before: unemployment 10.0%, +1.5 pp in a year (August to October).
+
+Thursday, Dec 31, 9:00
+Permisos de Edificación Autorizada, período noviembre 2026
+INE. Before: 8,365 dwellings, +1.3% y/y (October).
+
+Thursday, Dec 31, 9:00
+Índice de Producción Industrial (IPI), período noviembre 2026
+INE. Before: −3.3% y/y, mining −5.9%, manufacturing −2.1% (October).
+
+Thursday, Dec 31, 9:00
+Índices de Actividad del Comercio (IAC), período noviembre 2026
+INE. Before: −1.7% y/y, supermarkets +0.1% (October).
+
+Santiago time. Survey: the median of the Banco Central's latest survey that asks about the figure.
+
+----------
+You get This week's data because you subscribed on Latido.
+Unsubscribe from this email: {{unsubscribe_list_url}}
+Unsubscribe from all Latido emails: {{unsubscribe_all_url}}
+Change your emails and language: {{manage_url}}
+
+Written with AI from public data, without human review before sending. It may contain mistakes. To correct something, reply to this email.
+
+Sources: Banco Central de Chile, INE, Cochilco, Santiago exchange, Banco Central de Reserva del Perú, US Treasury and Federal Reserve, Cboe and S&P Dow Jones Indices. Transformations are Latido's. Not financial advice.
+
+Latido is a project by Hriday Karnani.
+
+Forwarded to you? Subscribe on Latido: https://hridaykarnani.github.io/Latido/
