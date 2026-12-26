@@ -1,0 +1,13 @@
+{
+  "title_es": "Índices de sorpresas y sorpresas de política",
+  "title_en": "Surprise indices and policy surprises",
+  "page": "mercados",
+  "tolerance": 1e-06,
+  "measures": [
+    "surprise_index_cpi",
+    "surprise_index_imacec",
+    "surprise_policy_last_bp",
+    "surprise_policy_count",
+    "surprise_policy_sum_bp"
+  ]
+}

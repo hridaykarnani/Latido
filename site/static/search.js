@@ -40,7 +40,8 @@
     riesgo: ["riesgo soberano", "embig"], soberano: ["embig", "soberanos"], sovereign: ["embig"],
     fci: ["condiciones financieras", "financial conditions"], icf: ["condiciones financieras"],
     condiciones: ["condiciones financieras"], conditions: ["financial conditions"],
-    taylor: ["reglas de politica", "policy rules"], regla: ["reglas de politica"], neutral: ["tpm neutral", "reglas de politica"]
+    taylor: ["reglas de politica", "policy rules"], regla: ["reglas de politica"], neutral: ["tpm neutral", "reglas de politica"],
+    sorpresa: ["sorpresas"], surprise: ["surprises"], shock: ["sorpresas", "surprises"]
   };
   var KIND_ORDER = "cprsgt";
   var KIND_BONUS = { p: 3, c: 2.5, t: 2.5, s: 2, r: 1.5, g: 1 };

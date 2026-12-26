@@ -86,7 +86,8 @@ chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), ch
                     cpi_parts.py, momentum.py, underlying.py, sticky.py, surveys.py, long_rates.py, fiscal.py,
                     fiscal_parts.py, trade.py, capital.py, trade_credit.py, world.py, weo.py, currencies.py,
                     peso_drivers.py, dismissals.py, consumption.py (supermarkets, tourism), fuel.py, taxable_pay.py,
-                    fci.py (the financial conditions index), policy_rules.py (the TPM against Taylor rules)
+                    fci.py (the financial conditions index), policy_rules.py (the TPM against Taylor rules),
+                    surprise_index.py (surprise indices and policy surprises)
 scripts/            command-line entry points, listed in scripts/README.md
 measures/           one folder per house measure: build.py (independent rebuild), check.json, README.md; the index
                     is measures/README.md

@@ -1159,6 +1159,26 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "CPI: INE's monthly change minus the median of the last traders' survey (EOF) of the same month, which asks "
               "about that month. IMACEC: the 12-month change minus the median of the following month's economists' survey "
               "(EEE), which asks about the month before."),
+            t("Índices de sorpresas (Mercados): cada sorpresa se divide por la desviación estándar de las sorpresas de su "
+              "serie sin marzo de 2020 a diciembre de 2021 y se limita a ±3. El índice promedia todas las sorpresas hasta "
+              "cada mes con pesos que se reducen a la mitad cada tres meses, el diseño habitual de los índices de sorpresas "
+              "económicas, que combinan muchas publicaciones. Las encuestas del Banco Central solo preguntan por el IPC y el "
+              "Imacec, así que cada índice descansa en una serie, y el del Imacec usa las cifras de hoy, con sus revisiones.",
+              "Surprise indices (Mercados): each surprise is divided by the standard deviation of its series' surprises "
+              "without March 2020 to December 2021 and capped at ±3. The index averages all the surprises up to each month "
+              "with weights that halve every three months, the usual design of economic surprise indices, which pool many "
+              "releases. The Banco Central's surveys only ask about the CPI and the IMACEC, so each index rests on one "
+              "series, and the IMACEC's uses today's figures, revisions included."),
+            t("Sorpresas de política: la TPM decidida en cada reunión menos la mediana de la última EOF tomada en las tres "
+              "semanas previas, que pregunta por la TPM de la próxima reunión. Las reuniones son las de los comunicados que "
+              "lista la página de documentos del Banco Central. Como apoyo, se compara cada sorpresa con el cambio de la "
+              "tasa swap a 90 días del día de la reunión al día hábil siguiente: el Banco Central comunica sus decisiones "
+              "después del cierre, y el cambio de ese mismo día casi no se relaciona con la sorpresa.",
+              "Policy surprises: the rate set at each meeting minus the median of the last EOF taken in the three weeks "
+              "before, which asks about the rate to be set at the next meeting. The meetings are those whose statements the "
+              "Banco Central's documents page lists. As support, each surprise is compared with the 90-day swap rate's "
+              "change from the meeting day to the next trading day: the Banco Central announces its decisions after the "
+              "close, and the change on the meeting day itself hardly relates to the surprise."),
         ]),
         Topic("tendencia", t("Tendencia de la inflación", "Inflation trend"), [
             t("Con los índices por producto del IPC que publica el INE (canasta 2023, unos 300 productos) se calcula la variación "

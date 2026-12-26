@@ -1272,12 +1272,17 @@ def markets_page(d: Data, f: F) -> Page:
     surveys = surveys_section(d, f)
     if surveys is not None:
         sections.append(surveys)
+    from chilelatido.site.surprise_index import surprises_section
+
+    surprise = surprises_section(d, f)
+    if surprise is not None:
+        sections.append(surprise)
     sections.append(Section("datos", t("Últimos datos", "Latest readings"), tables=[Table(t("Política monetaria y mercados", "Policy and markets"), market_rows(d, f))]))
     return Page("mercados", t("Mercados", "Markets"), t(
         "¿Qué esperan los mercados para la TPM? La trayectoria que incorporan los precios, la curva de tasas, el peso, "
-        "el cobre, las acciones y un índice de condiciones financieras.",
-        "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper, stocks and a "
-        "financial conditions index."), sections)
+        "el cobre, las acciones, un índice de condiciones financieras y las sorpresas frente a las encuestas.",
+        "What do markets expect for the policy rate? The path priced in, the yield curve, the peso, copper, stocks, a "
+        "financial conditions index and surprises against the surveys."), sections)
 
 
 def policy_cycle_reading(d: Data, f: F) -> str:
