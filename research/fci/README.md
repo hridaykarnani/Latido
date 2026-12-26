@@ -2,7 +2,7 @@
 
 The research behind the index on Mercados, Condiciones financieras (`chilelatido/site/fci.py`, rebuilt independently
 in `measures/financial_conditions`). Written in December 2026: the index on December 25, the review of its weights,
-of the Federal Reserve's and the IMF's variables and the comparison with the IMF's index on December 26.
+of the Federal Reserve's and the IMF's variables, the comparison with the IMF's index and the TVP-FAVAR on December 26.
 
 **In one paragraph.** Twelve indicators in four channels: monetary policy, bank credit, local markets and external
 conditions. Each indicator is signed so that up means tighter and is measured in standard deviations. Indicators weigh
@@ -10,7 +10,9 @@ equally within their channel and the channels weigh equally in the index. It run
 joins in September 2002. Rules that never look at activity picked the indicators from about fifty candidates,
 including every variable of the Federal Reserve's and the IMF's indices that has a public Chilean counterpart. Equal
 weights are not there for their forecasts: estimated weights either measure co-movement, which in Chile is market stress,
-or the effect on activity, which Chilean data cannot pin down, and both rewrite the history as data arrive (below). The
+or the effect on activity, which Chilean data cannot pin down, and both rewrite the history as data arrive (below). A
+factor model with time-varying weights (Koop and Korobilis 2014) gives nearly the same index (0.95), with weights that
+drift with a tuning parameter, and forecasts a little worse. The
 IMF's own index for Chile (April 2017 GFSR, January 1999 to June 2016) correlates 0.88 with this one. Each month since
 2006, the index was re-estimated with only the data published by then. Over 2006–2026, without the pandemic months, it
 cut the error of forecasts of the non-mining IMACEC's annualized growth by 8%, 11% and 17% at 3, 6 and 12 months
@@ -25,7 +27,8 @@ The starting point was an index of a common type: a principal-components factor 
 - local risk: the 10-year less 90-day spread, the corporate–sovereign spread, IPSA volatility and the EMBIG;
 - international: the VIX and the Chicago Fed's NFCI.
 
-That design has three problems for this site:
+It also tried a factor model with time-varying parameters (Koop and Korobilis 2014), which gave nearly the same index
+(see "The TVP-FAVAR"). That design has three problems for this site:
 1. **Licensing.** The VIX and the NFCI are not in the public domain. The corporate–sovereign spread and IPSA volatility need data with
    no public source for the whole history: there are no public corporate bond yields in the BDE, and daily IPSA closes
    start in December 2020.
@@ -236,6 +239,74 @@ FCI-G says factor weights do not necessarily have an economic interpretation (Aj
 Arrigoni, Bobasu and Venditti (2022, IMF Economic Review 70: 668–697) find that equal-weight indices do at least as well
 as principal-components and time-varying-parameter ones at the growth tail and at predicting crises, in 18 economies.
 
+## The TVP-FAVAR
+
+The question (December 26): what about the starting point's third method, the factor model with time-varying parameters
+of Koop and Korobilis (2014)? `tvp_favar.py` estimates it on the final twelve indicators as the starting point specified
+it: x_t = λʸ_t y_t + λᶠ_t f_t + v_t, with y_t the month's inflation and IMACEC growth, a time-varying VAR on [y_t, f_t]
+(three lags), loadings and VAR coefficients as random walks with Koop and Korobilis's forgetting factor (0.99) and EWMA
+variances (decay 0.96), started from principal components, and the filtered factor (each month uses data to that
+month). The Kalman filter takes the unbalanced panel as it is. Results in `results/tvp_*.csv`.
+
+**1. It is nearly the same index.**
+
+| | With equal weights | 12-month changes | With the IMF's index | 12-month changes |
+|---|---|---|---|---|
+| TVP-FAVAR | 0.949 | 0.963 | 0.924 | 0.899 |
+| without the purge | 0.948 | 0.961 | 0.923 | 0.896 |
+| purged of 12-month inflation and growth | 0.953 | 0.961 | 0.922 | 0.895 |
+| its start, principal components | 0.982 | 0.988 | 0.913 | 0.900 |
+| equal weights | 1 | 1 | 0.876 | 0.872 |
+
+Purging inflation and growth changes nothing (0.998 with and without), as the starting point found for the Hatzius
+et al. (2010) defactoring. One to six lags and forgetting factors from 0.98 to 0.995 move the index by less than 0.001 in
+correlation, an EWMA decay of 0.99 a little more (0.995).
+
+**2. Its time variation is in the weights, and it is a setting.** The loadings, the starting point's "time varying
+eigenvectors", move little for the main indicators since 2005 (EMBIG 0.75 to 1.12, lending standards 0.61 to 0.82, the
+IPSA 0.64 to 0.89), as the starting point found. But the filter weighs each indicator by its loading over its recent
+residual variance, and with a two-year memory (decay 0.96) those weights swing:
+
+| Monetary policy's share of the weight | Decay 0.96 (Koop and Korobilis) | Decay 0.99 |
+|---|---|---|
+| December 2008 | 29% | 11% |
+| November 2022 (TPM 11.25%) | 3% | 12% |
+| November 2026 | 2% | 8% |
+| Range since 2005 | 1% to 31% | 6% to 13% |
+| Months below 10% | 53% | 33% |
+
+The two settings give the same index (0.995): the swings carry no information about conditions. What both share is the
+factor model's weighting: monetary policy averages 10% of the weight, local markets 45%. An indicator that breaks from
+the others is read as noise and loses weight, which is when it carries news. In November 2022, with the TPM at 11.25%,
+the TVP-FAVAR read 1.18 standard deviations (92nd percentile of its history), equal weights 1.91 (97th), 0.94 of it from
+the policy channel. In November 2026 the external channel had 55% of the weight (the OFR index 24%, the excess bond
+premium 18%, the dollar 13%) and policy 2%.
+
+**3. No more stable history.** The history as estimated with data to 2011, 2016 and 2021 against today: mean changes
+0.25, 0.12 and 0.08 standard deviations (at most 0.57, 0.48 and 0.31), against 0.28, 0.10 and 0.10 (at most 0.62, 0.29
+and 0.22) with equal weights. Filtering does not stop revisions: the standardization and the principal components it
+starts from are estimated on the whole window.
+
+**4. Forecasts a little worse.** Same real-time exercise and ragged edge as below, non-mining IMACEC, ratio to the
+benchmark (below 1 is better):
+
+| | 3 months | 6 months | 12 months |
+|---|---|---|---|
+| Equal weights (the index) | 0.925 | 0.889 | 0.831 |
+| TVP-FAVAR | 0.930 | 0.901 | 0.872 |
+| Its start, principal components | 0.926 | 0.890 | 0.845 |
+| One factor, maximum likelihood | 0.961 | 0.958 | 0.958 |
+
+Total IMACEC: 0.951, 0.923 and 0.894 against 0.946, 0.906 and 0.851. The TVP-FAVAR does better in 2006–2015 at 3 and 6
+months (0.838 and 0.744 against 0.860 and 0.768) and worse in 2016–2026 (1.005, 1.085 and 1.113 against 0.980, 1.037 and
+1.043). The time variation costs accuracy against its own static start at 6 and 12 months.
+
+**5. Closer to the IMF's index, for the weighting, not the time variation.** The IMF's index is itself a TVP-FAVAR, and
+this one correlates 0.92 with it, but its static start already gets 0.91 and the maximum-likelihood factor 0.95.
+
+So the TVP-FAVAR is a more elaborate route to the factor model's index, with weights that drift with a tuning
+parameter. Equal weights stay.
+
 ## Against the IMF's index
 
 The IMF published financial conditions indices for 43 economies in its April 2017 Global Financial Stability Report
@@ -384,6 +455,8 @@ As the site computes them on December 26, 2026:
 - `results.py`: collects them into `results/`.
 - `weights.py`: the estimated weights by window, the impact regressions, the revisions and the agreement with the
   IMF's index (`results/weights_by_window.csv`, `results/weights_versions.csv`).
+- `tvp_favar.py`: the TVP-FAVAR of Koop and Korobilis (2014) on the final twelve, against equal weights
+  (`results/tvp_*.csv`), and `realtime()` for its histories in the real-time exercise.
 - `show.py`: prints `run_all.py`'s output as a table.
 
 To reproduce, from this folder:
@@ -394,4 +467,8 @@ python screen.py /tmp/fci_panel.pkl
 python run_all.py nonmining carry v4_zavg paper_pca && python run_all.py total carry v4_zavg paper_pca
 python results.py
 python weights.py /tmp/fci_panel.pkl
+python tvp_favar.py /tmp/fci_panel.pkl
 ```
+
+The TVP-FAVAR's real-time forecasts (rows `tvp_favar` and `tvp_nopurge` in `results/oos.csv`) come from
+`realtime()` passed to `evaluate.run`, saved as `/tmp/fc2_<target>_carry_tvp_favar_<h>.pkl` before `results.py`.

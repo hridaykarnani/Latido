@@ -59,6 +59,10 @@ DESIGNS = {
     "v4_no_credit": "Final without the credit channel",
     "v4_no_local": "Final without the local markets channel",
     "v4_no_external": "Final without the external channel",
+    "tvp_favar": "The final 12 in the TVP-FAVAR of Koop and Korobilis (2014), the starting point's third method: "
+                 "time-varying loadings and VAR (forgetting factor 0.99, EWMA 0.96), purged of monthly inflation and "
+                 "IMACEC growth, filtered factor (tvp_favar.py)",
+    "tvp_nopurge": "The same TVP-FAVAR without the purge (the indicators load on the factor alone)",
 }
 PERIODS = (("2006-2015", "2006-01", "2015-12"), ("2016-2026", "2016-01", "2026-12"))
 

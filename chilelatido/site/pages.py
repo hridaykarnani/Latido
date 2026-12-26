@@ -1134,7 +1134,10 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "estrechez, más crecimiento) y el peso del crédito va de 12% a 49% según el año en que termina la muestra. "
               "Canales de igual peso, además, no dependen de cuántas series públicas tenga cada canal. Un índice de "
               "componentes principales con el mismo ruido en cada indicador, cuyos pesos sí son estables, tiene una "
-              "correlación de 0,98 con este.",
+              "correlación de 0,98 con este. Un modelo de factores con pesos que cambian en el tiempo (Koop y Korobilis, "
+              "2014) da casi el mismo índice (correlación de 0,95), pero baja el peso de un indicador cuando se aparta de "
+              "los demás, justo cuando trae información: la política monetaria tuvo 29% del peso en diciembre de 2008 y "
+              "3% en noviembre de 2022, con la TPM en 11,25%.",
               "Weights: each indicator weighs the same within its channel and the four channels weigh the same in the "
               "index. Weights can be estimated in two ways, and neither works well with Chile's data. Factor models, like "
               "the Chicago, Kansas City and St. Louis Feds' or the IMF's, weigh each indicator by how much it moves with "
@@ -1145,7 +1148,11 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "from its FRB/US model, would have to be estimated from the same data: the external channel gets the wrong "
               "sign (tighter, more growth) and credit's weight goes from 12% to 49% depending on the year the sample "
               "ends. Equal channels also do not depend on how many public series each channel has. A principal-components "
-              "index with the same noise in every indicator, whose weights are stable, correlates 0.98 with this one."),
+              "index with the same noise in every indicator, whose weights are stable, correlates 0.98 with this one. A "
+              "factor model with time-varying weights (Koop and Korobilis, 2014) gives nearly the same index (a "
+              "correlation of 0.95), but it cuts an indicator's weight when it breaks from the others, just when it "
+              "carries news: monetary policy had 29% of the weight in December 2008 and 3% in November 2022, with the TPM "
+              "at 11.25%."),
             t("Frente al FMI (diciembre de 2026): el FMI publicó un índice para Chile en su Global Financial Stability "
               "Report de abril de 2017 (gráfico 3.2), de enero de 1999 a junio de 2016: un modelo de factores con "
               "parámetros que cambian en el tiempo sobre diez tipos de indicadores, al que se le quita lo que explican la "

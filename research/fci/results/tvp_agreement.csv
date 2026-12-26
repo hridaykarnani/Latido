@@ -1,0 +1,7 @@
+version,corr_with_equal,corr_12m_changes_with_equal,corr_with_imf,corr_with_imf_12m_changes
+equal,1.000,1.000,0.876,0.872
+TVP-FAVAR,0.949,0.963,0.924,0.899
+"TVP-FAVAR, 12-month macro",0.953,0.961,0.922,0.895
+"TVP, no purge",0.948,0.961,0.923,0.896
+"TVP-FAVAR, decay 0.99",0.959,0.970,0.926,0.906
+principal components (step 1),0.982,0.988,0.913,0.900
