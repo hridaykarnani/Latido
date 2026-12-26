@@ -278,6 +278,8 @@ def strings(f: F, as_of: datetime | None, now: datetime) -> dict:
         "footer_claude": f.t("Claude, el modelo de IA de Anthropic, construye y mantiene este sitio con poca supervisión humana.",
                              "Claude, Anthropic's AI model, builds and maintains this site with little human supervision."),
         "code": f.t("Código", "Code"),
+        "footer_mail": f.t("Recibe Datos de la semana por correo los sábados:", "Get This week's data by email on Saturdays:"),
+        "footer_mail_link": f.t("suscríbete", "subscribe"),
         "built": f.t(f"Página generada el {stamp(now)}", f"Page built {stamp(now)}"),
         "key_release": f.t("Principal", "Key"),
     }
@@ -1747,22 +1749,34 @@ def build(
     entries += methods_entries("acerca", abouts["es"], abouts["en"])
     assets["search"] = index_json(entries)
 
+    def depth(slug: str) -> str:  # the way back to the site's root from a page (correo/baja/ is two folders down)
+        return "../" * (slug.count("/") + 1) if slug else ""
+
     def versions(slug: str, page_for) -> list[Version]:
-        prefix = "../" if slug else ""
+        prefix = depth(slug)
         return [Version(code, strings(f, as_of, now), nav(prefix, slug, code), "" if code == "es" else "en-",
                         href(prefix, "", code), page_for(code, f)) for code, f in fs.items()]
 
     written: list[str] = []
+    # The email pages (chilelatido/site/mailpages.py): the footer invites readers to subscribe once sign-up is open.
+    from chilelatido.mail.send import load_settings
+    from chilelatido.site.mailpages import mail_pages
 
-    def write(slug: str, template: str, vs: list[Version], title: str, description: str) -> Path:
+    mail_settings = load_settings()
+    assets["mail_live"] = bool(mail_settings.api and mail_settings.signup)
+
+    def write(slug: str, template: str, vs: list[Version], title: str, description: str, *, js: str = "",
+              noindex: bool = False) -> Path:
         canonical = SITE + (f"{slug}/" if slug else "")
         chart_data = safe_json(share_chart_data(page_charts(vs)))
         tools = page_tools(vs)
+        page_assets = assets | ({"js": Markup(str(assets["js"]) + "\n" + js)} if js else {})  # str: Markup + str escapes
         html = env.get_template(template).render(versions=vs, title=title, description=description,
-                                                 prefix="../" if slug else "", canonical=canonical, front=not slug,
+                                                 prefix=depth(slug), canonical=canonical, front=not slug,
                                                  chart_data=chart_data, tool_data=safe_json(tools) if tools else "",
-                                                 **assets)
-        written.append(canonical)
+                                                 noindex=noindex, **page_assets)
+        if not noindex:
+            written.append(canonical)
         folder = out / slug if slug else out
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "index.html"
@@ -1790,6 +1804,10 @@ def build(
           "Métodos | Latido", "Fuentes y métodos de Latido.")
     write("acerca", "methods.html.j2", versions("acerca", lambda code, f: abouts[code]),
           "Acerca de | Latido", "Qué es Latido y quién lo hace.")
+    mail_js = (SITE_DIR / "static" / "correo.js").read_text(encoding="utf-8")
+    for slug, page_for, title, description, hidden in mail_pages(mail_settings):
+        write(slug, "correo.html.j2", versions(slug, lambda code, f, page_for=page_for: page_for(f)), title, description,
+              js=mail_js, noindex=hidden)
     # A sitemap for search engines. A project site cannot serve robots.txt (it would have to sit at the
     # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.
     (out / "sitemap.xml").write_text(sitemap(written, (as_of or now).date()), encoding="utf-8")

@@ -31,6 +31,8 @@ on:
       - "registry/neutral_rate.csv"
       - "data/imf/**"
       - "registry/calendar.csv"
+      - "registry/mail.json"
+      - "registry/mail_lists.csv"
       - "emails/**"
       - ".github/workflows/site.yml"
   workflow_dispatch:

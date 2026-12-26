@@ -1,0 +1,13 @@
+{
+  "region": "us-east-1",
+  "api": "",
+  "role": "",
+  "domain": "",
+  "from": "",
+  "reply_to": "",
+  "table": "latido-readers",
+  "function": "latido-readers",
+  "configuration_set": "latido",
+  "signup": false,
+  "sending": false
+}

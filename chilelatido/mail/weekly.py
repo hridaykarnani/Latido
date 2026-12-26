@@ -26,7 +26,7 @@ from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, DAYS_FULL, EN, ES, SITE, F, _ok
 
 WEB = SITE + "correo/semana/"  # web copies: <WEB><date>/ (Spanish) and <WEB><date>/en/
-SUBSCRIBE = SITE  # until the subscription page exists, "subscribe" leads to the site
+SUBSCRIBE = SITE + "correo/"  # the sign-up page (chilelatido/site/mailpages.py)
 NAME = ("Datos de la semana", "This week's data")
 MAX_PICKS = 2
 CALM = ("2020-03-01", "2021-12-31")  # left out when measuring how unusual a change is

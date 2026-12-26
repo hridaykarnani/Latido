@@ -6,7 +6,8 @@
 <title>{{ title }}</title>
 <meta name="claude:search" content="Latido, economic indicators for Chile in Spanish and English, updated daily from official Banco Central and INE data. A newspaper-style statistics page: a deep lapis-blue masthead, a short note on the week's releases, a ruled ledger of fifteen headline numbers with sparklines, the UF among them, questions on inflation, jobs, activity and monetary policy answered with charts, section pages, a release calendar and tables with release dates.">
 <meta name="description" content="{{ description }}">
-<link rel="canonical" href="{{ canonical }}">
+{% if noindex %}<meta name="robots" content="noindex">
+{% endif %}<link rel="canonical" href="{{ canonical }}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ canonical }}">
 <meta property="og:site_name" content="Latido">
@@ -89,6 +90,7 @@
       <p>{{ v.s.footer_source }}</p>
       <p>{{ v.s.footer_more }} <a href="{{ href(prefix, 'metodos', v.lang) }}">{{ v.s.methods }}</a>.</p>
       <p>{{ v.s.footer_claude }}</p>
+      {% if mail_live %}<p>{{ v.s.footer_mail }} <a href="{{ href(prefix, 'correo', v.lang) }}">{{ v.s.footer_mail_link }}</a>.</p>{% endif %}
       <p>{{ v.s.code }}: <a href="https://github.com/hridaykarnani/Latido">github.com/hridaykarnani/Latido</a>. {% if v.s.as_of %}{{ v.s.as_of }}. {% endif %}{{ v.s.built }}.</p>
     </div>
   </div>

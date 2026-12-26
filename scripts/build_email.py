@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -96,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     written = archive.write_issue(folder, emails, webs, meta)
     print(f"Wrote {len(written)} files to {folder}")
+    if os.environ.get("GITHUB_OUTPUT"):  # the mail workflow's send job reads which issue to send
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            fh.write(f"issue={stamp}\n")
     print(f"Subject (es): {meta['subject']['es']}")
     print(f"Subject (en): {meta['subject']['en']}")
     print(f"Releases: {len(letters['es'].releases)}, charts: {len(meta['charts']['es'])}, "

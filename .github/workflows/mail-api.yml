@@ -1,0 +1,65 @@
+name: mail-api
+
+# Deploys the reader API's code (chilelatido/mail/readers.py with registry/mail_lists.csv, packaged by
+# scripts/package_mail_api.py) to the Lambda function the AWS template made (aws/latido-mail.yaml), with the role in
+# registry/mail.json assumed through GitHub's OIDC token: no AWS keys are stored. Then checks that the API answers.
+# Runs when that code changes on main and by hand. Until registry/mail.json names the role, it only says so.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chilelatido/mail/readers.py"
+      - "registry/mail_lists.csv"
+      - "registry/mail.json"
+      - "scripts/package_mail_api.py"
+      - ".github/workflows/mail-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: mail-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read the settings
+        id: cfg
+        run: python scripts/package_mail_api.py --settings >> "$GITHUB_OUTPUT"
+
+      - name: Nothing to deploy yet
+        if: steps.cfg.outputs.ready != 'true'
+        run: echo "::notice title=Reader API::registry/mail.json names no role yet. Deploy aws/latido-mail.yaml first."
+
+      - name: AWS credentials (GitHub's OIDC token, no stored keys)
+        if: steps.cfg.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ steps.cfg.outputs.role }}
+          aws-region: ${{ steps.cfg.outputs.region }}
+
+      - name: Deploy and check
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          FUNCTION: ${{ steps.cfg.outputs.function }}
+          API: ${{ steps.cfg.outputs.api }}
+        run: |
+          python scripts/package_mail_api.py --out readers.zip
+          aws lambda update-function-code --function-name "$FUNCTION" --zip-file fileb://readers.zip \
+            --query "CodeSha256" --output text
+          aws lambda wait function-updated --function-name "$FUNCTION"
+          answer="$(curl -fsS "${API}health")"
+          echo "$answer"
+          echo "::notice title=Reader API::Deployed. The API answers: $answer"

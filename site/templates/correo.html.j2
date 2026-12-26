@@ -1,0 +1,101 @@
+{% extends "base.html.j2" %}
+{#- The email pages (chilelatido/site/mailpages.py): sign up, confirm, preferences and unsubscribe. site/static/correo.js
+    calls the reader API and shows the message that fits. Every message is written here, in the page's language. #}
+{% macro choice_fields(p, checked) %}
+<fieldset class="mail-choices">
+  <legend>{{ p.labels.lists_legend }}</legend>
+  {% for c in p.choices %}
+  <label class="mail-choice"><input type="checkbox" name="lists" value="{{ c.key }}"{% if checked %} checked{% endif %}>
+    <span class="mail-choice-text"><span class="mail-choice-name">{{ c.name }}</span> <span class="mail-when">{{ c.when }}</span><span class="mail-about">{{ c.about }}</span></span></label>
+  {% endfor %}
+</fieldset>
+{% endmacro %}
+{% macro lang_fields(p, lang) %}
+<fieldset class="mail-langs">
+  <legend>{{ p.labels.lang_legend }}</legend>
+  <label><input type="radio" name="lang" value="es"{% if lang == 'es' %} checked{% endif %}> <span lang="es">{{ p.labels.spanish }}</span></label>
+  <label><input type="radio" name="lang" value="en"{% if lang == 'en' %} checked{% endif %}> <span lang="en">{{ p.labels.english }}</span></label>
+</fieldset>
+{% endmacro %}
+{% macro messages(p) %}
+<div class="mail-messages" role="status" aria-live="polite">
+  {% for state, text in p.messages.items() %}<p class="mail-msg{% if state in ('invalido', 'elige', 'error', 'invalid', 'expired') %} warn{% endif %}" data-msg="{{ state }}" hidden>{{ text }}</p>
+  {% endfor %}
+</div>
+{% endmacro %}
+{% macro privacy(p, a) %}
+<section class="mail-section mail-privacy" aria-labelledby="{{ a }}h-privacy">
+  <h2 id="{{ a }}h-privacy">{{ p.labels.privacy }}</h2>
+  {% for para in p.privacy %}<p>{{ para }}</p>{% endfor %}
+</section>
+{% endmacro %}
+{% block content scoped %}
+{% set p = v.page %}{% set a = v.anchor %}
+<header class="page-head">
+  <h1>{{ p.title }}</h1>
+  <p class="lede">{{ p.intro }}</p>
+</header>
+<div class="mail-page" data-kind="{{ p.kind }}" data-api="{{ p.api }}" data-lang="{{ v.lang }}">
+{% if p.kind == "subscribe" %}
+  {{ messages(p) }}
+  {% if p.api %}
+  <form class="contact-form mail-form" action="{{ p.api }}subscribe" method="POST" accept-charset="UTF-8"{% if not p.live %} hidden data-test{% endif %}>
+    {% if not p.live %}<p class="mail-test">{{ p.labels.test }}</p>{% endif %}
+    <p class="form-trap" aria-hidden="true"><label>{{ p.labels.trap }} <input type="text" name="sitio" tabindex="-1" autocomplete="off"></label></p>
+    <p class="field"><label for="{{ a }}m-email">{{ p.labels.email }}</label>
+      <input id="{{ a }}m-email" name="email" type="email" autocomplete="email" maxlength="254" required></p>
+    {{ choice_fields(p, true) }}
+    {{ lang_fields(p, v.lang) }}
+    <p class="form-actions"><button type="submit">{{ p.labels.submit }}</button></p>
+    <p class="form-note">{{ p.labels.note }}</p>
+  </form>
+  {% endif %}
+  <section class="mail-section mail-issues" aria-labelledby="{{ a }}h-issues">
+    <h2 id="{{ a }}h-issues">{{ p.labels.issues }}</h2>
+    {% if p.issues %}
+    <ul class="mail-issue-list">
+      {% for i in p.issues %}<li><a href="{{ i.href }}">{{ i.day }}</a>{% if i.subject %} <span class="mail-issue-subject">{{ i.subject }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>{{ p.labels.none }}</p>{% endif %}
+  </section>
+  {% if p.api %}{{ privacy(p, a) }}{% endif %}
+{% elif p.kind == "confirm" %}
+  <noscript><p class="mail-msg warn">{{ p.labels.nojs }}</p></noscript>
+  {{ messages(p) }}
+  <p class="form-actions mail-step" data-step="act" hidden><button type="button" class="mail-button" data-act="confirm">{{ p.labels.button }}</button></p>
+  <p class="mail-step" data-step="next" hidden><a data-link="prefs" href="../preferencias/{% if v.lang == 'en' %}?lang=en{% endif %}">{{ p.labels.manage }}</a></p>
+  <p class="mail-step" data-step="again" hidden><a href="{{ href(prefix, 'correo', v.lang) }}">{{ p.labels.subscribe_again }}</a></p>
+{% elif p.kind == "prefs" %}
+  <noscript><p class="mail-msg warn">{{ p.labels.nojs }}</p></noscript>
+  {{ messages(p) }}
+  <form class="contact-form mail-form mail-step" data-step="form" hidden>
+    <p class="mail-address">{{ p.labels.address }}: <strong data-field="email"></strong></p>
+    {{ choice_fields(p, false) }}
+    {{ lang_fields(p, v.lang) }}
+    <p class="form-actions"><button type="submit">{{ p.labels.save }}</button> <button type="button" class="mail-secondary" data-act="leave">{{ p.labels.leave }}</button></p>
+    <div class="mail-erase">
+      <button type="button" class="mail-quiet" data-act="erase">{{ p.labels.erase }}</button>
+      <p class="mail-erase-confirm" data-step="erase" hidden>{{ p.labels.erase_confirm }} <button type="button" class="mail-danger" data-act="erase-yes">{{ p.labels.erase_yes }}</button> <button type="button" class="mail-secondary" data-act="erase-no">{{ p.labels.erase_no }}</button></p>
+    </div>
+  </form>
+  <p class="mail-step" data-step="again" hidden><a href="{{ href(prefix, 'correo', v.lang) }}">{{ p.labels.subscribe_again }}</a></p>
+  {{ privacy(p, a) }}
+{% elif p.kind == "unsub" %}
+  <noscript><p class="mail-msg warn">{{ p.labels.nojs }}</p></noscript>
+  {{ messages(p) }}
+  <div class="mail-step" data-step="ask" hidden>
+    {% for key, text in p.labels.ask.items() %}<p class="mail-question" data-list="{{ key }}" hidden>{{ text }}</p>
+    {% endfor %}
+    <p class="mail-question" data-list="*" hidden>{{ p.labels.ask_all }}</p>
+    <p class="form-actions"><button type="button" class="mail-button" data-act="unsubscribe">{{ p.labels.button }}</button></p>
+  </div>
+  <div class="mail-step" data-step="done" hidden>
+    {% for key, text in p.labels.done.items() %}<p class="mail-msg" data-done="{{ key }}" hidden>{{ text }}</p>
+    {% endfor %}
+    <p class="mail-msg" data-done="*" hidden>{{ p.labels.done_all }}</p>
+    <p><a data-link="prefs" href="../preferencias/{% if v.lang == 'en' %}?lang=en{% endif %}">{{ p.labels.manage }}</a></p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

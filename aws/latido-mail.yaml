@@ -1,0 +1,338 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Latido's emails: the SES sending domain (Easy DKIM, custom MAIL FROM), a configuration set that sends bounces and
+  complaints to the reader API, the reader list (DynamoDB), the reader API (Lambda with a public function URL for
+  sign-up, confirmation, preferences and unsubscribing) and the role GitHub Actions uses to send the emails and deploy
+  the API's code. Deploy once from CloudShell (aws/README.md). The DNS records to add come out as outputs.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: {default: Sending}
+        Parameters: [Domain, Sender, SenderName, ReplyTo, MailFromLabel, TestAddress]
+      - Label: {default: Site and GitHub}
+        Parameters: [SiteUrl, SiteOrigin, GitHubRepository, CreateGitHubProvider]
+
+Parameters:
+  Domain:
+    Type: String
+    Description: The domain the emails come from, one whose DNS you can edit (a subdomain such as latido.example.com).
+    AllowedPattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+  Sender:
+    Type: String
+    Default: datos
+    Description: The part of the sending address before the @.
+    AllowedPattern: "^[a-z0-9][a-z0-9._-]*$"
+  SenderName:
+    Type: String
+    Default: Latido
+    Description: The name readers see as the sender.
+  ReplyTo:
+    Type: String
+    Description: Where readers' replies go.
+    AllowedPattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+  MailFromLabel:
+    Type: String
+    Default: bounce
+    Description: The custom MAIL FROM domain is this label in front of Domain (bounce.latido.example.com).
+    AllowedPattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+  TestAddress:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional. An address of yours to test with while SES is in its sandbox. AWS sends it a verification link, and the
+      reader API marks it as a tester when it subscribes.
+  SiteUrl:
+    Type: String
+    Default: https://hridaykarnani.github.io/Latido/
+    Description: The site's address, with the final slash. Readers are sent back to its correo/ pages.
+  SiteOrigin:
+    Type: String
+    Default: https://hridaykarnani.github.io
+    Description: The site's origin, the only one allowed to call the reader API from a browser.
+  GitHubRepository:
+    Type: String
+    Default: hridaykarnani/Latido
+    Description: The repository whose main branch may assume the GitHub role.
+  CreateGitHubProvider:
+    Type: String
+    Default: "yes"
+    AllowedValues: ["yes", "no"]
+    Description: Create GitHub's OIDC provider in IAM. Choose no if the account already has one.
+
+Conditions:
+  HasTestAddress: !Not [!Equals [!Ref TestAddress, ""]]
+  MakeProvider: !Equals [!Ref CreateGitHubProvider, "yes"]
+
+Resources:
+  # ---------------------------------------------------------------- sending
+
+  Events:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: latido-mail-events
+
+  EventsPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Events]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SesPublishesBouncesAndComplaints
+            Effect: Allow
+            Principal: {Service: ses.amazonaws.com}
+            Action: sns:Publish
+            Resource: !Ref Events
+            Condition:
+              StringEquals: {"AWS:SourceAccount": !Ref "AWS::AccountId"}
+
+  ConfigSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: latido
+      ReputationOptions: {ReputationMetricsEnabled: true}
+      SendingOptions: {SendingEnabled: true}
+      SuppressionOptions: {SuppressedReasons: [BOUNCE, COMPLAINT]}
+
+  ConfigSetEvents:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: EventsPolicy
+    Properties:
+      ConfigurationSetName: !Ref ConfigSet
+      EventDestination:
+        Name: bounces-and-complaints
+        Enabled: true
+        MatchingEventTypes: [BOUNCE, COMPLAINT]
+        SnsDestination: {TopicARN: !Ref Events}
+
+  SendingDomain:
+    Type: AWS::SES::EmailIdentity
+    DependsOn: ConfigSetEvents
+    Properties:
+      EmailIdentity: !Ref Domain
+      ConfigurationSetAttributes: {ConfigurationSetName: !Ref ConfigSet}
+      DkimAttributes: {SigningEnabled: true}
+      DkimSigningAttributes: {NextSigningKeyLength: RSA_2048_BIT}
+      # Bounces and complaints reach the reader API through the configuration set, which every email uses.
+      FeedbackAttributes: {EmailForwardingEnabled: false}
+      MailFromAttributes:
+        MailFromDomain: !Sub "${MailFromLabel}.${Domain}"
+        BehaviorOnMxFailure: USE_DEFAULT_VALUE
+
+  TestRecipient:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasTestAddress
+    Properties:
+      EmailIdentity: !Ref TestAddress
+
+  # ---------------------------------------------------------------- the reader list and its API
+
+  Readers:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: latido-readers
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: id, AttributeType: S}
+        - {AttributeName: email, AttributeType: S}
+      KeySchema:
+        - {AttributeName: id, KeyType: HASH}
+      GlobalSecondaryIndexes:
+        - IndexName: email
+          KeySchema:
+            - {AttributeName: email, KeyType: HASH}
+          Projection: {ProjectionType: KEYS_ONLY}
+      # Unconfirmed sign-ups and the daily counters expire on their own.
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+
+  ReaderApiLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /aws/lambda/latido-readers
+      RetentionInDays: 90
+
+  ReaderApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: latido-readers-api
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: readers
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReaderList
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query]
+                Resource: [!GetAtt Readers.Arn, !Sub "${Readers.Arn}/index/*"]
+              - Sid: ConfirmationEmails
+                Effect: Allow
+                Action: [ses:SendEmail, ses:SendRawEmail]
+                Resource:
+                  - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+                  - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${ConfigSet}"
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ReaderApiLogs.Arn
+
+  ReaderApi:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: latido-readers
+      Description: Latido's reader list (chilelatido/mail/readers.py). GitHub Actions deploys the code (mail-api workflow).
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 15
+      Role: !GetAtt ReaderApiRole.Arn
+      LoggingConfig: {LogGroup: !Ref ReaderApiLogs}
+      Environment:
+        Variables:
+          TABLE: !Ref Readers
+          FROM_ADDRESS: !Sub "${SenderName} <${Sender}@${Domain}>"
+          REPLY_TO: !Ref ReplyTo
+          CONFIG_SET: !Ref ConfigSet
+          SITE_URL: !Ref SiteUrl
+          TEST_ADDRESS: !Ref TestAddress
+          DAILY_CAP: "300"
+      # A placeholder until the mail-api workflow uploads chilelatido/mail/readers.py.
+      Code:
+        ZipFile: |
+          import json
+
+
+          def handler(event, context):
+              return {"statusCode": 503, "headers": {"content-type": "application/json"},
+                      "body": json.dumps({"ok": False, "error": "not_deployed"})}
+
+  ReaderApiUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt ReaderApi.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins: [!Ref SiteOrigin]
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        MaxAge: 86400
+
+  ReaderApiUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ReaderApi
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  ReaderApiInvokeViaUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ReaderApi
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  EventsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref Events
+      Protocol: lambda
+      Endpoint: !GetAtt ReaderApi.Arn
+
+  EventsInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ReaderApi
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref Events
+
+  # ---------------------------------------------------------------- GitHub Actions
+
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1, 1c58a3a8518e8759bf075b76b750d4f2df264fcd]
+
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: latido-github
+      Description: Workflows on the main branch of the Latido repository send the emails and deploy the reader API.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - MakeProvider
+                - !GetAtt GitHubProvider.Arn
+                - !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${GitHubRepository}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: send-and-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Send
+                Effect: Allow
+                Action: [ses:SendEmail, ses:SendRawEmail]
+                Resource:
+                  - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+                  - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${ConfigSet}"
+              - Sid: Quota
+                Effect: Allow
+                Action: ses:GetAccount
+                Resource: "*"
+              - Sid: Readers
+                Effect: Allow
+                Action: [dynamodb:Scan, dynamodb:Query, dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: [!GetAtt Readers.Arn, !Sub "${Readers.Arn}/index/*"]
+              - Sid: DeployReaderApi
+                Effect: Allow
+                Action: [lambda:UpdateFunctionCode, lambda:GetFunction, lambda:GetFunctionConfiguration]
+                Resource: !GetAtt ReaderApi.Arn
+
+Outputs:
+  DnsRecord1:
+    Description: DKIM, type CNAME (name, then value)
+    Value: !Sub "CNAME ${SendingDomain.DkimDNSTokenName1} ${SendingDomain.DkimDNSTokenValue1}"
+  DnsRecord2:
+    Description: DKIM, type CNAME (name, then value)
+    Value: !Sub "CNAME ${SendingDomain.DkimDNSTokenName2} ${SendingDomain.DkimDNSTokenValue2}"
+  DnsRecord3:
+    Description: DKIM, type CNAME (name, then value)
+    Value: !Sub "CNAME ${SendingDomain.DkimDNSTokenName3} ${SendingDomain.DkimDNSTokenValue3}"
+  DnsRecord4:
+    Description: MAIL FROM, type MX (name, priority, value)
+    Value: !Sub "MX ${MailFromLabel}.${Domain} 10 feedback-smtp.${AWS::Region}.amazonses.com"
+  DnsRecord5:
+    Description: MAIL FROM, type TXT (name, then value)
+    Value: !Sub "TXT ${MailFromLabel}.${Domain} v=spf1 include:amazonses.com ~all"
+  DnsRecord6:
+    Description: DMARC, type TXT (name, then value)
+    Value: !Sub "TXT _dmarc.${Domain} v=DMARC1; p=none;"
+  ForClaude:
+    Description: Paste this line back to Claude (no secrets in it)
+    Value: !Sub '{"region": "${AWS::Region}", "api": "${ReaderApiUrl.FunctionUrl}", "role": "${GitHubRole.Arn}", "domain": "${Domain}", "from": "${SenderName} <${Sender}@${Domain}>", "reply_to": "${ReplyTo}"}'
