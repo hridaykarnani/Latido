@@ -1522,8 +1522,10 @@ def international_page(d: Data, f: F) -> Page:
         _, fv = last(fed)
         gap = (tv - fv) * 100
         sections.append(Section("tasas", t("Tasas de política", "Policy rates"), t(
-            "Las tasas de política de los bancos centrales de la región y de la Reserva Federal.",
-            "The policy rates of the region's central banks and the Federal Reserve."), [Panel(
+            "Las tasas de política de los bancos centrales de la región, la Reserva Federal y el Banco Central Europeo, y "
+            "en qué parte de su ciclo está cada uno.",
+            "The policy rates of the region's central banks, the Federal Reserve and the European Central Bank, and where "
+            "each stands in its cycle."), [Panel(
             t("La TPM y la Reserva Federal", "The TPM and the Federal Reserve"),
             t(f"La TPM ({f.pct(tv, 2)}) está {f.num(abs(gap), 0)} pb {'por encima' if gap >= 0 else 'por debajo'} del límite superior "
               f"del rango de la Reserva Federal ({f.pct(fv, 2)}).",
@@ -1541,10 +1543,14 @@ def international_page(d: Data, f: F) -> Page:
     peers = peer_rates_panel(d, f, names)
     if peers is not None:
         panel, table = peers
+        cycles, sentence = policy_cycle_table(d, f, names)
+        panel.reading += sentence
         for sec in sections:
             if sec.id == "tasas":
                 sec.panels.insert(0, panel)
                 sec.bars.append(table)
+                if cycles is not None:
+                    sec.bars.append(cycles)
                 break
     from chilelatido.site.currencies import currencies_section  # imports this module
     currencies = currencies_section(d, f)
@@ -1603,6 +1609,72 @@ def peer_rates_panel(d: Data, f: F, names: dict):
           "Each central bank's rate as compiled by the Banco Central de Chile."),
     )
     return panel, table
+
+
+CYCLE_ACTIVE_DAYS = 183  # a bank that moved in the last six months is in its cycle, otherwise it is pausing
+CYCLE_BANKS = ["chl", "usa", "eur", "per", "col", "mex", "bra"]  # China's BDE rate is no longer its policy tool
+
+
+def policy_cycle_table(d: Data, f: F, names: dict):
+    """Where each central bank stands in its policy cycle: the run of moves in the same direction that ends with its
+    last move (metrics.policy_cycles), how much it has moved the rate, and whether it moved in the last six months.
+    Returns (bar table, sentence in the reader's language) or (None, "")."""
+    t = f.t
+    policy = {"chl": d("tpm"), "usa": d("us_policy_rate"), **{c: d(f"intl_policy_{c}") for c in ("per", "col", "mex", "bra", "eur")}}
+    in_sentence = {"usa": t("Estados Unidos", "the United States"), "eur": t("la zona euro", "the euro area")}
+    items, up, down = [], [], []
+    for code in CYCLE_BANKS:
+        s = policy.get(code)
+        if s is None or s.dropna().empty:
+            continue
+        s = s.dropna()
+        cycles = metrics.policy_cycles(s)
+        if not cycles:
+            continue
+        c = cycles[-1]
+        hikes = c.direction > 0
+        since = f.period(c.start, "MONTHLY")
+        if (s.index[-1] - c.end).days <= CYCLE_ACTIVE_DAYS:
+            (up if hikes else down).append(in_sentence.get(code, names[code]))
+            if c.moves == 1:
+                detail = t(f"{'Un alza' if hikes else 'Un recorte'} en {since}", f"One {'hike' if hikes else 'cut'} in {since}")
+            else:
+                detail = t(f"{c.moves} {'alzas' if hikes else 'recortes'} desde {since}",
+                           f"{c.moves} {'hikes' if hikes else 'cuts'} since {since}")
+        else:
+            detail = t(f"Sin cambios desde {f.period(c.end, 'MONTHLY')}", f"No change since {f.period(c.end, 'MONTHLY')}")
+        items.append((names[code], (c.to_level - c.from_level) * 100, detail, code == "chl"))
+    if len(items) < 5:
+        return None, ""
+    table = bar_table(f, t("Ciclo de cada banco central: cuánto ha movido su tasa, pb", "Each central bank's cycle: how far it has moved its rate, bp"),
+                      items, signed=True, fmt=lambda v: f.num(v, 0, signed=True),
+                      head=[t("Economía", "Economy"), t("Ciclo", "Cycle"), t("Movimientos", "Moves")],
+                      note=t("Un ciclo es una seguidilla de movimientos de la tasa en la misma dirección. La barra suma los del "
+                             "último ciclo de cada banco central. Si no movió su tasa en los últimos seis meses, la tabla dice "
+                             "desde cuándo. Zona euro: la tasa de depósito. Estados Unidos: el límite superior del rango. En "
+                             "azul, Chile.",
+                             "A cycle is a run of moves of the rate in the same direction. The bar adds up those of each "
+                             "central bank's latest cycle. If it has not moved its rate in the last six months, the table says "
+                             "since when. Euro area: the deposit rate. United States: the top of the range. In blue, Chile."))
+
+    def listed(names_: list[str]) -> str:
+        if len(names_) == 1:
+            return names_[0]
+        return ", ".join(names_[:-1]) + t(" y ", " and ") + names_[-1]
+
+    parts_es, parts_en = [], []
+    if up:
+        parts_es.append(f"{'subió' if len(up) == 1 else 'subieron'} su tasa {listed(up)}")
+        parts_en.append(f"{listed(up)} raised {'its rate' if len(up) == 1 else 'their rates'}")
+    if down:
+        verb = "bajó" if len(down) == 1 else "bajaron"
+        parts_es.append(f"la {verb} {listed(down)}" if up else f"{verb} su tasa {listed(down)}")
+        parts_en.append(f"{listed(down)} cut {'its rate' if len(down) == 1 else 'theirs' if up else 'their rates'}")
+    if not parts_es:
+        return table, ""
+    sentence = t(" En los últimos seis meses, " + ", y ".join(parts_es) + ".",
+                 " Over the last six months, " + ", and ".join(parts_en) + ".")
+    return table, sentence
 
 
 def section_pages(d: Data, f: F) -> list[Page]:

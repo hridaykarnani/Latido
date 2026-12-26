@@ -272,3 +272,36 @@ def test_regional_extremes_follow_the_measure_asked_for():
                     "el de Atacama (+6,8%)")
     grew, _ = extremes(F(ES), {k: (v[0], abs(v[1]) + 1) for k, v in rows.items()}, lambda c, lang="es": names[c], 1)
     assert grew == "todas las regiones crecieron, más Antofagasta (+13,0%) y menos RM (+1,7%)"
+
+
+def test_each_central_banks_cycle_and_phase(tmp_path):
+    """Synthetic daily policy rates: Chile one hike in December 2026 after cuts, Peru cuts that stopped in March 2026,
+    Mexico cutting, Colombia hiking, Brazil, the United States and the euro area flat after a hike in 2025."""
+    from chilelatido.site.sections import ECONOMIES, policy_cycle_table
+
+    days = pd.date_range("2024-01-01", "2026-12-22", freq="D")
+
+    def steps(moves, start=5.0):
+        s = pd.Series(start, index=days)
+        for when, change in moves:
+            s[s.index >= when] += change
+        return s
+
+    root = tmp_path / "series"
+    write_series("tpm", steps([("2024-06-01", -0.25), ("2025-01-10", -0.25), ("2026-12-16", 0.25)]), root)
+    write_series("intl_policy_per", steps([("2025-09-11", -0.25), ("2026-03-12", -0.25)]), root)
+    write_series("intl_policy_mex", steps([("2026-08-07", -0.5), ("2026-11-05", -0.25)]), root)
+    write_series("intl_policy_col", steps([("2026-01-30", 1.0), ("2026-12-21", 0.25)]), root)
+    for key in ("intl_policy_bra", "us_policy_rate", "intl_policy_eur"):
+        write_series(key, steps([("2025-03-01", 0.25)]), root)
+    f = F(ES)
+    names = {k: f.t(es, en) for k, es, en in ECONOMIES}
+    table, sentence = policy_cycle_table(Data(root), f, names)
+    rows = {r.label: r for r in table.rows}
+    assert rows["Chile"].value == "+25" and rows["Chile"].period == "Un alza en dic 2026" and rows["Chile"].highlight
+    assert rows["Colombia"].value == "+125" and rows["Colombia"].period == "2 alzas desde ene 2026"
+    assert rows["México"].value == "−75" and rows["México"].period == "2 recortes desde ago 2026"
+    # Peru's last cut was more than six months before the latest day: a pause, with the cycle it closed.
+    assert rows["Perú"].value == "−50" and rows["Perú"].period == "Sin cambios desde mar 2026"
+    assert rows["Brasil"].period == "Sin cambios desde mar 2025"
+    assert sentence == " En los últimos seis meses, subieron su tasa Chile y Colombia, y la bajó México."

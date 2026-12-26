@@ -851,12 +851,19 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "días de la semana.",
               "Real wages: INE's wage index divided by its CPI, as a 12-month change. Retail sales (IVDCM): the 28-day average "
               "against the same 28 days 52 weeks earlier, so the same weekdays are compared."),
-            t("Ciclos de la TPM: seguidillas de movimientos en la misma dirección, según la tasa vigente cada día. La TPM real "
+            t("Ciclos de la TPM: seguidillas de movimientos en la misma dirección, según la tasa vigente cada día. En "
+              "Internacional, el mismo criterio ubica a cada banco central en su ciclo: cuánto ha movido su tasa desde el "
+              "primer movimiento del último ciclo, y si la movió en los últimos seis meses o está sin cambios desde entonces. "
+              "Zona euro: la tasa de depósito del BCE. Estados Unidos: el límite superior del rango de la Reserva Federal. La "
+              "TPM real "
               "resta la inflación que esperan los economistas a 11 meses (EEE de ese mes). Tipo de cambio real: el índice TCR "
               "del Banco Central frente a su promedio de los últimos 20 años. Estrés financiero: el índice de stress local del "
               "Banco Central, la suma de sus componentes de tipo de cambio y tasa soberana. El percentil compara el último día "
               "con todos los días desde 2007.",
-              "Policy-rate cycles: runs of moves in the same direction, from the rate in force each day. The real policy rate "
+              "Policy-rate cycles: runs of moves in the same direction, from the rate in force each day. On Internacional, the "
+              "same rule places each central bank in its cycle: how far it has moved its rate since the first move of its latest "
+              "cycle, and whether it moved it in the last six months or has left it unchanged since. Euro area: the ECB's "
+              "deposit rate. United States: the top of the Federal Reserve's range. The real policy rate "
               "subtracts the inflation economists expect 11 months ahead (that month's EEE). Real exchange rate: the Banco "
               "Central's TCR index against its average of the last 20 years. Financial stress: the Banco Central's local stress "
               "index, the sum of its exchange-rate and sovereign-rate components. The percentile compares the latest day with "

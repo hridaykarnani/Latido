@@ -483,6 +483,7 @@ main:focus { outline: none; }
 .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .side-main, .side-table { min-width: 0; }
 .side-table { padding-top: 20px; border-top: 1px solid var(--rule); }
+.side-table > * + * { margin-top: 36px; }  /* tables stacked beside the charts */
 /* Beside two charts stacked, the table stays in view while the reader scrolls past them, as the questions' text does. */
 .side-grid.tall .side-table { position: sticky; top: 76px; }
 @media (max-width: 900px) { .side-grid { grid-template-columns: minmax(0, 1fr); } .side-table { border-top: 0; padding-top: 8px; }
