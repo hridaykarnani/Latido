@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pyyaml>=6"]  # pyyaml: tests/test_mail_send.py reads the AWS template
 mail = ["playwright>=1.45"]  # draws the emails' charts in headless Chrome (chilelatido/mail/images.py)
 
 [tool.setuptools]
