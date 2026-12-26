@@ -153,8 +153,27 @@ class Data:
         s = pd.to_numeric(frame[column], errors="coerce").dropna()
         return s if len(s) else None
 
+    def imf_fci(self) -> pd.Series | None:
+        """The IMF's financial conditions index for Chile (data/imf/fci_chile.csv: date, fci), from the April 2017
+        GFSR's Figure 3.2 (chilelatido.imf.parse_gfsr_fci), monthly from January 1999 to June 2016, standard deviations,
+        higher is tighter. Read only when data/imf/fci_source.json names that figure."""
+        if "_imf_fci" not in self._cache:
+            import json
+
+            from chilelatido.imf import GFSR_FCI_NAME
+
+            folder = self.root.parent / "imf"
+            path, meta = folder / "fci_chile.csv", folder / "fci_source.json"
+            out = None
+            if path.exists() and meta.exists() and json.loads(meta.read_text()).get("source") == GFSR_FCI_NAME:
+                frame = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
+                s = pd.to_numeric(frame.get("fci"), errors="coerce").dropna() if "fci" in frame else None
+                out = s if s is not None and len(s) else None
+            self._cache["_imf_fci"] = out
+        return self._cache["_imf_fci"]
+
     def us_yield(self, name: str) -> pd.Series | None:
-        """A Treasury yield from FRED (``dgs2``, ``dgs10``) with the days FRED does not have yet from Treasury's daily
+        """A Treasury yield from FRED (``dgs2``, ``dgs5``, ``dgs10``) with the days FRED does not have yet from Treasury's daily
         par yield curve (data/treasury/par_yields.csv, chilelatido.treasury): the same yields, posted the same afternoon
         instead of the next business day."""
         key = f"_us_yield_{name}"

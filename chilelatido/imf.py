@@ -179,3 +179,54 @@ def edition_name(f_es: bool, name: str) -> str:
     if len(parts) == 2 and parts[0] in MONTHS_ES:
         return f"{MONTHS_ES[parts[0]]} de {parts[1]}"
     return name
+
+
+# ---------------------------------------------------------------- the IMF's financial conditions index for Chile
+
+# The data of Figure 3.2 of the April 2017 Global Financial Stability Report ("Selected Advanced and Emerging Market
+# Economies: Financial Conditions Indices", standard deviations, higher is tighter): one block per economy, a row with
+# its name ("3. Chile"), a row of months ("Jan-99" ...) and a row "FCI" with the values. Chile runs from January 1999
+# to June 2016. The index is the chapter's: a factor model with time-varying parameters (Koop and Korobilis 2014) on
+# financial indicators, purged of industrial production growth and inflation (GFSR April 2017, Annex 3.1).
+GFSR_FCI_URL = "https://www.imf.org/-/media/files/publications/gfsr/2017/april/figure3-2d.csv"
+GFSR_FCI_NAME = "Global Financial Stability Report, April 2017, Figure 3.2"
+FCI_RANGE = (-6.0, 10.0)  # plausible standard deviations
+FCI_MIN_MONTHS = 120
+
+
+def parse_gfsr_fci(payload: bytes | str, country: str = "Chile") -> pd.Series:
+    """The country's FCI from the figure's CSV, monthly (month-start dates). Refuses a layout it does not recognize:
+    no block for the country, months and values of different lengths, months that are not consecutive, values out of
+    FCI_RANGE or fewer than FCI_MIN_MONTHS."""
+    import csv
+    import io
+
+    text = payload.decode("utf-8-sig") if isinstance(payload, bytes) else payload
+    rows = [[c.strip() for c in r] for r in csv.reader(io.StringIO(text))]
+    name = re.compile(rf"^\d+\.\s*{re.escape(country)}$", re.I)
+    start = next((k for k, r in enumerate(rows) if r and name.match(r[0])), None)
+    if start is None:
+        raise ValueError(f"no block for {country}")
+    months = values = None
+    for r in rows[start + 1:]:
+        if r and name.match(r[0]) is None and re.match(r"^\d+\.\s*\S", r[0] or ""):
+            break  # the next economy's block
+        cells = [c for c in r[1:] if c]
+        if not r or not cells:
+            continue
+        if not r[0] and months is None:
+            months = pd.to_datetime(cells, format="%b-%y")
+        elif r[0].upper() == "FCI" and values is None:
+            values = [float(c) for c in cells]
+    if months is None or values is None:
+        raise ValueError(f"{country}: no months or no FCI row")
+    if len(months) != len(values):
+        raise ValueError(f"{country}: {len(months)} months but {len(values)} values")
+    series = pd.Series(values, index=pd.DatetimeIndex(months, name="date"), name="fci")
+    expected = pd.date_range(series.index[0], periods=len(series), freq="MS")
+    if not series.index.equals(expected):
+        raise ValueError(f"{country}: the months are not consecutive")
+    low, high = FCI_RANGE
+    if ((series < low) | (series > high)).any() or len(series) < FCI_MIN_MONTHS:
+        raise ValueError(f"{country}: values out of range or too few months ({len(series)})")
+    return series

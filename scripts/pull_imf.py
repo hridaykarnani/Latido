@@ -1,5 +1,7 @@
 """Read the IMF's World Economic Outlook from its DataMapper API into data/imf/: one CSV per indicator (year, then a
-column per economy in chilelatido.imf.COUNTRIES) and source.json with the edition and its first projection year.
+column per economy in chilelatido.imf.COUNTRIES) and source.json with the edition and its first projection year. Also,
+once, the IMF's financial conditions index for Chile from the April 2017 GFSR's figure data (fci_chile.csv and
+fci_source.json).
 
 Usage:  python scripts/pull_imf.py [--root data]
 Runs with the morning pull and task imf. Each raw answer is archived under data/vintages/web/ before it is read. The
@@ -21,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 
 import requests  # noqa: E402
 
-from chilelatido.imf import API, API_V2, COUNTRIES, INDICATORS, edition, group_codes, listing, parse_values  # noqa: E402
+from chilelatido.imf import (API, API_V2, COUNTRIES, GFSR_FCI_NAME, GFSR_FCI_URL, INDICATORS, edition,  # noqa: E402
+                             group_codes, listing, parse_gfsr_fci, parse_values)
 from chilelatido.vintage import VintageStore  # noqa: E402
 from chilelatido.web import fetch  # noqa: E402
 
@@ -86,7 +89,33 @@ def main(argv: list[str] | None = None) -> int:
             {k: meta[k] for k in ("edition", "first_projection", "groups")}:
         (out / "source.json").write_text(json.dumps(meta, indent=1) + "\n")
     print(f"{read} of {len(INDICATORS)} indicators read; changed: {', '.join(changed) or 'none'}.")
-    return 0 if read == len(INDICATORS) else 1
+    fci_ok = pull_fci(out, store, session)
+    return 0 if read == len(INDICATORS) and fci_ok else 1
+
+
+def pull_fci(out: Path, store: VintageStore, session: requests.Session) -> bool:
+    """The IMF's financial conditions index for Chile (GFSR April 2017, Figure 3.2: January 1999 to June 2016), for
+    the comparison on Mercados, Condiciones financieras. A published figure does not change, so it is read only while
+    data/imf/fci_chile.csv is missing."""
+    path = out / "fci_chile.csv"
+    if path.exists():
+        return True
+    try:
+        raw = get(GFSR_FCI_URL, store, session)
+        series = parse_gfsr_fci(raw)
+    except (RuntimeError, ValueError, requests.RequestException) as exc:
+        print(f"IMF FCI: {type(exc).__name__}: {exc}. Nothing was written.")
+        return False
+    import hashlib
+
+    path.write_text(series.round(6).to_csv(lineterminator="\n"))
+    meta = {"source": GFSR_FCI_NAME, "url": GFSR_FCI_URL, "bytes": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(), "first": series.index[0].strftime("%Y-%m"),
+            "last": series.index[-1].strftime("%Y-%m"), "note": "standard deviations, higher is tighter",
+            "read": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    (out / "fci_source.json").write_text(json.dumps(meta, indent=1) + "\n")
+    print(f"IMF FCI for Chile: {len(series)} months, {meta['first']} to {meta['last']}.")
+    return True
 
 
 if __name__ == "__main__":

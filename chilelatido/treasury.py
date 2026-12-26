@@ -20,7 +20,7 @@ import pandas as pd
 FEED = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
         "?data=daily_treasury_yield_curve&field_tdr_date_value_month={month}")
 TENORS = {"BC_3MONTH": "3m", "BC_2YEAR": "2y", "BC_5YEAR": "5y", "BC_10YEAR": "10y", "BC_30YEAR": "30y"}
-FRED_TENOR = {"dgs2": "2y", "dgs10": "10y"}  # FRED file (data/fred/<name>.csv) -> column of the par curve
+FRED_TENOR = {"dgs2": "2y", "dgs5": "5y", "dgs10": "10y"}  # FRED file (data/fred/<name>.csv) -> column of the par curve
 LOW, HIGH = -2.0, 25.0  # plausible yields, in percent
 _NS = {
     "atom": "http://www.w3.org/2005/Atom",
