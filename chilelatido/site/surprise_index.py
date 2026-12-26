@@ -23,7 +23,7 @@ import pandas as pd
 
 from chilelatido.site.charts import chart
 from chilelatido.site.data import Data
-from chilelatido.site.fmt import DASH, F, _ok
+from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel, cpi_surprise_table, imacec_surprise_table
 from chilelatido.site.sections import Grid, Section, moved
 

@@ -62,7 +62,7 @@ def test_the_rule_is_the_formula_and_the_neutral_steps(tmp_path):
 def test_each_gap_uses_only_the_data_up_to_its_month(tmp_path):
     from chilelatido.site.policy_rules import hp_trend, one_sided_gap
 
-    path = write_inputs(tmp_path)
+    write_inputs(tmp_path)
     level = Data(tmp_path / "series")("imacec_nonmining_sa")
     gaps = one_sided_gap(level, pd.Timestamp("2016-09-01"))
     cut = level[level.index <= "2018-03-01"]

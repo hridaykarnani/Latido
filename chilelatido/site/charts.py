@@ -187,7 +187,7 @@ class Picker:
         return {code for code, _, _ in self.chosen}
 
 
-def pick(c: "Chart", key: str, pool: dict[str, tuple[str, pd.Series]]) -> "Chart":
+def pick(c: Chart, key: str, pool: dict[str, tuple[str, pd.Series]]) -> Chart:
     """Give a chart every choice of picker ``key``: ``pool`` maps each code to (name, series). The series the chart
     drew with a reference kind stay drawn whatever the reader picks ("fixed")."""
     c.spec["pool"] = [{"code": code, "name": name, **encode(s.dropna())} for code, (name, s) in pool.items()

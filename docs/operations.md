@@ -93,7 +93,8 @@ chilelatido/site/   fmt.py (languages and formats), data.py (reads the data), ch
                     surprise_index.py (surprise indices and policy surprises), tools.py (the calculators:
                     forms whose arithmetic runs in the browser, in site/static/tools.js), debt_simulator.py (the
                     debt simulator, a tool of the same kind), regions.py (the region picker of the regional
-                    charts on Actividad and Empleo)
+                    charts on Actividad and Empleo), sector_spread.py (the breadth and dispersion of employment
+                    across sectors)
 chilelatido/mail/   weekly.py (the weekly email's figures), render.py (HTML and text), images.py (charts as PNG),
                     guard.py (checks before sending), archive.py (issues in emails/, web copies in correo/)
 scripts/            command-line entry points, listed in scripts/README.md

@@ -272,9 +272,9 @@ def debt_section(d: Data, f: F) -> Section | None:
         f"Otros flujos: lo que mueve la deuda además del déficit, como el reajuste de la deuda en UF, el tipo de cambio, "
         f"los bonos de reconocimiento y los aportes a los fondos soberanos. Por defecto, el promedio que implica la "
         f"proyección de Dipres hasta {int(data['dipres'][-1][0])} con estos supuestos." + past_es + " Déficit sobre las "
-        f"metas: puntos del PIB de déficit adicional cada año (negativo si el balance es mejor que las metas). Los niveles "
-        f"son de "
-        f"cierre de año: la deuda trimestral suele bajar en el cuarto trimestre.",
+        "metas: puntos del PIB de déficit adicional cada año (negativo si el balance es mejor que las metas). Los niveles "
+        "son de "
+        "cierre de año: la deuda trimestral suele bajar en el cuarto trimestre.",
         f"Each year, the previous year's debt is divided by nominal GDP growth and the deficit and other flows are added. "
         f"Balance: the actual balance Dipres projects for {first} and the fiscal policy decree's structural balance "
         f"targets for the years after, as if the cycle closed, the last target held after. Growth: the long-run median of "
@@ -283,9 +283,9 @@ def debt_section(d: Data, f: F) -> Section | None:
         f"Other flows: what moves debt besides the deficit, such as the UF indexation of debt, the exchange rate, "
         f"recognition bonds and contributions to the sovereign funds. By default, the average Dipres's projection through "
         f"{int(data['dipres'][-1][0])} implies with these assumptions." + past_en + " Deficit beyond the targets: points "
-        f"of GDP of additional deficit each year (negative if the balance beats the targets). Levels are at the end of "
-        f"each year: "
-        f"quarterly debt tends to fall in the fourth quarter.")
+        "of GDP of additional deficit each year (negative if the balance beats the targets). Levels are at the end of "
+        "each year: "
+        "quarterly debt tends to fall in the fourth quarter.")
     return Section("simulador", t("Simulador de deuda", "Debt simulator"), t(
         "Hacia dónde va la deuda pública con distintos supuestos de crecimiento, inflación y déficit, frente al ancla de "
         "45% del PIB.",

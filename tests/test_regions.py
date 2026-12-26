@@ -1,7 +1,7 @@
 """Offline tests for the region picker (Empleo and Actividad, Regiones). Every series here is synthetic, made up for
 the tests."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pandas as pd
@@ -11,10 +11,16 @@ from chilelatido import site
 from chilelatido.ine import ENE_REGION_SHEETS
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import EN, ES, F
-from chilelatido.site.regions import FALLBACK, KEY, REGIONS, default_regions, region_chart
+from chilelatido.site.regions import (
+    FALLBACK,
+    KEY,
+    REGIONS,
+    default_regions,
+    region_chart,
+)
 from chilelatido.tidy import write_series
 
-NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 23, 12, tzinfo=UTC)
 CODES = [code for code, _ in REGIONS]
 
 
@@ -170,7 +176,7 @@ def test_pickers_with_one_key_share_the_choice_and_store_the_reference_once(tmp_
     es, en = regions_section(Data(root), F(ES)), regions_section(Data(root), F(EN))
     charts = list(page_charts([SimpleNamespace(page=SimpleNamespace(sections=[s])) for s in (es, en)]))
     assert len(charts) == 6 and all(not getattr(c, "is_picker", False) for c in charts)
-    store = share_chart_data(charts)
+    share_chart_data(charts)
     for c in charts:
         assert all("d" in p and "t" not in p for p in c.page_spec["pool"] + c.page_spec["fixed"])
         assert c.page_spec["fixed"][0]["d"] == c.page_spec["series"][0]["d"]  # the same numbers, one entry

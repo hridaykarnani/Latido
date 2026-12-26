@@ -78,17 +78,14 @@ def test_productivity_and_sector_jobs(tmp_path):
     hours.to_csv(tmp_path / "ine" / "ene_hours.csv", index=False)
     quarters = pd.date_range("2024-01-01", "2026-07-01", freq="QS")
     write_series("gdp_q", pd.Series(np.linspace(50000, 52000, len(quarters)), index=quarters), tmp_path / "series")
-    rows = []
-    for m in months:
-        for i, (_, key, _, _) in enumerate(SECTORS):
-            if key == "total":
-                continue
-            grow = 1 if key == "health" else (-1 if key == "commerce" else 0)
-            k = (m.year - 2024) * 12 + m.month
-            rows.append({"month": m.strftime("%Y-%m-%d"), "sector": key, "formal": 100.0 + grow * k, "informal": 40.0})
-    sectors = pd.DataFrame(rows)
-    totals = sectors.groupby("month")[["formal", "informal"]].sum().reset_index().assign(sector="total")
-    pd.concat([sectors, totals]).to_csv(tmp_path / "ine" / "ene_sectors.csv", index=False)
+    # Employment by sector in INE's bulletin classification (BDE): 140 thousand in each sector, health adding one
+    # thousand a month and commerce losing one.
+    k = np.arange(1, n + 1)
+    for _, key, _, _ in SECTORS:
+        if key in ("total", "unknown", "extraterritorial"):
+            continue
+        grow = 1 if key == "health" else (-1 if key == "commerce" else 0)
+        write_series(f"employed_sector_{key}", pd.Series(140.0 + grow * k, index=months), tmp_path / "series")
     d = Data(tmp_path / "series")
     frame = productivity(d)
     assert frame.index[-1] == pd.Timestamp("2026-07-01")
@@ -96,8 +93,10 @@ def test_productivity_and_sector_jobs(tmp_path):
     assert section is not None and "PIB por hora trabajada" in section.panels[0].reading
     jobs = sectors_jobs_section(d, F(EN))
     reading = jobs.panels[0].reading
-    assert "health and social work (+12 thousand)" in reading and "retail and wholesale trade (−12 thousand)" in reading
-    assert len(jobs.bars[0].rows) == 21
+    # October 2026 against October 2025: 174 against 162 thousand in health, 106 against 118 in commerce.
+    assert "health and social work (+12 thousand, +7.4%)" in reading and "retail and wholesale trade (−12 thousand, −10.2%)" in reading
+    # Twenty sectors in the table. Breadth and dispersion need two years of 12-month changes, which these data lack.
+    assert len(jobs.bars[0].rows) == 20 and [p.title for p in jobs.panels] == ["Employment by sector"]
 
 
 def test_rise_from_low_uses_the_previous_twelve_months(tmp_path):

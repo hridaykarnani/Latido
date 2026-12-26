@@ -1,5 +1,6 @@
-"""Apparent labor productivity (GDP per hour worked and per person employed) and employment by sector,
-from the Banco Central's quarterly GDP and INE's ENE tables (data/ine/ene_hours.csv, ene_sectors.csv).
+"""Apparent labor productivity (GDP per hour worked and per person employed), from the Banco Central's quarterly GDP and
+INE's ENE hours table (data/ine/ene_hours.csv), and employment by sector, from INE's employed persons by sector in the
+BDE (chilelatido.site.sector_spread).
 
 Hours: INE's people who reported hours times their average effective weekly hours, absent workers
 included, for the moving quarter that is a calendar quarter (ending in March, June, September or
@@ -10,14 +11,11 @@ from __future__ import annotations
 
 import pandas as pd
 
-from chilelatido.ine import SECTORS
 from chilelatido.site.charts import chart, level_change
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel
 from chilelatido.site.sections import Section, bar_table
-
-SECTOR_NAMES = {key: (es, en) for _, key, es, en in SECTORS}
 
 
 def quarterly_labor(d: Data) -> pd.DataFrame | None:
@@ -96,84 +94,85 @@ def productivity_section(d: Data, f: F) -> Section | None:
     )])
 
 
-def sector_jobs(d: Data) -> tuple[pd.Timestamp | None, pd.DataFrame | None]:
-    """(latest month, frame by sector: employed now, change over 12 months, formal and informal changes), thousands."""
-    table = d.ene("sectors")
-    if table is None:
-        return None, None
-    table = table.copy()
-    table["informal"] = table["informal"].fillna(0.0)
-    table["formal"] = table["formal"].fillna(0.0)
-    table["total"] = table["formal"] + table["informal"]
-    when = table.index.max()
-    before_when = when - pd.DateOffset(months=12)
-    if before_when not in table.index:
-        return None, None
-    now = table.loc[[when]].set_index("sector")
-    before = table.loc[[before_when]].set_index("sector")
-    out = pd.DataFrame({
-        "employed": now["total"], "change": now["total"] - before["total"],
-        "formal_change": now["formal"] - before["formal"], "informal_change": now["informal"] - before["informal"],
-    })
-    return when, out
-
-
 def sectors_jobs_section(d: Data, f: F) -> Section | None:
+    """Employment by sector in the classification of INE's employment bulletins (the place of work, BDE series since
+    2013, chilelatido.site.sector_spread), the formal and informal totals from INE's informality table, and how broad
+    the year's change is across sectors and how far apart they move."""
+    from chilelatido.site.sector_spread import (
+        NAMES,
+        levels,
+        sector_changes,
+        spread_panel,
+    )
+
     t = f.t
-    when, frame = sector_jobs(d)
+    when, sectors = sector_changes(d)
     if when is None:
         return None
-    sectors = frame.drop(index=[k for k in ("total", "unknown") if k in frame.index])
     period = f.rolling_quarter(when)
+    before = levels(d).loc[when - pd.DateOffset(months=12)]
+    growth = sectors["change"] / before * 100
     ordered = sectors.sort_values("change")
     losers = [k for k in ordered.index[:2] if ordered.loc[k, "change"] < 0]
     gainers = [k for k in ordered.index[::-1][:2] if ordered.loc[k, "change"] > 0]
 
     def named(keys, lang):
         i = 0 if lang == "es" else 1
-        parts = [f"{SECTOR_NAMES[k][i].lower()} ({f.num(sectors.loc[k, 'change'], 0, signed=True)} {t('mil', 'thousand')})"
-                 for k in keys]
+        parts = [f"{NAMES[k][i].lower()} ({f.num(sectors.loc[k, 'change'], 0, signed=True)} {t('mil', 'thousand')}, "
+                 f"{f.pct(growth[k], 1, True)})" for k in keys]
         return (" y " if lang == "es" else " and ").join(parts)
 
-    total = frame.loc["total"] if "total" in frame.index else None
     lead_es = lead_en = ""
-    if total is not None:
+    informality = d.ene("informality")
+    year_ago = when - pd.DateOffset(months=12)
+    if informality is not None and when in informality.index and year_ago in informality.index:
         from chilelatido.site.labor_panels import changed_by
 
-        moved_es, moved_en = changed_by(f, float(total["change"]))
-        lead_es = (f"En {period}, el empleo {moved_es} en 12 meses (formal {f.num(total['formal_change'], 0, signed=True)} mil, "
-                   f"informal {f.num(total['informal_change'], 0, signed=True)} mil). ")
-        lead_en = (f"In {period}, employment {moved_en} over 12 months (formal {f.num(total['formal_change'], 0, signed=True)} "
-                   f"thousand, informal {f.num(total['informal_change'], 0, signed=True)} thousand). ")
+        now_row, then_row = informality.loc[when], informality.loc[year_ago]
+        formal = float(now_row["formal"] - then_row["formal"])
+        informal = float(now_row["informal"] - then_row["informal"])
+        moved_es, moved_en = changed_by(f, formal + informal)
+        lead_es = (f"En {period}, el empleo {moved_es} en 12 meses (formal {f.num(formal, 0, signed=True)} mil, "
+                   f"informal {f.num(informal, 0, signed=True)} mil). ")
+        lead_en = (f"In {period}, employment {moved_en} over 12 months (formal {f.num(formal, 0, signed=True)} "
+                   f"thousand, informal {f.num(informal, 0, signed=True)} thousand). ")
     gain_es = f"Los sectores que más sumaron fueron {named(gainers, 'es')}" if gainers else "Ningún sector sumó empleos"
     gain_en = f"The sectors that added the most were {named(gainers, 'en')}" if gainers else "No sector added jobs"
     loss_es = f". Los que más restaron, {named(losers, 'es')}." if losers else "."
     loss_en = f". Those that lost the most, {named(losers, 'en')}." if losers else "."
-    items = [(t(*SECTOR_NAMES[k]), float(sectors.loc[k, "change"]),
+    items = [(t(*NAMES[k]), float(sectors.loc[k, "change"]),
               t(f"{f.num(sectors.loc[k, 'employed'], 0)} mil ocupados", f"{f.num(sectors.loc[k, 'employed'], 0)} thousand employed"),
               k in gainers or k in losers) for k in sectors.index]
     table = bar_table(f, t(f"Variación del empleo en 12 meses por sector, {period}, miles de personas",
                            f"12-month change in employment by sector, {period}, thousands of people"),
                       items, signed=True, fmt=lambda v: f.num(v, 0, signed=True),
                       head=[t("Sector", "Sector"), t("Cambio", "Change"), t("Nivel", "Level")],
-                      note=t("Ocupados formales e informales según la rama de la empresa que les paga (ENE del INE, trimestres "
-                             "móviles). Las cifras por sector tienen error muestral. En azul, los dos que más sumaron y restaron.",
-                             "Formal and informal employment by the sector of the firm that pays them (INE's ENE, rolling "
-                             "quarters). Sector figures carry sampling error. In blue, the two that added and lost the most."))
-    history = d.ene("sectors")
+                      note=t("Ocupados según la actividad económica de su lugar de trabajo, como en los boletines de empleo "
+                             "del INE (ENE, trimestres móviles). Las cifras por sector tienen error muestral. En azul, los dos "
+                             "que más sumaron y restaron.",
+                             "Employed persons by the economic activity of their place of work, as in INE's employment "
+                             "bulletins (ENE, rolling quarters). Sector figures carry sampling error. In blue, the two that "
+                             "added and lost the most."))
+    history = levels(d)
     lines = []
     for i, key in enumerate(["commerce", "manufacturing", "construction", "health"]):
-        part = history[history["sector"] == key]
-        level = part["formal"].fillna(0) + part["informal"].fillna(0)
-        lines.append((t(*SECTOR_NAMES[key]), (level - level.shift(freq=pd.DateOffset(months=12))).dropna(), i + 1))
-    return Section("sectores", t("Por sector", "By sector"), t(
-        "Dónde se crean y se pierden empleos.", "Where jobs are being created and lost."), [Panel(
+        level = history[key]
+        lines.append((t(*NAMES[key]), (level - level.shift(freq=pd.DateOffset(months=12))).reindex(level.index).dropna(),
+                      i + 1))
+    panels = [Panel(
         t("Empleo por sector", "Employment by sector"),
         t(lead_es + gain_es + loss_es, lead_en + gain_en + loss_en),
         [chart(f, "chart-sector-jobs", t("Variación del empleo en 12 meses, miles de personas", "12-month change in employment, thousands"),
-               lines, since="2023-01-01", unit="", decimals=0, signed=True)],
-        t("Cuatro sectores grandes. La tabla tiene todos.", "Four large sectors. The table has all of them."),
-    )], bars=[table])
+               lines, since="2023-01-01", unit="", decimals=0, signed=True, refs=[{"name": "", "value": 0}])],
+        t("Cuatro sectores grandes. La tabla tiene los veinte, sin los organismos extraterritoriales.",
+          "Four large sectors. The table has all twenty, leaving out extraterritorial bodies."),
+    )]
+    spread = spread_panel(d, f)
+    if spread is not None:
+        panels.append(spread)
+    return Section("sectores", t("Por sector", "By sector"), t(
+        "Dónde se crean y se pierden empleos, y qué tan extendidos están los cambios.",
+        "Where jobs are being created and lost, and how widespread the changes are."), panels, bars=[table])
 
 
 def productivity_value(d: Data) -> dict:

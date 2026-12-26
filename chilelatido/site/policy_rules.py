@@ -32,7 +32,7 @@ import pandas as pd
 
 from chilelatido.site.charts import Switch, chart
 from chilelatido.site.data import Data
-from chilelatido.site.fmt import DASH, F, _ok
+from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel
 from chilelatido.site.sections import Grid, Section
 

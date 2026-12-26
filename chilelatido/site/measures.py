@@ -218,6 +218,9 @@ def site_measures(d: Data) -> dict[str, dict]:
     from chilelatido.site.surprise_index import surprise_measures
 
     out.update(surprise_measures(d))
+    from chilelatido.site.sector_spread import spread_measures
+
+    out.update(spread_measures(d))
     return {k: v for k, v in out.items() if v is not None}
 
 

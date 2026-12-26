@@ -21,7 +21,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 
 ## The measures
 
-40 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
+41 folders, by the page that shows each. `tests/test_layout.py` fails if a folder is missing here. Work that is not on the site yet is in [`research/`](../research/).
 
 | Folder | Measure | Page | Benchmark against a published figure |
 |---|---|---|---|
@@ -35,6 +35,7 @@ INE's ENE databases (about 38 MB each; `data/ine/ene_flows_source.json` records 
 | [`retail_28d`](retail_28d/) | Retail sales, 28 days | Actividad |  |
 | [`trend_gaps`](trend_gaps/) | Gap to the trend before October 2019 | Actividad |  |
 | [`age_adjusted_rates`](age_adjusted_rates/) | Age-adjusted participation and employment rates | Empleo | yes |
+| [`employment_dispersion`](employment_dispersion/) | Breadth and dispersion of employment across sectors | Empleo | yes |
 | [`formal_jobs`](formal_jobs/) | Formal jobs | Empleo |  |
 | [`labor_rates`](labor_rates/) | Employment and participation rates | Empleo | yes |
 | [`labor_slack`](labor_slack/) | Four slack gauges on one scale | Empleo |  |

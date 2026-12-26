@@ -1,0 +1,13 @@
+{
+  "title_es": "Amplitud y dispersión del empleo entre sectores",
+  "title_en": "Breadth and dispersion of employment across sectors",
+  "page": "empleo",
+  "tolerance": 1e-06,
+  "measures": [
+    "sector_total",
+    "sector_breadth",
+    "sector_breadth_3m",
+    "sector_grew",
+    "sector_dispersion"
+  ]
+}
