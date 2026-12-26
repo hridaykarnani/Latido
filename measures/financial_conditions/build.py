@@ -1,4 +1,4 @@
-"""Financial conditions index: eleven indicators in four channels, monthly since 1997, rebuilt with plain pandas and
+"""Financial conditions index: twelve indicators in four channels, monthly since 1997, rebuilt with plain pandas and
 numpy from the committed files, without the site's code.
 
 Indicators (a higher value is tighter):
@@ -8,7 +8,9 @@ Indicators (a higher value is tighter):
   average);
 - bank credit: minus the average of the lending survey's four approval-standards indicators (each quarter's value in
   its three months), and the mortgage rate (UF) less the 10-year BCU, monthly averages;
-- local markets: the log of the EMBIG Chile's monthly average; minus the IPSA's real change over 12 months (the
+- local markets: the log of the EMBIG Chile's monthly average; the 5-year BCP's monthly average less the 5-year
+  Treasury's (FRED's DGS5, with the Treasury par curve's 5-year yield on the days after FRED's last); minus the IPSA's
+  real change over 12 months (the
   Banco Central's monthly average, and after its last month the CMF fund's value on its trading days, scaled so
   each month the Banco Central has averages the same as the Banco Central's and the last factor kept, averaged by
   month; deflated by the CPI index from cpi_var_hist, carried two months); the log of the observed dollar's annualized
@@ -24,6 +26,9 @@ deviation over the full months from January 1997 (the partial month left out). P
 carries it for up to three months (five for the survey) through the latest month. A channel averages the z-scores it
 has each month and is divided by the standard deviation of that average over the full months. The index averages the
 channels it has (at least three) and is divided by the standard deviation of that average over the full months.
+
+Also checked: the correlation with the IMF's index for Chile (data/imf/fci_chile.csv, the April 2017 GFSR's Figure
+3.2, January 1999 to June 2016) over their full months in common, in levels and in 12-month changes.
 """
 
 from __future__ import annotations
@@ -42,7 +47,7 @@ FIRST = pd.Timestamp("1997-01-01")
 FLOAT = pd.Timestamp("1999-09-01")
 NOMINAL = pd.Timestamp("2001-08-01")
 CHANNELS = {"stance": ["policy_gap", "real_slope"], "credit": ["lending_standards", "mortgage_spread"],
-            "local": ["embig", "ipsa", "fx_vol", "fx_change"], "external": ["ebp", "ofr", "dollar"]}
+            "local": ["embig", "sov_spread", "ipsa", "fx_vol", "fx_change"], "external": ["ebp", "ofr", "dollar"]}
 QUARTERLY = {"lending_standards"}
 
 
@@ -119,6 +124,11 @@ def indicators(root: Path) -> tuple[pd.DataFrame, pd.Timestamp]:
     vol = (g.std() * np.sqrt(252) * 100)[g.count() >= 10]
     vol = vol.set_axis(vol.index.to_timestamp())
 
+    us5 = csv(root / "fred" / "dgs5.csv", "value")
+    par5 = csv(root / "treasury" / "par_yields.csv", "5y")
+    if not us5.empty and not par5.empty:
+        us5 = pd.concat([us5, par5[par5.index > us5.index[-1]]]).sort_index()
+
     broad = by_month(cut(csv(root / "fred" / "dtwexbgs.csv", "value")))
     goods = by_month(cut(csv(root / "fred" / "dtwexb.csv", "value")))
     start = broad.index[0]
@@ -130,6 +140,7 @@ def indicators(root: Path) -> tuple[pd.DataFrame, pd.Timestamp]:
         "lending_standards": standards,
         "mortgage_spread": (by_month(series(root, "rate_housing_rm")) - bcu).dropna(),
         "embig": by_month(cut(embig_daily)),
+        "sov_spread": (by_month(cut(series(root, "bcp_5y"))) - by_month(cut(us5))).dropna(),
         "ipsa": yoy(ipsa / cpi.reindex(ipsa.index)),
         "fx_vol": vol[vol.index >= FLOAT],
         "fx_change": yoy(by_month(cut(series(root, "tcm")))),
@@ -186,6 +197,14 @@ def build(root: Path) -> dict:
         out[f"fci_{when[:7].replace('-', '_')}"] = entry(when, fci.get(pd.Timestamp(when)))
     full = fci[fci.index < latest] if partial else fci
     out["fci_full_months_mean"] = entry(full.index[-1], full.mean())
+    # The IMF's index for Chile (April 2017 GFSR, Figure 3.2): correlation over the full months in common, in levels and
+    # in 12-month changes.
+    imf = csv(Path(root) / "imf" / "fci_chile.csv", "fci")
+    common = pd.DataFrame({"latido": full, "imf": imf}).dropna()
+    if len(common) >= 60:
+        changes = (common - common.shift(12)).dropna()
+        out["fci_imf_corr"] = entry(imf.index[-1], common["latido"].corr(common["imf"]))
+        out["fci_imf_corr_12m"] = entry(imf.index[-1], changes["latido"].corr(changes["imf"]))
     return {k: v for k, v in out.items() if v is not None}
 
 

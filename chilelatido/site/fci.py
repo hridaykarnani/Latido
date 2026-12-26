@@ -1,15 +1,16 @@
 """Mercados, Condiciones financieras: a monthly financial conditions index for Chile since 1997.
 
-Eleven indicators in four channels, each signed so that a higher value means tighter conditions:
+Twelve indicators in four channels, each signed so that a higher value means tighter conditions:
 
 - Política monetaria: the TPM less the TPM economists expect 23 months ahead (EEE), and the ex-ante real TPM less the
   long real rate (the Banco Central's 8-year PRC until August 2002, then the 10-year BCU/BTU). The TPM was an
   indexed, real rate until July 2001; after that its real value subtracts the EEE's inflation expected 11 months ahead.
 - Crédito bancario: banks' approval standards from the Banco Central's lending survey (banks tightening less banks
   easing, the average of its four segments, quarterly), and the mortgage rate (UF) less the 10-year BCU.
-- Mercados locales: the EMBIG Chile spread (log), the IPSA's real change over 12 months (a fall is tighter), the
-  peso's realized volatility (log, from the float in September 1999) and the multilateral exchange rate's change over
-  12 months (a weaker peso is tighter).
+- Mercados locales: the EMBIG Chile spread (log), the 5-year peso bond (BCP/BTP) less the 5-year US Treasury (the
+  IMF's local-currency sovereign spread, from September 2002), the IPSA's real change over 12 months (a fall is
+  tighter), the peso's realized volatility (log, from the float in September 1999) and the multilateral exchange
+  rate's change over 12 months (a weaker peso is tighter).
 - Condiciones externas: the US excess bond premium (Federal Reserve Board), the OFR financial stress index and the
   Fed's broad dollar index, change over 12 months.
 
@@ -25,8 +26,19 @@ indicator not yet published for the latest months carries its last value (CARRY:
 survey). The indicators' averages and standard deviations use the full months and no carried values, and the
 channels' and the index's scales use the full months.
 
+Why equal weights (research/fci/README.md and research/fci/weights.py, the user asked on December 26, 2026): estimated
+weights either measure what the indicators have in common, which in Chile is market stress (a one-factor model gives
+monetary policy 5% of the weight and the EMBIG alone 33%), or their effect on activity, which Chilean data cannot pin
+down (the external channel gets the wrong sign, and credit's weight moves between 12% and 49% with the sample's end),
+and both rewrite the index's history as data arrive. Equal channels also keep the weights from depending on how many
+public series each channel happens to have. A stable estimated alternative, principal components with equal noise,
+correlates 0.98 with this index.
+
 The indicators were chosen by rules that never look at activity, and the index was tested in real time against
-activity: research/fci/README.md. measures/financial_conditions rebuilds it independently.
+activity: research/fci/README.md. The sovereign spread in pesos joined on December 26, 2026, from the review of the
+Federal Reserve's and the IMF's indices (the README maps each of their variables to Chile and says why the others are
+not here). measures/financial_conditions rebuilds the index independently. The IMF's own index for Chile (GFSR April 2017, 1999 to 2016, Data.imf_fci) is a
+second view of the chart.
 """
 
 from __future__ import annotations
@@ -37,7 +49,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from chilelatido.site.charts import chart
+from chilelatido.site.charts import Switch, chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import DASH, F, _ok
 from chilelatido.site.home import Panel
@@ -136,6 +148,9 @@ class Inputs:
 
     def fred(self, name: str) -> pd.Series | None:
         return self.daily(self.d.fred(name))
+
+    def us_yield(self, name: str) -> pd.Series | None:
+        return self.daily(self.d.us_yield(name))
 
 
 def market_day(d: Data) -> pd.Timestamp | None:
@@ -260,6 +275,9 @@ INDICATORS = (
               "pp", "monthly", lambda x: spread(monthly_mean(x("rate_housing_rm")), monthly_mean(x("bcu_10y"))), _same),
     Indicator("embig", "local", "EMBIG Chile", "EMBIG Chile", "bp", "monthly", lambda x: monthly_mean(x.embig("chile")),
               _log),
+    Indicator("sov_spread", "local", "Bono en pesos 5 años menos Tesoro EE.UU.", "5-year peso bond less US Treasury",
+              "pp", "monthly",
+              lambda x: spread(monthly_mean(x("bcp_5y")), monthly_mean(x.us_yield("dgs5"))), _same),
     Indicator("ipsa", "local", "IPSA real, 12 meses", "IPSA in real terms, 12 months", "pct", "monthly",
               lambda x: (lambda p, c: None if p is None or c is None else change12(p / c.reindex(p.index)))(
                   ipsa_monthly(x), cpi_index(x)), _flip),
@@ -413,7 +431,7 @@ def describe(f: F, value: float) -> str:
                "much tighter than average" if tight else "much looser than average")
 
 
-UNSIGNED = {"mortgage_spread", "embig", "fx_vol"}  # levels that are always positive: no plus sign
+UNSIGNED = {"mortgage_spread", "embig", "fx_vol", "sov_spread"}  # levels that are always positive: no plus sign
 
 
 def natural_text(f: F, ind: Indicator, value: float) -> str:
@@ -444,6 +462,8 @@ PHRASES = {
     "lending_standards": ("los estándares de la encuesta de crédito bancario", "the bank lending survey's standards"),
     "mortgage_spread": ("la diferencia entre la tasa hipotecaria y el BCU a 10 años", "the gap between the mortgage rate and the 10-year BCU"),
     "embig": ("el EMBIG Chile", "the EMBIG Chile spread"),
+    "sov_spread": ("la diferencia entre el bono en pesos a 5 años y el del Tesoro de EE.UU.",
+                   "the gap between the 5-year peso bond and the US Treasury"),
     "ipsa": ("la variación real del IPSA en 12 meses", "the IPSA's real change over 12 months"),
     "fx_vol": ("la volatilidad del peso", "the peso's volatility"),
     "fx_change": ("la variación en 12 meses del tipo de cambio multilateral", "the multilateral exchange rate's change over 12 months"),
@@ -581,6 +601,30 @@ def fci_section(d: Data, f: F) -> Section | None:
     if c.partial:
         line.spec["dashFrom"] = c.latest.strftime("%Y-%m-%d")
         line.spec["projected"] = t("parcial", "partial")
+    imf = imf_comparison(d, c)
+    figures = [line]
+    imf_es = imf_en = ""
+    if imf is not None:
+        series, corr, corr12 = imf
+        compare = chart(f, "chart-fci-imf", t("Este índice y el del FMI para Chile, desviaciones estándar (positivo: más "
+                                              "estrechas)", "This index and the IMF's for Chile, standard deviations "
+                                              "(positive: tighter)"),
+                        [(t("Latido", "Latido"), c.index, 1), (t("FMI", "IMF"), series, 2)],
+                        since=series.index[0].strftime("%Y-%m-%d"), start=start, unit="", decimals=2, signed=True,
+                        refs=[{"name": "", "value": 0}])
+        if c.partial:
+            compare.spec["dashFrom"] = c.latest.strftime("%Y-%m-%d")
+            compare.spec["projected"] = t("parcial", "partial")
+        figures = [Switch([line, compare], [t("Índice", "Index"), t("Frente al FMI", "Against the IMF")], 0)]
+        first, last = f.period(series.index[0], "MONTHLY"), f.period(series.index[-1], "MONTHLY")
+        imf_es = (f" Frente al FMI: el índice que el FMI publicó para Chile en su Global Financial Stability Report de "
+                  f"abril de 2017 (gráfico 3.2), de {first} a {last}, un modelo de factores sobre indicadores financieros "
+                  f"al que se le quita lo que explican la producción industrial y la inflación. Correlación con este "
+                  f"índice en esos meses: {f.num(corr, 2)} en niveles y {f.num(corr12, 2)} en sus cambios en 12 meses.")
+        imf_en = (f" Against the IMF: the index the IMF published for Chile in its April 2017 Global Financial Stability "
+                  f"Report (Figure 3.2), from {first} to {last}, a factor model on financial indicators with what "
+                  f"industrial production and inflation explain taken out. Correlation with this index over those "
+                  f"months: {f.num(corr, 2)} in levels and {f.num(corr12, 2)} in 12-month changes.")
     stack = chart(f, "chart-fci-channels", t("Aporte de cada canal al índice, desviaciones estándar",
                                              "Each channel's contribution to the index, standard deviations"),
                   [(t(es, en), c.channels[k], slot, "stack") for k, es, en, slot in CHANNELS]
@@ -608,45 +652,66 @@ def fci_section(d: Data, f: F) -> Section | None:
                              "lending survey, banks tightening less banks easing, and the US excess bond premium, in "
                              "percentage points."), wide=True)
     index_panel = Panel(
-        t("El índice", "The index"), reading(f, c), [line],
-        t("Once indicadores en cuatro canales: política monetaria (la TPM frente a la que esperan los economistas en 23 "
+        t("El índice", "The index"), reading(f, c), figures,
+        t("Doce indicadores en cuatro canales: política monetaria (la TPM frente a la que esperan los economistas en 23 "
           "meses, y la TPM real menos la tasa real larga), crédito bancario (los estándares de la encuesta de crédito del "
-          "Banco Central y la tasa hipotecaria menos el BCU a 10 años), mercados locales (el EMBIG Chile, la variación "
-          "real del IPSA en 12 meses, la volatilidad del peso y la variación en 12 meses del tipo de cambio multilateral) "
+          "Banco Central y la tasa hipotecaria menos el BCU a 10 años), mercados locales (el EMBIG Chile, el bono en "
+          "pesos a 5 años menos el del Tesoro de Estados Unidos, la variación real del IPSA en 12 meses, la volatilidad "
+          "del peso y la variación en 12 meses del tipo de cambio multilateral) "
           "y condiciones externas (la prima de riesgo de los bonos de empresas de Estados Unidos, el índice de estrés "
           "financiero de la OFR y la variación en 12 meses del dólar global). Cada indicador se mide en desviaciones "
           "estándar respecto de su promedio desde 1997, con el signo que hace que un alza sea más estrecha. Cada canal "
           "promedia sus indicadores y los cuatro canales pesan lo mismo. Cero: todos los indicadores en su promedio. "
           f"El índice tiene sus cuatro canales desde {full_from}, y antes se calcula sin el de crédito. Un indicador aún "
           "no publicado repite su último valor (hasta tres meses, cinco la encuesta trimestral), y el índice se "
-          "recalcula con cada dato nuevo, así que su historia puede cambiar levemente." + partial_es
-          + " Métodos explica cómo se eligieron los indicadores y cómo se probó el índice frente a la actividad.",
-          "Eleven indicators in four channels: monetary policy (the policy rate against the one economists expect 23 "
+          "recalcula con cada dato nuevo, así que su historia puede cambiar levemente." + partial_es + imf_es
+          + " Métodos explica cómo se eligieron los indicadores, por qué pesan lo mismo y cómo se probó el índice frente "
+          "a la actividad.",
+          "Twelve indicators in four channels: monetary policy (the policy rate against the one economists expect 23 "
           "months ahead, and the real policy rate less the long real rate), bank credit (lending standards from the "
           "Banco Central's lending survey and the mortgage rate less the 10-year BCU), local markets (the EMBIG Chile "
-          "spread, the IPSA's real change over 12 months, the peso's volatility and the multilateral exchange rate's "
-          "change over 12 months) and external conditions (the US excess bond premium, the OFR financial stress index "
+          "spread, the 5-year peso bond less the US Treasury, the IPSA's real change over 12 months, the peso's "
+          "volatility and the multilateral exchange rate's change over 12 months) and "
+          "external conditions (the US excess bond premium, the OFR financial stress index "
           "and the broad dollar's change over 12 months). Each indicator is measured in standard deviations from its "
           "average since 1997, signed so that a rise is tighter. Each channel averages its indicators and the four "
           "channels weigh the same. Zero: every indicator at its average. The index has all four channels from "
           f"{full_from}, and before that it is computed without credit. An indicator not yet published carries its "
           "last value (up to three months, five for the quarterly survey), and the index is recomputed with every new "
-          "figure, so its history can change slightly." + partial_en
-          + " Methods explains how the indicators were chosen and how the index was tested against activity."))
+          "figure, so its history can change slightly." + partial_en + imf_en
+          + " Methods explains how the indicators were chosen, why they weigh the same and how the index was tested "
+          "against activity."))
     channels_panel = Panel(
         t("Qué lo mueve", "What moves it"), channels_reading(f, c), [stack],
         t("Fuentes: Banco Central de Chile (TPM, Encuesta de Expectativas Económicas, tasas, encuesta de crédito "
           "bancario, IPSA, IPC y tipos de cambio), CMF (fondo que replica el IPSA, para sus meses más recientes), Banco "
-          "Central de Reserva del Perú (EMBIG de JP Morgan), Reserva Federal (prima de riesgo de bonos y dólar global, "
-          "este por medio de FRED) y Office of Financial Research de Estados Unidos (índice de estrés financiero).",
+          "Central de Reserva del Perú (EMBIG de JP Morgan), Reserva Federal (prima de riesgo de bonos, dólar global y "
+          "tasa del Tesoro a 5 años, estos dos por medio de FRED), Departamento del Tesoro de Estados Unidos (la tasa "
+          "a 5 años de los días que FRED aún no publica), Office of Financial Research de Estados Unidos (índice de "
+          "estrés financiero) y Fondo Monetario Internacional (su índice para Chile, en la vista Frente al FMI).",
           "Sources: Banco Central de Chile (policy rate, Economic Expectations Survey, yields, bank lending survey, IPSA, "
           "CPI and exchange rates), CMF (the fund that tracks the IPSA, for its latest months), Banco Central de Reserva "
-          "del Perú (JP Morgan's EMBIG), the Federal Reserve (excess bond premium and broad dollar, the latter through "
-          "FRED) and the US Office of Financial Research (financial stress index)."))
+          "del Perú (JP Morgan's EMBIG), the Federal Reserve (excess bond premium, broad dollar and 5-year Treasury "
+          "yield, the latter two through FRED), the US Treasury (the 5-year yield on days FRED does not have yet), the "
+          "US Office of Financial Research (financial stress index) and the International Monetary Fund (its index for "
+          "Chile, in the Against the IMF view)."))
     return Section("condiciones", t("Condiciones financieras", "Financial conditions"), t(
         "Un índice mensual de qué tan estrechas u holgadas están las condiciones financieras en Chile, desde 1997.",
         "A monthly index of how tight or loose financial conditions are in Chile, since 1997."),
         [index_panel, channels_panel], bars=[table])
+
+
+def imf_comparison(d: Data, c: Conditions) -> tuple[pd.Series, float, float] | None:
+    """The IMF's index for Chile (Data.imf_fci) and its correlation with this one over their common months, in levels
+    and in 12-month changes. None without the IMF's file or with fewer than five years in common."""
+    imf = d.imf_fci()
+    if imf is None:
+        return None
+    both = pd.concat([c.full_months().rename("latido"), imf.rename("imf")], axis=1, sort=True).dropna()
+    if len(both) < 60:
+        return None
+    changes = (both - both.shift(12)).dropna()
+    return imf, float(both.corr().iloc[0, 1]), float(changes.corr().iloc[0, 1])
 
 
 def fci_measures(d: Data) -> dict:
@@ -666,4 +731,9 @@ def fci_measures(d: Data) -> dict:
         out[f"fci_{when[:7].replace('-', '_')}"] = entry(when, c.value(when))
     full = c.full_months()
     out["fci_full_months_mean"] = entry(full.index[-1], float(full.mean()))
+    imf = imf_comparison(d, c)
+    if imf is not None:
+        series, corr, corr12 = imf
+        out["fci_imf_corr"] = entry(series.index[-1], corr)
+        out["fci_imf_corr_12m"] = entry(series.index[-1], corr12)
     return {k: v for k, v in out.items() if v is not None}

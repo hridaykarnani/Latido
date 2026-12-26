@@ -36,8 +36,8 @@ fails if a script is missing here.
 | `pull_ipsa.py` | The IPSA's official daily closes from the Santiago exchange's bulletins (licensed, not committed). |
 | `pull_bcrp.py` | EMBIG sovereign spreads from Peru's central bank. |
 | `pull_dipres.py` | Dipres's structural balance by year and the quarterly public finance reports' projections. |
-| `pull_global.py` | World markets: the VIX, the S&P 500 and bitcoin (licensed), five Federal Reserve series from FRED (public), the US Treasury's daily par yield curve (public, `data/treasury/`, the yields' newest days), and the Fed Board's excess bond premium and the OFR's financial stress index (public, `data/global/`, for the financial conditions index). |
-| `pull_imf.py` | The IMF's World Economic Outlook through the DataMapper API. |
+| `pull_global.py` | World markets: the VIX, the S&P 500 and bitcoin (licensed), six Federal Reserve series from FRED (public), the US Treasury's daily par yield curve (public, `data/treasury/`, the yields' newest days), and the Fed Board's excess bond premium and the OFR's financial stress index (public, `data/global/`, for the financial conditions index). |
+| `pull_imf.py` | The IMF's World Economic Outlook through the DataMapper API, and once the IMF's financial conditions index for Chile (GFSR April 2017, Figure 3.2). |
 | `check_cen.py` | Checks the CEN's API key (on hold). |
 | `inspect_source.py` | Fetches official pages or files and summarizes them, to write a parser (task `inspect`). |
 

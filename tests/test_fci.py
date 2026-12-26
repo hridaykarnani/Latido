@@ -22,9 +22,10 @@ def _csv(path: Path, frame: pd.DataFrame):
 
 
 def write_inputs(root: Path, seed: int = 7, last_day: pd.Timestamp = LAST_DAY, embig_shift: float = 0.0,
-                 mortgage_end: str | None = None, bls_end: str | None = None):
+                 mortgage_end: str | None = None, bls_end: str | None = None, imf: bool = False):
     """Every input of the index, synthetic. ``embig_shift`` adds bp to the EMBIG's last month (a test of its sign);
-    ``mortgage_end`` and ``bls_end`` cut those inputs early (tests of the ragged edge)."""
+    ``mortgage_end`` and ``bls_end`` cut those inputs early (tests of the ragged edge); ``imf`` writes an IMF index
+    for Chile (made up, in the layout of data/imf/fci_chile.csv) for the comparison view."""
     rng = np.random.default_rng(seed)
     days = pd.bdate_range("1995-01-02", last_day)
     months = pd.date_range("1990-01-01", last_day, freq="MS")
@@ -76,6 +77,19 @@ def write_inputs(root: Path, seed: int = 7, last_day: pd.Timestamp = LAST_DAY, e
     goods = days[days <= "2019-12-31"]
     _csv(root / "fred" / "dtwexb.csv", pd.DataFrame({"date": goods.strftime("%Y-%m-%d"),
                                                      "value": (90 * np.exp(walk(0.003, len(goods)))).round(4)}))
+    # The 5-year peso bond and the 5-year Treasury (FRED, a day behind), for the local-currency sovereign spread.
+    five = days[days >= "2002-09-12"]
+    write_series("bcp_5y", pd.Series(5 + 0.8 * np.sin(np.arange(len(five)) / 260.0) + walk(0.006, len(five)),
+                                     index=five).round(2), series)
+    treasury = days[days < last_day]
+    _csv(root / "fred" / "dgs5.csv", pd.DataFrame({"date": treasury.strftime("%Y-%m-%d"),
+                                                   "value": (3 + walk(0.004, len(treasury))).round(2)}))
+    if imf:
+        imf_months = pd.date_range("1999-01-01", "2016-06-01", freq="MS")
+        values = np.sin(np.arange(len(imf_months)) / 20.0) + rng.normal(0, 0.3, len(imf_months))
+        _csv(root / "imf" / "fci_chile.csv", pd.DataFrame({"date": imf_months.strftime("%Y-%m-%d"), "fci": values.round(4)}))
+        (root / "imf" / "fci_source.json").write_text(
+            '{"source": "Global Financial Stability Report, April 2017, Figure 3.2"}\n')
 
 
 def truncate(source: Path, target: Path, day: pd.Timestamp):
@@ -189,11 +203,40 @@ def test_the_section_reads_in_both_languages(data):
         text = " ".join([section.title, section.intro] + [p.reading + " " + p.footnote for p in section.panels]
                         + [row.label + " " + row.period for bar in section.bars for row in bar.rows])
         assert ";" not in text and "Econvitals" not in text
-        assert len(section.bars[0].rows) == 11
+        assert len(section.bars[0].rows) == 12
         if lang is ES:
             assert "hasta el 15" in text and "más estrechas" in text
         else:
             assert "to the 15th" in text and "tighter" in text
+
+
+def test_the_imf_index_is_a_second_view(tmp_path):
+    from chilelatido.site.charts import Switch
+    from chilelatido.site.fci import conditions, fci_section, imf_comparison
+
+    write_inputs(tmp_path, imf=True)
+    d = Data(tmp_path / "series")
+    imf, corr, corr12 = imf_comparison(d, conditions(d))
+    assert imf.index[0] == pd.Timestamp("1999-01-01") and imf.index[-1] == pd.Timestamp("2016-06-01")
+    assert -1 <= corr <= 1 and -1 <= corr12 <= 1
+    for lang, words in ((ES, ("Frente al FMI", "abril de 2017")), (EN, ("Against the IMF", "April 2017"))):
+        section = fci_section(d, F(lang))
+        figure = section.panels[0].charts[0]
+        assert isinstance(figure, Switch) and len(figure.views) == 2
+        assert all(w in " ".join(figure.labels) + section.panels[0].footnote for w in words)
+        assert ";" not in section.panels[0].footnote
+    # The correlations are house-measure values, and the independent rebuild finds the same.
+    from chilelatido.site.fci import fci_measures
+
+    site = fci_measures(d)
+    rebuilt = load_rebuild().build(tmp_path)
+    assert site["fci_imf_corr"]["date"] == "2016-06-01" and site["fci_imf_corr"]["value"] == pytest.approx(corr)
+    for key in ("fci_imf_corr", "fci_imf_corr_12m"):
+        assert rebuilt[key]["value"] == pytest.approx(site[key]["value"], abs=1e-9)
+    # Without the IMF's file, the panel keeps its single chart.
+    write_inputs(tmp_path / "plain")
+    plain = fci_section(Data(tmp_path / "plain" / "series"), F(ES))
+    assert not isinstance(plain.panels[0].charts[0], Switch)
 
 
 def test_peaks_are_one_per_episode():

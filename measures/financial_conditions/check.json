@@ -13,6 +13,8 @@
     "fci_2008_12",
     "fci_2020_04",
     "fci_2022_11",
-    "fci_full_months_mean"
+    "fci_full_months_mean",
+    "fci_imf_corr",
+    "fci_imf_corr_12m"
   ]
 }

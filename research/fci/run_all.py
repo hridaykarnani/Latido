@@ -2,13 +2,13 @@
 import warnings; warnings.filterwarnings("ignore")
 import sys, time, json
 sys.path.insert(0, ".")
-import numpy as np, pandas as pd
+import pandas as pd
 from panel import Data, ROOT, month_mean, spread
 from build import available, factor_index, channel_index, channel_index_eq, zavg_index
 from evaluate import run, summary, histories
 
 d = Data(ROOT / "data" / "series")
-p = pd.read_pickle("/tmp/fci_panel5.pkl")
+p = pd.read_pickle("/tmp/fci_panel.pkl")  # python -c "from panel import load; load().to_pickle('/tmp/fci_panel.pkl')"
 p["tpm"] = month_mean(d("tpm"))
 p["term_spread"] = spread(month_mean(d("bcp_10y")), month_mean(d("pdbc_90d")))
 usd = month_mean(d("usd_observed")); p["fx_change_m"] = 100 * (usd / usd.shift(1) - 1)
@@ -44,8 +44,20 @@ V3B = {"stance": ["policy_gap", "real_slope_long"],
 V3C = {**V3A, "local": ["log_embig_chile", "ipsa_real", "fx_vol_float", "fx_depreciation"]}
 V3D = {**V3A, "credit": ["bls_consumer", "bls_mortgage", "bls_large", "bls_sme", "mortgage_spread"]}
 
-FINAL = V3C
+# December 26, 2026: the 5-year local-currency sovereign spread (IMF) joins local markets, from the review of the
+# Federal Reserve's and the IMF's indices. v4_both also adds the 10-year BCU's volatility (MOVE's counterpart), which
+# rule 4 leaves out (the BCU 10-year is already the long real rate), for the record.
+V4 = {**V3C, "local": V3C["local"] + ["sov_local_5y"]}
+FINAL = V4
 VARIANTS = {
+    "v4_zavg": lambda q: channel_index_eq(q, V4)["fci"],
+    "v4_both": lambda q: channel_index_eq(q, {**V3C, "local": V3C["local"] + ["sov_local_5y", "rates_vol_bcu10"]})["fci"],
+    "v4_vol_only": lambda q: channel_index_eq(q, {**V3C, "local": V3C["local"] + ["rates_vol_bcu10"]})["fci"],
+    "v4_ppca": lambda q: channel_index(q, V4, isotropic=True)["fci"],
+    "v4_single": lambda q: factor_index(q, sum(V4.values(), []), isotropic=True)["fci"],
+    "v4_factor_all": lambda q: factor_index(q, sum(V4.values(), []))["fci"],
+    **{f"v4_no_{k}": (lambda k: lambda q: channel_index_eq(q, {c: v for c, v in V4.items() if c != k})["fci"])(k)
+       for k in V4},
     "v3c_single": lambda q: factor_index(q, sum(V3C.values(), []), isotropic=True)["fci"],
     **{f"v3c_only_{k}": (lambda k: lambda q: zavg_index(q, V3C[k]))(k) for k in V3C},
     **{f"v3c_no_{k}": (lambda k: lambda q: channel_index_eq(q, {c: v for c, v in V3C.items() if c != k})["fci"])(k)

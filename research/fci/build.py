@@ -22,6 +22,8 @@ LAGS = {
     "ebp": 1, "ofr_fsi": 0, "ofr_volatility": 0, "dollar_change": 0, "us_10y_change": 0, "us_real_10y": 0, "ebp_gz": 1,
     "bls_consumer": "quarter", "bls_mortgage": "quarter", "bls_large": "quarter", "bls_sme": "quarter",
     "stress_local": 0, "ofr_em": 0, "log_embig_em": 0, "onshore_spread": 0, "house_prices_real": "quarter",
+    "sov_local_5y": 0, "sov_local_2y": 0, "sov_local_10y": 0, "rates_vol_bcu10": 0, "rates_vol_bcp5": 0,
+    "rates_vol_bcp2": 0, "term_spread_nominal": 0, "npl_ratio": "quarter", "bls_spreads": "quarter",
 }
 
 

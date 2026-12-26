@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evaluate import Result, summary  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-FINAL = "v3c_zavg"
+FINAL = "v4_zavg"
 
 # Every design compared, in the order the note discusses them. Earlier steps of the search are kept on purpose: the
 # final design was chosen among them, and the record says so.
@@ -36,7 +36,7 @@ DESIGNS = {
     "v3a_zavg": "Screened set with the IPSA's drawdown in place of its real change",
     "v3d_zavg": "Screened set with the bank survey's four segments as four indicators",
     "v3b_zavg": "Every candidate that passes the trend and coherence rules, composites included (18)",
-    FINAL: "FINAL: the 11 screened indicators, four channels, equal weights within and across channels",
+    "v3c_zavg": "The 11 screened indicators of December 25, 2026, four channels, equal weights within and across",
     "v3c_ppca": "The same 11, probabilistic principal components within each channel",
     "v3c_factor": "The same 11, a maximum-likelihood factor within each channel",
     "v3c_single": "The same 11, one factor (probabilistic principal components), no channels",
@@ -48,6 +48,17 @@ DESIGNS = {
     "v3c_only_credit": "Credit channel alone (from 2003: fewer forecasts)",
     "v3c_only_local": "Local markets channel alone",
     "v3c_only_external": "External channel alone",
+    FINAL: "FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), "
+           "four channels, equal weights within and across channels",
+    "v4_both": "Final plus the 10-year BCU's realized volatility in local markets (13)",
+    "v4_vol_only": "The 11 of December 25 plus the 10-year BCU's realized volatility (12)",
+    "v4_ppca": "The final 12, probabilistic principal components within each channel, channels equal",
+    "v4_single": "The final 12, one factor (probabilistic principal components), no channels",
+    "v4_factor_all": "The final 12, one factor (maximum likelihood), no channels",
+    "v4_no_stance": "Final without the monetary policy channel",
+    "v4_no_credit": "Final without the credit channel",
+    "v4_no_local": "Final without the local markets channel",
+    "v4_no_external": "Final without the external channel",
 }
 PERIODS = (("2006-2015", "2006-01", "2015-12"), ("2016-2026", "2016-01", "2026-12"))
 

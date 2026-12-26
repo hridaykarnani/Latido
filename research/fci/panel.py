@@ -304,6 +304,52 @@ MORE = [
 ]
 CANDIDATES = CANDIDATES + MORE
 
+def yield_vol(s: pd.Series | None, min_days: int = 10, gap_days: int = 5) -> pd.Series | None:
+    """Annualized standard deviation of a yield's daily changes within each month, in basis points (months with at
+    least min_days changes, a change across more than gap_days calendar days between quotes left out)."""
+    if s is None:
+        return None
+    s = s.dropna().sort_index()
+    days = s.index.to_series().diff().dt.days
+    moves = (s.diff() * 100)[days <= gap_days].dropna()
+    g = moves.groupby(moves.index.to_period("M"))
+    vol = (g.std() * np.sqrt(252))[g.count() >= min_days]
+    vol.index = vol.index.to_timestamp()
+    return vol
+
+
+def _survey_spreads(d: Data) -> pd.Series | None:
+    """The lending survey's spread over the cost of funds, the average of its four segments (the Banco Central's
+    indicator, read like the standards: its sign is flipped so that higher is tighter)."""
+    parts = [d(f"bls_spread_{g}") for g in ("consumer", "mortgage", "large", "sme")]
+    if any(p is None for p in parts):
+        return None
+    return quarterly_to_months(pd.concat(parts, axis=1).mean(axis=1, skipna=False).dropna())
+
+
+# December 26, 2026: the variables of the Federal Reserve's indices (Chicago's NFCI, Kansas City's and St. Louis's
+# stress indices, the Board's FCI-G) and of the IMF's that have a public Chilean counterpart (README, "What the
+# Federal Reserve's and the IMF's indices use").
+FED_IMF = [
+    Candidate("sov_local_5y", "5-year BCP less the 5-year Treasury (IMF: sovereign local-currency spread)", "markets", +1,
+              lambda d: spread(month_mean(d("bcp_5y")), month_mean(d.fred("dgs5")))),
+    Candidate("sov_local_2y", "2-year BCP less the 2-year Treasury", "markets", +1,
+              lambda d: spread(month_mean(d("bcp_2y")), month_mean(d.fred("dgs2")))),
+    Candidate("sov_local_10y", "10-year BCP less the 10-year Treasury", "markets", +1,
+              lambda d: spread(month_mean(d("bcp_10y")), month_mean(d.fred("dgs10")))),
+    Candidate("rates_vol_bcu10", "10-year BCU realized volatility, log (MOVE's counterpart)", "markets", +1,
+              lambda d: _log(yield_vol(d("bcu_10y")))),
+    Candidate("rates_vol_bcp5", "5-year BCP realized volatility, log", "markets", +1, lambda d: _log(yield_vol(d("bcp_5y")))),
+    Candidate("rates_vol_bcp2", "2-year BCP realized volatility, log", "markets", +1, lambda d: _log(yield_vol(d("bcp_2y")))),
+    Candidate("term_spread_nominal", "10-year BCP less the TPM (flatter is tighter)", "policy", -1,
+              lambda d: spread(month_mean(d("bcp_10y")), month_mean(d("tpm")))),
+    Candidate("npl_ratio", "Nonperforming loans to total loans (quarterly)", "credit", +1,
+              lambda d: quarterly_to_months(d("npl_ratio"))),
+    Candidate("bls_spreads", "Lending survey: spread over the cost of funds, four segments", "credit", -1, _survey_spreads),
+]
+CANDIDATES = CANDIDATES + FED_IMF
+
+
 def load(d: Data | None = None) -> pd.DataFrame:
     """Every candidate, signed so that higher is tighter, by month."""
     d = d or Data(ROOT / "data" / "series")

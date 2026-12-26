@@ -65,12 +65,12 @@ nonmining,v3b_zavg,6,2006-2015,120,0.776,0.729,2.65,0.004,0.733,0.03,0.673,0.003
 nonmining,v3b_zavg,6,2016-2026,95,1.016,1.027,1.36,0.087,1.283,0.863,1.023,0.592,0.935,"Every candidate that passes the trend and coherence rules, composites included (18)"
 nonmining,v3b_zavg,12,2006-2015,120,0.713,0.691,2.66,0.004,0.819,0.171,0.642,0.002,0.713,"Every candidate that passes the trend and coherence rules, composites included (18)"
 nonmining,v3b_zavg,12,2016-2026,83,1.013,0.975,1.14,0.128,1.631,0.908,0.974,0.416,0.969,"Every candidate that passes the trend and coherence rules, composites included (18)"
-nonmining,v3c_zavg,3,2006-2015,120,0.856,0.833,2.52,0.006,0.95,0.345,0.819,0.016,0.856,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-nonmining,v3c_zavg,3,2016-2026,101,0.967,0.982,1.93,0.027,1.037,0.616,0.953,0.158,0.93,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-nonmining,v3c_zavg,6,2006-2015,120,0.762,0.714,2.71,0.003,0.705,0.028,0.662,0.001,0.762,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-nonmining,v3c_zavg,6,2016-2026,95,1.013,1.008,1.35,0.088,1.27,0.831,1.009,0.533,0.927,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-nonmining,v3c_zavg,12,2006-2015,120,0.717,0.695,2.81,0.002,0.865,0.204,0.634,0.0,0.717,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-nonmining,v3c_zavg,12,2016-2026,83,1.002,0.95,1.2,0.115,1.522,0.871,0.984,0.451,0.948,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
+nonmining,v3c_zavg,3,2006-2015,120,0.856,0.833,2.52,0.006,0.95,0.345,0.819,0.016,0.856,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+nonmining,v3c_zavg,3,2016-2026,101,0.967,0.982,1.93,0.027,1.037,0.616,0.953,0.158,0.93,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+nonmining,v3c_zavg,6,2006-2015,120,0.762,0.714,2.71,0.003,0.705,0.028,0.662,0.001,0.762,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+nonmining,v3c_zavg,6,2016-2026,95,1.013,1.008,1.35,0.088,1.27,0.831,1.009,0.533,0.927,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+nonmining,v3c_zavg,12,2006-2015,120,0.717,0.695,2.81,0.002,0.865,0.204,0.634,0.0,0.717,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+nonmining,v3c_zavg,12,2016-2026,83,1.002,0.95,1.2,0.115,1.522,0.871,0.984,0.451,0.948,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
 nonmining,v3c_ppca,3,2006-2015,120,0.848,0.818,2.54,0.006,0.932,0.314,0.799,0.007,0.848,"The same 11, probabilistic principal components within each channel"
 nonmining,v3c_ppca,3,2016-2026,101,0.971,0.986,1.82,0.034,1.065,0.695,0.954,0.161,0.932,"The same 11, probabilistic principal components within each channel"
 nonmining,v3c_ppca,6,2006-2015,120,0.75,0.707,2.69,0.004,0.72,0.038,0.658,0.001,0.75,"The same 11, probabilistic principal components within each channel"
@@ -137,6 +137,66 @@ nonmining,v3c_only_external,6,2006-2015,120,0.912,0.916,1.96,0.025,0.932,0.359,0
 nonmining,v3c_only_external,6,2016-2026,95,1.105,1.173,-1.49,0.932,1.155,0.831,1.228,1.0,0.964,External channel alone
 nonmining,v3c_only_external,12,2006-2015,120,1.021,0.975,1.85,0.032,1.579,0.854,0.92,0.197,1.021,External channel alone
 nonmining,v3c_only_external,12,2016-2026,83,1.157,1.258,-1.96,0.975,1.073,0.675,1.318,0.999,0.962,External channel alone
+nonmining,v4_zavg,3,2006-2015,120,0.86,0.831,2.5,0.006,0.979,0.434,0.807,0.012,0.86,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_zavg,3,2016-2026,101,0.98,0.994,1.68,0.046,1.058,0.674,0.965,0.236,0.933,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_zavg,6,2006-2015,120,0.768,0.725,2.65,0.004,0.717,0.028,0.67,0.001,0.768,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_zavg,6,2016-2026,95,1.037,1.047,1.12,0.132,1.324,0.869,1.03,0.609,0.931,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_zavg,12,2006-2015,120,0.715,0.704,2.72,0.003,0.804,0.07,0.649,0.001,0.715,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_zavg,12,2016-2026,83,1.043,0.991,0.94,0.173,1.663,0.891,1.029,0.585,0.955,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+nonmining,v4_both,3,2006-2015,120,0.863,0.846,2.45,0.007,0.965,0.394,0.816,0.016,0.863,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_both,3,2016-2026,101,0.989,1.008,1.61,0.053,1.059,0.667,0.968,0.256,0.934,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_both,6,2006-2015,120,0.774,0.737,2.61,0.004,0.733,0.049,0.679,0.002,0.774,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_both,6,2016-2026,95,1.053,1.078,1.05,0.147,1.365,0.904,1.048,0.676,0.933,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_both,12,2006-2015,120,0.719,0.71,2.67,0.004,0.888,0.26,0.654,0.001,0.719,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_both,12,2016-2026,83,1.067,1.019,0.86,0.196,1.64,0.894,1.078,0.713,0.959,Final plus the 10-year BCU's realized volatility in local markets (13)
+nonmining,v4_vol_only,3,2006-2015,120,0.862,0.853,2.46,0.007,0.939,0.309,0.825,0.024,0.862,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_vol_only,3,2016-2026,101,0.978,0.997,1.83,0.034,1.055,0.657,0.958,0.194,0.932,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_vol_only,6,2006-2015,120,0.773,0.733,2.66,0.004,0.729,0.053,0.689,0.002,0.773,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_vol_only,6,2016-2026,95,1.032,1.047,1.24,0.108,1.317,0.875,1.032,0.619,0.929,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_vol_only,12,2006-2015,120,0.724,0.705,2.72,0.003,0.921,0.346,0.654,0.001,0.724,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_vol_only,12,2016-2026,83,1.032,0.988,1.07,0.142,1.495,0.876,1.051,0.651,0.953,The 11 of December 25 plus the 10-year BCU's realized volatility (12)
+nonmining,v4_ppca,3,2006-2015,120,0.85,0.817,2.54,0.006,0.967,0.406,0.797,0.006,0.85,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_ppca,3,2016-2026,101,0.982,0.998,1.6,0.055,1.078,0.735,0.967,0.244,0.936,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_ppca,6,2006-2015,120,0.751,0.711,2.66,0.004,0.718,0.032,0.664,0.002,0.751,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_ppca,6,2016-2026,95,1.04,1.054,1.02,0.154,1.344,0.886,1.026,0.596,0.935,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_ppca,12,2006-2015,120,0.696,0.689,2.68,0.004,0.828,0.116,0.634,0.001,0.696,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_ppca,12,2016-2026,83,1.05,0.996,0.83,0.203,1.71,0.896,1.027,0.576,0.959,"The final 12, probabilistic principal components within each channel, channels equal"
+nonmining,v4_single,3,2006-2015,120,0.841,0.821,2.56,0.005,0.92,0.269,0.814,0.01,0.841,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_single,3,2016-2026,101,0.996,1.016,1.25,0.105,1.153,0.851,0.987,0.396,0.932,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_single,6,2006-2015,120,0.74,0.696,2.73,0.003,0.668,0.013,0.673,0.002,0.74,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_single,6,2016-2026,95,1.067,1.089,0.58,0.281,1.449,0.898,1.079,0.75,0.93,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_single,12,2006-2015,120,0.713,0.694,2.93,0.002,0.834,0.202,0.648,0.001,0.713,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_single,12,2016-2026,83,1.081,1.059,0.52,0.303,1.749,0.904,1.09,0.704,0.951,"The final 12, one factor (probabilistic principal components), no channels"
+nonmining,v4_factor_all,3,2006-2015,120,0.898,0.886,2.48,0.006,0.891,0.112,0.882,0.051,0.898,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_factor_all,3,2016-2026,101,1.014,1.026,0.77,0.222,1.171,0.879,0.999,0.49,0.937,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_factor_all,6,2006-2015,120,0.848,0.827,2.15,0.016,0.797,0.093,0.824,0.088,0.848,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_factor_all,6,2016-2026,95,1.095,1.124,0.03,0.49,1.408,0.889,1.141,0.89,0.937,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_factor_all,12,2006-2015,120,0.873,0.848,1.96,0.025,1.325,0.82,0.847,0.119,0.873,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_factor_all,12,2016-2026,83,1.124,1.137,-0.02,0.508,1.786,0.917,1.169,0.869,0.958,"The final 12, one factor (maximum likelihood), no channels"
+nonmining,v4_no_stance,3,2006-2015,120,0.854,0.838,2.62,0.004,0.905,0.191,0.811,0.012,0.854,Final without the monetary policy channel
+nonmining,v4_no_stance,3,2016-2026,101,1.017,1.033,0.7,0.242,1.171,0.912,1.002,0.522,0.941,Final without the monetary policy channel
+nonmining,v4_no_stance,6,2006-2015,120,0.778,0.758,2.6,0.005,0.706,0.003,0.702,0.004,0.778,Final without the monetary policy channel
+nonmining,v4_no_stance,6,2016-2026,95,1.109,1.15,-0.2,0.578,1.393,0.918,1.166,0.935,0.945,Final without the monetary policy channel
+nonmining,v4_no_stance,12,2006-2015,120,0.785,0.746,2.53,0.006,0.92,0.351,0.7,0.002,0.785,Final without the monetary policy channel
+nonmining,v4_no_stance,12,2016-2026,83,1.144,1.175,-0.25,0.598,1.778,0.963,1.222,0.943,0.969,Final without the monetary policy channel
+nonmining,v4_no_credit,3,2006-2015,120,0.884,0.895,2.28,0.011,1.053,0.617,0.865,0.052,0.884,Final without the credit channel
+nonmining,v4_no_credit,3,2016-2026,101,0.995,1.025,1.5,0.067,1.078,0.713,0.981,0.344,0.927,Final without the credit channel
+nonmining,v4_no_credit,6,2006-2015,120,0.819,0.794,2.38,0.009,0.804,0.11,0.726,0.009,0.819,Final without the credit channel
+nonmining,v4_no_credit,6,2016-2026,95,1.057,1.096,1.03,0.152,1.431,0.923,1.085,0.782,0.915,Final without the credit channel
+nonmining,v4_no_credit,12,2006-2015,120,0.8,0.783,2.49,0.006,0.998,0.496,0.722,0.008,0.8,Final without the credit channel
+nonmining,v4_no_credit,12,2016-2026,83,1.069,1.063,0.88,0.191,1.677,0.885,1.128,0.798,0.926,Final without the credit channel
+nonmining,v4_no_local,3,2006-2015,120,0.853,0.816,2.55,0.005,0.909,0.197,0.809,0.002,0.853,Final without the local markets channel
+nonmining,v4_no_local,3,2016-2026,101,0.966,0.979,2.15,0.016,0.995,0.477,0.952,0.133,0.949,Final without the local markets channel
+nonmining,v4_no_local,6,2006-2015,120,0.75,0.691,2.77,0.003,0.758,0.047,0.68,0.0,0.75,Final without the local markets channel
+nonmining,v4_no_local,6,2016-2026,95,1.007,1.029,1.77,0.039,1.17,0.805,1.03,0.633,0.952,Final without the local markets channel
+nonmining,v4_no_local,12,2006-2015,120,0.679,0.667,2.9,0.002,0.714,0.009,0.629,0.0,0.679,Final without the local markets channel
+nonmining,v4_no_local,12,2016-2026,83,1.025,0.978,1.25,0.105,1.61,0.918,1.012,0.546,0.975,Final without the local markets channel
+nonmining,v4_no_external,3,2006-2015,120,0.898,0.853,2.4,0.008,0.955,0.346,0.81,0.011,0.898,Final without the external channel
+nonmining,v4_no_external,3,2016-2026,101,0.967,0.973,2.2,0.014,0.977,0.416,0.944,0.142,0.936,Final without the external channel
+nonmining,v4_no_external,6,2006-2015,120,0.82,0.762,2.73,0.003,0.818,0.141,0.671,0.005,0.82,Final without the external channel
+nonmining,v4_no_external,6,2016-2026,95,1.018,1.029,1.75,0.04,1.221,0.833,1.012,0.545,0.937,Final without the external channel
+nonmining,v4_no_external,12,2006-2015,120,0.711,0.705,2.81,0.003,0.858,0.144,0.626,0.006,0.711,Final without the external channel
+nonmining,v4_no_external,12,2016-2026,83,1.022,0.973,1.4,0.08,1.64,0.904,0.99,0.466,0.973,Final without the external channel
 total,paper_like,3,2006-2015,120,0.949,0.96,1.71,0.044,0.947,0.169,0.939,0.162,0.949,"Benchmark: one factor (maximum likelihood) on nine indicators like the starting point's (TPM, term spread, EMBIG, peso volatility, credit growth, the peso's monthly change, commercial spread, with the OFR index and the excess bond premium in place of the VIX and the NFCI)"
 total,paper_like,3,2016-2026,101,1.032,1.04,-1.11,0.867,1.092,0.951,1.029,0.918,0.987,"Benchmark: one factor (maximum likelihood) on nine indicators like the starting point's (TPM, term spread, EMBIG, peso volatility, credit growth, the peso's monthly change, commercial spread, with the OFR index and the excess bond premium in place of the VIX and the NFCI)"
 total,paper_like,6,2006-2015,120,0.939,0.967,1.39,0.083,0.966,0.391,0.958,0.326,0.939,"Benchmark: one factor (maximum likelihood) on nine indicators like the starting point's (TPM, term spread, EMBIG, peso volatility, credit growth, the peso's monthly change, commercial spread, with the OFR index and the excess bond premium in place of the VIX and the NFCI)"
@@ -179,12 +239,12 @@ total,v3b_zavg,6,2006-2015,120,0.756,0.777,2.59,0.005,0.662,0.066,0.767,0.019,0.
 total,v3b_zavg,6,2016-2026,95,1.044,1.033,0.58,0.28,1.504,0.915,1.002,0.507,0.97,"Every candidate that passes the trend and coherence rules, composites included (18)"
 total,v3b_zavg,12,2006-2015,120,0.706,0.732,2.58,0.005,0.559,0.01,0.758,0.016,0.706,"Every candidate that passes the trend and coherence rules, composites included (18)"
 total,v3b_zavg,12,2016-2026,83,1.025,0.953,0.83,0.203,1.637,0.936,0.937,0.27,0.991,"Every candidate that passes the trend and coherence rules, composites included (18)"
-total,v3c_zavg,3,2006-2015,120,0.876,0.863,2.51,0.006,0.934,0.332,0.844,0.028,0.876,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-total,v3c_zavg,3,2016-2026,101,0.998,0.983,1.12,0.132,1.228,0.955,0.929,0.093,0.951,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-total,v3c_zavg,6,2006-2015,120,0.757,0.769,2.69,0.004,0.675,0.066,0.743,0.008,0.757,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-total,v3c_zavg,6,2016-2026,95,1.043,1.025,0.57,0.286,1.522,0.93,0.985,0.437,0.964,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-total,v3c_zavg,12,2006-2015,120,0.723,0.75,2.76,0.003,0.597,0.007,0.759,0.009,0.723,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
-total,v3c_zavg,12,2016-2026,83,1.009,0.928,0.95,0.171,1.543,0.923,0.935,0.272,0.973,"FINAL: the 11 screened indicators, four channels, equal weights within and across channels"
+total,v3c_zavg,3,2006-2015,120,0.876,0.863,2.51,0.006,0.934,0.332,0.844,0.028,0.876,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+total,v3c_zavg,3,2016-2026,101,0.998,0.983,1.12,0.132,1.228,0.955,0.929,0.093,0.951,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+total,v3c_zavg,6,2006-2015,120,0.757,0.769,2.69,0.004,0.675,0.066,0.743,0.008,0.757,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+total,v3c_zavg,6,2016-2026,95,1.043,1.025,0.57,0.286,1.522,0.93,0.985,0.437,0.964,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+total,v3c_zavg,12,2006-2015,120,0.723,0.75,2.76,0.003,0.597,0.007,0.759,0.009,0.723,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
+total,v3c_zavg,12,2016-2026,83,1.009,0.928,0.95,0.171,1.543,0.923,0.935,0.272,0.973,"The 11 screened indicators of December 25, 2026, four channels, equal weights within and across"
 total,v3c_ppca,3,2006-2015,120,0.867,0.856,2.57,0.005,0.886,0.233,0.839,0.021,0.867,"The same 11, probabilistic principal components within each channel"
 total,v3c_ppca,3,2016-2026,101,1.003,0.99,0.96,0.169,1.234,0.961,0.936,0.11,0.953,"The same 11, probabilistic principal components within each channel"
 total,v3c_ppca,6,2006-2015,120,0.746,0.758,2.68,0.004,0.679,0.08,0.733,0.006,0.746,"The same 11, probabilistic principal components within each channel"
@@ -227,3 +287,33 @@ total,v3c_no_external,6,2006-2015,120,0.784,0.782,2.82,0.002,0.803,0.232,0.764,0
 total,v3c_no_external,6,2016-2026,95,1.022,1.009,1.21,0.114,1.412,0.91,0.968,0.372,0.969,Final without the external channel
 total,v3c_no_external,12,2006-2015,120,0.707,0.739,2.98,0.001,0.58,0.008,0.742,0.023,0.707,Final without the external channel
 total,v3c_no_external,12,2016-2026,83,0.989,0.924,1.54,0.061,1.522,0.923,0.928,0.215,0.987,Final without the external channel
+total,v4_zavg,3,2006-2015,120,0.874,0.851,2.53,0.006,0.921,0.295,0.829,0.02,0.874,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_zavg,3,2016-2026,101,1.009,0.996,0.88,0.188,1.249,0.963,0.946,0.166,0.954,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_zavg,6,2006-2015,120,0.753,0.761,2.62,0.004,0.683,0.069,0.731,0.007,0.753,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_zavg,6,2016-2026,95,1.061,1.051,0.39,0.347,1.561,0.944,1.02,0.578,0.97,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_zavg,12,2006-2015,120,0.716,0.743,2.63,0.004,0.566,0.009,0.75,0.014,0.716,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_zavg,12,2016-2026,83,1.039,0.958,0.68,0.249,1.687,0.936,0.968,0.392,0.982,"FINAL (December 26, 2026): the 11 plus the 5-year local-currency sovereign spread in local markets (12), four channels, equal weights within and across channels"
+total,v4_both,3,2006-2015,120,0.878,0.864,2.46,0.007,0.914,0.278,0.839,0.026,0.878,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_both,3,2016-2026,101,1.016,1.005,0.82,0.205,1.244,0.965,0.955,0.214,0.955,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_both,6,2006-2015,120,0.761,0.773,2.59,0.005,0.654,0.055,0.746,0.009,0.761,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_both,6,2016-2026,95,1.075,1.074,0.33,0.369,1.583,0.948,1.042,0.659,0.971,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_both,12,2006-2015,120,0.723,0.752,2.59,0.005,0.583,0.014,0.76,0.013,0.723,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_both,12,2016-2026,83,1.058,0.98,0.59,0.279,1.7,0.942,1.007,0.522,0.985,Final plus the 10-year BCU's realized volatility in local markets (13)
+total,v4_ppca,3,2006-2015,120,0.863,0.842,2.6,0.005,0.871,0.193,0.824,0.013,0.863,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_ppca,3,2016-2026,101,1.013,1.001,0.76,0.223,1.256,0.968,0.948,0.166,0.957,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_ppca,6,2006-2015,120,0.737,0.742,2.62,0.004,0.69,0.083,0.716,0.005,0.737,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_ppca,6,2016-2026,95,1.065,1.056,0.29,0.387,1.569,0.945,1.026,0.604,0.973,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_ppca,12,2006-2015,120,0.702,0.731,2.61,0.004,0.565,0.017,0.734,0.003,0.702,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_ppca,12,2016-2026,83,1.046,0.964,0.56,0.289,1.668,0.928,0.981,0.437,0.986,"The final 12, probabilistic principal components within each channel, channels equal"
+total,v4_single,3,2006-2015,120,0.87,0.848,2.54,0.005,0.905,0.26,0.844,0.011,0.87,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_single,3,2016-2026,101,1.027,1.017,0.37,0.355,1.28,0.975,0.968,0.284,0.954,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_single,6,2006-2015,120,0.763,0.76,2.7,0.003,0.6,0.02,0.726,0.004,0.763,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_single,6,2016-2026,95,1.088,1.063,-0.03,0.513,1.65,0.936,1.043,0.662,0.969,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_single,12,2006-2015,120,0.756,0.776,2.83,0.002,0.641,0.001,0.78,0.011,0.756,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_single,12,2016-2026,83,1.065,1.0,0.26,0.396,1.657,0.922,1.026,0.581,0.98,"The final 12, one factor (probabilistic principal components), no channels"
+total,v4_factor_all,3,2006-2015,120,0.902,0.888,2.47,0.007,0.925,0.197,0.862,0.016,0.902,"The final 12, one factor (maximum likelihood), no channels"
+total,v4_factor_all,3,2016-2026,101,1.045,1.038,-0.1,0.539,1.291,0.974,1.004,0.529,0.959,"The final 12, one factor (maximum likelihood), no channels"
+total,v4_factor_all,6,2006-2015,120,0.838,0.875,2.11,0.017,0.69,0.039,0.854,0.082,0.838,"The final 12, one factor (maximum likelihood), no channels"
+total,v4_factor_all,6,2016-2026,95,1.112,1.086,-0.43,0.666,1.66,0.931,1.068,0.756,0.976,"The final 12, one factor (maximum likelihood), no channels"
+total,v4_factor_all,12,2006-2015,120,0.887,0.959,1.85,0.032,0.838,0.25,0.938,0.246,0.887,"The final 12, one factor (maximum likelihood), no channels"
+total,v4_factor_all,12,2016-2026,83,1.1,1.075,-0.21,0.584,1.605,0.887,1.125,0.912,0.99,"The final 12, one factor (maximum likelihood), no channels"
