@@ -1,0 +1,10 @@
+{
+ "source": "Global Financial Stability Report, April 2017, Figure 3.2",
+ "url": "https://www.imf.org/-/media/files/publications/gfsr/2017/april/figure3-2d.csv",
+ "bytes": 21256,
+ "sha256": "9ab5fac4f26319dbab3a86b4117eca7f286fa0634ddc83e4d7bee7bc030fc4fa",
+ "first": "1999-01",
+ "last": "2016-06",
+ "note": "standard deviations, higher is tighter",
+ "read": "2026-12-26T06:35:13+00:00"
+}
