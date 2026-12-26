@@ -92,7 +92,7 @@ def test_policy_surprises_use_the_last_eof_within_three_weeks(tmp_path):
 
 
 def test_readings_in_both_languages(tmp_path):
-    from chilelatido.site.surprise_index import data_reading, policy_grid, policy_note, policy_reading, surprises
+    from chilelatido.site.surprise_index import data_reading, policy_note, policy_reading, surprises
 
     write_inputs(tmp_path)
     d = Data(tmp_path / "series")
@@ -106,8 +106,9 @@ def test_readings_in_both_languages(tmp_path):
     assert "The last time before that a decision differed from the EOF was Dec 17, 2024 (−12.5 bp)" in policy_reading(en, s.policy)
     note = policy_note(es, d, s.policy)
     assert "30 abr 2024" in note and "sin una EOF" in note and ";" not in note
-    grid = policy_grid(en, s.policy)
-    assert [row[0] for row in grid.rows] == ["Dec 17, 2024", "Mar 12, 2024"] and "Dec 17, 2024" in grid.note
+    # The median between two moves is named in the note (the table of meetings is gone, December 26, 2026).
+    assert "The median can fall between two moves, as it did on Dec 17, 2024" in policy_note(en, d, s.policy)
+    assert "−12,5 pb)." in note
 
 
 def test_swap_reaction_needs_enough_meetings(tmp_path):

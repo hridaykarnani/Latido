@@ -25,7 +25,7 @@ from chilelatido.site.charts import chart
 from chilelatido.site.data import Data
 from chilelatido.site.fmt import F, _ok
 from chilelatido.site.home import Panel, cpi_surprise_table, imacec_surprise_table
-from chilelatido.site.sections import Grid, Section, moved
+from chilelatido.site.sections import Section, moved
 
 HALF_LIFE = 3  # months
 MIN_MONTHS = 6  # an index starts once its series has this many surprises
@@ -232,6 +232,14 @@ def policy_note(f: F, d: Data, policy: Policy) -> str:
                "cuenta la última tomada en las tres semanas previas.")
     note_en = ("Positive: a higher rate than the EOF's median. The EOF asks about the rate to be set at the next meeting, "
                "and the last one taken in the three weeks before counts.")
+    hits = policy.frame[policy.frame["surprise_bp"] != 0]
+    odd = hits[hits["surprise_bp"] % 25 != 0]
+    if len(odd):
+        o_day, o_row = odd.index[-1], odd.iloc[-1]
+        note_es += (f" La mediana puede quedar entre dos movimientos, como el {f.day(o_day)} "
+                    f"({f.pct(o_row['expected'], 2)}, {bp_text(f, o_row['surprise_bp'])}).")
+        note_en += (f" The median can fall between two moves, as it did on {f.day(o_day)} "
+                    f"({f.pct(o_row['expected'], 2)}, {bp_text(f, o_row['surprise_bp'])}).")
     reaction = swap_reaction(d, policy.frame)
     if reaction is not None:
         note_es += (f" El día hábil siguiente a las {reaction['hits']} reuniones que difirieron de la EOF, la tasa swap "
@@ -261,22 +269,6 @@ def policy_note(f: F, d: Data, policy: Policy) -> str:
     return t(note_es, note_en)
 
 
-def policy_grid(f: F, policy: Policy) -> Grid:
-    t = f.t
-    hits = policy.frame[policy.frame["surprise_bp"] != 0]
-    body = [[f.day(day), f.pct(row["level"], 2), f.pct(row["expected"], 2), bp_text(f, row["surprise_bp"])]
-            for day, row in hits.iloc[::-1].iterrows()]
-    odd = hits[hits["surprise_bp"] % 25 != 0]
-    note = ""
-    if len(odd):
-        o_day, o_row = odd.index[-1], odd.iloc[-1]
-        note = t(f"La mediana puede quedar entre dos movimientos, como el {f.day(o_day)} ({f.pct(o_row['expected'], 2)}).",
-                 f"The median can fall between two moves, as it did on {f.day(o_day)} ({f.pct(o_row['expected'], 2)}).")
-    return Grid(t("Reuniones en que la decisión difirió de la EOF", "Meetings where the decision differed from the EOF"),
-                [t("Reunión", "Meeting"), t("TPM decidida", "Rate set"), t("Mediana EOF", "EOF median"),
-                 t("Sorpresa", "Surprise")], body, note)
-
-
 def surprises_section(d: Data, f: F) -> Section | None:
     t = f.t
     s = surprises(d)
@@ -302,7 +294,6 @@ def surprises_section(d: Data, f: F) -> Section | None:
           f"{f.num(CAP, 0)}. The index averages them with weights that halve every {HALF_LIFE} months. The surveys only "
           "ask about the CPI and the IMACEC, so each index rests on one series. The IMACEC uses today's figures, "
           "revisions included, not the first ones published."))]
-    grids = []
     policy = s.policy
     if policy is not None and not policy.frame.empty:
         first = policy.frame.index[0].strftime("%Y-%m-%d")
@@ -313,12 +304,11 @@ def surprises_section(d: Data, f: F) -> Section | None:
                      fmt=lambda x: bp_text(f, x))
         panels.append(Panel(t("Decisiones frente a la EOF", "Decisions against the EOF"), policy_reading(f, policy),
                             [bars], policy_note(f, d, policy)))
-        grids.append(policy_grid(f, policy))
     return Section("sorpresas", t("Sorpresas", "Surprises"), t(
         "Cómo se han comparado la inflación, la actividad y las decisiones de TPM con lo que esperaban las encuestas del "
         "Banco Central.",
         "How inflation, activity and policy rate decisions have compared with what the Banco Central's surveys "
-        "expected."), panels, grids=grids)
+        "expected."), panels)
 
 
 def surprise_measures(d: Data) -> dict:
