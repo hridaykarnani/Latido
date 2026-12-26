@@ -1,0 +1,113 @@
+name: mail
+
+# Builds the weekly email, "Datos de la semana" (scripts/build_email.py), and keeps the issue in the repository under
+# emails/semana/<date>/: the web copies, the emails with each reader's links as placeholders, the charts as PNG and
+# meta.json. Then it calls the site workflow, which publishes the web copy at correo/semana/<date>/.
+# Nothing is sent yet: the sending step comes with the sending service.
+#
+# Started by hand for now (Actions > mail > Run workflow), with the Saturday's date or empty for the latest Saturday.
+# The site's licensed closes (IPSA, S&P 500, VIX) come from the site workflow's cache and appear only as figures in the
+# email, never as files.
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "The Saturday the email goes out (YYYY-MM-DD). Empty: the Saturday on or before today in Santiago."
+        required: false
+        default: ""
+      keep:
+        description: "Commit the issue to emails/ and publish its web copy"
+        type: boolean
+        default: true
+
+concurrency:
+  group: mail
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      kept: ${{ steps.keep.outputs.kept }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Playwright drives the Google Chrome that GitHub's runners come with: no browser download.
+      - name: Install
+        run: pip install -e ".[mail]"
+
+      - name: Restore the licensed market data
+        uses: actions/cache/restore@v4
+        with:
+          path: data/licensed
+          key: licensed-${{ github.run_id }}
+          restore-keys: licensed-
+
+      - name: Build the site (the charts are drawn from it)
+        run: python scripts/build_site.py --out _site
+
+      - name: Build the weekly email
+        env:
+          ISSUE: ${{ inputs.date }}
+        run: |
+          set +e
+          if [ -n "$ISSUE" ]; then
+            python scripts/build_email.py --site _site --date "$ISSUE" > email.txt 2>&1
+          else
+            python scripts/build_email.py --site _site > email.txt 2>&1
+          fi
+          status=$?
+          set -e
+          cat email.txt
+          level=notice; [ "$status" -eq 0 ] || level=error
+          echo "::${level} title=Weekly email::$(sed 's/%/%25/g' email.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+          exit "$status"
+
+      - name: Keep the issue for 30 days as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-email
+          path: emails/semana/
+          retention-days: 30
+
+      - name: Commit the issue
+        id: keep
+        if: inputs.keep
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add emails
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+            echo "kept=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -q -m "Weekly email: Datos de la semana (workflow run ${GITHUB_RUN_ID})"
+          for attempt in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+              echo "kept=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "::error title=Weekly email::Could not push the issue to main."
+          exit 1
+
+  site:
+    needs: build
+    if: needs.build.outputs.kept == 'true'
+    uses: ./.github/workflows/site.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

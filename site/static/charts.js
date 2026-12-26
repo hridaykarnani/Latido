@@ -1316,7 +1316,7 @@
     return h ? h.textContent.trim() : "";
   }
 
-  function figureImage(figure) {
+  function figureImage(figure, address) {
     var body = figure.querySelector(".chart-body");
     var svg = body ? body.querySelector("svg") : null;
     if (!svg) return null;
@@ -1378,7 +1378,7 @@
     y += h + 22;
     var site = document.documentElement.lang === "en" ? "Latido: Economic Indicators for Chile"
                                                        : "Latido: Indicadores Económicos de Chile";
-    var where = location.host + location.pathname;
+    var where = address || (location.host + location.pathname);
     parts.push('<line x1="' + pad + '" x2="' + (pad + w) + '" y1="' + (y - 14) + '" y2="' + (y - 14) + '" stroke="' +
                (cs.getPropertyValue("--rule").trim() || "#d8dde6") + '" stroke-width="1"/>');
     parts.push('<text x="' + pad + '" y="' + y + '" fill="' + ink + '" font-size="12.5" font-weight="650">' + esc(site) + "</text>");
@@ -1388,8 +1388,8 @@
              parts.join("") + chart, family: family };
   }
 
-  function png(figure) {
-    var image = figureImage(figure);
+  function png(figure, address) {
+    var image = figureImage(figure, address);
     if (!image) return Promise.reject(new Error("no chart"));
     return fontFace().then(function (face) {
       var svgText = '<svg xmlns="' + NS + '" width="' + image.width + '" height="' + image.height + '" viewBox="0 0 ' +
@@ -1473,6 +1473,22 @@
       navigator.clipboard.write([item]).then(function () { say(tools, "copied"); }, function () { say(tools, "nocopy"); });
     }
   }
+
+  // For the emails (chilelatido/mail/images.py): the chart with this id as the PNG the download button makes, as a
+  // data URL, with the published page's address in its footer.
+  window.latidoChartImage = function (id, address) {
+    var body = document.getElementById(id);
+    var figure = body ? body.closest("figure.chart") : null;
+    if (!figure) return Promise.reject(new Error("no chart " + id));
+    return png(figure, address).then(function (blob) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = function () { reject(new Error("read")); };
+        reader.readAsDataURL(blob);
+      });
+    });
+  };
 
   var all = document.querySelectorAll(".chart-tools");
   for (var i = 0; i < all.length; i++) all[i].hidden = false;

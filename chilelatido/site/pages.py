@@ -1736,6 +1736,10 @@ def build(
     # root of hridaykarnani.github.io), so the sitemap is submitted directly when wanted.
     (out / "sitemap.xml").write_text(sitemap(written, (as_of or now).date()), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    # The issued emails' web copies and charts (chilelatido.mail.archive): correo/<kind>/<date>/.
+    from chilelatido.mail.archive import EMAILS, publish
+
+    publish(EMAILS, out)
     return home
 
 

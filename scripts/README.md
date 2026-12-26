@@ -46,6 +46,7 @@ fails if a script is missing here.
 | Script | What it does |
 |---|---|
 | `check_measures.py` | Rebuilds each house measure in `measures/` and compares it with the site and the benchmarks. |
-| `build_site.py` | Builds the site into a folder (`_site/` by default). |
+| `build_site.py` | Builds the site into a folder (`_site/` by default), with the web copies of the issued emails. |
+| `build_email.py` | Builds the weekly email, "Datos de la semana", into `emails/semana/<date>/` (workflow `mail`). Sends nothing. |
 | `check_no_secrets.py` | Fails a run if the BDE token appears in anything about to be published. |
 | `gh_notice.py` | Prints a text file as GitHub Actions annotations. |

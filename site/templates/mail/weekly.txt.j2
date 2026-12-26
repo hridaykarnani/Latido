@@ -1,0 +1,97 @@
+{#- "Datos de la semana" as plain text: the part mail programs show when they do not show HTML, and what screen
+    readers and filters read. Charts are described by their alt text. -#}
+{{ w.labels.brand }}, {{ w.labels.tagline }}
+
+{{ w.kicker }}
+{{ w.dateline }}
+{{ w.labels.web }}: {{ w.web_url }}
+
+{% for p in w.lede %}{{ p }}
+
+{% endfor -%}
+{{ w.labels.released }}
+{{ "=" * (w.labels.released | length) }}
+{% if not w.releases %}
+{{ w.labels.none_released }}
+{% endif %}
+{% for r in w.releases %}
+
+{{ r.title }}
+{{ r.meta }}
+{{ w.labels.col_value }}: {{ r.value | join(", ") }}
+{% if r.before %}
+{{ w.labels.col_before }}: {{ r.before | join(", ") }}
+{% endif %}
+{% if r.has_survey %}
+{{ w.labels.col_survey }}: {{ r.survey }}
+{% endif %}
+{{ r.url }}
+{% endfor %}
+
+
+{% if w.also %}
+{{ w.also }}
+{% endif %}
+{% if w.releases %}
+{{ w.releases_note }}
+{% endif %}
+{% if w.picks %}
+
+{{ w.labels.picks }}
+{{ "=" * (w.labels.picks | length) }}
+{% for p in w.picks %}
+
+{{ p.title }}
+{% if p.reading %}{{ p.reading }}
+{% endif %}
+[{{ p.alt }}]
+{{ w.labels.see }}: {{ p.url }}
+{% endfor %}
+{% endif %}
+{% if w.chile or w.world %}
+
+{{ w.labels.markets }}
+{{ "=" * (w.labels.markets | length) }}
+{% for name, groups in (("Chile", w.chile), (w.labels.world, w.world)) if groups %}
+
+{{ name }} ({{ w.labels.col_last }}, {{ w.labels.col_week }}, {{ w.labels.col_year }})
+{% for g in groups %}
+{{ g.title }}
+{% for r in g.rows %}
+  {{ r.label }}{% if r.dated %} {{ r.dated }}{% endif %}: {{ r.value }}, {{ r.week.text }}, {{ r.year.text }}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+
+{{ w.markets_note }}
+{% endif %}
+
+{{ w.labels.coming }}
+{{ "=" * (w.labels.coming | length) }}
+{% if not w.coming %}
+{{ w.labels.none_coming }}
+{% endif %}
+{% for c in w.coming %}
+
+{{ c.day }}{% if c.time %}, {{ c.time }}{% endif %}
+
+{{ c.title }}
+{{ c.source }}.{% if c.survey %} {{ w.labels.col_survey }}: {{ c.survey }}.{% endif %}{% if c.before %} {{ c.before }}{% endif %}
+
+{% endfor %}
+{% if w.coming %}
+
+{{ w.coming_note }}
+{% endif %}
+
+----------
+{{ w.footer[0] }}
+{{ w.labels.unsubscribe_list }}: {{ unsubscribe_list }}
+{{ w.labels.unsubscribe_all_long }}: {{ unsubscribe_all }}
+{{ w.labels.manage_long }}: {{ manage }}
+{% for line in w.footer[1:] %}
+
+{{ line }}
+{% endfor %}
+
+{{ w.labels.forwarded }} {{ w.labels.subscribe }}: {{ subscribe }}

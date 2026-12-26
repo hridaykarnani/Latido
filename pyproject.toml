@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+mail = ["playwright>=1.45"]  # draws the emails' charts in headless Chrome (chilelatido/mail/images.py)
 
 [tool.setuptools]
 packages = ["chilelatido"]
