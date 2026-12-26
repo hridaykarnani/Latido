@@ -1270,6 +1270,27 @@ def methods_page(f: F, d: Data | None = None, checks: dict | None = None) -> Met
               "credit, against the 60% and 77% in the Banco Central's technical note (November 2023), with the data revised "
               "since."),
         ]),
+        Topic("simulador-deuda", t("Simulador de deuda", "Debt simulator"), [
+            t("La deuda bruta al cierre de cada año, como % del PIB, sigue la identidad d = d₋₁ / ((1 + g)(1 + π)) + déficit + "
+              "otros flujos, con g el crecimiento real del PIB y π la inflación de su deflactor. Parte de la deuda que "
+              "proyecta el último Informe de Finanzas Públicas para el año en curso. El balance es el efectivo que ese "
+              "informe proyecta para el año siguiente y luego las metas de balance estructural del Decreto de Política "
+              "Fiscal, como si el ciclo se cerrara, la última mantenida hasta el final. Los otros flujos son todo lo que "
+              "mueve la deuda además del déficit (el reajuste de la deuda en UF, el tipo de cambio, los bonos de "
+              "reconocimiento, los aportes a los fondos soberanos). Su valor por defecto es el promedio que implica la "
+              "trayectoria de deuda del mismo informe con los supuestos por defecto, de modo que la simulación termina el "
+              "horizonte del informe cerca de él. El crecimiento por defecto es la mediana de largo plazo de la Encuesta de "
+              "Expectativas Económicas y la inflación, la meta del Banco Central. Es una cuenta, no un pronóstico.",
+              "Gross debt at the end of each year, as % of GDP, follows the identity d = d₋₁ / ((1 + g)(1 + π)) + deficit + "
+              "other flows, with g real GDP growth and π its deflator's inflation. It starts from the debt the latest public "
+              "finance report projects for the current year. The balance is the actual balance that report projects for the "
+              "next year, then the fiscal policy decree's structural balance targets, as if the cycle closed, the last one "
+              "held to the end. Other flows are whatever moves debt besides the deficit (the UF indexation of debt, the "
+              "exchange rate, recognition bonds, contributions to the sovereign funds). Their default is the average the "
+              "same report's debt path implies with the default assumptions, so the simulation ends the report's horizon "
+              "close to it. Default growth is the economists' survey's long-run median and inflation the Banco Central's "
+              "target. It is arithmetic, not a forecast."),
+        ]),
         Topic("fiscal-metodo", t("Cuentas fiscales y crédito", "Public finances and credit"), [
             t("Ingresos y gastos del Gobierno Central total, base devengada, de la Dirección de Presupuestos tal como los publica "
               "el Banco Central. El balance en 12 meses como % del PIB usa el PIB nominal de los cuatro trimestres más recientes "

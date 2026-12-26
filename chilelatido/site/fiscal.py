@@ -168,6 +168,13 @@ def fiscal_page(d: Data, f: F) -> Page:
             "Since 2001 fiscal policy has been guided by a structural balance target, and since 2021 by a prudent level of "
             "gross debt as well, now an anchor of 45% of GDP."), rule))
 
+    from chilelatido.site.debt_simulator import debt_section
+
+    simulator = debt_section(d, f)
+    if simulator is not None:
+        ids = [sec.id for sec in sections]
+        sections.insert(ids.index("regla") + 1 if "regla" in ids else 0, simulator)
+
     debt_panels = [p for p in [interest_panel(d, f), funds_panel(d, f)] if p is not None]
     if debt_panels:
         sections.append(Section("deuda", t("Deuda y activos", "Debt and assets"), t(

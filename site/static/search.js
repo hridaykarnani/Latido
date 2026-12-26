@@ -43,7 +43,8 @@
     taylor: ["reglas de politica", "policy rules"], regla: ["reglas de politica"], neutral: ["tpm neutral", "reglas de politica"],
     sorpresa: ["sorpresas"], surprise: ["surprises"], shock: ["sorpresas", "surprises"],
     reajuste: ["reajustar por ipc"], reajustar: ["reajustar por ipc"], arriendo: ["reajustar por ipc"],
-    calculadora: ["calculadora de ipc"], calculator: ["calculator"], rent: ["update for inflation"]
+    calculadora: ["calculadora de ipc"], calculator: ["calculator"], rent: ["update for inflation"],
+    simulador: ["simulador de deuda"], simulator: ["debt simulator"], ancla: ["simulador de deuda", "ancla"]
   };
   var KIND_ORDER = "cprsgt";
   var KIND_BONUS = { p: 3, c: 2.5, t: 2.5, s: 2, r: 1.5, g: 1 };

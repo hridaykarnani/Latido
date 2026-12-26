@@ -110,6 +110,7 @@
 
   // The result of a calculator for its inputs: { result: parts, detail: parts }.
   function compute(kind, data, text, inputs) {
+    if (kind === "debt") return computeDebt(data, text, inputs);
     var lang = text.lang, amount = parseAmount(inputs.amount, lang);
     if (!(amount > 0)) return { result: plain(text.amount_error), detail: [] };
     if (kind === "cpi") {
@@ -155,7 +156,57 @@
       detail: fill(text.value, { value: money(unitValue, kind === "uf" ? 2 : 0, lang) }) };
   }
 
+  // ---------------------------------------------------------------- the debt simulator (debt_simulator.py)
+  // A rate as typed: "2,5", "2.5", "-1", "−0,5", "3 %". Rates have no thousands, so a comma is a decimal mark.
+  function parseRate(text) {
+    var s = String(text === undefined || text === null ? "" : text).replace(/[\s\u00a0%]/g, "").replace(/\u2212/g, "-")
+      .replace(/,/g, ".");
+    return /^[-+]?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
+  }
+  function simulate(data, growth, inflation, extra, flows) {
+    var gamma = (1 + growth / 100) * (1 + inflation / 100), out = [], debt = data.start;
+    for (var i = 0; i < data.balance.length; i++) {
+      debt = debt / gamma - data.balance[i] + extra + flows;
+      out.push(debt);
+    }
+    return out;
+  }
+  function computeDebt(data, text, inputs) {
+    var lang = text.lang, v = {};
+    ["growth", "inflation", "extra", "flows"].forEach(function (k) { v[k] = parseRate(inputs[k]); });
+    if (v.growth === null || v.inflation === null || v.extra === null || v.flows === null ||
+        !(v.growth >= -10 && v.growth <= 15) || !(v.inflation >= -5 && v.inflation <= 50) ||
+        !(v.extra >= -10 && v.extra <= 10) || !(v.flows >= -10 && v.flows <= 10)) {
+      return { result: plain(text.bad), detail: [], path: [] };
+    }
+    var path = simulate(data, v.growth, v.inflation, v.extra, v.flows);
+    var first = data.start_year + 1, years = path.map(function (_, i) { return first + i; });
+    var anchor = data.anchor, shown = path.map(function (x) { return roundHalfUp(x, 1); });
+    var reach = null, peak = 0, i;
+    for (i = 0; i < shown.length; i++) if (reach === null && shown[i] >= anchor) reach = i;
+    for (i = 1; i < path.length; i++) if (path[i] > path[peak]) peak = i;
+    var pct = function (x) { return num(x, 1, lang) + "%"; };
+    var vals = { end: pct(path[path.length - 1]), last: years[years.length - 1], year: reach !== null ? years[reach] : "",
+      max: pct(path[peak]), max_year: years[peak], anchor: num(anchor, 0, lang) + "%", start: pct(data.start),
+      start_year: data.start_year };
+    var last = path.length - 1, start = roundHalfUp(data.start, 1), template;
+    if (start >= anchor) template = text.start_above;
+    else if (reach === null) template = shown[peak] <= start ? text.below_fall : peak === last ? text.below_end : text.below_peak;
+    else if (reach === last) template = shown[last] === anchor ? text.reach_last_at : text.reach_last_above;
+    else template = peak === last ? text.above_end : text.above_peak;
+    var detail = [], dipres = {}, compare = null;
+    data.dipres.forEach(function (p) { dipres[p[0]] = p[1]; });
+    years.forEach(function (y) { if (dipres[y] !== undefined && (compare === null || y > compare)) compare = y; });
+    if (compare !== null) {
+      detail = fill(text.compare, { year: compare, sim: pct(path[years.indexOf(compare)]), dipres: pct(dipres[compare]),
+        report: data.report });
+    }
+    return { result: fill(template, vals, "end"), detail: detail,
+      path: years.map(function (y, k) { return [y, path[k]]; }) };
+  }
+
   var api = { roundHalfUp: roundHalfUp, num: num, money: money, units: units, parseAmount: parseAmount, monthValue: monthValue,
+    parseRate: parseRate, computeDebt: computeDebt,
     cpiChange: cpiChange,
     ufOn: ufOn, compute: compute, fill: fill };
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -183,6 +234,7 @@
   function field(form, name) { return form.elements[name]; }
   function inputsOf(kind, form) {
     var get = function (name) { var el = field(form, name); return el ? el.value : ""; };
+    if (kind === "debt") return { growth: get("growth"), inflation: get("inflation"), extra: get("extra"), flows: get("flows") };
     var out = { amount: get("amount") };
     if (kind === "cpi") {
       out.fromYear = +get("from-year"); out.fromMonth = +get("from-month");
@@ -208,6 +260,26 @@
       }
     }
   }
+  // The debt simulator's chart: its simulated line follows the reader's assumptions.
+  function debtChart(text, data, path) {
+    var body = document.getElementById(text.lang + "-" + text.chart);
+    var figure = body && body.closest ? body.closest("figure.chart") : null;
+    if (!figure || !window.LatidoCharts) return;
+    var spec = window.LatidoCharts.spec(figure);
+    var points = [[data.start_year + "-01-01", data.start]].concat(path.map(function (p) { return [p[0] + "-01-01", p[1]]; }));
+    spec.series = spec.series.map(function (s) {
+      return s.name === text.sim_name ? { name: s.name, slot: s.slot, kind: "line", points: points } : s;
+    });
+    window.LatidoCharts.update(figure, spec);
+  }
+  // The steppers beside a rate: one tenth up or down, written the language's way.
+  function step(form, button, lang) {
+    var input = field(form, button.getAttribute("data-for"));
+    if (!input) return;
+    var value = parseRate(input.value);
+    if (value === null) return;
+    input.value = num(roundHalfUp(value + parseFloat(button.getAttribute("data-step")), 1), 1, lang).replace(MINUS, "-");
+  }
   var tools = document.querySelectorAll(".tool[data-tool]");
   for (var i = 0; i < tools.length; i++) {
     (function (box) {
@@ -223,10 +295,18 @@
         render(out, r.result);
         render(detail, r.detail);
         detail.hidden = !r.detail.length;
+        if (kind === "debt" && r.path && r.path.length) { try { debtChart(text, data, r.path); } catch (err) { /* the chart stays */ } }
       };
       freshDefaults(kind, form, data);
       form.addEventListener("input", update);
       form.addEventListener("change", update);
+      form.addEventListener("click", function (ev) {
+        var button = ev.target && ev.target.closest ? ev.target.closest("button[data-step]") : null;
+        if (!button) return;
+        ev.preventDefault();
+        step(form, button, text.lang);
+        update();
+      });
       form.addEventListener("submit", function (ev) { ev.preventDefault(); update(); });
       form.hidden = false;
       update();

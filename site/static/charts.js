@@ -1238,6 +1238,21 @@
   window.addEventListener("resize", onResize);
   // A page opened in a hidden tab has no width yet: draw when it is shown.
   document.addEventListener("visibilitychange", function () { if (!document.hidden) drawAll(); });
+
+  // For the tools (site/static/tools.js): a figure's spec, and drawing it again with new series, its table and CSV
+  // following. A figure in the hidden language keeps the new series and is drawn when its language is shown.
+  window.LatidoCharts = {
+    spec: function (figure) {
+      return figure._spec || (figure._spec = JSON.parse(figure.querySelector(".chart-spec").textContent));
+    },
+    update: function (figure, spec) {
+      figure._spec = spec;
+      figure._full = null;
+      try { fillTable(figure, spec); fillCsv(figure, spec); } catch (err) { /* the table keeps its last content */ }
+      var body = figure.querySelector(".chart-body");
+      if (body && body.clientWidth) { try { draw(figure); } catch (err) { /* the table stays */ } }
+    }
+  };
 })();
 
 // Acerca de: the suggestions form brings readers back with ?enviado=1. Show the thank-you note in the version on screen.

@@ -63,6 +63,18 @@
 <div class="tool" data-tool="{{ c.kind }}" data-key="{{ c.key }}" data-text="{{ c.text_json }}">
   {% if c.heading %}<h4 class="tool-head">{{ c.heading }}</h4>{% endif %}
   <form class="tool-form" hidden novalidate>
+    {% if c.kind == "debt" %}
+    {% for name in ["growth", "inflation", "extra", "flows"] %}
+    <div class="tool-field tool-rate">
+      <label for="{{ fid }}-{{ name }}">{{ c.text[name] }}</label>
+      <div class="tool-step">
+        <button type="button" data-step="-0.1" data-for="{{ name }}" aria-label="{{ c.text[name] }}: {{ c.text.less }}">&#8722;</button>
+        <input id="{{ fid }}-{{ name }}" name="{{ name }}" type="text" autocomplete="off" spellcheck="false" value="{{ c.defaults[name] }}">
+        <button type="button" data-step="0.1" data-for="{{ name }}" aria-label="{{ c.text[name] }}: {{ c.text.more }}">+</button>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
     <div class="tool-field tool-amount">
       <label for="{{ fid }}-amount">{{ c.text.amount }}</label>
       <input id="{{ fid }}-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="{{ c.defaults.amount }}">
@@ -85,6 +97,7 @@
     </div>
     {% else %}
     {{ month_year(c, v, "when", c.defaults.when, c.text.when) }}
+    {% endif %}
     {% endif %}
     {% endif %}
   </form>
